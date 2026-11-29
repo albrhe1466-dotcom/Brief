@@ -887,7 +887,7 @@ class AnthropicClient {
     const { system, messages } = geminiToAnthropicMessages(payload);
     const body = {
       model: stripModelPrefix(model),
-      max_tokens: (payload.generationConfig && payload.generationConfig.maxOutputTokens) || 4096,
+      max_tokens: (payload.generationConfig && payload.generationConfig.maxOutputTokens) || 8192,
       messages,
       stream
     };

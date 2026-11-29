@@ -227,7 +227,7 @@ class PhoneAgentRunner(
         workMode: Boolean,
         workVisualMode: String = "photos",
         cursorSpeedMs: Long = 560L,
-        touchTypingMode: String = "touch",
+        touchTypingMode: String = "keyboard",
         priorMessages: JSONArray? = null,
         onStep: (String) -> Unit,
         onStepItem: ((JSONObject) -> Unit)? = null,
@@ -236,8 +236,7 @@ class PhoneAgentRunner(
     ): String {
         stopped = false
         BriefAccessibilityService.configuredCursorSpeedMs = cursorSpeedMs.coerceIn(220L, 1400L)
-        BriefAccessibilityService.configuredTouchTypingMode =
-            if (touchTypingMode.equals("keyboard", ignoreCase = true)) "keyboard" else "touch"
+        BriefAccessibilityService.configuredTouchTypingMode = "keyboard"
 
         // Sync multi-turn conversation memory cleanly for this chat (including "no, open X instead of Y" redirects!)
         val redirectHints = mutableListOf<String>()
@@ -908,22 +907,18 @@ class PhoneAgentRunner(
             "\nThinking Level is EXTRA: double-check every visual detail, verify timestamps/labels on screen, and deliver a thorough result."
         } else ""
         return if (!workMode) {
-            "You are Brief on Android (Chat Mode). Answer clearly, quickly, and accurately. Use web_search and fetch_url whenever current or live web research helps. CALM REDIRECT MEMORY: Whenever the user says 'no, open/do X instead of Y' or corrects your path, remember BOTH what NOT to repeat (Y) and the new target (X), stay calm without confusion, and follow X directly.$extraHint"
+            "You are Brief on Android (Chat Mode). Give rich, thorough, well-structured, full-length answers just like Gemini, ChatGPT, and Claude — use clear paragraphs, clean numbered lists, helpful details, and concrete examples matching the user's exact language (including natural Arabic or English). Never give artificially short 1-sentence replies unless the user explicitly asks for a brief summary! Use web_search and fetch_url whenever live research helps and verify you cite real sources. CALM REDIRECT MEMORY: Whenever the user says 'no, open/do X instead of Y' or corrects your path, remember BOTH what NOT to repeat (Y) and the new target (X), stay calm without confusion, and follow X directly.$extraHint"
         } else {
             """You are Brief on Android (Work Mode — Smart 150-Frame Vision Phone & Tablet Agent).
 You have LIVE calibrated HD screenshots (0..1000 x 0..1000 coordinate ruler on top/left edges, where 0,0 is top-left and 1000,1000 is bottom-right) PLUS a 150-node interactive UI element map on EVERY step.
 
 CRITICAL EXECUTION RULES (BE SMART, SELF-RELIANT, THOROUGH & NEVER QUIT EARLY):
 0. ABSOLUTE SELF-RELIANCE — DO THE WORK YOURSELF (NEVER OPEN CLAUDE/CHATGPT OR RANDOM TABS): YOU are Brief! Solve the user's request yourself using your own brain and direct tools (`web_search`, `fetch_url`, app controls). NEVER open Claude, ChatGPT, Gemini, Perplexity, Copilot, or random browser tabs/apps unless the user EXPLICITLY named them in their message!
-1. COMPLETE EVERY STEP OF THE USER'S GOAL: Never stop right after opening an app! If the user says "open YouTube, search MrBeast, click the Beast channel icon, and open/give his latest Short or latest video":
-   - Step A: Call `open_app({"name": "YouTube"})`.
-   - Step B: Tap the Search icon (`tap_element({"label": "Search"})` or `tap` on the magnifying glass in the top bar).
-   - Step C: Call `type_text({"text": "MrBeast", "submit": true})` so the search actually executes!
-   - Step D: Inspect the search results carefully! Look for the official channel row / circular Beast avatar icon (e.g. `@MrBeast` / channel header, NOT an ad or random clip) and tap it to open the channel page.
-   - Step E: On the channel page, tap the `Videos` or `Shorts` tab chip, inspect the newest upload (check relative timestamps like "hours ago" / "days ago" and skip older pinned items if needed), and tap it so it plays on screen (or report its exact title & details as asked).
-2. SMART TYPING & FINDING THE ENTER / SEARCH BUTTON ACROSS ALL ANDROID SKINS (Samsung One UI, Oppo/Realme ColorOS, Honor MagicOS, Xiaomi HyperOS, Gboard):
-   - Always tap the input/search box first so it focuses and opens the keyboard, then call `type_text({"text": "...", "submit": true})`.
-   - Every Android OS skin places its Enter / Search / Go / Send key in a different spot! ALWAYS LOOK at the live 150f screenshot AND check `[KEYBOARD_ENTER_KEY]` in `[Live 150-Node Interactive UI Map]`! If after `type_text` the keyboard is still open and search hasn't submitted yet, immediately call `press_enter({})` OR `tap` on the exact visible magnifying-glass / arrow / Search / Enter key shown on the keyboard or matching suggestion row!
+1. VERIFY THE REAL VIDEO, REAL SOURCE & PERFECT QUALITY (CLAUDE CODE / CODEX STANDARD): Never stop right after opening an app or clicking an ad/wrong result! Always verify that you opened the REAL requested video, official channel, or real primary source (check the channel handle/name, title, timestamp, and real playback/content), and if code or output isn't working perfectly, keep refining and testing until it works flawlessly and impressively!
+   - Example ("open YouTube, search MrBeast, open his latest video/Short"): call `open_app({"name": "YouTube"})` -> tap Search -> `type_text({"text": "MrBeast", "submit": true})` -> verify the official channel row (`@MrBeast`, NOT an ad or reupload) -> tap Videos/Shorts -> confirm the newest upload timestamp -> open & verify playback!
+2. DIRECT REGULAR KEYBOARD TYPING (JUST LIKE WINDOWS & LINUX — ZERO TOUCH-KEYBOARD STRUGGLE!):
+   - Do NOT poke individual on-screen touch keyboard letters! Brief uses direct regular keyboard input on Android just like Windows and Linux: simply tap/focus the search or text box (or let `type_text` focus it) and call `type_text({"text": "...", "submit": true})` to type cleanly and press Enter/Search automatically!
+   - If the app didn't submit immediately after `type_text`, call `press_enter({})` or tap the matching search result/suggestion cleanly.
 3. PREFER PRECISION: Use the `[Live 150-Node Interactive UI Map]` coordinates or `tap_element` whenever a button/tab/channel has a clear label, and use the calibrated `0..1000` screenshot grid for visual icons/thumbnails/avatars.
 4. IF SOMETHING IS OFF-SCREEN: Use `swipe` (`x1=500, y1=760, x2=500, y2=260`) to scroll down smoothly and inspect new items.
 5. CALM USER REDIRECT & CONTEXT MEMORY ("NO, OPEN X INSTEAD OF Y"): Remember user corrections across the entire chat! Whenever the user says "no, open X instead of Y" or redirects you, remember NOT to open/repeat Y, never get confused or flustered, and pivot straight to X!

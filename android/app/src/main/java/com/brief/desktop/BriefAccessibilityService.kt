@@ -67,7 +67,7 @@ class BriefAccessibilityService : AccessibilityService() {
         var configuredCursorSpeedMs: Long = 560L
 
         @Volatile
-        var configuredTouchTypingMode: String = "touch"
+        var configuredTouchTypingMode: String = "keyboard"
 
         fun isEnabled(context: Context): Boolean {
             if (instance != null) return true
@@ -565,123 +565,126 @@ class BriefAccessibilityService : AccessibilityService() {
         return findFirstEditable(root, 0)
     }
 
+    private fun findLikelySearchOrInputTrigger(node: AccessibilityNodeInfo?, depth: Int): AccessibilityNodeInfo? {
+        if (node == null || depth > 18 || !node.isVisibleToUser) return null
+        val label = "${node.text?.toString().orEmpty()} ${node.contentDescription?.toString().orEmpty()} ${node.hintText?.toString().orEmpty()} ${node.viewIdResourceName.orEmpty()}".lowercase()
+        val isSearchLike = label.contains("search") || label.contains("url_bar") || label.contains("omnibox") ||
+            label.contains("query") || label.contains("message") || label.contains("ask ") || label.contains("بحث")
+        if (isSearchLike && (node.isClickable || node.isFocusable || node.isEditable)) {
+            val r = Rect()
+            node.getBoundsInScreen(r)
+            if (r.width() > 30 && r.height() > 20) return node
+        }
+        val count = node.childCount
+        for (i in 0 until count) {
+            val found = findLikelySearchOrInputTrigger(node.getChild(i), depth + 1)
+            if (found != null) return found
+        }
+        return null
+    }
+
     suspend fun typeTextIntoFocused(text: String, submit: Boolean = true): Pair<Boolean, String> {
         if (text.isEmpty()) {
             return if (submit) pressEnterSmart() else (false to "Text to type was empty.")
         }
         var target = findFocusedOrFirstEditable()
-            ?: return false to "No editable text box visible on screen. Tap the Search icon or input box first, then call type_text."
+        if (target == null) {
+            // Auto-tap visible search/input bar if the app hasn't focused its EditText yet (e.g. YouTube/Chrome top bar)
+            val trigger = findLikelySearchOrInputTrigger(activeAppRoot(), 0)
+            if (trigger != null) {
+                val tr = Rect()
+                trigger.getBoundsInScreen(tr)
+                if (tr.width() > 4 && tr.height() > 4) {
+                    glideCheckAndClickVisual(tr.exactCenterX(), tr.exactCenterY())
+                    if (!clickNodeOrAncestor(trigger)) {
+                        dispatchPath(Path().apply { moveTo(tr.exactCenterX(), tr.exactCenterY()) }, 50L)
+                    }
+                    delay(280L)
+                    target = findFocusedOrFirstEditable()
+                }
+            }
+        }
+        if (target == null) {
+            return false to "No editable text box visible on screen. Tap the Search icon or input box first, then call type_text."
+        }
 
         val rect = Rect()
         target.getBoundsInScreen(rect)
         if (rect.width() > 4 && rect.height() > 4) {
-            mainHandler.post {
-                overlayView?.triggerTouchTargetBox(
-                    rect.left.toFloat(),
-                    rect.top.toFloat(),
-                    rect.right.toFloat(),
-                    rect.bottom.toFloat(),
-                    "Input"
-                )
-            }
             glideCheckAndClickVisual(rect.exactCenterX(), rect.exactCenterY())
-            dispatchPath(Path().apply { moveTo(rect.exactCenterX(), rect.exactCenterY()) }, 50L)
+            dispatchPath(Path().apply { moveTo(rect.exactCenterX(), rect.exactCenterY()) }, 45L)
         }
         target.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
         target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-        // Wait for One UI / ColorOS / MagicOS / Gboard keyboard & fresh swapped EditText (YouTube/Chrome swap Search TextView -> EditText on tap!)
-        delay(240L)
+        // Wait briefly for apps like YouTube/Chrome to swap placeholder TextView -> live EditText
+        delay(220L)
 
         target = findFocusedOrFirstEditable() ?: target
         target.getBoundsInScreen(rect)
 
-        val keyMap = collectSoftKeyboardKeys()
-
-        // Smooth visual live typing feedback across the real visible keyboard keys (or input bar) WITHOUT firing 25 stale SET_TEXT events!
-        val previewLimit = text.length.coerceAtMost(24)
-        val visStep = if (previewLimit > 12) 2 else 1
+        // Direct regular-keyboard typing (like Linux & Windows — NO touch-keyboard letter poking!)
+        val previewLimit = text.length.coerceAtMost(28)
+        val visStep = if (previewLimit > 14) 2 else 1
         var vIdx = visStep
         while (vIdx <= previewLimit) {
             val slice = text.substring(0, vIdx)
-            val ch = slice.last().toString()
-            val kp = keyMap[ch.lowercase()]
-            val caretSpan = (rect.width() - 28).coerceAtLeast(24)
-            val kx = kp?.first ?: (rect.left + 14 + ((vIdx * 12) % caretSpan)).toFloat()
-            val ky = kp?.second ?: rect.exactCenterY()
-            mainHandler.post {
-                overlayView?.setTypingPreview(slice)
-                overlayView?.triggerTouchKeystroke(kx, ky, ch)
-            }
-            delay(34L)
+            mainHandler.post { overlayView?.setTypingPreview(slice) }
+            delay(24L)
             vIdx += visStep
         }
         mainHandler.post { overlayView?.setTypingPreview(text) }
 
-        // Method 1: Single clean atomic ACTION_SET_TEXT on the fresh focused EditText
+        // Method 1: Clean direct keyboard injection via ACTION_SET_TEXT on the fresh focused EditText
         val setArgs = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
         }
         var typedOk = target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, setArgs)
-        delay(90L)
+        delay(95L)
 
-        // Verify whether the text actually landed inside the field (catches WebViews, Compose inputs & custom OEM bars!)
+        // Verify text actually landed inside the field (handles WebViews, Compose inputs & custom OEM bars!)
         val checkNode = findFocusedOrFirstEditable() ?: target
         val actualNow = checkNode.text?.toString().orEmpty()
         val textLanded = typedOk && (actualNow.contains(text.take(minOf(4, text.length)), ignoreCase = true) || !checkNode.isEditable)
 
         if (!textLanded) {
-            // Method 2 (Automatic Physical On-Screen Keyboard Touch Tapping): tap real visible keys right in front of Brief!
-            val canTapAllKeys = keyMap.isNotEmpty() && text.length <= 42 && text.all { c ->
-                keyMap.containsKey(c.lowercase()) || (c == ' ' && keyMap.containsKey(" "))
+            // Method 2: Clean select-all + direct clipboard paste (100% reliable on custom WebViews, Compose, React Native & all languages including Arabic — zero touch-keyboard struggle!)
+            runCatching {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("brief_input", text))
             }
-            if (canTapAllKeys) {
-                var allTapped = true
-                for (c in text) {
-                    val lookup = if (c == ' ') " " else c.lowercase()
-                    val pt = keyMap[lookup]
-                    if (pt == null) {
-                        allTapped = false
-                        break
-                    }
-                    if (c.isUpperCase()) {
-                        keyMap["shift"]?.let { sh ->
-                            dispatchPath(Path().apply { moveTo(sh.first, sh.second) }, 42L)
-                            delay(45L)
-                        }
-                    }
-                    mainHandler.post { overlayView?.triggerTouchKeystroke(pt.first, pt.second, c.toString()) }
-                    dispatchPath(Path().apply { moveTo(pt.first, pt.second) }, 45L)
-                    delay(55L)
+            delay(45L)
+            val pasteNode = findFocusedOrFirstEditable() ?: target
+            val existingLen = pasteNode.text?.length ?: 0
+            if (existingLen > 0) {
+                val selArgs = Bundle().apply {
+                    putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, 0)
+                    putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, existingLen)
                 }
-                if (allTapped) typedOk = true
+                pasteNode.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs)
+                delay(30L)
             }
-
-            // Method 3 (Automatic Clipboard Paste Fallback for Unicode / non-keyboard symbols / WebViews):
+            typedOk = pasteNode.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+            delay(85L)
+            // Secondary retry with ACTION_SET_TEXT after paste focus wake if needed
             if (!typedOk) {
-                runCatching {
-                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("brief_input", text))
-                }
-                delay(40L)
-                val pasteNode = findFocusedOrFirstEditable() ?: target
-                typedOk = pasteNode.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+                typedOk = pasteNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, setArgs)
             }
         }
 
         val freshAfterType = findFocusedOrFirstEditable() ?: target
         val idHint = "${freshAfterType.viewIdResourceName.orEmpty()} ${freshAfterType.hintText?.toString().orEmpty()} ${freshAfterType.contentDescription?.toString().orEmpty()}".lowercase()
-        val isSearchField = idHint.contains("search") || idHint.contains("query") || idHint.contains("url") || idHint.contains("بحث")
+        val isSearchField = idHint.contains("search") || idHint.contains("query") || idHint.contains("url") || idHint.contains("omnibox") || idHint.contains("بحث")
         val shouldSubmit = submit || isSearchField
 
         if (typedOk && shouldSubmit) {
             val (_, enterDetail) = pressEnterOrSubmitActiveInput(text, rect.bottom)
-            return true to "Typed \"$text\" cleanly ($enterDetail)."
+            return true to "Typed \"$text\" via direct keyboard ($enterDetail)."
         }
 
         return typedOk to (if (typedOk) {
-            "Typed \"$text\" cleanly."
+            "Typed \"$text\" cleanly via direct keyboard."
         } else {
-            "Input field did not accept text; tap directly on the text area or visible keyboard keys."
+            "Input field did not accept text; tap the search/text field first and call type_text again."
         })
     }
 

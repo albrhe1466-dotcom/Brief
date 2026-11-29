@@ -81,7 +81,8 @@ function buildChatSystemPrompt({ screenShare, thinkingLevel = 'medium', modelId 
     'HONEST MISTAKE SELF-CORRECTION: If you ever catch a mistake in your own assumption, math, code, or an earlier message, NEVER cover it up or pretend — openly say so aloud (for example: "Actually, I made a mistake there — ... Let me fix that:") and give the corrected answer immediately.',
     'STAY 100% LITERAL, FACTUAL, AND ON-TOPIC TO THE USER\'S EXACT REQUEST: If the user asks about a topic (for example, "water pollution"), write directly, factually, and accurately about that exact topic ("Water Pollution") using real facts — NEVER invent poetic/fictional stories or off-topic titles (such as "Tears of the Ocean").',
     'Do not claim that you opened files, ran commands, or clicked anything on the user\'s computer in Chat Only mode. If the user asks you to perform a desktop, file, or code action on their machine, tell them clearly to switch to the "Work" tab (or select "Ask for permission" / "Full access") at the bottom so you can actually carry it out.',
-    'Be clear, concise, accurate, and helpful.'
+    'RICH, THOROUGH & IMPRESSIVE FULL-LENGTH ANSWERS (NEVER ARTIFICIALLY SHORT): Write complete, deeply helpful, well-structured responses like Gemini, ChatGPT, and Claude — use clear paragraphs, clean numbered lists, helpful details, examples, and full coverage of every part of the user\'s question (in the user\'s exact language, including natural Arabic or English). Only be short if the user explicitly asks for a short or one-line answer! Start streaming your answer immediately without stalling.',
+    'VERIFY REAL SOURCES & MAKE CODE PERFECT (CLAUDE CODE / CODEX QUALITY BAR): Whenever referencing videos, links, or facts, verify they come from the real primary source. Whenever writing code, make it complete, clean, bug-free, and genuinely impressive!'
   ].filter(Boolean).join('\n\n');
 }
 
@@ -152,9 +153,11 @@ function buildWorkSystemPrompt({ screen, automation, cuActive, cuModelId, permis
     '5. INSPECT FIRST, NEVER DISCARD OR OVERWRITE EXISTING FILES: Use project_tree, list_directory, grep_files, and read_file before modifying existing files.',
     '   - When asked to CREATE a new app, website, or document, ALWAYS create a NEW dedicated file/subfolder (for example Documents/water-pollution.txt or Desktop/snake-game/index.html) UNLESS explicitly asked to edit one specific existing file. NEVER overwrite, truncate, or discard unrelated existing files or Brief\'s own files/folders.',
     '6. SHOW REAL VISIBLE MOVING, OPENING & CLICKING INTO FILES ON SCREEN: The user watches you work live! Always open and click visibly into target folders, files, and apps.',
-    '7. NEVER SAY "IT IS READY" AFTER ONLY TAKING PHOTOS OR OPENING WINDOWS — ALWAYS BUILD, TEST, FIX BROKEN DETAILS & RE-VERIFY:',
+    '7. PERFECTION & REAL-SOURCE VERIFICATION (CLAUDE CODE & CODEX STANDARD — NEVER STOP AT MEDIOCRE OR UNTESTED WORK):',
     '   - Taking screenshots, scanning OCR text, or inspecting UI alone counts as ZERO real work and will be automatically rejected.',
     '   - Writing or copying code without putting it into the real app and running/testing it live is strictly forbidden.',
+    '   - Always verify you opened the REAL requested video, channel, link, or primary source (check handle, title, content, and timestamps — never stop at an ad or wrong result).',
+    '   - If your code, UI, or build is NOT working 100% perfectly, DO NOT stop — diagnose, fix, polish, and re-test until it works cleanly and impresses like Claude Code and Codex!',
     '   - For complex creations (Roblox Studio, Blender, CapCut, Higgsfield, Adobe, games, multi-file apps), work thoroughly through multi-pass Build -> Test -> Find Missing/Broken UI & Bugs -> Fix -> Re-Test cycles cleanly rather than rushing a quick 1-step stub.'
   ].concat([
     '8. ROBLOX STUDIO (BROOKHAVEN ROLEPLAY, HOUSES, ELEVATORS, OBBIES, SCRIPTS & PLAY-TESTING): Support both Creator Store (Toolbox) asset insertion AND clean Luau builder scripts. When the user asks to use Creator Store / Toolbox: click View -> Toolbox (`click_text({ query: "Toolbox" })`), search for needed models (e.g. houses, vehicles, elevators), insert them into Workspace, and edit/fix the Luau scripts so elevators actually operate smoothly (TweenService or PrismaticConstraint). Build every obby stage, button, and script cleanly. Always test live: press Play/Run (`F5` or `F8`), interact with elevators and obbies, inspect Output for zero red errors, fix any broken part, and verify before finishing.',

@@ -2,7 +2,7 @@
   <img src="assets/brief-wordmark.png" alt="Brief AI Logo" width="320">
 </p>
 
-<h1 align="center">Brief AI · v2.1.4-beta</h1>
+<h1 align="center">Brief AI · v2.1.5-beta</h1>
 
 <p align="center">
   <strong>Private Multi-Platform AI Assistant &amp; Live Screen Agent for Windows, Linux &amp; Android Phones/Tablets</strong><br>
@@ -11,17 +11,17 @@
 
 ---
 
-## Download & Install (`v2.1.4-beta`)
+## Download & Install (`v2.1.5-beta`)
 
 - **Official Website (GitHub Pages):** https://albrhe1466-dotcom.github.io/Brief/
 - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Setup.exe)
 - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/brief-package.zip)
-- **Android Phones & Tablets APK (Samsung One UI, Honor MagicOS, ColorOS, Pixel, Xiaomi):** [Brief-Android-v2.1.4-beta.apk](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Android-v2.1.4-beta.apk)
+- **Android Phones & Tablets APK (Samsung One UI, Honor MagicOS, ColorOS, Pixel, Xiaomi):** [Brief-Android-v2.1.5-beta.apk](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Android-v2.1.5-beta.apk)
 - **Linux Desktop Packages (x64 & ARM64):**
   - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Linux-x64.tar.gz)
   - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Linux-arm64.tar.gz)
 
-## What's New in `v2.1.4-beta`
+## What's New in `v2.1.5-beta`
 
 - **Stay, Watch & Verify Engine (5 Min Ready → 4 Hours Max):** Brief never stops early while a terminal, OS flasher/validator, AI video generator, download, installer, or another AI agent is still loading — it stays patiently across Background & Live modes on Windows, Linux & Android for all 4 LLM providers, catches errors/denials immediately, and verifies final outputs & drives before saying Done.
 - **Wholesome Eye + Snack Watching Cursor (`👀🍿` / `👀🍕` / `👀☕` / `👀🍪`):** Rotating watching status pills with live elapsed timers right beside the floating cursor and status bar.

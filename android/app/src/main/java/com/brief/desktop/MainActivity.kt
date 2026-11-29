@@ -64,6 +64,8 @@ class MainActivity : AppCompatActivity() {
     private var setupDialog: AlertDialog? = null
     private var pendingInstallApkFile: File? = null
     private var speechRecognizer: SpeechRecognizer? = null
+    @Volatile
+    private var voiceMemoKeepListening: Boolean = false
     private var pendingWebAudioRequest: PermissionRequest? = null
     private val updateHttp: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -168,7 +170,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=222")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=225")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -336,7 +338,7 @@ class MainActivity : AppCompatActivity() {
         obj.put("thinkingLevel", vault.getThinkingLevel().wire)
         val isLargeTablet = OemCompatibilityHelper.isTablet(this) && resources.configuration.smallestScreenWidthDp >= 720
         if (!obj.has("permissionMode")) obj.put("permissionMode", "full")
-        if (!obj.has("touchTypingMode")) obj.put("touchTypingMode", "touch")
+        if (!obj.has("touchTypingMode")) obj.put("touchTypingMode", "keyboard")
         if (!obj.has("sidebarCollapsed")) obj.put("sidebarCollapsed", !isLargeTablet)
         return obj
     }
@@ -400,12 +402,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.1.4-beta"
+        val actualVersionName = pkgInfo?.versionName ?: "2.1.5-beta"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 222
+            pkgInfo?.versionCode ?: 225
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -632,7 +634,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun startAndroidApkUpdateJson(apkUrl: String, versionTag: String): String {
-            val safeVer = versionTag.replace(Regex("[^a-zA-Z0-9._-]"), "").removePrefix("v").ifEmpty { "2.1.4-beta" }
+            val safeVer = versionTag.replace(Regex("[^a-zA-Z0-9._-]"), "").removePrefix("v").ifEmpty { "2.1.5-beta" }
             val cleanUrl = apkUrl.trim().ifEmpty {
                 "https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Android-v$safeVer.apk"
             }
@@ -809,44 +811,70 @@ class MainActivity : AppCompatActivity() {
             }
             runOnUiThread {
                 try {
-                    speechRecognizer?.destroy()
-                    val rec = SpeechRecognizer.createSpeechRecognizer(this@MainActivity)
-                    speechRecognizer = rec
-                    rec.setRecognitionListener(object : RecognitionListener {
-                        override fun onReadyForSpeech(params: Bundle?) {
-                            emitJsEvent("voice:state", JSONObject().put("state", "listening"))
-                        }
-                        override fun onBeginningOfSpeech() {}
-                        override fun onRmsChanged(rmsdB: Float) {
-                            val norm = ((rmsdB + 2f) / 12f).coerceIn(0.05f, 1.0f)
-                            emitJsEvent("voice:rms", JSONObject().put("level", norm.toDouble()))
-                        }
-                        override fun onBufferReceived(buffer: ByteArray?) {}
-                        override fun onEndOfSpeech() {}
-                        override fun onError(error: Int) {
-                            emitJsEvent("voice:result", JSONObject().put("ok", false).put("errorCode", error))
-                        }
-                        override fun onPartialResults(partialResults: Bundle?) {
-                            val list = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                            val txt = list?.firstOrNull().orEmpty().trim()
-                            if (txt.isNotEmpty()) {
-                                emitJsEvent("voice:partial", JSONObject().put("text", txt))
+                    voiceMemoKeepListening = true
+                    fun startRecognizerCycle() {
+                        if (!voiceMemoKeepListening) return
+                        try {
+                            speechRecognizer?.destroy()
+                            val rec = SpeechRecognizer.createSpeechRecognizer(this@MainActivity)
+                            speechRecognizer = rec
+                            rec.setRecognitionListener(object : RecognitionListener {
+                                override fun onReadyForSpeech(params: Bundle?) {
+                                    emitJsEvent("voice:state", JSONObject().put("state", "listening"))
+                                }
+                                override fun onBeginningOfSpeech() {}
+                                override fun onRmsChanged(rmsdB: Float) {
+                                    val norm = ((rmsdB + 2f) / 12f).coerceIn(0.04f, 1.0f)
+                                    emitJsEvent("voice:rms", JSONObject().put("level", norm.toDouble()))
+                                }
+                                override fun onBufferReceived(buffer: ByteArray?) {}
+                                override fun onEndOfSpeech() {}
+                                override fun onError(error: Int) {
+                                    // Keep dictating smoothly across natural speaking pauses instead of abruptly cutting off!
+                                    if (voiceMemoKeepListening && (error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT || error == SpeechRecognizer.ERROR_NO_MATCH)) {
+                                        webView.postDelayed({ startRecognizerCycle() }, 180L)
+                                    } else {
+                                        voiceMemoKeepListening = false
+                                        emitJsEvent("voice:result", JSONObject().put("ok", false).put("errorCode", error))
+                                    }
+                                }
+                                override fun onPartialResults(partialResults: Bundle?) {
+                                    val list = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                                    val txt = list?.firstOrNull().orEmpty().trim()
+                                    if (txt.isNotEmpty()) {
+                                        emitJsEvent("voice:partial", JSONObject().put("text", txt).put("isFinal", false))
+                                    }
+                                }
+                                override fun onResults(results: Bundle?) {
+                                    val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                                    val txt = list?.firstOrNull().orEmpty().trim()
+                                    if (voiceMemoKeepListening) {
+                                        if (txt.isNotEmpty()) {
+                                            emitJsEvent("voice:partial", JSONObject().put("text", txt).put("isFinal", true))
+                                        }
+                                        webView.postDelayed({ startRecognizerCycle() }, 140L)
+                                    } else {
+                                        emitJsEvent("voice:result", JSONObject().put("ok", txt.isNotEmpty()).put("text", txt))
+                                    }
+                                }
+                                override fun onEvent(eventType: Int, params: Bundle?) {}
+                            })
+                            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4500L)
+                                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3200L)
                             }
+                            rec.startListening(intent)
+                        } catch (e: Exception) {
+                            voiceMemoKeepListening = false
+                            emitJsEvent("voice:result", JSONObject().put("ok", false).put("error", e.message ?: "Recognizer error"))
                         }
-                        override fun onResults(results: Bundle?) {
-                            val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                            val txt = list?.firstOrNull().orEmpty().trim()
-                            emitJsEvent("voice:result", JSONObject().put("ok", txt.isNotEmpty()).put("text", txt))
-                        }
-                        override fun onEvent(eventType: Int, params: Bundle?) {}
-                    })
-                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                     }
-                    rec.startListening(intent)
+                    startRecognizerCycle()
                 } catch (e: Exception) {
+                    voiceMemoKeepListening = false
                     emitJsEvent("voice:result", JSONObject().put("ok", false).put("error", e.message ?: "Recognizer error"))
                 }
             }
@@ -855,6 +883,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun stopNativeVoiceMemoJson(cancel: Boolean): String {
+            voiceMemoKeepListening = false
             runOnUiThread {
                 try {
                     if (cancel) {
@@ -926,10 +955,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             val settingsNow = buildSettingsObject()
-            val touchTypingMode = payload.optString(
-                "touchTypingMode",
-                settingsNow.optString("touchTypingMode", "touch")
-            )
+            val touchTypingMode = "keyboard"
             val rawSpeed = settingsNow.optLong("cursorSpeedMs", 580L)
             val profile = settingsNow.optString("cursorSpeedProfile", "balanced").lowercase()
             val effectiveSpeedMs = when {

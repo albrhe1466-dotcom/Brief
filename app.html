@@ -2084,13 +2084,13 @@
 
     .msg-prose {
       color: var(--text-primary);
-      font-size: 14.5px;
-      line-height: 1.68;
+      font-size: 15px;
+      line-height: 1.74;
       word-break: break-word;
     }
 
     .msg-prose p {
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .msg-prose p:last-child {
@@ -2102,26 +2102,29 @@
     .msg-prose h3,
     .msg-prose h4 {
       color: #ffffff;
-      margin: 14px 0 6px;
+      margin: 16px 0 8px;
       font-weight: 700;
+      letter-spacing: -0.01em;
     }
 
     .msg-prose ul,
     .msg-prose ol {
-      margin: 6px 0 10px 22px;
+      margin: 8px 0 12px 0;
+      padding-inline-start: 24px;
     }
 
     .msg-prose li {
-      margin-bottom: 4px;
+      margin-bottom: 7px;
+      line-height: 1.72;
     }
 
     .msg-prose blockquote {
-      border-left: 3px solid var(--blue-400);
-      padding: 4px 12px;
-      margin: 8px 0;
+      border-inline-start: 3px solid var(--blue-400);
+      padding: 6px 14px;
+      margin: 10px 0;
       background: rgba(255, 255, 255, 0.04);
       color: var(--text-secondary);
-      border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+      border-radius: 6px;
     }
 
     .msg-prose code.inline-code {
@@ -2278,37 +2281,96 @@
     .tok-com { color: #7c7f87; font-style: italic; }
     .tok-fn { color: #b392f0; }
 
-    /* Message Toolbar (Copy, Regenerate) */
+    /* Message Toolbar (Exactly 5 Clean Action Icons: Like, Dislike, Regenerate, Share, Copy) */
+    .msg-row.removing {
+      opacity: 0 !important;
+      transform: translateY(-8px) scale(0.97) !important;
+      max-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), max-height 0.24s ease !important;
+    }
+
     .msg-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
-      margin-top: 8px;
-      opacity: 0.72;
-      transition: opacity 0.15s ease;
+      gap: 4px;
+      margin-top: 10px;
+      opacity: 0.82;
+      transition: opacity 0.18s ease;
     }
 
     .msg-row:hover .msg-actions {
       opacity: 1;
     }
 
-    .msg-act-btn {
+    .msg-icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 4px 9px;
-      border-radius: var(--radius-xs);
-      background: rgba(32, 32, 32, 0.86);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-secondary);
-      font-size: 11.5px;
-      transition: all 0.14s ease;
+      justify-content: center;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
     }
 
-    .msg-act-btn:hover {
-      border-color: var(--blue-400);
+    .msg-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
       color: #ffffff;
-      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .msg-icon-btn:active {
+      transform: scale(0.88);
+    }
+
+    .msg-icon-btn.liked {
+      color: #60a5fa;
+      background: rgba(59, 130, 246, 0.16);
+      border-color: rgba(96, 165, 250, 0.38);
+    }
+
+    body[data-provider="anthropic"] .msg-icon-btn.liked {
+      color: #e07a5f;
+      background: rgba(217, 119, 87, 0.18);
+      border-color: rgba(217, 119, 87, 0.42);
+    }
+
+    body[data-provider="openai"] .msg-icon-btn.liked {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.38);
+    }
+
+    body[data-provider="openrouter"] .msg-icon-btn.liked {
+      color: #a78bfa;
+      background: rgba(139, 92, 246, 0.18);
+      border-color: rgba(167, 139, 250, 0.42);
+    }
+
+    .msg-icon-btn.copied {
+      color: #4ade80;
+      background: rgba(34, 197, 94, 0.15);
+    }
+
+    .msg-saved-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      animation: fadeSlideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* Clean OpenAI-inspired Work Completion Summary Card */
@@ -2545,34 +2607,70 @@
       pointer-events: none;
     }
 
-    /* Live Web Search Website Favicon Logos + Expandable Visited Links Drawer */
+    /* Live Web Search Website Favicon Logos + 2026 Kinetic 2-Slot FIFO Sliding-Fade Carousel + Expandable Drawer */
     .web-search-sources-wrap {
-      margin: 6px 0 8px;
-      border-radius: 13px;
-      background: rgba(16, 20, 30, 0.88);
+      position: relative;
+      margin: 8px 0 12px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, rgba(16, 21, 34, 0.9), rgba(13, 17, 27, 0.94));
       border: 1px solid rgba(59, 130, 246, 0.28);
       overflow: hidden;
-      transition: border-color 0.18s ease, background 0.18s ease;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: border-color 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.28s ease, box-shadow 0.28s ease;
+    }
+    .web-search-sources-wrap.is-searching::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(105deg, transparent 22%, rgba(96, 165, 250, 0.16) 46%, rgba(255, 255, 255, 0.12) 50%, rgba(96, 165, 250, 0.14) 54%, transparent 78%);
+      background-size: 240% 100%;
+      animation: webBeamSweep 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     }
     body[data-provider="anthropic"] .web-search-sources-wrap {
-      background: rgba(29, 27, 25, 0.92);
-      border-color: rgba(217, 105, 63, 0.28);
+      background: linear-gradient(135deg, rgba(32, 29, 27, 0.94), rgba(24, 22, 20, 0.96));
+      border-color: rgba(217, 119, 87, 0.32);
+    }
+    body[data-provider="anthropic"] .web-search-sources-wrap.is-searching::before {
+      background: linear-gradient(105deg, transparent 22%, rgba(217, 119, 87, 0.18) 48%, rgba(253, 186, 116, 0.14) 52%, transparent 78%);
+      background-size: 240% 100%;
     }
     body[data-provider="openai"] .web-search-sources-wrap {
-      background: rgba(24, 24, 26, 0.92);
-      border-color: rgba(255, 255, 255, 0.16);
+      background: linear-gradient(135deg, rgba(25, 25, 28, 0.94), rgba(18, 18, 20, 0.96));
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    body[data-provider="openai"] .web-search-sources-wrap.is-searching::before {
+      background: linear-gradient(105deg, transparent 22%, rgba(255, 255, 255, 0.14) 50%, transparent 78%);
+      background-size: 240% 100%;
+    }
+    body[data-provider="openrouter"] .web-search-sources-wrap {
+      background: linear-gradient(135deg, rgba(22, 18, 36, 0.94), rgba(15, 13, 26, 0.96));
+      border-color: rgba(139, 92, 246, 0.34);
+    }
+    body[data-provider="openrouter"] .web-search-sources-wrap.is-searching::before {
+      background: linear-gradient(105deg, transparent 22%, rgba(167, 139, 250, 0.2) 50%, transparent 78%);
+      background-size: 240% 100%;
+    }
+    @keyframes webBeamSweep {
+      0% { background-position: 200% 0; }
+      100% { background-position: -120% 0; }
     }
     .web-search-bar-row {
+      position: relative;
+      z-index: 1;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 7px 11px;
+      padding: 8px 12px;
       cursor: pointer;
       user-select: none;
+      transition: background 0.18s ease;
     }
     .web-search-bar-row:hover {
-      background: rgba(255, 255, 255, 0.035);
+      background: rgba(255, 255, 255, 0.04);
     }
     .web-search-bar-left {
       display: inline-flex;
@@ -2584,10 +2682,64 @@
       font-weight: 600;
       color: #e5e7eb;
     }
+    .web-research-radar {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #60a5fa;
+    }
+    body[data-provider="anthropic"] .web-research-radar { color: #e07a5f; }
+    body[data-provider="openai"] .web-research-radar { color: #ffffff; }
+    body[data-provider="openrouter"] .web-research-radar { color: #a78bfa; }
+    .web-search-sources-wrap.is-searching .web-research-radar svg {
+      animation: webGlobeSpin 2.6s linear infinite;
+    }
+    @keyframes webGlobeSpin {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.08); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
     .web-search-bar-text {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    .web-live-domain-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #bfdbfe;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.28);
+      white-space: nowrap;
+      flex-shrink: 0;
+      animation: webDomainSlideIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    body[data-provider="anthropic"] .web-live-domain-badge {
+      color: #fed7aa;
+      background: rgba(217, 119, 87, 0.16);
+      border-color: rgba(217, 119, 87, 0.34);
+    }
+    body[data-provider="openai"] .web-live-domain-badge {
+      color: #f4f4f5;
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+    body[data-provider="openrouter"] .web-live-domain-badge {
+      color: #ddd6fe;
+      background: rgba(139, 92, 246, 0.18);
+      border-color: rgba(167, 139, 250, 0.34);
+    }
+    @keyframes webDomainSlideIn {
+      from { opacity: 0; transform: translateX(12px) scale(0.94); filter: blur(3px); }
+      to { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
     }
     .web-search-bar-right {
       display: inline-flex;
@@ -2596,10 +2748,84 @@
       flex-shrink: 0;
       margin-left: auto;
     }
-    .web-favicon-stack {
+    /* 2026 Kinetic 2-Slot Sliding & Fading Logo Stage (visible ONLY while collapsed; 3rd logo evicts 1st!) */
+    .web-logo-stage {
+      position: relative;
+      width: 52px;
+      height: 26px;
+      overflow: hidden;
+      flex-shrink: 0;
       display: inline-flex;
       align-items: center;
-      padding-left: 4px;
+      justify-content: flex-end;
+      transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    }
+    .web-search-sources-wrap.expanded .web-logo-stage {
+      width: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .web-logo-slide-chip {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #141824;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      will-change: transform, opacity, filter;
+      transition:
+        transform 0.54s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.46s ease,
+        box-shadow 0.4s ease;
+    }
+    .web-logo-slide-chip img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .web-logo-slide-chip.pos-enter {
+      transform: translateX(26px) scale(0.62);
+      opacity: 0;
+      filter: blur(4px);
+      z-index: 3;
+    }
+    .web-logo-slide-chip.pos-fresh {
+      transform: translateX(0px) scale(1);
+      opacity: 1;
+      filter: blur(0px);
+      z-index: 3;
+      box-shadow: 0 0 0 1.5px rgba(96, 165, 250, 0.65), 0 4px 12px rgba(0, 0, 0, 0.48);
+    }
+    body[data-provider="anthropic"] .web-logo-slide-chip.pos-fresh {
+      box-shadow: 0 0 0 1.5px rgba(217, 119, 87, 0.72), 0 4px 12px rgba(0, 0, 0, 0.48);
+    }
+    body[data-provider="openai"] .web-logo-slide-chip.pos-fresh {
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.62), 0 4px 12px rgba(0, 0, 0, 0.48);
+    }
+    body[data-provider="openrouter"] .web-logo-slide-chip.pos-fresh {
+      box-shadow: 0 0 0 1.5px rgba(167, 139, 250, 0.75), 0 4px 12px rgba(0, 0, 0, 0.48);
+    }
+    .web-logo-slide-chip.pos-faded {
+      transform: translateX(-22px) scale(0.86);
+      opacity: 0.46;
+      filter: blur(0.45px) saturate(0.75);
+      z-index: 2;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+    .web-logo-slide-chip.pos-exit {
+      transform: translateX(-44px) scale(0.54);
+      opacity: 0;
+      filter: blur(5px);
+      z-index: 1;
+      pointer-events: none;
     }
     .web-favicon-chip {
       width: 20px;
@@ -2607,16 +2833,12 @@
       border-radius: 50%;
       background: #181c26;
       border: 1.5px solid #0b0e15;
-      margin-left: -5px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
       flex-shrink: 0;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-    }
-    .web-favicon-chip:first-child {
-      margin-left: 0;
     }
     .web-favicon-chip img,
     .web-source-favicon img {
@@ -2631,6 +2853,9 @@
       color: #93c5fd;
       white-space: nowrap;
     }
+    body[data-provider="anthropic"] .web-sources-count-lbl { color: #fdba74; }
+    body[data-provider="openai"] .web-sources-count-lbl { color: #e4e4e7; }
+    body[data-provider="openrouter"] .web-sources-count-lbl { color: #c4b5fd; }
     .web-expand-arrow-btn {
       width: 22px;
       height: 22px;
@@ -2640,19 +2865,27 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.2s ease, background 0.16s ease;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
     }
+    body[data-provider="anthropic"] .web-expand-arrow-btn { background: rgba(217, 119, 87, 0.18); color: #fdba74; }
+    body[data-provider="openai"] .web-expand-arrow-btn { background: rgba(255, 255, 255, 0.12); color: #f4f4f5; }
+    body[data-provider="openrouter"] .web-expand-arrow-btn { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; }
     .web-search-sources-wrap.expanded .web-expand-arrow-btn {
       transform: rotate(180deg);
       background: rgba(59, 130, 246, 0.28);
     }
     .web-search-drawer {
       display: none;
-      padding: 8px 11px 11px;
+      padding: 9px 12px 12px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
-      background: rgba(10, 12, 18, 0.65);
+      background: rgba(10, 12, 18, 0.68);
       flex-direction: column;
       gap: 8px;
+      animation: webDrawerReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes webDrawerReveal {
+      from { opacity: 0; transform: translateY(-6px); filter: blur(3px); }
+      to { opacity: 1; transform: translateY(0); filter: blur(0); }
     }
     .web-search-sources-wrap.expanded .web-search-drawer {
       display: flex;
@@ -2952,119 +3185,190 @@
       0%, 100% { box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22), 0 4px 12px rgba(220, 38, 38, 0.4); }
       50% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0.34), 0 4px 18px rgba(220, 38, 38, 0.6); }
     }
-    .composer-capsule.is-recording-memo #composer-input {
+    .composer-capsule.is-recording-memo #composer-input,
+    .composer-capsule.is-recording-memo .composer-bottom-bar {
       display: none !important;
     }
     .composer-voice-memo {
       display: none;
       width: 100%;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 6px 10px;
-      border-radius: 14px;
-      background: rgba(15, 19, 30, 0.92);
-      border: 1px solid rgba(96, 165, 250, 0.36);
-      min-height: 44px;
+      flex-direction: column;
+      gap: 12px;
+      padding: 6px 4px 4px;
+      border-radius: 16px;
+      background: transparent;
+      animation: voiceMemoEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-    body[data-provider="anthropic"] .composer-voice-memo {
-      background: rgba(28, 25, 23, 0.95);
-      border-color: rgba(217, 105, 63, 0.45);
-    }
-    body[data-provider="openai"] .composer-voice-memo {
-      background: rgba(22, 22, 24, 0.95);
-      border-color: rgba(255, 255, 255, 0.28);
+    @keyframes voiceMemoEnter {
+      from { opacity: 0; transform: translateY(6px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .composer-capsule.is-recording-memo .composer-voice-memo {
       display: flex;
     }
-    .voice-memo-left {
+    .voice-memo-live-wrap {
+      width: 100%;
+      min-height: 44px;
+      max-height: 175px;
+      overflow-y: auto;
+      padding: 2px 6px 0;
+      scroll-behavior: smooth;
+    }
+    .voice-memo-live-text {
+      font-size: 15.5px;
+      line-height: 1.58;
+      color: var(--text-primary);
+      opacity: 0.52;
+      white-space: pre-wrap;
+      word-break: break-word;
+      transition: opacity 0.22s ease;
+      font-weight: 400;
+    }
+    .voice-memo-live-text.is-empty {
+      opacity: 0.44;
+      font-style: normal;
+    }
+    .voice-memo-live-text.is-converting {
+      opacity: 0.72;
+    }
+    .voice-memo-live-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--text-muted);
+      opacity: 0.85;
+    }
+    .voice-memo-rec-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4c8df6;
+      box-shadow: 0 0 8px rgba(76, 141, 246, 0.75);
+      animation: voiceDotBlink 1.15s ease-in-out infinite;
+    }
+    body[data-provider="anthropic"] .voice-memo-rec-dot {
+      background: #d97757;
+      box-shadow: 0 0 8px rgba(217, 119, 87, 0.8);
+    }
+    body[data-provider="openai"] .voice-memo-rec-dot {
+      background: #ffffff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+    }
+    body[data-provider="openrouter"] .voice-memo-rec-dot {
+      background: #8b5cf6;
+      box-shadow: 0 0 8px rgba(139, 92, 246, 0.8);
+    }
+    @keyframes voiceDotBlink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.42; transform: scale(0.8); }
+    }
+    .voice-memo-timer {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .voice-memo-status {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .voice-memo-controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+    .voice-memo-ctrl-left {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       flex-shrink: 0;
     }
-    .voice-memo-rec-dot {
-      width: 9px;
-      height: 9px;
+    .voice-memo-circle-btn {
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
-      background: #ef4444;
-      box-shadow: 0 0 8px #ef4444;
-      animation: voiceDotBlink 1s ease-in-out infinite;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.1);
+      color: #f3f4f6;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, filter 0.16s ease;
     }
-    @keyframes voiceDotBlink {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.84); }
+    .voice-memo-circle-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.18);
+      transform: scale(1.05);
     }
-    .voice-memo-timer {
-      font-family: "JetBrains Mono", Consolas, monospace;
-      font-size: 12.5px;
-      font-weight: 700;
+    .voice-memo-circle-btn:active:not(:disabled) {
+      transform: scale(0.93);
+    }
+    .voice-memo-circle-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+    /* Provider-colored Send arrow button matching Anthropic / OpenAI / Google / OpenRouter */
+    .voice-memo-circle-btn.send-accent {
+      background: linear-gradient(135deg, #4c8df6, #2563eb);
+      border-color: rgba(147, 197, 253, 0.5);
       color: #ffffff;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.42);
     }
-    .voice-memo-status {
-      font-size: 12px;
-      font-weight: 600;
-      color: #93c5fd;
-      white-space: nowrap;
+    body[data-provider="anthropic"] .voice-memo-circle-btn.send-accent {
+      background: #d97757;
+      border-color: rgba(253, 186, 116, 0.35);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(217, 119, 87, 0.42);
     }
-    body[data-provider="anthropic"] .voice-memo-status {
-      color: #fdba74;
+    body[data-provider="openai"] .voice-memo-circle-btn.send-accent {
+      background: #ffffff;
+      border-color: rgba(255, 255, 255, 0.85);
+      color: #0d0d0d;
+      box-shadow: 0 4px 14px rgba(255, 255, 255, 0.22);
+    }
+    body[data-provider="openrouter"] .voice-memo-circle-btn.send-accent {
+      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+      border-color: rgba(196, 181, 253, 0.45);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.44);
+    }
+    .voice-memo-circle-btn.send-accent:hover:not(:disabled) {
+      filter: brightness(1.08);
     }
     .voice-memo-wave {
       flex: 1 1 auto;
-      min-width: 70px;
-      height: 28px;
+      min-width: 80px;
+      height: 36px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 3px;
       overflow: hidden;
+      position: relative;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
     }
-    .voice-wave-bar {
-      width: 3.5px;
-      height: 6px;
-      border-radius: 99px;
-      background: linear-gradient(180deg, #60a5fa, #3b82f6);
-      transition: height 0.06s linear;
-      flex-shrink: 0;
-    }
-    body[data-provider="anthropic"] .voice-wave-bar {
-      background: linear-gradient(180deg, #fdba74, #d9693f);
-    }
-    body[data-provider="openai"] .voice-wave-bar {
-      background: linear-gradient(180deg, #ffffff, #cbd5e1);
-    }
-    body[data-provider="openrouter"] .voice-wave-bar {
-      background: linear-gradient(180deg, #a5b4fc, #818cf8);
-    }
-    .voice-memo-actions {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .voice-memo-act-btn {
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      cursor: pointer;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.07);
-      color: #e5e7eb;
-    }
-    .voice-memo-act-btn.confirm {
-      background: #2563eb;
-      border-color: #60a5fa;
-      color: #ffffff;
-    }
-    body[data-provider="anthropic"] .voice-memo-act-btn.confirm {
-      background: #d9693f;
-      border-color: #fdba74;
+    .voice-memo-wave-canvas {
+      width: 100%;
+      height: 36px;
+      display: block;
     }
     @media (max-width: 600px) {
-      .voice-memo-status { display: none; }
+      .voice-memo-circle-btn {
+        width: 34px;
+        height: 34px;
+      }
+      .voice-memo-live-text {
+        font-size: 14.5px;
+      }
     }
 
     .claude-tenor-strip {
@@ -7386,7 +7690,7 @@
             <span id="header-update-label">Update</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.1.4-beta">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.1.5-beta">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -7724,17 +8028,39 @@
             <div class="composer-attachments" id="composer-attachments"></div>
 
             <div class="composer-input-row">
-              <textarea id="composer-input" rows="1" placeholder="Ask Brief…"></textarea>
+              <textarea id="composer-input" rows="1" placeholder="Ask Brief…" dir="auto"></textarea>
               <div class="composer-voice-memo" id="composer-voice-memo" aria-live="polite">
-                <div class="voice-memo-left">
-                  <span class="voice-memo-rec-dot"></span>
-                  <span class="voice-memo-timer" id="voice-memo-timer">0:00</span>
-                  <span class="voice-memo-status" id="voice-memo-status">Listening clearly…</span>
+                <div class="voice-memo-live-wrap" id="voice-memo-live-wrap">
+                  <div class="voice-memo-live-text is-empty" id="voice-memo-live-text" dir="auto">Listening… speak clearly</div>
+                  <div class="voice-memo-live-meta">
+                    <span class="voice-memo-rec-dot"></span>
+                    <span class="voice-memo-timer" id="voice-memo-timer">0:00</span>
+                    <span class="voice-memo-status" id="voice-memo-status">Listening…</span>
+                  </div>
                 </div>
-                <div class="voice-memo-wave" id="voice-memo-wave" aria-hidden="true"></div>
-                <div class="voice-memo-actions">
-                  <button class="voice-memo-act-btn" id="voice-memo-cancel" type="button" title="Cancel voice memo">✕</button>
-                  <button class="voice-memo-act-btn confirm" id="voice-memo-done" type="button" title="Convert speech to text">✓ Text</button>
+                <div class="voice-memo-controls-row">
+                  <div class="voice-memo-ctrl-left">
+                    <button class="voice-memo-circle-btn send-accent" id="voice-memo-send" type="button" title="Convert &amp; send immediately" aria-label="Send voice message">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="19" x2="12" y2="5"></line>
+                        <polyline points="5 12 12 5 19 12"></polyline>
+                      </svg>
+                    </button>
+                    <button class="voice-memo-circle-btn" id="voice-memo-done" type="button" title="Stop &amp; convert to editable text" aria-label="Stop and convert to text">
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                        <rect x="5" y="5" width="14" height="14" rx="3"></rect>
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="voice-memo-wave" id="voice-memo-wave" aria-hidden="true">
+                    <canvas class="voice-memo-wave-canvas" id="voice-memo-wave-canvas"></canvas>
+                  </div>
+                  <button class="voice-memo-circle-btn" id="voice-memo-cancel" type="button" title="Cancel &amp; discard voice memo" aria-label="Cancel voice memo">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
                 </div>
               </div>
             </div>
@@ -8387,7 +8713,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">News · v2.1.4-beta</span>
+          <span class="news-version-pill" id="news-live-version-pill">News · v2.1.5-beta</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -8395,10 +8721,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.1.4-beta — Stay, Watch &amp; Verify Engine (5 Min – 4 Hours Endurance), Wholesome 👀🍿 Watching Cursor &amp; Final Output Verification
+              Brief v2.1.5-beta — Live Voice Dictation (50% Fade + Scrolling Waveform), 5 Response Actions, 2026 Research Animations &amp; Direct Android Keyboard
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              You are on <strong>v2.1.4-beta</strong> · Live global update &amp; news sync active for Windows, Linux &amp; Android (Honor MagicOS, Samsung &amp; ColorOS).
+              You are on <strong>v2.1.5-beta</strong> · Live global update &amp; news sync active for Windows, Linux &amp; Android (Honor MagicOS, Samsung &amp; ColorOS).
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -8437,7 +8763,7 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.1.4-beta</span>
+              <span id="news-col-ver-label">What’s New in v2.1.5-beta</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
               <li><strong>Stay, Watch &amp; Verify Engine (5 Min Ready → 4 Hours Max):</strong> Brief never quits early while a terminal, installer, OS flasher/validator, AI video generator, download, or another AI agent is still loading — it stays patiently, monitors progress, and catches errors, denials, or permission prompts immediately.</li>
@@ -9391,16 +9717,20 @@
           } else if (blk.type === 'heading') {
             const tag = 'h' + blk.level;
             const el = createElement(tag);
+            el.setAttribute('dir', 'auto');
             el.innerHTML = renderInlineMarkdown(blk.text);
             container.appendChild(el);
           } else if (blk.type === 'quote') {
             const q = createElement('blockquote');
+            q.setAttribute('dir', 'auto');
             q.innerHTML = renderInlineMarkdown(blk.text).replace(/\n/g, '<br>');
             container.appendChild(q);
           } else if (blk.type === 'ul' || blk.type === 'ol') {
             const list = createElement(blk.type);
+            list.setAttribute('dir', 'auto');
             for (const item of blk.items) {
               const li = createElement('li');
+              li.setAttribute('dir', 'auto');
               li.innerHTML = renderInlineMarkdown(item);
               list.appendChild(li);
             }
@@ -9430,6 +9760,7 @@
             container.appendChild(table);
           } else if (blk.type === 'p') {
             const p = createElement('p');
+            p.setAttribute('dir', 'auto');
             p.innerHTML = renderInlineMarkdown(blk.text).replace(/\n/g, '<br>');
             container.appendChild(p);
           }
@@ -10964,15 +11295,21 @@
         scrollThreadToBottom();
       }
 
-      function scrollThreadToBottom() {
+      function scrollThreadToBottom(force) {
         requestAnimationFrame(() => {
-          DOM.messagesScroll.scrollTop = DOM.messagesScroll.scrollHeight;
+          const sc = DOM.messagesScroll;
+          if (!sc) return;
+          const distFromBottom = sc.scrollHeight - sc.scrollTop - sc.clientHeight;
+          if (force || distFromBottom < 200) {
+            sc.scrollTop = sc.scrollHeight;
+          }
         });
       }
 
       function buildUserMessageEl(msg) {
         const row = createElement('div', { className: 'msg-row user' });
         const bubble = createElement('div', { className: 'msg-bubble-user' });
+        bubble.setAttribute('dir', 'auto');
         bubble.appendChild(document.createTextNode(msg.text || ''));
         if (Array.isArray(msg.attachments) && msg.attachments.length) {
           const list = createElement('div', { className: 'msg-user-attachments' });
@@ -11119,20 +11456,107 @@
 
         if (!msg.streaming) {
           const acts = createElement('div', { className: 'msg-actions' });
-          acts.appendChild(createElement('button', {
-            className: 'msg-act-btn',
+          const isLiked = !!msg.liked;
+
+          // 1. Like (saves & keeps the liked response highlighted)
+          const likeBtn = createElement('button', {
+            className: 'msg-icon-btn' + (isLiked ? ' liked' : ''),
             type: 'button',
-            text: 'Copy',
-            onClick: () => copyToClipboard(msg.text || '', 'Reply copied.')
-          }));
+            title: isLiked ? 'Liked & Saved (click to remove like)' : 'Like & Save response',
+            ariaLabel: 'Like response',
+            html: '<svg width="17" height="17" viewBox="0 0 24 24" fill="' + (isLiked ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>',
+            onClick: () => {
+              msg.liked = !msg.liked;
+              msg.savedAt = msg.liked ? new Date().toISOString() : '';
+              saveChatsNow();
+              renderThread();
+              if (msg.liked) showToast('Liked & saved response.', 'ok');
+            }
+          });
+          acts.appendChild(likeBtn);
+
+          // 2. Dislike (removes the disliked response cleanly from the thread!)
+          const dislikeBtn = createElement('button', {
+            className: 'msg-icon-btn',
+            type: 'button',
+            title: 'Dislike & remove response',
+            ariaLabel: 'Dislike response',
+            html: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z"/><path d="M17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>',
+            onClick: () => {
+              const chat = getActiveChat();
+              if (!chat || !Array.isArray(chat.messages)) return;
+              row.classList.add('removing');
+              setTimeout(() => {
+                const pos = chat.messages.findIndex((m) => m && m.id === msg.id);
+                if (pos >= 0) {
+                  chat.messages.splice(pos, 1);
+                  chat.updatedAt = new Date().toISOString();
+                  saveChatsNow();
+                  renderThread();
+                  showToast('Disliked response removed.', 'ok');
+                }
+              }, 220);
+            }
+          });
+          acts.appendChild(dislikeBtn);
+
+          // 3. Regenerate (circular refresh icon)
           if (typeof index === 'number') {
             acts.appendChild(createElement('button', {
-              className: 'msg-act-btn',
+              className: 'msg-icon-btn',
               type: 'button',
-              text: 'Regenerate',
+              title: 'Regenerate response',
+              ariaLabel: 'Regenerate response',
+              html: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>',
               onClick: () => regenerateFromIndex(index)
             }));
           }
+
+          // 4. Share (3-node share icon)
+          acts.appendChild(createElement('button', {
+            className: 'msg-icon-btn',
+            type: 'button',
+            title: 'Share response',
+            ariaLabel: 'Share response',
+            html: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>',
+            onClick: async () => {
+              const shareText = String(msg.text || '').trim();
+              if (!shareText) return;
+              if (navigator.share) {
+                try {
+                  await navigator.share({ title: 'Brief AI Response', text: shareText });
+                  return;
+                } catch (_) { /* cancelled or unsupported -> fallback to clipboard */ }
+              }
+              copyToClipboard(shareText, 'Response copied — ready to share!');
+            }
+          }));
+
+          // 5. Copy (dual-sheet copy icon with instant checkmark morph)
+          const copySvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+          const checkSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+          const copyBtn = createElement('button', {
+            className: 'msg-icon-btn',
+            type: 'button',
+            title: 'Copy response',
+            ariaLabel: 'Copy response',
+            html: copySvg,
+            onClick: () => {
+              copyToClipboard(msg.text || '', 'Reply copied.');
+              copyBtn.classList.add('copied');
+              copyBtn.innerHTML = checkSvg;
+              setTimeout(() => {
+                copyBtn.classList.remove('copied');
+                copyBtn.innerHTML = copySvg;
+              }, 1400);
+            }
+          });
+          acts.appendChild(copyBtn);
+
+          if (isLiked) {
+            acts.appendChild(createElement('span', { className: 'msg-saved-pill', text: 'Saved' }));
+          }
+
           col.appendChild(acts);
         }
 
@@ -11560,11 +11984,82 @@
         return { isActivelySearching, liveQuery: msg._liveWebQuery || '', queries, links, domains };
       }
 
+      function mountWebLogoCarousel(stageEl, wrapEl, domainBadgeEl, domains, isLiveSearching) {
+        if (!stageEl || !domains || !domains.length) return;
+        const cleanDoms = domains.filter((d, i, arr) => d && arr.indexOf(d) === i);
+        if (!cleanDoms.length) return;
+
+        // Maintain at most 2 visible logos: incoming slides in fresh -> older glides left & fades -> 3rd evicts 1st cleanly!
+        let activeChips = [];
+        let cursorIdx = 0;
+
+        const pushNextLogo = (dom) => {
+          if (!stageEl.isConnected) return;
+          if (wrapEl && wrapEl.classList.contains('expanded')) return;
+
+          // Demote existing chips: current fresh -> faded left; previous faded -> exit & vanish!
+          for (const chip of activeChips) {
+            if (chip.classList.contains('pos-fresh')) {
+              chip.classList.remove('pos-fresh');
+              chip.classList.add('pos-faded');
+            } else if (chip.classList.contains('pos-faded')) {
+              chip.classList.remove('pos-faded');
+              chip.classList.add('pos-exit');
+              const doomed = chip;
+              setTimeout(() => { try { doomed.remove(); } catch (_) {} }, 540);
+            }
+          }
+          activeChips = activeChips.filter((c) => !c.classList.contains('pos-exit'));
+
+          const freshChip = createSiteFaviconNode(dom, 'web-logo-slide-chip pos-enter');
+          stageEl.appendChild(freshChip);
+          activeChips.push(freshChip);
+          // Force layout paint before springing into crisp foreground slot
+          void freshChip.offsetWidth;
+          requestAnimationFrame(() => {
+            freshChip.classList.remove('pos-enter');
+            freshChip.classList.add('pos-fresh');
+          });
+
+          if (domainBadgeEl && isLiveSearching) {
+            domainBadgeEl.textContent = dom;
+            domainBadgeEl.style.animation = 'none';
+            void domainBadgeEl.offsetWidth;
+            domainBadgeEl.style.animation = '';
+          }
+        };
+
+        // Choreographed entrance: Logo 1 immediately -> Logo 2 slides in pushing #1 left+faded -> Logo 3 evicts #1!
+        pushNextLogo(cleanDoms[cursorIdx++ % cleanDoms.length]);
+        if (cleanDoms.length >= 2) {
+          setTimeout(() => {
+            if (stageEl.isConnected) pushNextLogo(cleanDoms[cursorIdx++ % cleanDoms.length]);
+          }, 580);
+        }
+        if (cleanDoms.length >= 3 || isLiveSearching) {
+          let stepsRemaining = isLiveSearching ? 999 : Math.min(cleanDoms.length, 6);
+          const iv = setInterval(() => {
+            if (!stageEl.isConnected) {
+              clearInterval(iv);
+              return;
+            }
+            if (wrapEl && wrapEl.classList.contains('expanded')) return;
+            if (!isLiveSearching && stepsRemaining <= 0) {
+              clearInterval(iv);
+              return;
+            }
+            stepsRemaining--;
+            pushNextLogo(cleanDoms[cursorIdx++ % cleanDoms.length]);
+          }, isLiveSearching ? 1250 : 1450);
+          stageEl._carouselIv = iv;
+        }
+      }
+
       function buildWebSearchSourcesEl(msg) {
         const info = collectMsgWebActivity(msg);
         if (!info) return null;
         const wrap = createElement('div', {
-          className: 'web-search-sources-wrap' + (msg._webDrawerOpen ? ' expanded' : ''),
+          className: 'web-search-sources-wrap' + (msg._webDrawerOpen ? ' expanded' : '') + (info.isActivelySearching ? ' is-searching' : ''),
           dataset: { webWrapFor: msg.id || '' }
         });
 
@@ -11578,28 +12073,39 @@
         });
 
         const left = createElement('div', { className: 'web-search-bar-left' });
+        left.appendChild(createElement('span', {
+          className: 'web-research-radar',
+          html: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>'
+        }));
         const lastQ = info.liveQuery || (info.queries.length ? info.queries[info.queries.length - 1].query : '');
         const summaryLabel = info.isActivelySearching
-          ? ('Searching the web' + (lastQ ? (': "' + clipWorkLabel(lastQ, 42) + '"') : '…'))
+          ? ('Researching' + (lastQ ? (': "' + clipWorkLabel(lastQ, 36) + '"') : ' the web…'))
           : (info.links.length
-              ? ('Searched the web · ' + info.links.length + ' ' + (info.links.length === 1 ? 'website' : 'websites') + (lastQ ? (' for "' + clipWorkLabel(lastQ, 32) + '"') : ''))
-              : ('Searched: "' + clipWorkLabel(lastQ || 'web', 40) + '"'));
+              ? ('Researched ' + info.links.length + ' ' + (info.links.length === 1 ? 'source' : 'sources') + (lastQ ? (' · "' + clipWorkLabel(lastQ, 30) + '"') : ''))
+              : ('Searched: "' + clipWorkLabel(lastQ || 'web', 38) + '"'));
         left.appendChild(createElement('span', {
           className: 'web-search-bar-text' + (info.isActivelySearching ? ' trace-head-shimmer' : ''),
           text: summaryLabel
         }));
+
+        const siteDomains = (info.links.length ? info.links.map((l) => l.domain) : info.domains)
+          .filter((d, idx, arr) => d && arr.indexOf(d) === idx)
+          .slice(0, 8);
+        if (!siteDomains.length) siteDomains.push('duckduckgo.com');
+
+        let liveDomBadge = null;
+        if (info.isActivelySearching) {
+          liveDomBadge = createElement('span', {
+            className: 'web-live-domain-badge',
+            text: siteDomains[0]
+          });
+          left.appendChild(liveDomBadge);
+        }
         bar.appendChild(left);
 
         const right = createElement('div', { className: 'web-search-bar-right' });
-        const stack = createElement('span', { className: 'web-favicon-stack' });
-        const siteDomains = (info.links.length ? info.links.map((l) => l.domain) : info.domains)
-          .filter((d, idx, arr) => d && arr.indexOf(d) === idx)
-          .slice(0, 5);
-        if (!siteDomains.length) siteDomains.push('duckduckgo.com');
-        for (const dom of siteDomains) {
-          stack.appendChild(createSiteFaviconNode(dom, 'web-favicon-chip'));
-        }
-        right.appendChild(stack);
+        const stage = createElement('span', { className: 'web-logo-stage', ariaHidden: 'true' });
+        right.appendChild(stage);
         if (info.links.length) {
           right.appendChild(createElement('span', {
             className: 'web-sources-count-lbl',
@@ -11612,6 +12118,9 @@
         }));
         bar.appendChild(right);
         wrap.appendChild(bar);
+
+        // Kick off kinetic 2-slot sliding-fade logo carousel once mounted in the live DOM!
+        requestAnimationFrame(() => mountWebLogoCarousel(stage, wrap, liveDomBadge, siteDomains, info.isActivelySearching));
 
         const drawer = createElement('div', { className: 'web-search-drawer' });
         if (info.queries.length) {
@@ -12716,7 +13225,7 @@
               resolve();
               return;
             }
-            const step = Math.max(2, Math.ceil(remaining / 8));
+            const step = Math.max(1, Math.min(5, Math.ceil(remaining / 14)));
             shownLen = Math.min(target.length, shownLen + step);
             msg.text = target.slice(0, shownLen);
             if (chat.id === State.activeChatId) {
@@ -12728,7 +13237,7 @@
               }
             }
             if (shownLen < target.length) {
-              setTimeout(tick, 16);
+              setTimeout(tick, 32);
             } else {
               resolve();
             }
@@ -12975,7 +13484,7 @@
               renderThread();
               while (curLen < finalChatTxt.length && !State.stopped) {
                 const rem = finalChatTxt.length - curLen;
-                const stepChars = Math.max(2, Math.min(9, Math.ceil(rem / 10)));
+                const stepChars = Math.max(1, Math.min(5, Math.ceil(rem / 14)));
                 curLen = Math.min(finalChatTxt.length, curLen + stepChars);
                 assistantMsg.text = finalChatTxt.slice(0, curLen);
                 const prose = document.querySelector('[data-msg-id="' + assistantMsg.id + '"] .msg-prose');
@@ -12984,7 +13493,7 @@
                   prose.appendChild(createElement('span', { className: 'typing-caret' }));
                   scrollThreadToBottom();
                 }
-                await new Promise((r) => setTimeout(r, 22));
+                await new Promise((r) => setTimeout(r, 34));
               }
             }
             assistantMsg.text = finalChatTxt;
@@ -13630,7 +14139,6 @@
         const shortMask = (m) => {
           const s = String(m || '').trim();
           if (!s) return '';
-          if (s.length <= 16) return s;
           if (s.length <= 16) return s;
           return s.slice(0, 4) + '••••' + s.slice(-4);
         };
@@ -14311,8 +14819,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.1.4-beta';
-      const BRIEF_BUILD_NUMBER = 222;
+      const BRIEF_NEWS_VERSION = '2.1.5-beta';
+      const BRIEF_BUILD_NUMBER = 225;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -15707,6 +16215,9 @@
         converting: false,
         startedMs: 0,
         timerId: null,
+        liveChunkTimerId: null,
+        liveChunkBusy: false,
+        lastChunkLen: 0,
         rafId: 0,
         audioCtx: null,
         mediaStream: null,
@@ -15718,8 +16229,11 @@
         webSpeechRec: null,
         webSpeechFinal: '',
         webSpeechInterim: '',
+        liveServerText: '',
         usingAndroidNative: false,
-        androidRmsLevel: 0.08
+        androidRmsLevel: 0.06,
+        waveHistory: [],
+        lastWavePushMs: 0
       };
 
       function encodeFloat32ToWavBase64(chunks, inputSampleRate) {
@@ -15784,11 +16298,47 @@
       }
 
       function initVoiceWaveBars() {
-        const wave = $('voice-memo-wave');
-        if (!wave || wave.children.length) return;
-        for (let i = 0; i < 28; i++) {
-          wave.appendChild(createElement('span', { className: 'voice-wave-bar' }));
+        VoiceMemoState.waveHistory = new Array(56).fill(0.03);
+        VoiceMemoState.lastWavePushMs = performance.now();
+      }
+
+      function getCombinedLiveMemoText() {
+        const speechJoined = [VoiceMemoState.webSpeechFinal, VoiceMemoState.webSpeechInterim]
+          .map((s) => String(s || '').trim())
+          .filter(Boolean)
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (speechJoined) return speechJoined;
+        return String(VoiceMemoState.liveServerText || '').replace(/\s+/g, ' ').trim();
+      }
+
+      function renderVoiceMemoLiveText() {
+        const el = $('voice-memo-live-text');
+        const wrap = $('voice-memo-live-wrap');
+        if (!el) return;
+        const live = getCombinedLiveMemoText();
+        const existing = (DOM.composerInput && DOM.composerInput.value) ? String(DOM.composerInput.value).trim() : '';
+        if (live) {
+          el.textContent = existing ? (existing + ' ' + live) : live;
+          el.classList.remove('is-empty');
+        } else if (existing) {
+          el.textContent = existing + ' …';
+          el.classList.remove('is-empty');
+        } else {
+          el.textContent = VoiceMemoState.converting ? 'Converting speech to text…' : 'Listening… speak clearly';
+          el.classList.add('is-empty');
         }
+        el.classList.toggle('is-converting', !!VoiceMemoState.converting);
+        if (wrap) wrap.scrollTop = wrap.scrollHeight;
+      }
+
+      function voiceMemoProviderPalette() {
+        const p = getActiveUiProvider();
+        if (p === 'anthropic') return { bar: 'rgba(245, 240, 234, 0.94)', peak: '#d97757', dot: 'rgba(235, 226, 214, 0.42)' };
+        if (p === 'openai') return { bar: 'rgba(255, 255, 255, 0.96)', peak: '#e5e7eb', dot: 'rgba(255, 255, 255, 0.36)' };
+        if (p === 'openrouter') return { bar: 'rgba(237, 233, 254, 0.95)', peak: '#a78bfa', dot: 'rgba(196, 181, 253, 0.42)' };
+        return { bar: 'rgba(224, 242, 254, 0.95)', peak: '#60a5fa', dot: 'rgba(147, 197, 253, 0.42)' };
       }
 
       function formatMemoTimer(sec) {
@@ -15815,6 +16365,11 @@
           clearInterval(VoiceMemoState.timerId);
           VoiceMemoState.timerId = null;
         }
+        if (VoiceMemoState.liveChunkTimerId) {
+          clearInterval(VoiceMemoState.liveChunkTimerId);
+          VoiceMemoState.liveChunkTimerId = null;
+        }
+        VoiceMemoState.liveChunkBusy = false;
         if (VoiceMemoState.rafId) {
           cancelAnimationFrame(VoiceMemoState.rafId);
           VoiceMemoState.rafId = 0;
@@ -15846,41 +16401,98 @@
         VoiceMemoState.active = false;
         VoiceMemoState.converting = false;
         VoiceMemoState.usingAndroidNative = false;
+        VoiceMemoState.webSpeechFinal = '';
+        VoiceMemoState.webSpeechInterim = '';
+        VoiceMemoState.liveServerText = '';
         if (DOM.composerCapsule) DOM.composerCapsule.classList.remove('is-recording-memo');
         const micGrp = $('voice-mic-group');
         if (micGrp) micGrp.classList.remove('recording');
         const micBtn = $('voice-mic-btn');
         if (micBtn) micBtn.classList.remove('recording');
         const doneBtn = $('voice-memo-done');
-        if (doneBtn) {
-          doneBtn.disabled = false;
-          doneBtn.textContent = '✓ Text';
-        }
+        if (doneBtn) doneBtn.disabled = false;
+        const sendBtn = $('voice-memo-send');
+        if (sendBtn) sendBtn.disabled = false;
       }
 
+      function sampleLiveMicAmplitude() {
+        if (VoiceMemoState.converting) return 0.14;
+        if (VoiceMemoState.analyser) {
+          const td = new Uint8Array(VoiceMemoState.analyser.fftSize);
+          VoiceMemoState.analyser.getByteTimeDomainData(td);
+          let sumSq = 0;
+          for (let i = 0; i < td.length; i++) {
+            const v = (td[i] - 128) / 128;
+            sumSq += v * v;
+          }
+          const rms = Math.sqrt(sumSq / td.length);
+          return Math.min(1, Math.max(0.02, rms * 4.4));
+        }
+        return Math.min(1, Math.max(0.03, Number(VoiceMemoState.androidRmsLevel) || 0.05));
+      }
+
+      // Smooth scrolling-left tape waveform: each sampled amplitude stays fixed in height as it glides leftwards!
       function animateVoiceWaveLoop() {
         if (!VoiceMemoState.active) return;
-        const wave = $('voice-memo-wave');
-        const bars = wave ? wave.querySelectorAll('.voice-wave-bar') : [];
-        if (bars.length) {
-          if (VoiceMemoState.analyser && !VoiceMemoState.converting) {
-            const freq = new Uint8Array(VoiceMemoState.analyser.frequencyBinCount);
-            VoiceMemoState.analyser.getByteFrequencyData(freq);
-            const step = Math.max(1, Math.floor(freq.length / bars.length));
-            for (let i = 0; i < bars.length; i++) {
-              const v = (freq[Math.min(freq.length - 1, i * step)] || 0) / 255;
-              const boost = Math.min(1, v * 1.45);
-              const h = Math.round(5 + boost * 22);
-              bars[i].style.height = h + 'px';
+        const canvas = $('voice-memo-wave-canvas');
+        if (canvas) {
+          const now = performance.now();
+          const pushIntervalMs = 74;
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          const cssW = Math.max(80, Math.floor(canvas.clientWidth || 180));
+          const cssH = 36;
+          if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+            canvas.width = cssW * dpr;
+            canvas.height = cssH * dpr;
+          }
+          const pitch = 6; // 3px bar + 3px gap
+          const maxBars = Math.ceil(cssW / pitch) + 3;
+          if (!Array.isArray(VoiceMemoState.waveHistory) || VoiceMemoState.waveHistory.length < maxBars) {
+            const pad = new Array(Math.max(0, maxBars - (VoiceMemoState.waveHistory ? VoiceMemoState.waveHistory.length : 0))).fill(0.03);
+            VoiceMemoState.waveHistory = pad.concat(VoiceMemoState.waveHistory || []);
+          }
+          while (now - VoiceMemoState.lastWavePushMs >= pushIntervalMs) {
+            VoiceMemoState.lastWavePushMs += pushIntervalMs;
+            const lvl = sampleLiveMicAmplitude();
+            VoiceMemoState.waveHistory.push(lvl);
+            if (VoiceMemoState.waveHistory.length > maxBars) {
+              VoiceMemoState.waveHistory.shift();
             }
-          } else {
-            const t = performance.now() / 1000;
-            const lvl = VoiceMemoState.converting ? 0.38 : Math.max(0.14, VoiceMemoState.androidRmsLevel || 0.22);
-            for (let i = 0; i < bars.length; i++) {
-              const w = (Math.sin(t * 7.2 + i * 0.55) + 1) * 0.5;
-              const h = Math.round(5 + lvl * (7 + w * 18));
-              bars[i].style.height = h + 'px';
+          }
+          const frac = Math.min(1, Math.max(0, (now - VoiceMemoState.lastWavePushMs) / pushIntervalMs));
+          const subShift = frac * pitch;
+          const ctx2d = canvas.getContext('2d');
+          if (ctx2d) {
+            ctx2d.save();
+            ctx2d.scale(dpr, dpr);
+            ctx2d.clearRect(0, 0, cssW, cssH);
+            const pal = voiceMemoProviderPalette();
+            const hist = VoiceMemoState.waveHistory;
+            const midY = cssH / 2;
+            const barW = 2.8;
+            const rightStart = cssW - 4;
+            for (let i = 0; i < hist.length; i++) {
+              const idxFromRight = hist.length - 1 - i;
+              const x = rightStart - idxFromRight * pitch - subShift;
+              if (x < -pitch || x > cssW + pitch) continue;
+              const v = hist[i];
+              if (v < 0.085) {
+                // Subtle clean baseline dot for silence (exact look of screenshot!)
+                ctx2d.fillStyle = pal.dot;
+                ctx2d.beginPath();
+                ctx2d.arc(x, midY, 1.35, 0, Math.PI * 2);
+                ctx2d.fill();
+              } else {
+                const h = Math.max(5, Math.min(cssH - 6, 4 + Math.pow(v, 0.85) * (cssH - 10)));
+                const y = midY - h / 2;
+                const r = barW / 2;
+                ctx2d.fillStyle = v > 0.68 ? pal.peak : pal.bar;
+                ctx2d.beginPath();
+                ctx2d.roundRect ? ctx2d.roundRect(x - r, y, barW, h, r) : ctx2d.rect(x - r, y, barW, h);
+                ctx2d.fill();
+              }
             }
+            ctx2d.restore();
           }
         }
         VoiceMemoState.rafId = requestAnimationFrame(animateVoiceWaveLoop);
@@ -15890,15 +16502,29 @@
         if (State.running || VoiceMemoState.active || VoiceMemoState.converting) return;
         initVoiceWaveBars();
         VoiceMemoState.pcmChunks = [];
+        VoiceMemoState.lastChunkLen = 0;
         VoiceMemoState.webSpeechFinal = '';
         VoiceMemoState.webSpeechInterim = '';
+        VoiceMemoState.liveServerText = '';
         VoiceMemoState.usingAndroidNative = false;
-        VoiceMemoState.androidRmsLevel = 0.16;
+        VoiceMemoState.androidRmsLevel = 0.05;
 
         const isAndroidApp = document.documentElement.getAttribute('data-platform') === 'android' ||
           (State.os && State.os.platform === 'android');
 
-        // Start optional simultaneous Web Speech API recognition if browser supports it cleanly
+        // On Android: prefer native SpeechRecognizer FIRST so real-time 50%-faded text + live RMS stream immediately!
+        if (isAndroidApp && api && api.startNativeVoiceMemo) {
+          const nat = await api.startNativeVoiceMemo().catch(() => ({ ok: false }));
+          if (nat && nat.needsPermission) {
+            showToast('Allow Microphone permission once, then tap the Mic button again!', 'ok');
+            return;
+          }
+          if (nat && nat.ok) {
+            VoiceMemoState.usingAndroidNative = true;
+          }
+        }
+
+        // On Desktop (Windows/Linux): start simultaneous Web Speech API when available
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (SpeechRec && !isAndroidApp) {
           try {
@@ -15915,6 +16541,7 @@
               }
               if (fin.trim()) VoiceMemoState.webSpeechFinal = fin.trim();
               VoiceMemoState.webSpeechInterim = inter.trim();
+              renderVoiceMemoLiveText();
             };
             rec.onerror = () => {};
             rec.start();
@@ -15933,13 +16560,12 @@
         }, useExactId ? { deviceId: { exact: useExactId } } : {});
 
         let gotWebAudio = false;
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        if (!VoiceMemoState.usingAndroidNative && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
           let stream = null;
           try {
             stream = await navigator.mediaDevices.getUserMedia({ audio: makeAudioConstraints(preferredMicId) });
           } catch (_) {
             if (preferredMicId) {
-              // If selected USB/Aux mic was unplugged, fall back cleanly to system default mic
               stream = await navigator.mediaDevices.getUserMedia({ audio: makeAudioConstraints('') }).catch(() => null);
             }
           }
@@ -15955,8 +16581,8 @@
               if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
               const src = ctx.createMediaStreamSource(stream);
               const analyser = ctx.createAnalyser();
-              analyser.fftSize = 128;
-              analyser.smoothingTimeConstant = 0.72;
+              analyser.fftSize = 256;
+              analyser.smoothingTimeConstant = 0.65;
               const proc = ctx.createScriptProcessor(4096, 1, 1);
               proc.onaudioprocess = (e) => {
                 if (!VoiceMemoState.active || VoiceMemoState.converting) return;
@@ -15981,17 +16607,6 @@
           }
         }
 
-        if (!gotWebAudio && isAndroidApp && api && api.startNativeVoiceMemo) {
-          const nat = await api.startNativeVoiceMemo().catch(() => ({ ok: false }));
-          if (nat && nat.needsPermission) {
-            showToast('Allow Microphone permission once, then tap the Mic button again!', 'ok');
-            return;
-          }
-          if (nat && nat.ok) {
-            VoiceMemoState.usingAndroidNative = true;
-          }
-        }
-
         if (!gotWebAudio && !VoiceMemoState.usingAndroidNative && !VoiceMemoState.webSpeechRec) {
           showToast('Microphone access was blocked or no microphone was detected.', 'error');
           return;
@@ -16010,13 +16625,41 @@
           ? clipWorkLabel(State.settings.selectedMicLabel, 24)
           : '';
         if ($('voice-memo-status')) {
-          $('voice-memo-status').textContent = activeMicShort ? ('Listening · ' + activeMicShort) : 'Listening clearly…';
+          $('voice-memo-status').textContent = activeMicShort ? ('Listening · ' + activeMicShort) : 'Listening…';
         }
+        renderVoiceMemoLiveText();
 
         VoiceMemoState.timerId = setInterval(() => {
           const sec = Math.max(0, Math.floor((Date.now() - VoiceMemoState.startedMs) / 1000));
           if ($('voice-memo-timer')) $('voice-memo-timer').textContent = formatMemoTimer(sec);
         }, 250);
+
+        // Live rolling speech-to-text preview on Electron desktop (if browser Web Speech API isn't emitting live words)
+        if (gotWebAudio && api && api.transcribeVoice) {
+          VoiceMemoState.liveChunkTimerId = setInterval(async () => {
+            if (!VoiceMemoState.active || VoiceMemoState.converting || VoiceMemoState.liveChunkBusy) return;
+            if (VoiceMemoState.webSpeechFinal || VoiceMemoState.webSpeechInterim) return;
+            const curChunks = VoiceMemoState.pcmChunks.length;
+            if (curChunks < 10 || curChunks <= VoiceMemoState.lastChunkLen + 4) return;
+            VoiceMemoState.liveChunkBusy = true;
+            VoiceMemoState.lastChunkLen = curChunks;
+            try {
+              const snap = VoiceMemoState.pcmChunks.slice();
+              const wavBase64 = encodeFloat32ToWavBase64(snap, VoiceMemoState.sampleRate || 48000);
+              if (wavBase64) {
+                const res = await api.transcribeVoice({ wavBase64 });
+                if (VoiceMemoState.active && !VoiceMemoState.converting && res && res.ok && res.text) {
+                  VoiceMemoState.liveServerText = String(res.text).trim();
+                  renderVoiceMemoLiveText();
+                }
+              }
+            } catch (_) { /* silent background preview */ }
+            finally {
+              VoiceMemoState.liveChunkBusy = false;
+            }
+          }, 2600);
+        }
+
         animateVoiceWaveLoop();
       }
 
@@ -16029,25 +16672,25 @@
         if (DOM.composerInput) DOM.composerInput.focus();
       }
 
-      async function finishAndConvertVoiceMemo() {
+      async function finishAndConvertVoiceMemo(autoSend) {
         if (!VoiceMemoState.active || VoiceMemoState.converting) return;
         VoiceMemoState.converting = true;
-        if ($('voice-memo-status')) $('voice-memo-status').textContent = 'Converting speech to text…';
+        if ($('voice-memo-status')) $('voice-memo-status').textContent = autoSend ? 'Sending…' : 'Converting to text…';
+        renderVoiceMemoLiveText();
         const doneBtn = $('voice-memo-done');
-        if (doneBtn) {
-          doneBtn.disabled = true;
-          doneBtn.textContent = 'Converting…';
-        }
+        const sendBtn = $('voice-memo-send');
+        if (doneBtn) doneBtn.disabled = true;
+        if (sendBtn) sendBtn.disabled = true;
 
         if (VoiceMemoState.usingAndroidNative && api && api.stopNativeVoiceMemo) {
           await api.stopNativeVoiceMemo(false).catch(() => {});
-          // Wait briefly for Android SpeechRecognizer final onResults callback
-          await new Promise((r) => setTimeout(r, 650));
-          const spokenNat = (VoiceMemoState.webSpeechFinal || VoiceMemoState.webSpeechInterim || '').trim();
+          await new Promise((r) => setTimeout(r, 420));
+          const spokenNat = getCombinedLiveMemoText();
           teardownVoiceMemoAudio();
           closeVoiceMemoUi();
           if (spokenNat) {
             insertTranscribedVoiceText(spokenNat);
+            if (autoSend) sendCurrentMessage();
           } else {
             showToast('No clear speech detected — try speaking a little closer to the mic.', 'warn');
           }
@@ -16056,7 +16699,7 @@
 
         const chunks = VoiceMemoState.pcmChunks.slice();
         const sr = VoiceMemoState.sampleRate || 48000;
-        const browserSpeechFallback = (VoiceMemoState.webSpeechFinal || VoiceMemoState.webSpeechInterim || '').trim();
+        const liveFallback = getCombinedLiveMemoText();
         teardownVoiceMemoAudio();
 
         let transcribed = '';
@@ -16069,15 +16712,16 @@
                 transcribed = String(res.text).trim();
               }
             }
-          } catch (_) { /* fall back to browser speech if available */ }
+          } catch (_) { /* fall back to live transcript */ }
         }
-        if (!transcribed && browserSpeechFallback) {
-          transcribed = browserSpeechFallback;
+        if (!transcribed && liveFallback) {
+          transcribed = liveFallback;
         }
 
         closeVoiceMemoUi();
         if (transcribed) {
           insertTranscribedVoiceText(transcribed);
+          if (autoSend) sendCurrentMessage();
         } else {
           showToast('Could not hear clear words. Please speak clearly and try again.', 'warn');
           if (DOM.composerInput) DOM.composerInput.focus();
@@ -16255,10 +16899,11 @@
         const micGrp = $('voice-mic-group');
         const cancelBtn = $('voice-memo-cancel');
         const doneBtn = $('voice-memo-done');
+        const sendBtn = $('voice-memo-send');
         if (micBtn) {
           micBtn.addEventListener('click', () => {
             closePopovers();
-            if (VoiceMemoState.active) finishAndConvertVoiceMemo();
+            if (VoiceMemoState.active) finishAndConvertVoiceMemo(false);
             else startVoiceMemoRecording();
           });
         }
@@ -16294,7 +16939,10 @@
           cancelBtn.addEventListener('click', () => cancelVoiceMemoRecording());
         }
         if (doneBtn) {
-          doneBtn.addEventListener('click', () => finishAndConvertVoiceMemo());
+          doneBtn.addEventListener('click', () => finishAndConvertVoiceMemo(false));
+        }
+        if (sendBtn) {
+          sendBtn.addEventListener('click', () => finishAndConvertVoiceMemo(true));
         }
         if (api && api.onVoiceRms) {
           api.onVoiceRms((p) => {
@@ -16304,20 +16952,24 @@
         if (api && api.onVoicePartial) {
           api.onVoicePartial((p) => {
             if (p && p.text) {
-              VoiceMemoState.webSpeechInterim = String(p.text);
-              if ($('voice-memo-status')) $('voice-memo-status').textContent = clipWorkLabel(p.text, 28);
+              const t = String(p.text).trim();
+              if (p.isFinal) {
+                VoiceMemoState.webSpeechFinal = (VoiceMemoState.webSpeechFinal ? (VoiceMemoState.webSpeechFinal + ' ') : '') + t;
+                VoiceMemoState.webSpeechInterim = '';
+              } else {
+                VoiceMemoState.webSpeechInterim = t;
+              }
+              renderVoiceMemoLiveText();
             }
           });
         }
         if (api && api.onVoiceResult) {
           api.onVoiceResult((p) => {
             if (p && p.ok && p.text) {
-              VoiceMemoState.webSpeechFinal = String(p.text);
-              if (VoiceMemoState.active && VoiceMemoState.usingAndroidNative && !VoiceMemoState.converting) {
-                teardownVoiceMemoAudio();
-                closeVoiceMemoUi();
-                insertTranscribedVoiceText(p.text);
-              }
+              const t = String(p.text).trim();
+              VoiceMemoState.webSpeechFinal = (VoiceMemoState.webSpeechFinal ? (VoiceMemoState.webSpeechFinal + ' ') : '') + t;
+              VoiceMemoState.webSpeechInterim = '';
+              renderVoiceMemoLiveText();
             }
           });
         }
@@ -16445,8 +17097,8 @@
             const tLvl = String(msg.thinkingLevel || (State.settings && State.settings.thinkingLevel) || 'medium').toLowerCase();
             const isFast = /flash-?lite|\bflash\b|luna|haiku/.test(mId);
             const take = (isFast && (tLvl === 'low' || tLvl === 'medium'))
-              ? Math.max(2, Math.min(9, Math.ceil(diff / 9)))
-              : Math.max(2, Math.min(7, Math.ceil(diff / 11)));
+              ? Math.max(1, Math.min(5, Math.ceil(diff / 13)))
+              : Math.max(1, Math.min(4, Math.ceil(diff / 16)));
             streamShown = streamTarget.slice(0, streamShown.length + take);
             msg.text = streamShown;
             if (chat.id === State.activeChatId) {
@@ -16458,7 +17110,7 @@
               }
             }
             if (streamShown.length < streamTarget.length) {
-              streamTimer = setTimeout(pumpStreamTyping, 22);
+              streamTimer = setTimeout(pumpStreamTyping, 36);
             }
           }
         }

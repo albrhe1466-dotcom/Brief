@@ -1,37 +1,37 @@
 {
-  "version": "2.1.4-beta",
-  "build": 222,
-  "releasedAt": "2026-11-28",
+  "version": "2.1.5-beta",
+  "build": 225,
+  "releasedAt": "2026-11-29",
   "mandatoryAndroid": true,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Android-v2.1.4-beta.apk",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Android-v2.1.5-beta.apk",
   "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Setup.exe",
   "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Linux-x64.deb",
-  "headline": "Brief v2.1.4-beta — Self-Reliant Agent Guardrails (Zero Random Tabs/Terminals/Other-AI Launches), Local-Time Usage Reset Clock & Ultra-Patient Watching",
+  "headline": "Brief v2.1.5-beta — Live 50%-Fade Voice Dictation & Scrolling Waveform, 5 Clean Action Buttons, 2026 Research Animations & Android Direct Keyboard",
   "bullets": [
-    "Self-Reliant Agent Guardrails (Windows, Linux & Android): Brief thinks, codes, writes, and solves tasks on its own — hard runtime guardrails now block unsolicited Claude/ChatGPT/other-AI launches, random browser tabs, Ctrl+T spam, and stray desktop terminal windows unless you explicitly ask for them.",
-    "Usage Reset Clock Below the Top-Right Usage Ring: Shows 'Resetting usage at: <your local time>' right beneath the usage circle and ALWAYS resets usage back to 0% when that local clock time hits — whether you are at 0%, 35%, 99%, or 100%.",
-    "Ultra-Patient Stay, Watch & Multi-Permission Engine (Up to 4 Hours, 3–16 Permission Grants): Stays quietly on active processes with wholesome 👀🍿 / 👀🍕 / 👀☕ cursor labels, never spams 'I'm still waiting', and skips false-positive static UI triggers.",
-    "Real Post-Completion Testing Across All 4 LLMs (Gemini, OpenAI, Claude & OpenRouter): Verifies files, exit codes, and real outputs before reporting success."
+    "Android Direct Regular Keyboard Typing & Claude Code / Codex Perfection Bar: Removed fragile touch-keyboard letter poking on Android — Brief now types cleanly via direct keyboard input like Windows & Linux, verifies real videos/sources, and iterates until code works perfectly.",
+    "Upgraded Live Voice Memo Mic (50%-Faded Live Text + Scrolling-Left Tape Waveform): Watch your words stream live at 50% fade right above a smooth 60fps scrolling-left waveform (bars stay fixed in height while gliding left), with provider-matched colors (Anthropic, OpenAI, Google, OpenRouter) and instant Send (↑), Stop-to-Text (■), and Cancel (✕).",
+    "Richer Long-Form Replies, Smooth Readable Typing Speed & Exactly 5 Action Buttons: Thorough well-structured responses (with clean Arabic RTL & English LTR formatting), steadier non-chaotic streaming speed, and 5 crisp buttons under every answer (Like & Save, Dislike to remove, Regenerate, Share, Copy).",
+    "2026 Kinetic Web-Research Logo Animations + Local-Time Usage Reset Clock: Sleek beam shimmer and a 2-slot sliding-fade website logo carousel while collapsed (2nd logo fades 1st left, 3rd logo smoothly evicts 1st), plus 'Resetting usage at: <local time>' right below the top usage circle."
   ],
   "photos": [
     {
-      "src": "assets/news-v214-stay-watch.svg",
-      "tag": "Self-Reliant · v2.1.4-beta",
-      "title": "Self-Reliant Agent + Local-Time Usage Reset Clock",
-      "caption": "Does the work itself without opening random tabs, terminals, or other AIs — plus shows 'Resetting usage at: <local time>' under the top usage circle with guaranteed auto-reset."
-    },
-    {
       "src": "assets/news-v213-voice-memo.svg",
-      "tag": "All 4 LLMs · v2.1.4-beta",
-      "title": "Voice Memo Waveform & PC Mic Selector",
-      "caption": "Tap the Microphone next to Send to record a live waveform voice memo and convert spoken words into exact text across Gemini, OpenAI, Claude & OpenRouter."
+      "tag": "Live Dictation · v2.1.5-beta",
+      "title": "Live 50%-Fade Voice Text & Scrolling Waveform",
+      "caption": "Speak naturally and watch live 50%-faded text appear above a smooth scrolling-left waveform with provider-matched Send (↑), Stop-to-Text (■), and Cancel (✕) controls."
     },
     {
       "src": "assets/news-v213-web-search.svg",
-      "tag": "Live Search · v2.1.4-beta",
-      "title": "Web Search Website Logos & ▾ Visited Links",
-      "caption": "See real website favicons on the right when Brief searches the web, expand the ▾ drawer to inspect queries & visited pages, and open any link with the blue button."
+      "tag": "2026 Motion · v2.1.5-beta",
+      "title": "Kinetic Sliding-Fade Web Research Logos",
+      "caption": "Watch live website logos slide in from the right, softly fade left, and rotate smoothly as Brief researches — expand the ▾ arrow anytime to inspect every source."
+    },
+    {
+      "src": "assets/news-v214-stay-watch.svg",
+      "tag": "All 3 OSes · v2.1.5-beta",
+      "title": "Direct Android Keyboard, Self-Reliance & Reset Clock",
+      "caption": "Direct regular keyboard typing on Android, hard self-reliance guardrails, and the local-time usage reset clock right below the top usage circle."
     }
   ]
 }
