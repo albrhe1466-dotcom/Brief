@@ -2,7 +2,7 @@
   <img src="assets/brief-wordmark.png" alt="Brief AI Logo" width="320">
 </p>
 
-<h1 align="center">Brief AI · v2.1.5-beta</h1>
+<h1 align="center">Brief AI · v2.1.6-beta</h1>
 
 <p align="center">
   <strong>Private Multi-Platform AI Assistant &amp; Live Screen Agent for Windows, Linux &amp; Android Phones/Tablets</strong><br>
@@ -11,21 +11,21 @@
 
 ---
 
-## Download & Install (`v2.1.5-beta`)
+## Download & Install (`v2.1.6-beta`)
 
 - **Official Website (GitHub Pages):** https://albrhe1466-dotcom.github.io/Brief/
-- **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Setup.exe)
-- **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/brief-package.zip)
-- **Android Phones & Tablets APK (Samsung One UI, Honor MagicOS, ColorOS, Pixel, Xiaomi):** [Brief-Android-v2.1.5-beta.apk](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Android-v2.1.5-beta.apk)
+- **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.6-beta/Brief-Setup.exe)
+- **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.6-beta/brief-package.zip)
+- **Android Phones & Tablets APK (Samsung One UI, Honor MagicOS, ColorOS, Pixel, Xiaomi):** [Brief-Android-v2.1.6-beta.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.6-beta/Brief-Android-v2.1.6-beta.apk)
 - **Linux Desktop Packages (x64 & ARM64):**
-  - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Linux-x64.tar.gz)
-  - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Linux-arm64.tar.gz)
+  - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.6-beta/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.6-beta/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.6-beta/Brief-Linux-x64.tar.gz)
+  - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.6-beta/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.6-beta/Brief-Linux-arm64.tar.gz)
 
-## What's New in `v2.1.5-beta`
+## What's New in `v2.1.6-beta`
 
-- **Stay, Watch & Verify Engine (5 Min Ready → 4 Hours Max):** Brief never stops early while a terminal, OS flasher/validator, AI video generator, download, installer, or another AI agent is still loading — it stays patiently across Background & Live modes on Windows, Linux & Android for all 4 LLM providers, catches errors/denials immediately, and verifies final outputs & drives before saying Done.
-- **Wholesome Eye + Snack Watching Cursor (`👀🍿` / `👀🍕` / `👀☕` / `👀🍪`):** Rotating watching status pills with live elapsed timers right beside the floating cursor and status bar.
-- **Voice Memo Waveform & PC Mic Selector + Live Web Search Logos:** Voice-to-text across all 4 LLMs, real website favicons + `▾` sources drawer, and crisp `brief^Ai` adaptive icons across every platform.
+- **Stable Long Voice Sessions:** Dictation keeps listening through pauses, preserves live words across short rolling audio windows, uses Brief’s app language, and caps retained audio so long sessions cannot exhaust memory.
+- **Correct Speech Language:** Android and desktop recognition follow Brief’s language instead of silently using the device locale. Final conversion keeps the live transcript intact.
+- **Windows, Linux & Android:** The expanded live voice studio, transcript animation, and mouse movement notice ship together as v2.1.6-beta.
 
 ## Supported AI Providers (Bring Your Own Key)
 

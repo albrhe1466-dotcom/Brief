@@ -897,7 +897,9 @@ class AgentRunner extends EventEmitter {
       let thoughtText = '';
       // STRICT MODEL LOCK: Always run the exact model the user selected. NEVER demote to weaker models.
       const activeChatModel = modelInfo.id;
-      const fastTimeoutMs = (isFastModel && (tLevel === 'low' || tLevel === 'medium')) ? 16000 : 32000;
+      // Keep chat responsive across Google, OpenAI, Anthropic and OpenRouter.
+      // A stalled stream gets one direct same-model fallback, with a firm cap.
+      const fastTimeoutMs = isFastModel ? 13000 : 22000;
       const chatWebDecls = useSearch
         ? declarations({ includeScreen: false }).filter((d) => d.name === 'web_search' || d.name === 'fetch_url')
         : [];
@@ -977,7 +979,7 @@ class AgentRunner extends EventEmitter {
             }
             const isTransient = !fullText && !isDailyQuota && (['server', 'rate', 'timeout', 'network'].includes(chatErr.kind) || /high demand|overloaded|temporarily|try again|capacity|timed out|per[\s_-]*minute/i.test(errMsg) || (retryMs > 0 && retryMs <= 65000));
             if (isTransient && attempt < 1) {
-              const waitMs = Math.min(35000, Math.max(2000, retryMs || (3000 * (attempt + 1))));
+              const waitMs = Math.min(8000, Math.max(1200, retryMs || (2500 * (attempt + 1))));
               this.emitLog({ kind: 'retry', status: 'warn', model: activeChatModel, tool: 'chat_retry', detail: `${activeChatModel} rate-limited/busy; waiting ${Math.round(waitMs / 1000)}s and retrying same model` });
               this.setStatus({ running: true, state: 'thinking', mode: 'chat', model: activeChatModel, stepText: `${activeChatModel} rate limit — retrying in ${Math.round(waitMs / 1000)}s…` });
               await sleep(waitMs);

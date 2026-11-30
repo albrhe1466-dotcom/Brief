@@ -12,6 +12,8 @@ const root = path.resolve(__dirname, '..');
 const appHtml = fs.readFileSync(path.join(root, 'app.html'), 'utf8');
 const androidSource = fs.readFileSync(path.join(root, 'android', 'app', 'src', 'main', 'java', 'com', 'brief', 'desktop', 'MainActivity.kt'), 'utf8');
 const systemPrompt = fs.readFileSync(path.join(root, 'src', 'main', 'systemPrompt.js'), 'utf8');
+const agentSource = fs.readFileSync(path.join(root, 'src', 'main', 'agent.js'), 'utf8');
+const { ProviderRouter } = require('../src/main/providers');
 
 function extractFunction(source, name) {
   const marker = `function ${name}(`;
@@ -40,10 +42,14 @@ function extractFunction(source, name) {
 }
 
 const context = {
-  VoiceMemoState: { webSpeechFinal: '', webSpeechInterim: '', liveServerText: '' }
+  VoiceMemoState: {
+    webSpeechFinal: '', webSpeechInterim: '', liveServerText: '',
+    pcmChunks: [], pcmSampleCount: 0, pcmTotalSamples: 0, sampleRate: 10
+  }
 };
 vm.createContext(context);
-for (const name of ['normalizeVoiceTranscript', 'mergeVoiceTranscript', 'commitVoiceFinalText', 'getCombinedLiveMemoText']) {
+vm.runInContext('const MAX_VOICE_BUFFER_SECONDS = 45;', context);
+for (const name of ['normalizeVoiceTranscript', 'mergeVoiceTranscript', 'commitVoiceFinalText', 'getCombinedLiveMemoText', 'appendVoicePcmChunk', 'getRecentVoicePcmSnapshot', 'encodeFloat32ToWavBase64']) {
   vm.runInContext(extractFunction(appHtml, name), context, { filename: `app.html:${name}` });
 }
 
@@ -64,12 +70,45 @@ context.VoiceMemoState.webSpeechFinal = 'one two three';
 context.commitVoiceFinalText('three four');
 assert.strictEqual(context.getCombinedLiveMemoText(), 'one two three four');
 
+// Continuous dictation retains transcript indefinitely while audio stays bounded.
+context.appendVoicePcmChunk(new Float32Array(400).fill(1));
+context.appendVoicePcmChunk(new Float32Array(200).fill(2));
+assert.strictEqual(context.VoiceMemoState.pcmSampleCount, 450, 'PCM history must be capped at 45 seconds');
+assert.strictEqual(context.VoiceMemoState.pcmTotalSamples, 600, 'Total captured samples must remain monotonic after trimming');
+const latestSamples = context.getRecentVoicePcmSnapshot(10).reduce((n, chunk) => n + chunk.length, 0);
+assert.strictEqual(latestSamples, 100, 'Live transcription snapshots must stay within their requested window');
+assert.throws(() => context.encodeFloat32ToWavBase64([new Float32Array(451)], 10), /safe size/, 'Oversized audio must fail with a controlled error before allocating a typed array');
+
 assert(appHtml.includes('waitForNativeVoiceFinal(1800)'), 'Android final-result wait must replace the former fixed 420 ms delay');
 assert(appHtml.includes('}, 1100);'), 'Desktop fallback must refresh live previews faster than the former 2.6 s loop');
 assert(appHtml.includes('const pushIntervalMs = 64;'), 'Memo waveform must use the slightly faster 64 ms tape cadence');
+assert(appHtml.includes('voiceSurfaceExpand'), 'Voice memo must expand from the normal composer into the larger live speech surface');
+assert(appHtml.includes('animateVoiceMemoToComposer'), 'Final dictation must visibly become a solid transcript before returning to the normal composer');
+assert(appHtml.includes('opacity: 0.44;'), 'Live voice words must remain readable at the requested 40–45% fade');
+assert(appHtml.includes('mouse-work-guard'), 'The old top-right running status must be replaced with the mouse-movement guard');
+assert(!appHtml.includes('task-running-pill'), 'The old top-right task-running pill must not remain in the interface');
+assert(appHtml.includes('}, 7000);'), 'Mouse-movement notice must remain visible for seven seconds');
 assert(androidSource.includes('transientRetryCount < 4'), 'Android must retry transient recognizer failures');
 assert(androidSource.includes('ERROR_NETWORK_TIMEOUT'), 'Android network timeouts must be handled as retryable');
 assert(androidSource.includes('voiceMemoCycle'), 'Late recognizer callbacks must be isolated per dictation cycle');
+assert(androidSource.includes('RecognizerIntent.EXTRA_LANGUAGE, speechLanguage'), 'Android recognition must use Brief’s app language instead of the device locale');
+assert(appHtml.includes('rec.lang = rawLang'), 'Desktop recognition must use Brief’s app language');
+assert(appHtml.includes('VoiceMemoState.webSpeechRec !== rec'), 'Continuous desktop recognition must safely restart after a recognition cycle ends');
+assert(appHtml.includes('await waitForDesktopVoiceFinal(700)'), 'Desktop dictation must briefly collect final recognizer words before closing');
 assert(systemPrompt.includes('SEARCH WHEN GENUINELY UNCERTAIN'), 'Unknown people/topics must trigger a search instead of a guess');
+assert(agentSource.includes('const fastTimeoutMs = isFastModel ? 13000 : 22000;'), 'Chat requests for every provider must have a bounded response window');
+assert(agentSource.includes('Math.min(8000, Math.max(1200, retryMs'), 'Busy-provider retries must not leave Chat waiting for an excessive backoff');
 
-console.log('Voice memo regression tests passed: final-word wait, overlap de-duplication, retries, live cadence, and uncertainty search rule.');
+// Verify key selection still routes Chat to each of the four supported providers.
+const providerRouter = new ProviderRouter(() => '', () => 'gemini');
+for (const [key, expected] of [
+  ['AIzaTestKey', 'gemini'],
+  ['sk-test-openai', 'openai'],
+  ['sk-ant-test-key', 'anthropic'],
+  ['sk-or-test-key', 'openrouter']
+]) {
+  assert.strictEqual(providerRouter.activeProvider(key), expected, `${expected} key must route to its provider`);
+  assert(providerRouter.clientFor(expected), `${expected} client must be registered`);
+}
+
+console.log('Voice memo regression tests passed: transcript merging, bounded endless recording, language selection, continuous recognizer recovery, expanded live voice UI, and mouse-movement guard.');

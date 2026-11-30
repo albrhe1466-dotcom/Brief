@@ -404,12 +404,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.1.5-beta"
+        val actualVersionName = pkgInfo?.versionName ?: "2.1.6-beta"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 225
+            pkgInfo?.versionCode ?: 228
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -582,7 +582,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.6-beta")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()
@@ -636,9 +636,9 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun startAndroidApkUpdateJson(apkUrl: String, versionTag: String): String {
-            val safeVer = versionTag.replace(Regex("[^a-zA-Z0-9._-]"), "").removePrefix("v").ifEmpty { "2.1.5-beta" }
+            val safeVer = versionTag.replace(Regex("[^a-zA-Z0-9._-]"), "").removePrefix("v").ifEmpty { "2.1.6-beta" }
             val cleanUrl = apkUrl.trim().ifEmpty {
-                "https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Android-v$safeVer.apk"
+                "https://github.com/albrhe1466-dotcom/Brief/releases/download/v$safeVer/Brief-Android-v$safeVer.apk"
             }
             runOnUiThread {
                 android.widget.Toast.makeText(
@@ -658,7 +658,7 @@ class MainActivity : AppCompatActivity() {
                     val targetApk = File(updatesDir, "Brief-Android-v$safeVer.apk")
                     val candidateUrls = listOf(
                         cleanUrl,
-                        "https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Android.apk"
+                        "https://github.com/albrhe1466-dotcom/Brief/releases/download/v$safeVer/Brief-Android.apk"
                     ).distinct()
                     var downloaded = false
                     var lastErr: Exception? = null
@@ -793,7 +793,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun startNativeVoiceMemoJson(): String {
+        fun startNativeVoiceMemoJson(languageTag: String): String {
             val hasAudio = ContextCompat.checkSelfPermission(
                 this@MainActivity,
                 android.Manifest.permission.RECORD_AUDIO
@@ -894,6 +894,9 @@ class MainActivity : AppCompatActivity() {
                             })
                             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                val speechLanguage = languageTag.trim().takeIf { it.matches(Regex("[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*")) } ?: "en-US"
+                                putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLanguage.replace('_', '-'))
+                                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, speechLanguage.replace('_', '-'))
                                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                                 putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4500L)

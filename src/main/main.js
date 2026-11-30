@@ -648,6 +648,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
+      buildNumber: 228,
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
@@ -782,7 +783,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.6-beta', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -822,10 +823,11 @@ function setupIpc() {
   });
 
   ipcMain.handle('app:install-update', async (_e, rawUrl) => {
+    const releaseTag = 'v' + app.getVersion();
     const cleanUrl = String(rawUrl || '').trim() ||
       (process.platform === 'linux'
-        ? 'https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Linux-x64.deb'
-        : 'https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Setup.exe');
+        ? `https://github.com/albrhe1466-dotcom/Brief/releases/download/${releaseTag}/Brief-Linux-x64.deb`
+        : `https://github.com/albrhe1466-dotcom/Brief/releases/download/${releaseTag}/Brief-Setup.exe`);
     if (process.platform !== 'win32') {
       await shell.openExternal(cleanUrl);
       return { ok: true, mode: 'browser' };

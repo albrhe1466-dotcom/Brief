@@ -703,35 +703,53 @@
       opacity: 0.86;
     }
 
-    /* Steady Task Running header pill (zero blinking) */
-    .task-running-pill {
+    /* Brief only interrupts the header if the user moves the pointer while Work owns the desktop. */
+    .mouse-work-guard {
       display: none;
       align-items: center;
       gap: 6px;
-      padding: 4px 10px;
+      padding: 5px 10px;
       border-radius: 999px;
-      background: rgba(37, 99, 235, 0.2);
-      border: 1px solid rgba(96, 165, 250, 0.55);
-      color: #dbeafe;
-      font-size: 11.5px;
+      background: rgba(251, 191, 36, 0.13);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: #fef3c7;
+      font-size: 11px;
       font-weight: 700;
       white-space: nowrap;
       flex-shrink: 0;
-      max-width: 220px;
+      max-width: min(330px, 42vw);
       overflow: hidden;
       text-overflow: ellipsis;
+      pointer-events: none;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
     }
-
-    .task-running-pill.active {
+    .mouse-work-guard.active {
       display: inline-flex;
+      animation: mouseGuardSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-
-    .task-running-dot {
+    .mouse-work-guard.leaving {
+      animation: mouseGuardSlideOut 0.42s cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+    .mouse-work-guard-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #38bdf8;
+      background: #fbbf24;
       flex-shrink: 0;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.8);
+      animation: mouseGuardDot 1.1s ease-in-out infinite;
+    }
+    @keyframes mouseGuardSlideIn {
+      from { opacity: 0; transform: translateY(-12px) scale(0.96); filter: blur(3px); }
+      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    @keyframes mouseGuardSlideOut {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(14px) scale(0.97); filter: blur(2px); }
+    }
+    @keyframes mouseGuardDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(0.64); opacity: 0.48; }
     }
 
     /* Live Command Prompt / PowerShell Terminal output block inside Work card */
@@ -3185,6 +3203,16 @@
       0%, 100% { box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22), 0 4px 12px rgba(220, 38, 38, 0.4); }
       50% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0.34), 0 4px 18px rgba(220, 38, 38, 0.6); }
     }
+    /* Voice composer: the ordinary text field contracts into a spacious live speech surface. */
+    .composer-capsule.is-recording-memo {
+      min-height: 176px;
+      padding: 12px 16px 12px;
+      border-radius: 28px;
+      border-color: rgba(96, 165, 250, 0.42);
+      background: radial-gradient(130% 155% at 50% -35%, rgba(96, 165, 250, 0.18), transparent 54%), #24262b;
+      box-shadow: 0 17px 52px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(96, 165, 250, 0.1) inset;
+      animation: voiceSurfaceExpand 0.44s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
     .composer-capsule.is-recording-memo #composer-input,
     .composer-capsule.is-recording-memo .composer-bottom-bar {
       display: none !important;
@@ -3193,43 +3221,61 @@
       display: none;
       width: 100%;
       flex-direction: column;
-      gap: 12px;
-      padding: 6px 4px 4px;
-      border-radius: 16px;
+      justify-content: space-between;
+      min-height: 148px;
+      gap: 14px;
+      padding: 6px 5px 3px;
+      border-radius: 20px;
       background: transparent;
-      animation: voiceMemoEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: voiceMemoReveal 0.48s 0.05s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
-    @keyframes voiceMemoEnter {
-      from { opacity: 0; transform: translateY(6px) scale(0.985); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+    @keyframes voiceSurfaceExpand {
+      0% { min-height: 54px; transform: scale(0.985) translateY(5px); border-radius: 23px; opacity: 0.92; }
+      48% { transform: scale(1.012) translateY(-2px); }
+      100% { min-height: 176px; transform: scale(1) translateY(0); border-radius: 28px; opacity: 1; }
+    }
+    @keyframes voiceMemoReveal {
+      0% { opacity: 0; transform: translateY(18px) scale(0.96); filter: blur(5px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
     }
     .composer-capsule.is-recording-memo .composer-voice-memo {
       display: flex;
     }
     .voice-memo-live-wrap {
       width: 100%;
-      min-height: 44px;
-      max-height: 175px;
+      min-height: 84px;
+      max-height: 180px;
       overflow-y: auto;
-      padding: 2px 6px 0;
+      padding: 8px 10px 2px;
       scroll-behavior: smooth;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.055);
     }
     .voice-memo-live-text {
-      font-size: 15.5px;
-      line-height: 1.58;
+      font-size: 17px;
+      line-height: 1.55;
       color: var(--text-primary);
-      opacity: 0.52;
+      opacity: 0.44;
       white-space: pre-wrap;
       word-break: break-word;
-      transition: opacity 0.22s ease;
-      font-weight: 400;
+      transition: opacity 0.28s ease, transform 0.28s ease, color 0.28s ease;
+      font-weight: 480;
+      letter-spacing: -0.01em;
     }
     .voice-memo-live-text.is-empty {
       opacity: 0.44;
       font-style: normal;
     }
     .voice-memo-live-text.is-converting {
-      opacity: 0.72;
+      opacity: 1;
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    .voice-memo-live-text.is-final {
+      opacity: 1;
+      color: #ffffff;
+      transform: translateY(-2px);
     }
     .voice-memo-live-meta {
       display: inline-flex;
@@ -3284,6 +3330,7 @@
       justify-content: space-between;
       gap: 10px;
       width: 100%;
+      padding: 0 2px;
     }
     .voice-memo-ctrl-left {
       display: inline-flex;
@@ -3347,7 +3394,7 @@
     .voice-memo-wave {
       flex: 1 1 auto;
       min-width: 80px;
-      height: 36px;
+      height: 42px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -3358,7 +3405,7 @@
     }
     .voice-memo-wave-canvas {
       width: 100%;
-      height: 36px;
+      height: 42px;
       display: block;
     }
     @media (max-width: 600px) {
@@ -3367,8 +3414,10 @@
         height: 34px;
       }
       .voice-memo-live-text {
-        font-size: 14.5px;
+        font-size: 15.5px;
       }
+      .composer-capsule.is-recording-memo { min-height: 164px; padding: 10px 11px; }
+      .composer-voice-memo { min-height: 138px; }
     }
 
     .claude-tenor-strip {
@@ -5747,7 +5796,7 @@
       .header-pill-btn span:not(.key-status-dot):not(.selector-subbadge) {
         display: none;
       }
-      .task-running-pill {
+      .mouse-work-guard {
         max-width: 120px;
         font-size: 11px;
         padding: 3px 8px;
@@ -7647,9 +7696,9 @@
           </div>
           <span class="header-title" id="header-chat-title">Brief</span>
           <span class="header-project-pill hidden" id="header-project-pill"></span>
-          <span class="task-running-pill" id="task-running-pill" title="Task is actively running">
-            <span class="task-running-dot"></span>
-            <span id="task-running-text">Task Running</span>
+          <span class="mouse-work-guard" id="mouse-work-guard" role="status" aria-live="polite">
+            <span class="mouse-work-guard-dot"></span>
+            <span>Please don’t move the mouse — Brief is working</span>
           </span>
         </div>
 
@@ -7690,7 +7739,7 @@
             <span id="header-update-label">Update</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.1.5-beta">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.1.6-beta">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -8713,7 +8762,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">News · v2.1.5-beta</span>
+          <span class="news-version-pill" id="news-live-version-pill">News · v2.1.6-beta</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -8721,10 +8770,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.1.5-beta — Live Voice Dictation (50% Fade + Scrolling Waveform), 5 Response Actions, 2026 Research Animations &amp; Direct Android Keyboard
+              Brief v2.1.6-beta — Endless Live Dictation, Correct Speech Language &amp; Stable Chat
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              You are on <strong>v2.1.5-beta</strong> · Live global update &amp; news sync active for Windows, Linux &amp; Android (Honor MagicOS, Samsung &amp; ColorOS).
+              You are on <strong>v2.1.6-beta</strong> · Voice sessions now survive long dictation without growing audio memory or switching away from Brief’s language.
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -8763,13 +8812,13 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.1.5-beta</span>
+              <span id="news-col-ver-label">What’s New in v2.1.6-beta</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Stay, Watch &amp; Verify Engine (5 Min Ready → 4 Hours Max):</strong> Brief never quits early while a terminal, installer, OS flasher/validator, AI video generator, download, or another AI agent is still loading — it stays patiently, monitors progress, and catches errors, denials, or permission prompts immediately.</li>
-              <li><strong>Wholesome Eye + Snack Watching Cursor (<code class="mono">👀🍿</code> / <code class="mono">👀🍕</code> / <code class="mono">👀☕</code> / <code class="mono">👀🍪</code>):</strong> Displays rotating wholesome watching status pills with live elapsed timers right beside the floating cursor and status bar across Windows, Linux &amp; Android (Background &amp; Live Visible modes).</li>
-              <li><strong>Real Final Verification Across All 4 Models (Gemini, OpenAI, Claude &amp; OpenRouter):</strong> After long tasks complete, Brief verifies terminal exit codes, generated outputs, and written drives/SD cards before saying Done.</li>
-              <li><strong>Long-Session Endurance:</strong> Smart multi-hour context compaction + Android partial WakeLock keep 5-minute to 4-hour sessions steady on Honor MagicOS, Samsung One UI, Linux &amp; Windows.</li>
+              <li><strong>Long voice sessions stay live:</strong> Recognition resumes after pauses and keeps extending the transcript. Audio now uses a bounded rolling buffer, preventing long sessions from exhausting memory or hitting “Invalid array length.”</li>
+              <li><strong>Correct speech language:</strong> Desktop and Android speech recognition follow Brief’s app language instead of silently using the device’s system language.</li>
+              <li><strong>Words stay on time:</strong> Desktop fallback converts short rolling audio windows and merges overlapping words. Final conversion preserves the live transcript rather than rewriting it.</li>
+              <li><strong>Windows, Linux &amp; Android:</strong> The expanded live voice studio, smooth return-to-chat animation, and seven-second mouse movement notice remain available across all three platforms.</li>
             </ul>
           </div>
 
@@ -8935,7 +8984,7 @@
           runChat: (payload) => callAndroidAsync('runChatAsync', payload),
           runWork: (payload) => callAndroidAsync('runWorkAsync', payload),
           transcribeVoice: (payload) => callAndroidAsync('transcribeVoiceAsync', payload),
-          startNativeVoiceMemo: async () => JSON.parse(window.BriefAndroidBridge.startNativeVoiceMemoJson()),
+          startNativeVoiceMemo: async (languageTag) => JSON.parse(window.BriefAndroidBridge.startNativeVoiceMemoJson(String(languageTag || 'en-US'))),
           stopNativeVoiceMemo: async (cancel) => JSON.parse(window.BriefAndroidBridge.stopNativeVoiceMemoJson(!!cancel)),
           stopAgent: async () => { window.BriefAndroidBridge.stopAgent(); return { ok: true }; },
           resolveApproval: async () => ({ ok: true }),
@@ -9065,6 +9114,13 @@
         workspaceTab: 'work',
         attachments: [],
         running: false,
+        mouseWorkGuard: {
+          armed: false,
+          timerId: null,
+          hideTimerId: null,
+          lastX: null,
+          lastY: null
+        },
         status: {
           running: false,
           state: 'idle',
@@ -13439,7 +13495,7 @@
       async function executeAssistantTurn(chat, assistantMsg, promptText, attachments, mode) {
         if (!assistantMsg.taskPrompt && promptText) assistantMsg.taskPrompt = promptText;
         if (!assistantMsg._startedMs) assistantMsg._startedMs = Date.now();
-        setRunningState(true);
+        setRunningState(true, '', mode);
         // Smoothly transition status label from initial Checking… to Thinking… after 1.1s while streaming
         const claudeTransitionTimer = setTimeout(() => {
           if (assistantMsg && assistantMsg.streaming && !assistantMsg.text) {
@@ -13912,7 +13968,41 @@
         }
       }
 
-      function setRunningState(isRunning, labelText) {
+      function clearMouseWorkGuard() {
+        const guard = $('mouse-work-guard');
+        const state = State.mouseWorkGuard;
+        if (state.timerId) clearTimeout(state.timerId);
+        if (state.hideTimerId) clearTimeout(state.hideTimerId);
+        state.timerId = null;
+        state.hideTimerId = null;
+        state.lastX = null;
+        state.lastY = null;
+        if (guard) guard.classList.remove('active', 'leaving');
+      }
+
+      function showMouseWorkGuard() {
+        const guard = $('mouse-work-guard');
+        const state = State.mouseWorkGuard;
+        if (!guard || !state.armed) return;
+        if (state.timerId) clearTimeout(state.timerId);
+        if (state.hideTimerId) clearTimeout(state.hideTimerId);
+        state.hideTimerId = null;
+        guard.classList.remove('leaving');
+        // Restart the entrance only when this is a fresh notice, not for every pixel moved.
+        if (!guard.classList.contains('active')) {
+          guard.classList.add('active');
+        }
+        state.timerId = setTimeout(() => {
+          state.timerId = null;
+          guard.classList.add('leaving');
+          state.hideTimerId = setTimeout(() => {
+            guard.classList.remove('active', 'leaving');
+            state.hideTimerId = null;
+          }, 430);
+        }, 7000);
+      }
+
+      function setRunningState(isRunning, labelText, runMode) {
         State.running = !!isRunning;
         document.body.classList.toggle('is-running', !!isRunning);
         DOM.sendBtn.disabled = !!isRunning;
@@ -13920,13 +14010,30 @@
         const micGrp = $('voice-mic-group');
         if (micGrp) micGrp.style.display = isRunning ? 'none' : 'inline-flex';
         DOM.emergencyStopBtn.classList.toggle('armed', !!isRunning);
-        const taskPill = $('task-running-pill');
-        const taskTxt = $('task-running-text');
-        if (taskPill) taskPill.classList.toggle('active', !!isRunning);
-        if (taskTxt && isRunning) {
-          taskTxt.textContent = labelText || 'Task Running';
-        }
+        const effectiveMode = String(runMode || (State.status && State.status.mode) || '').toLowerCase();
+        State.mouseWorkGuard.armed = !!isRunning && effectiveMode === 'work';
+        if (!State.mouseWorkGuard.armed) clearMouseWorkGuard();
       }
+
+      // This only listens inside Brief itself. It never blocks the user or moves the
+      // mouse; it offers a calm warning while a Work task is actively controlling apps.
+      window.addEventListener('pointermove', (event) => {
+        const guard = State.mouseWorkGuard;
+        if (!guard || !guard.armed || !State.running) return;
+        const x = Number(event.clientX);
+        const y = Number(event.clientY);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        if (guard.lastX === null || guard.lastY === null) {
+          guard.lastX = x;
+          guard.lastY = y;
+          return;
+        }
+        if (Math.abs(x - guard.lastX) >= 1 || Math.abs(y - guard.lastY) >= 1) {
+          guard.lastX = x;
+          guard.lastY = y;
+          showMouseWorkGuard();
+        }
+      }, { passive: true });
 
       async function triggerEmergencyStop() {
         if (api && api.stopAgent) {
@@ -14820,8 +14927,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.1.5-beta';
-      const BRIEF_BUILD_NUMBER = 225;
+      const BRIEF_NEWS_VERSION = '2.1.6-beta';
+      const BRIEF_BUILD_NUMBER = 228;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -14903,9 +15010,11 @@
           (State.os && State.os.platform === 'android');
         const isLinux = !isAndroid && State.os && State.os.platform === 'linux';
 
-        const apkUrl = rel.apkUrl || ('https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Android-v' + targetVer + '.apk');
-        const winUrl = rel.winUrl || 'https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Setup.exe';
-        const linuxUrl = rel.linuxDebUrl || 'https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Linux-x64.deb';
+        const releaseTag = 'v' + targetVer;
+        const releaseBase = 'https://github.com/albrhe1466-dotcom/Brief/releases/download/' + releaseTag + '/';
+        const apkUrl = rel.apkUrl || (releaseBase + 'Brief-Android-v' + targetVer + '.apk');
+        const winUrl = rel.winUrl || (releaseBase + 'Brief-Setup.exe');
+        const linuxUrl = rel.linuxDebUrl || (releaseBase + 'Brief-Linux-x64.deb');
 
         const statusEl = $('news-update-status');
         if (isAndroid) {
@@ -14984,7 +15093,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.6-beta', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -16226,6 +16335,8 @@
         analyser: null,
         processor: null,
         pcmChunks: [],
+        pcmSampleCount: 0,
+        pcmTotalSamples: 0,
         sampleRate: 16000,
         webSpeechRec: null,
         webSpeechFinal: '',
@@ -16239,9 +16350,54 @@
         lastWavePushMs: 0
       };
 
+      const MAX_VOICE_BUFFER_SECONDS = 45;
+
+      function appendVoicePcmChunk(samples) {
+        const chunk = new Float32Array(samples);
+        if (!chunk.length) return;
+        VoiceMemoState.pcmChunks.push(chunk);
+        VoiceMemoState.pcmSampleCount += chunk.length;
+        VoiceMemoState.pcmTotalSamples += chunk.length;
+        const maxSamples = Math.max(1, Math.floor((VoiceMemoState.sampleRate || 48000) * MAX_VOICE_BUFFER_SECONDS));
+        while (VoiceMemoState.pcmSampleCount > maxSamples && VoiceMemoState.pcmChunks.length) {
+          const excess = VoiceMemoState.pcmSampleCount - maxSamples;
+          const first = VoiceMemoState.pcmChunks[0];
+          if (first.length <= excess) {
+            VoiceMemoState.pcmChunks.shift();
+            VoiceMemoState.pcmSampleCount -= first.length;
+          } else {
+            VoiceMemoState.pcmChunks[0] = first.subarray(excess);
+            VoiceMemoState.pcmSampleCount -= excess;
+          }
+        }
+      }
+
+      function getRecentVoicePcmSnapshot(maxSeconds) {
+        const chunks = VoiceMemoState.pcmChunks;
+        const sampleRate = Math.max(1, Number(VoiceMemoState.sampleRate) || 48000);
+        const seconds = Math.min(MAX_VOICE_BUFFER_SECONDS, Number(maxSeconds) || MAX_VOICE_BUFFER_SECONDS);
+        const maxSamples = Math.max(1, Math.floor(sampleRate * seconds));
+        let skip = Math.max(0, VoiceMemoState.pcmSampleCount - maxSamples);
+        const snapshot = [];
+        for (const chunk of chunks) {
+          if (skip >= chunk.length) {
+            skip -= chunk.length;
+            continue;
+          }
+          snapshot.push(skip ? chunk.subarray(skip) : chunk);
+          skip = 0;
+        }
+        return snapshot;
+      }
+
       function encodeFloat32ToWavBase64(chunks, inputSampleRate) {
         let totalLen = 0;
-        for (let i = 0; i < chunks.length; i++) totalLen += chunks[i].length;
+        for (let i = 0; i < chunks.length; i++) {
+          totalLen += Number(chunks[i] && chunks[i].length) || 0;
+          if (!Number.isSafeInteger(totalLen) || totalLen > Math.max(1, inputSampleRate) * MAX_VOICE_BUFFER_SECONDS) {
+            throw new Error('Voice memo audio buffer exceeded its safe size.');
+          }
+        }
         if (!totalLen) return '';
         const merged = new Float32Array(totalLen);
         let offset = 0;
@@ -16358,6 +16514,23 @@
         });
       }
 
+      function waitForDesktopVoiceFinal(timeoutMs) {
+        const rec = VoiceMemoState.webSpeechRec;
+        if (!rec) return Promise.resolve();
+        return new Promise((resolve) => {
+          const oldOnEnd = rec.onend;
+          const finish = () => {
+            clearTimeout(timer);
+            rec.onend = oldOnEnd;
+            if (typeof oldOnEnd === 'function') oldOnEnd();
+            resolve();
+          };
+          const timer = setTimeout(finish, Math.max(0, Number(timeoutMs) || 700));
+          rec.onend = finish;
+          try { rec.stop(); } catch (_) { finish(); }
+        });
+      }
+
       function resolveNativeVoiceFinal(receivedFinal) {
         if (VoiceMemoState.nativeFinalTimeoutId) clearTimeout(VoiceMemoState.nativeFinalTimeoutId);
         VoiceMemoState.nativeFinalTimeoutId = null;
@@ -16384,6 +16557,20 @@
         }
         el.classList.toggle('is-converting', !!VoiceMemoState.converting);
         if (wrap) wrap.scrollTop = wrap.scrollHeight;
+      }
+
+      // Let the user see the final words turn fully solid before the expanded
+      // voice surface folds back into the normal white text composer.
+      function animateVoiceMemoToComposer(text) {
+        const el = $('voice-memo-live-text');
+        if (!el) return Promise.resolve();
+        const clean = normalizeVoiceTranscript(text);
+        if (clean) {
+          el.textContent = clean;
+          el.classList.remove('is-empty', 'is-converting');
+          el.classList.add('is-final');
+        }
+        return new Promise((resolve) => setTimeout(resolve, clean ? 260 : 0));
       }
 
       function voiceMemoProviderPalette() {
@@ -16462,6 +16649,8 @@
         VoiceMemoState.webSpeechFinal = '';
         VoiceMemoState.webSpeechInterim = '';
         VoiceMemoState.liveServerText = '';
+        const liveText = $('voice-memo-live-text');
+        if (liveText) liveText.classList.remove('is-final');
         if (DOM.composerCapsule) DOM.composerCapsule.classList.remove('is-recording-memo');
         const micGrp = $('voice-mic-group');
         if (micGrp) micGrp.classList.remove('recording');
@@ -16499,7 +16688,7 @@
           const pushIntervalMs = 64;
           const dpr = Math.min(2, window.devicePixelRatio || 1);
           const cssW = Math.max(80, Math.floor(canvas.clientWidth || 180));
-          const cssH = 36;
+          const cssH = 42;
           if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
             canvas.width = cssW * dpr;
             canvas.height = cssH * dpr;
@@ -16562,6 +16751,8 @@
         initVoiceWaveBars();
         VoiceMemoState.pcmChunks = [];
         VoiceMemoState.lastChunkLen = 0;
+        VoiceMemoState.pcmSampleCount = 0;
+        VoiceMemoState.pcmTotalSamples = 0;
         VoiceMemoState.webSpeechFinal = '';
         VoiceMemoState.webSpeechInterim = '';
         VoiceMemoState.liveServerText = '';
@@ -16573,7 +16764,8 @@
 
         // On Android: prefer native SpeechRecognizer FIRST so real-time 50%-faded text + live RMS stream immediately!
         if (isAndroidApp && api && api.startNativeVoiceMemo) {
-          const nat = await api.startNativeVoiceMemo().catch(() => ({ ok: false }));
+          const rawLang = String(document.documentElement.lang || 'en-US').replace('_', '-');
+          const nat = await api.startNativeVoiceMemo(rawLang.length === 2 ? rawLang + '-US' : rawLang).catch(() => ({ ok: false }));
           if (nat && nat.needsPermission) {
             showToast('Allow Microphone permission once, then tap the Mic button again!', 'ok');
             return;
@@ -16590,6 +16782,8 @@
             const rec = new SpeechRec();
             rec.continuous = true;
             rec.interimResults = true;
+            const rawLang = String(document.documentElement.lang || 'en-US').replace('_', '-');
+            rec.lang = rawLang.length === 2 ? rawLang + '-US' : rawLang;
             rec.onresult = (ev) => {
               let fin = '';
               let inter = '';
@@ -16603,6 +16797,13 @@
               renderVoiceMemoLiveText();
             };
             rec.onerror = () => {};
+            rec.onend = () => {
+              if (!VoiceMemoState.active || VoiceMemoState.converting || VoiceMemoState.webSpeechRec !== rec) return;
+              setTimeout(() => {
+                if (!VoiceMemoState.active || VoiceMemoState.converting || VoiceMemoState.webSpeechRec !== rec) return;
+                try { rec.start(); } catch (_) {}
+              }, 180);
+            };
             rec.start();
             VoiceMemoState.webSpeechRec = rec;
           } catch (_) { VoiceMemoState.webSpeechRec = null; }
@@ -16646,7 +16847,7 @@
               proc.onaudioprocess = (e) => {
                 if (!VoiceMemoState.active || VoiceMemoState.converting) return;
                 const chan = e.inputBuffer.getChannelData(0);
-                VoiceMemoState.pcmChunks.push(new Float32Array(chan));
+                appendVoicePcmChunk(chan);
               };
               src.connect(analyser);
               analyser.connect(proc);
@@ -16700,17 +16901,18 @@
           VoiceMemoState.liveChunkTimerId = setInterval(async () => {
             if (!VoiceMemoState.active || VoiceMemoState.converting || VoiceMemoState.liveChunkBusy) return;
             if (VoiceMemoState.webSpeechFinal || VoiceMemoState.webSpeechInterim) return;
-            const curChunks = VoiceMemoState.pcmChunks.length;
-            if (curChunks < 6 || curChunks <= VoiceMemoState.lastChunkLen + 3) return;
+            const curSamples = VoiceMemoState.pcmTotalSamples;
+            const minimumNewSamples = Math.max(1, Math.floor((VoiceMemoState.sampleRate || 48000) * 1.5));
+            if (curSamples < minimumNewSamples || curSamples - VoiceMemoState.lastChunkLen < minimumNewSamples) return;
             VoiceMemoState.liveChunkBusy = true;
-            VoiceMemoState.lastChunkLen = curChunks;
+            VoiceMemoState.lastChunkLen = curSamples;
             try {
-              const snap = VoiceMemoState.pcmChunks.slice();
+              const snap = getRecentVoicePcmSnapshot(8);
               const wavBase64 = encodeFloat32ToWavBase64(snap, VoiceMemoState.sampleRate || 48000);
               if (wavBase64) {
                 const res = await api.transcribeVoice({ wavBase64 });
                 if (VoiceMemoState.active && !VoiceMemoState.converting && res && res.ok && res.text) {
-                  VoiceMemoState.liveServerText = String(res.text).trim();
+                  VoiceMemoState.liveServerText = mergeVoiceTranscript(VoiceMemoState.liveServerText, res.text);
                   renderVoiceMemoLiveText();
                 }
               }
@@ -16749,6 +16951,7 @@
           await api.stopNativeVoiceMemo(false).catch(() => {});
           await finalResult;
           const spokenNat = getCombinedLiveMemoText();
+          await animateVoiceMemoToComposer(spokenNat);
           teardownVoiceMemoAudio();
           closeVoiceMemoUi();
           if (spokenNat) {
@@ -16760,19 +16963,23 @@
           return;
         }
 
-        const chunks = VoiceMemoState.pcmChunks.slice();
+        if (VoiceMemoState.webSpeechRec) await waitForDesktopVoiceFinal(700);
+        const chunks = getRecentVoicePcmSnapshot(MAX_VOICE_BUFFER_SECONDS);
         const sr = VoiceMemoState.sampleRate || 48000;
         const liveFallback = getCombinedLiveMemoText();
+        const hasLiveSpeechText = !!normalizeVoiceTranscript(VoiceMemoState.webSpeechFinal || VoiceMemoState.webSpeechInterim);
         teardownVoiceMemoAudio();
 
-        let transcribed = '';
-        if (chunks.length && api && api.transcribeVoice) {
+        // Keep the native live speech result as the source of truth. Sending the
+        // same long recording through a second model here caused bad rewrites.
+        let transcribed = hasLiveSpeechText ? liveFallback : '';
+        if (!transcribed && chunks.length && api && api.transcribeVoice) {
           try {
             const wavBase64 = encodeFloat32ToWavBase64(chunks, sr);
             if (wavBase64) {
               const res = await api.transcribeVoice({ wavBase64 });
               if (res && res.ok && res.text) {
-                transcribed = String(res.text).trim();
+                transcribed = mergeVoiceTranscript(VoiceMemoState.liveServerText, res.text);
               }
             }
           } catch (_) { /* fall back to live transcript */ }
@@ -16781,6 +16988,7 @@
           transcribed = liveFallback;
         }
 
+        await animateVoiceMemoToComposer(transcribed);
         closeVoiceMemoUi();
         if (transcribed) {
           insertTranscribedVoiceText(transcribed);
@@ -17083,8 +17291,7 @@
         api.onStatus((st) => {
           const prevRunning = State.running;
           State.status = st || State.status;
-          const runBadgeLabel = (st && st.step) ? ('Task Running · Step ' + st.step) : 'Task Running';
-          setRunningState(!!(st && st.running), runBadgeLabel);
+          setRunningState(!!(st && st.running), '', st && st.mode);
           if (prevRunning && st && !st.running && (st.mode === 'work' || st.mode === 'chat')) {
             playLocallyChime(st.state === 'error' ? 'error' : 'done');
           }
