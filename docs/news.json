@@ -1,25 +1,25 @@
 {
   "version": "2.1.5-beta",
-  "build": 225,
-  "releasedAt": "2026-11-29",
+  "build": 226,
+  "releasedAt": "2026-11-30",
   "mandatoryAndroid": true,
   "autoDownloadAndroid": false,
   "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Android-v2.1.5-beta.apk",
   "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Setup.exe",
   "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/Brief-Linux-x64.deb",
-  "headline": "Brief v2.1.5-beta — Live 50%-Fade Voice Dictation & Scrolling Waveform, 5 Clean Action Buttons, 2026 Research Animations & Android Direct Keyboard",
+  "headline": "Brief v2.1.5-beta — Reliable Live Voice Dictation, Faster Calm Memo Motion, Smarter Source Checks & Android Direct Keyboard",
   "bullets": [
     "Android Direct Regular Keyboard Typing & Claude Code / Codex Perfection Bar: Removed fragile touch-keyboard letter poking on Android — Brief now types cleanly via direct keyboard input like Windows & Linux, verifies real videos/sources, and iterates until code works perfectly.",
-    "Upgraded Live Voice Memo Mic (50%-Faded Live Text + Scrolling-Left Tape Waveform): Watch your words stream live at 50% fade right above a smooth 60fps scrolling-left waveform (bars stay fixed in height while gliding left), with provider-matched colors (Anthropic, OpenAI, Google, OpenRouter) and instant Send (↑), Stop-to-Text (■), and Cancel (✕).",
-    "Richer Long-Form Replies, Smooth Readable Typing Speed & Exactly 5 Action Buttons: Thorough well-structured responses (with clean Arabic RTL & English LTR formatting), steadier non-chaotic streaming speed, and 5 crisp buttons under every answer (Like & Save, Dislike to remove, Regenerate, Share, Copy).",
+    "Reliable Live Voice Memo (Final-Word Wait + Retry + De-duplication): Live 50%-faded text keeps the last spoken words when you stop, avoids repeated partial/final phrases, retries temporary Android recognizer failures, and refreshes the desktop fallback more quickly. The smooth 60fps scrolling-left waveform is now slightly faster while staying calm, with provider-matched colors and Send (↑), Stop-to-Text (■), and Cancel (✕).",
+    "Richer Long-Form Replies, Smarter Unknown-Topic Search & Exactly 5 Action Buttons: Thorough well-structured responses (with clean Arabic RTL & English LTR formatting), a clear rule to search reliable sources when a person/topic is unfamiliar, steadier non-chaotic streaming speed, and 5 crisp buttons under every answer (Like & Save, Dislike to remove, Regenerate, Share, Copy).",
     "2026 Kinetic Web-Research Logo Animations + Local-Time Usage Reset Clock: Sleek beam shimmer and a 2-slot sliding-fade website logo carousel while collapsed (2nd logo fades 1st left, 3rd logo smoothly evicts 1st), plus 'Resetting usage at: <local time>' right below the top usage circle."
   ],
   "photos": [
     {
       "src": "assets/news-v213-voice-memo.svg",
-      "tag": "Live Dictation · v2.1.5-beta",
-      "title": "Live 50%-Fade Voice Text & Scrolling Waveform",
-      "caption": "Speak naturally and watch live 50%-faded text appear above a smooth scrolling-left waveform with provider-matched Send (↑), Stop-to-Text (■), and Cancel (✕) controls."
+      "tag": "Live Dictation · Build 226",
+      "title": "Reliable Live Voice Text & Calm-Fast Waveform",
+      "caption": "Speak naturally and watch live 50%-faded text appear above a smooth, slightly faster scrolling-left waveform. Final words are kept, repeated recognizer phrases are removed, and temporary Android speech errors retry automatically."
     },
     {
       "src": "assets/news-v213-web-search.svg",

@@ -42,7 +42,8 @@ const jsFiles = [
   'scripts/launch.js',
   'scripts/build-win.js',
   'scripts/build-linux.js',
-  'scripts/test-functional.js'
+  'scripts/test-functional.js',
+  'scripts/test-voice-memo.js'
 ];
 
 for (const rel of jsFiles) {

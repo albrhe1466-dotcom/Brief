@@ -8964,6 +8964,7 @@
           onCursorEvent: (fn) => subAndroid('cursor:event', fn),
           onWebSources: (fn) => subAndroid('agent:web-sources', fn),
           onVoiceRms: (fn) => subAndroid('voice:rms', fn),
+          onVoiceState: (fn) => subAndroid('voice:state', fn),
           onVoicePartial: (fn) => subAndroid('voice:partial', fn),
           onVoiceResult: (fn) => subAndroid('voice:result', fn),
           onUpdateProgress: (fn) => subAndroid('update:progress', fn)
@@ -16230,6 +16231,8 @@
         webSpeechFinal: '',
         webSpeechInterim: '',
         liveServerText: '',
+        nativeFinalWaiter: null,
+        nativeFinalTimeoutId: null,
         usingAndroidNative: false,
         androidRmsLevel: 0.06,
         waveHistory: [],
@@ -16302,15 +16305,65 @@
         VoiceMemoState.lastWavePushMs = performance.now();
       }
 
+      function normalizeVoiceTranscript(text) {
+        return String(text || '').replace(/\s+/g, ' ').trim();
+      }
+
+      // Speech engines often repeat the last words in an interim and final result.
+      // Join only the genuinely new suffix, so live text never doubles the ending.
+      function mergeVoiceTranscript(previous, incoming) {
+        const left = normalizeVoiceTranscript(previous);
+        const right = normalizeVoiceTranscript(incoming);
+        if (!left) return right;
+        if (!right) return left;
+        const leftKey = left.toLocaleLowerCase();
+        const rightKey = right.toLocaleLowerCase();
+        if (leftKey === rightKey || leftKey.endsWith(rightKey)) return left;
+        if (rightKey.startsWith(leftKey)) return right;
+        const leftWords = left.split(' ');
+        const rightWords = right.split(' ');
+        const compare = (v) => v.toLocaleLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+        const maxOverlap = Math.min(leftWords.length, rightWords.length);
+        for (let n = maxOverlap; n > 0; n--) {
+          const suffix = leftWords.slice(-n).map(compare).join(' ');
+          const prefix = rightWords.slice(0, n).map(compare).join(' ');
+          if (suffix && suffix === prefix) return left + ' ' + rightWords.slice(n).join(' ');
+        }
+        return left + ' ' + right;
+      }
+
+      function commitVoiceFinalText(text) {
+        const clean = normalizeVoiceTranscript(text);
+        if (!clean) return '';
+        VoiceMemoState.webSpeechFinal = mergeVoiceTranscript(VoiceMemoState.webSpeechFinal, clean);
+        VoiceMemoState.webSpeechInterim = '';
+        return VoiceMemoState.webSpeechFinal;
+      }
+
       function getCombinedLiveMemoText() {
-        const speechJoined = [VoiceMemoState.webSpeechFinal, VoiceMemoState.webSpeechInterim]
-          .map((s) => String(s || '').trim())
-          .filter(Boolean)
-          .join(' ')
-          .replace(/\s+/g, ' ')
-          .trim();
+        const speechJoined = mergeVoiceTranscript(VoiceMemoState.webSpeechFinal, VoiceMemoState.webSpeechInterim);
         if (speechJoined) return speechJoined;
-        return String(VoiceMemoState.liveServerText || '').replace(/\s+/g, ' ').trim();
+        return normalizeVoiceTranscript(VoiceMemoState.liveServerText);
+      }
+
+      function waitForNativeVoiceFinal(timeoutMs) {
+        if (VoiceMemoState.nativeFinalTimeoutId) clearTimeout(VoiceMemoState.nativeFinalTimeoutId);
+        return new Promise((resolve) => {
+          VoiceMemoState.nativeFinalWaiter = resolve;
+          VoiceMemoState.nativeFinalTimeoutId = setTimeout(() => {
+            VoiceMemoState.nativeFinalTimeoutId = null;
+            VoiceMemoState.nativeFinalWaiter = null;
+            resolve(false);
+          }, timeoutMs || 1800);
+        });
+      }
+
+      function resolveNativeVoiceFinal(receivedFinal) {
+        if (VoiceMemoState.nativeFinalTimeoutId) clearTimeout(VoiceMemoState.nativeFinalTimeoutId);
+        VoiceMemoState.nativeFinalTimeoutId = null;
+        const resolve = VoiceMemoState.nativeFinalWaiter;
+        VoiceMemoState.nativeFinalWaiter = null;
+        if (typeof resolve === 'function') resolve(!!receivedFinal);
       }
 
       function renderVoiceMemoLiveText() {
@@ -16369,6 +16422,11 @@
           clearInterval(VoiceMemoState.liveChunkTimerId);
           VoiceMemoState.liveChunkTimerId = null;
         }
+        if (VoiceMemoState.nativeFinalTimeoutId) {
+          clearTimeout(VoiceMemoState.nativeFinalTimeoutId);
+          VoiceMemoState.nativeFinalTimeoutId = null;
+        }
+        VoiceMemoState.nativeFinalWaiter = null;
         VoiceMemoState.liveChunkBusy = false;
         if (VoiceMemoState.rafId) {
           cancelAnimationFrame(VoiceMemoState.rafId);
@@ -16437,7 +16495,8 @@
         const canvas = $('voice-memo-wave-canvas');
         if (canvas) {
           const now = performance.now();
-          const pushIntervalMs = 74;
+          // A modest 16% speed-up keeps the tape feeling responsive without turning it frantic.
+          const pushIntervalMs = 64;
           const dpr = Math.min(2, window.devicePixelRatio || 1);
           const cssW = Math.max(80, Math.floor(canvas.clientWidth || 180));
           const cssH = 36;
@@ -16539,7 +16598,7 @@
                 if (ev.results[i].isFinal) fin += tr + ' ';
                 else inter += tr;
               }
-              if (fin.trim()) VoiceMemoState.webSpeechFinal = fin.trim();
+              if (fin.trim()) commitVoiceFinalText(fin);
               VoiceMemoState.webSpeechInterim = inter.trim();
               renderVoiceMemoLiveText();
             };
@@ -16634,13 +16693,15 @@
           if ($('voice-memo-timer')) $('voice-memo-timer').textContent = formatMemoTimer(sec);
         }, 250);
 
-        // Live rolling speech-to-text preview on Electron desktop (if browser Web Speech API isn't emitting live words)
+        // Live rolling desktop fallback when Chromium's live Speech API is unavailable.
+        // It deliberately refreshes much faster than the old 2.6 s loop; browser Speech
+        // still wins whenever it is available because it delivers word-level interim text.
         if (gotWebAudio && api && api.transcribeVoice) {
           VoiceMemoState.liveChunkTimerId = setInterval(async () => {
             if (!VoiceMemoState.active || VoiceMemoState.converting || VoiceMemoState.liveChunkBusy) return;
             if (VoiceMemoState.webSpeechFinal || VoiceMemoState.webSpeechInterim) return;
             const curChunks = VoiceMemoState.pcmChunks.length;
-            if (curChunks < 10 || curChunks <= VoiceMemoState.lastChunkLen + 4) return;
+            if (curChunks < 6 || curChunks <= VoiceMemoState.lastChunkLen + 3) return;
             VoiceMemoState.liveChunkBusy = true;
             VoiceMemoState.lastChunkLen = curChunks;
             try {
@@ -16657,7 +16718,7 @@
             finally {
               VoiceMemoState.liveChunkBusy = false;
             }
-          }, 2600);
+          }, 1100);
         }
 
         animateVoiceWaveLoop();
@@ -16683,8 +16744,10 @@
         if (sendBtn) sendBtn.disabled = true;
 
         if (VoiceMemoState.usingAndroidNative && api && api.stopNativeVoiceMemo) {
+          // Wait for Android's final callback rather than guessing after a fixed short delay.
+          const finalResult = waitForNativeVoiceFinal(1800);
           await api.stopNativeVoiceMemo(false).catch(() => {});
-          await new Promise((r) => setTimeout(r, 420));
+          await finalResult;
           const spokenNat = getCombinedLiveMemoText();
           teardownVoiceMemoAudio();
           closeVoiceMemoUi();
@@ -16949,13 +17012,23 @@
             if (p && typeof p.level === 'number') VoiceMemoState.androidRmsLevel = p.level;
           });
         }
+        if (api && api.onVoiceState) {
+          api.onVoiceState((p) => {
+            if (!VoiceMemoState.active || !p) return;
+            const state = String(p.state || '').toLowerCase();
+            if ($('voice-memo-status') && state === 'reconnecting') {
+              $('voice-memo-status').textContent = 'Keeping the mic live…';
+            } else if ($('voice-memo-status') && state === 'listening') {
+              $('voice-memo-status').textContent = 'Listening live…';
+            }
+          });
+        }
         if (api && api.onVoicePartial) {
           api.onVoicePartial((p) => {
             if (p && p.text) {
               const t = String(p.text).trim();
               if (p.isFinal) {
-                VoiceMemoState.webSpeechFinal = (VoiceMemoState.webSpeechFinal ? (VoiceMemoState.webSpeechFinal + ' ') : '') + t;
-                VoiceMemoState.webSpeechInterim = '';
+                commitVoiceFinalText(t);
               } else {
                 VoiceMemoState.webSpeechInterim = t;
               }
@@ -16967,10 +17040,12 @@
           api.onVoiceResult((p) => {
             if (p && p.ok && p.text) {
               const t = String(p.text).trim();
-              VoiceMemoState.webSpeechFinal = (VoiceMemoState.webSpeechFinal ? (VoiceMemoState.webSpeechFinal + ' ') : '') + t;
-              VoiceMemoState.webSpeechInterim = '';
+              commitVoiceFinalText(t);
               renderVoiceMemoLiveText();
             }
+            // Resolve even on a stopped/error callback: the interim text remains available
+            // and must not be thrown away merely because Android did not send a final result.
+            resolveNativeVoiceFinal(!!(p && p.ok && p.text));
           });
         }
       }

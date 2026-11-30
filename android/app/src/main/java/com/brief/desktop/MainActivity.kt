@@ -66,6 +66,8 @@ class MainActivity : AppCompatActivity() {
     private var speechRecognizer: SpeechRecognizer? = null
     @Volatile
     private var voiceMemoKeepListening: Boolean = false
+    @Volatile
+    private var voiceMemoCycle: Int = 0
     private var pendingWebAudioRequest: PermissionRequest? = null
     private val updateHttp: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -812,33 +814,62 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 try {
                     voiceMemoKeepListening = true
+                    var transientRetryCount = 0
+
+                    // A new cycle gets its own id. Late callbacks from the recognizer we just
+                    // replaced must never stop a newer live dictation session.
                     fun startRecognizerCycle() {
                         if (!voiceMemoKeepListening) return
+                        val cycle = ++voiceMemoCycle
                         try {
                             speechRecognizer?.destroy()
                             val rec = SpeechRecognizer.createSpeechRecognizer(this@MainActivity)
                             speechRecognizer = rec
                             rec.setRecognitionListener(object : RecognitionListener {
                                 override fun onReadyForSpeech(params: Bundle?) {
+                                    if (cycle != voiceMemoCycle || !voiceMemoKeepListening) return
                                     emitJsEvent("voice:state", JSONObject().put("state", "listening"))
                                 }
                                 override fun onBeginningOfSpeech() {}
                                 override fun onRmsChanged(rmsdB: Float) {
+                                    if (cycle != voiceMemoCycle || !voiceMemoKeepListening) return
                                     val norm = ((rmsdB + 2f) / 12f).coerceIn(0.04f, 1.0f)
                                     emitJsEvent("voice:rms", JSONObject().put("level", norm.toDouble()))
                                 }
                                 override fun onBufferReceived(buffer: ByteArray?) {}
                                 override fun onEndOfSpeech() {}
                                 override fun onError(error: Int) {
-                                    // Keep dictating smoothly across natural speaking pauses instead of abruptly cutting off!
-                                    if (voiceMemoKeepListening && (error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT || error == SpeechRecognizer.ERROR_NO_MATCH)) {
-                                        webView.postDelayed({ startRecognizerCycle() }, 180L)
-                                    } else {
-                                        voiceMemoKeepListening = false
-                                        emitJsEvent("voice:result", JSONObject().put("ok", false).put("errorCode", error))
+                                    if (cycle != voiceMemoCycle) return
+                                    if (!voiceMemoKeepListening) {
+                                        // stopListening can finish with an error instead of onResults;
+                                        // notify the web UI so it does not discard already-live words.
+                                        emitJsEvent("voice:result", JSONObject().put("ok", false).put("errorCode", error).put("stopped", true))
+                                        return
                                     }
+
+                                    val naturalPause = error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ||
+                                        error == SpeechRecognizer.ERROR_NO_MATCH
+                                    val transientFailure = error == SpeechRecognizer.ERROR_AUDIO ||
+                                        error == SpeechRecognizer.ERROR_NETWORK ||
+                                        error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT ||
+                                        error == SpeechRecognizer.ERROR_SERVER ||
+                                        error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ||
+                                        error == SpeechRecognizer.ERROR_CLIENT
+                                    if (naturalPause || (transientFailure && transientRetryCount < 4)) {
+                                        if (transientFailure) transientRetryCount += 1 else transientRetryCount = 0
+                                        val delayMs = if (naturalPause) 180L else (280L * transientRetryCount)
+                                        emitJsEvent("voice:state", JSONObject()
+                                            .put("state", if (naturalPause) "listening" else "reconnecting")
+                                            .put("retry", transientRetryCount))
+                                        webView.postDelayed({ startRecognizerCycle() }, delayMs)
+                                        return
+                                    }
+
+                                    voiceMemoKeepListening = false
+                                    emitJsEvent("voice:result", JSONObject().put("ok", false).put("errorCode", error))
                                 }
                                 override fun onPartialResults(partialResults: Bundle?) {
+                                    if (cycle != voiceMemoCycle || !voiceMemoKeepListening) return
                                     val list = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                                     val txt = list?.firstOrNull().orEmpty().trim()
                                     if (txt.isNotEmpty()) {
@@ -846,9 +877,11 @@ class MainActivity : AppCompatActivity() {
                                     }
                                 }
                                 override fun onResults(results: Bundle?) {
+                                    if (cycle != voiceMemoCycle) return
                                     val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                                     val txt = list?.firstOrNull().orEmpty().trim()
                                     if (voiceMemoKeepListening) {
+                                        transientRetryCount = 0
                                         if (txt.isNotEmpty()) {
                                             emitJsEvent("voice:partial", JSONObject().put("text", txt).put("isFinal", true))
                                         }
@@ -887,6 +920,7 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 try {
                     if (cancel) {
+                        voiceMemoCycle += 1
                         speechRecognizer?.cancel()
                         speechRecognizer?.destroy()
                         speechRecognizer = null

@@ -36,6 +36,9 @@ jobs:
       - name: Run static checks
         run: npm run check
 
+      - name: Run voice memo regression tests
+        run: npm run test:voice-memo
+
       - name: Build Brief Windows Setup & Archive
         env:
           BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/latest/download/brief-package.zip
@@ -197,7 +200,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v2.1.5-beta"
-          NOTES="Brief v2.1.5-beta Multi-Platform Release (Windows · Linux · Android Phones & Tablets): switches Android typing to direct regular keyboard input (just like Windows & Linux), upgrades the live voice memo mic with 50%-faded streaming dictation text + 60fps scrolling-left static-bar waveform & provider-matched accent colors (Anthropic, OpenAI, Google, OpenRouter), delivers richer full-length RTL/LTR responses at a smooth readable streaming speed with 5 clean action icons (Like & Save, Dislike to remove, Regenerate, Share, Copy), adds 2026 kinetic sliding-fade web-research logo animations (2-slot FIFO carousel where 3rd logo evicts the 1st when collapsed), and includes the local-time usage reset clock & self-reliance guardrails."
+          NOTES="Brief v2.1.5-beta build 226 Multi-Platform Release (Windows · Linux · Android Phones & Tablets): fixes live voice memo reliability by waiting for Android's final result instead of guessing after a short delay, removing partial/final transcript duplication, safely retrying temporary Android speech recognizer errors, and refreshing the desktop fallback sooner. The 60fps scrolling-left waveform is slightly faster while remaining calm. Brief now also searches reliable sources when a named person, topic, condition, or claim is unfamiliar or ambiguous. The visible version remains v2.1.5-beta."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --latest=false
           fi
