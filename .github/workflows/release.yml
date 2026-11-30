@@ -39,12 +39,15 @@ jobs:
       - name: Run voice memo regression tests
         run: npm run test:voice-memo
 
+      - name: Run Ultra and Power Saving provider tests
+        run: npm run test:ultra-power
+
       - name: Verify forced cross-platform release news
         run: npm run test:release-news
 
       - name: Build Brief Windows Setup & Archive
         env:
-          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.6-beta/brief-package.zip
+          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.7-beta/brief-package.zip
           BRIEF_CERT_PFX_BASE64: ${{ secrets.BRIEF_CERT_PFX_BASE64 }}
           BRIEF_CERT_PASSWORD: ${{ secrets.BRIEF_CERT_PASSWORD }}
         run: node scripts/build-installer.js
@@ -174,7 +177,7 @@ jobs:
           gradle -p android assembleRelease --no-daemon
           mkdir -p download-site/public/downloads
           cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android.apk
-          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.1.6-beta.apk
+          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.1.7-beta.apk
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
@@ -198,12 +201,12 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Publish to GitHub Release v2.1.6-beta
+      - name: Publish to GitHub Release v2.1.7-beta
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v2.1.6-beta"
-          NOTES="Brief v2.1.6-beta build 228 for Windows, Linux and Android. Long voice sessions now stay live with a bounded rolling audio buffer, overlap-aware transcript merging, and recognition language pinned to Brief's app language. Desktop speech recognition resumes after pauses; final conversion keeps the live transcript instead of rewriting it. The expanded voice studio, final transcript animation, and seven-second mouse movement notice are included."
+          TAG="v2.1.7-beta"
+          NOTES="Brief v2.1.7-beta build 229 for Windows, Linux and Android. Adds Ultra thinking mapped to each provider's strongest supported mode, Power Saving with honest local usage estimates and opt-in Endless Mode, clearer action approvals, and a smooth reverse live-voice transition."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --latest=false
           fi

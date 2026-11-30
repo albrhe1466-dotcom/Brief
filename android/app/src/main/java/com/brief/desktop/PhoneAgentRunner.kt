@@ -336,7 +336,7 @@ class PhoneAgentRunner(
 
         val sysPrompt = buildSystemPrompt(workMode, thinking)
         val toolDefs = buildToolsJson(workMode)
-        val maxSteps = if (workMode) 240 else if (thinking == ThinkingLevel.EXTRA) 6 else 4
+        val maxSteps = if (workMode) 240 else if (thinking == ThinkingLevel.EXTRA || thinking == ThinkingLevel.ULTRA) 6 else 4
         val workStartMs = System.currentTimeMillis()
         val maxWorkMs = 240L * 60L * 1000L // Up to 4 hours endurance (16–20+ min thorough work -> 4h max)
         val requiresMultiStepCompletion = workMode &&
@@ -903,9 +903,11 @@ class PhoneAgentRunner(
     }
 
     private fun buildSystemPrompt(workMode: Boolean, thinking: ThinkingLevel): String {
-        val extraHint = if (thinking == ThinkingLevel.EXTRA) {
-            "\nThinking Level is EXTRA: double-check every visual detail, verify timestamps/labels on screen, and deliver a thorough result."
-        } else ""
+        val extraHint = when (thinking) {
+            ThinkingLevel.ULTRA -> "\nThinking Level is ULTRA: use the deepest real reasoning the selected provider supports. Check important assumptions and conclusions, keep effort proportional, answer as soon as the useful work is complete, and never add artificial waiting or expose private chain-of-thought."
+            ThinkingLevel.EXTRA -> "\nThinking Level is EXTRA: double-check important visual details and verify the result."
+            else -> ""
+        }
         return if (!workMode) {
             "You are Brief on Android (Chat Mode). Give rich, thorough, well-structured, full-length answers just like Gemini, ChatGPT, and Claude — use clear paragraphs, clean numbered lists, helpful details, and concrete examples matching the user's exact language (including natural Arabic or English). Never give artificially short 1-sentence replies unless the user explicitly asks for a brief summary! Use web_search and fetch_url whenever live research helps and verify you cite real sources. CALM REDIRECT MEMORY: Whenever the user says 'no, open/do X instead of Y' or corrects your path, remember BOTH what NOT to repeat (Y) and the new target (X), stay calm without confusion, and follow X directly.$extraHint"
         } else {

@@ -648,7 +648,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 228,
+      buildNumber: 229,
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
@@ -783,7 +783,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.6-beta', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.7-beta', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {

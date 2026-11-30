@@ -84,6 +84,8 @@ assert(appHtml.includes('}, 1100);'), 'Desktop fallback must refresh live previe
 assert(appHtml.includes('const pushIntervalMs = 64;'), 'Memo waveform must use the slightly faster 64 ms tape cadence');
 assert(appHtml.includes('voiceSurfaceExpand'), 'Voice memo must expand from the normal composer into the larger live speech surface');
 assert(appHtml.includes('animateVoiceMemoToComposer'), 'Final dictation must visibly become a solid transcript before returning to the normal composer');
+assert(appHtml.includes('voiceSurfaceCollapse') && appHtml.includes('voiceMemoCollapse'), 'Closing dictation must animate the live words back into the text composer');
+assert(appHtml.includes('const spoken = getCombinedLiveMemoText();') && appHtml.includes('insertTranscribedVoiceText(spoken);'), 'Closing dictation with X must preserve recognized words in the regular composer');
 assert(appHtml.includes('opacity: 0.44;'), 'Live voice words must remain readable at the requested 40–45% fade');
 assert(appHtml.includes('mouse-work-guard'), 'The old top-right running status must be replaced with the mouse-movement guard');
 assert(!appHtml.includes('task-running-pill'), 'The old top-right task-running pill must not remain in the interface');

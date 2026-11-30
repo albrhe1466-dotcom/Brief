@@ -1,37 +1,37 @@
 {
-  "version": "2.1.6-beta",
-  "build": 228,
+  "version": "2.1.7-beta",
+  "build": 229,
   "releasedAt": "2026-11-30",
-  "mandatoryAndroid": true,
+  "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.6-beta/Brief-Android-v2.1.6-beta.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.6-beta/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.6-beta/Brief-Linux-x64.deb",
-  "headline": "Brief v2.1.6-beta — Reliable Long Voice Sessions, Correct Speech Language & Stable Chat",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.7-beta/Brief-Android-v2.1.7-beta.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.7-beta/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.7-beta/Brief-Linux-x64.deb",
+  "headline": "Brief v2.1.7-beta — Ultra Thinking, Power Saving & Smooth Voice Return",
   "bullets": [
-    "Long voice sessions stay live: Speech recognition restarts after pauses, keeps the transcript growing, and limits retained audio to a safe rolling buffer so long sessions cannot exhaust memory or crash with 'Invalid array length'.",
-    "Speech uses Brief’s selected language: Android and desktop recognition now follow the app language instead of silently switching to the phone’s system language. Final text keeps the live recognizer’s wording rather than replacing it with a second transcription.",
-    "Cleaner live dictation: Desktop fallback transcribes short rolling audio windows and merges their overlap, so spoken words remain visible without repeatedly encoding the entire recording.",
-    "Windows, Linux & Android release: The expanded live voice studio and seven-second mouse movement notice remain available across the three platforms. Visible version: v2.1.6-beta."
+    "Ultra thinking: Choose the highest genuine reasoning setting supported by the selected Gemini, OpenAI, Anthropic, or OpenRouter model. Ultra asks the model to check important assumptions without adding artificial wait time.",
+    "Power Saving Mode: Turn the local usage guard and reset estimate on or off. With it off, the usage circle hides and Endless Mode can continue until the provider applies its own quota. Session tokens are shown when the provider returns them; account balances are not guessed.",
+    "Clearer action permissions: Brief explains actions in plain language with Allow once and Always allow this conversation choices. Technical arguments remain tucked away for inspection.",
+    "Smoother voice return: The live transcript folds back into the regular composer when you close or finish dictation. Visible version: v2.1.7-beta for Windows, Linux & Android."
   ],
   "photos": [
     {
       "src": "assets/news-v213-voice-memo.svg",
-      "tag": "Voice Studio · Build 228",
-      "title": "Long Live Dictation Without Audio Growth",
-      "caption": "Voice sessions keep listening through pauses, keep adding words to the transcript, and retain only a safe rolling audio window."
+      "tag": "Reasoning · Build 229",
+      "title": "Ultra Thinking Across Providers",
+      "caption": "Ultra selects the strongest real reasoning mode supported by the model, with no added pretend delay."
     },
     {
       "src": "assets/news-v213-web-search.svg",
-      "tag": "2026 Motion · v2.1.6-beta",
-      "title": "Kinetic Sliding-Fade Web Research Logos",
-      "caption": "Watch live website logos slide in from the right, softly fade left, and rotate smoothly as Brief researches — expand the ▾ arrow anytime to inspect every source."
+      "tag": "Power Saving · v2.1.7-beta",
+      "title": "Usage Guard When You Want It",
+      "caption": "Keep the local usage estimate and reset time visible, or switch to Endless Mode with a clear quota warning."
     },
     {
       "src": "assets/news-v214-stay-watch.svg",
-      "tag": "All 3 OSes · v2.1.6-beta",
-      "title": "Direct Android Keyboard, Self-Reliance & Reset Clock",
-      "caption": "Direct regular keyboard typing on Android, hard self-reliance guardrails, and the local-time usage reset clock right below the top usage circle."
+      "tag": "Windows · Linux · Android · v2.1.7-beta",
+      "title": "Smoother Permission and Voice Animations",
+      "caption": "Action approvals use everyday language and live dictation folds smoothly back into the chat composer."
     }
   ]
 }

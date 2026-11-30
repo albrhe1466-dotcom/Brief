@@ -37,7 +37,8 @@ enum class ThinkingLevel(val wire: String, val label: String) {
     LOW("low", "Low"),
     MEDIUM("medium", "Medium"),
     HIGH("high", "High"),
-    EXTRA("extra", "Extra High");
+    EXTRA("extra", "Extra High"),
+    ULTRA("ultra", "Ultra");
 
     fun next(): ThinkingLevel {
         val all = entries

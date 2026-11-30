@@ -914,9 +914,16 @@ class AnthropicClient {
     }
     if (willThink) {
       const tier = String(tCfg.thinkingLevel).toUpperCase();
-      const budget = tCfg.extra ? 16384 : (tier === 'HIGH' ? 12288 : (tier === 'LOW' ? 2048 : 5120));
-      if (body.max_tokens <= budget) body.max_tokens = budget + 2048;
-      body.thinking = { type: 'enabled', budget_tokens: budget };
+      const usesAdaptiveThinking = /(?:claude-(?:opus|sonnet|haiku)-(?:5(?:-[0-9]+)*|4-(?:6|[7-9][0-9]*)(?:-[0-9]+)*)|fable|mythos)/i.test(body.model);
+      if (usesAdaptiveThinking) {
+        body.thinking = { type: 'adaptive' };
+        body.output_config = { effort: 'high' };
+        body.max_tokens = Math.max(body.max_tokens, 8192);
+      } else {
+        const budget = tCfg.extra ? 16384 : (tier === 'HIGH' ? 12288 : (tier === 'LOW' ? 2048 : 5120));
+        if (body.max_tokens <= budget) body.max_tokens = budget + 2048;
+        body.thinking = { type: 'enabled', budget_tokens: budget };
+      }
     }
     return body;
   }
@@ -1261,9 +1268,10 @@ class OpenRouterClient {
     const tools = openAIToolsFromGemini(payload);
     const genCfg = payload.generationConfig || {};
     let wantReasoning = null;
-    if (genCfg.thinkingConfig && genCfg.thinkingConfig.thinkingLevel && !/(?:flash-lite|haiku|luna)/i.test(body.model)) {
+    if (genCfg.thinkingConfig && (genCfg.thinkingConfig.thinkingLevel || Number.isFinite(genCfg.thinkingConfig.thinkingBudget))) {
       const lvl = String(genCfg.thinkingConfig.thinkingLevel).toLowerCase();
-      wantReasoning = { effort: lvl === 'low' ? 'low' : ((lvl === 'high' || lvl === 'extra' || genCfg.thinkingConfig.extra) ? 'high' : 'medium') };
+      const high = lvl === 'high' || lvl === 'extra' || lvl === 'ultra' || genCfg.thinkingConfig.extra || (genCfg.thinkingConfig.thinkingBudget || 0) >= 4096;
+      wantReasoning = { effort: lvl === 'low' ? 'low' : (high ? 'high' : 'medium') };
       body.reasoning = wantReasoning;
     }
     if (tools.length) {

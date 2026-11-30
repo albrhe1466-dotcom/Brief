@@ -3241,6 +3241,23 @@
     .composer-capsule.is-recording-memo .composer-voice-memo {
       display: flex;
     }
+    /* The X button reverses the same surface transition instead of snapping back to chat. */
+    .composer-capsule.is-closing-memo {
+      pointer-events: none;
+      animation: voiceSurfaceCollapse 0.4s cubic-bezier(0.7, 0, 0.84, 0) both;
+    }
+    .composer-capsule.is-closing-memo .composer-voice-memo {
+      display: flex;
+      animation: voiceMemoCollapse 0.32s cubic-bezier(0.7, 0, 0.84, 0) both;
+    }
+    @keyframes voiceSurfaceCollapse {
+      0% { min-height: 176px; transform: scale(1) translateY(0); border-radius: 28px; opacity: 1; }
+      100% { min-height: 54px; transform: scale(0.988) translateY(4px); border-radius: 23px; opacity: 0.94; }
+    }
+    @keyframes voiceMemoCollapse {
+      0% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+      100% { opacity: 0; transform: translateY(10px) scale(0.95); filter: blur(4px); }
+    }
     .voice-memo-live-wrap {
       width: 100%;
       min-height: 84px;
@@ -5622,10 +5639,15 @@
     }
 
     .thinking-level-bar .thinking-tier-btn[data-thinking="extra"] {
-      grid-column: 1 / -1;
-      justify-self: center;
-      min-width: 54%;
-      padding: 5px 18px;
+      grid-column: 1 / span 1;
+      padding: 5px 8px;
+    }
+
+    .thinking-level-bar .thinking-tier-btn[data-thinking="ultra"] {
+      grid-column: 2 / -1;
+      padding: 5px 12px;
+      position: relative;
+      overflow: hidden;
     }
 
     .thinking-tier-btn:hover {
@@ -5637,6 +5659,104 @@
       background: #ffffff;
       color: #111111;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Thinking levels keep a clear visual identity even before they are selected. */
+    .thinking-tier-btn[data-thinking="low"] { color: #f9a8d4; }
+    .thinking-tier-btn[data-thinking="medium"] { color: #f8fafc; }
+    .thinking-tier-btn[data-thinking="high"] { color: #86efac; }
+    .thinking-tier-btn[data-thinking="extra"] { color: #fdba74; }
+    .thinking-tier-btn[data-thinking="low"].active { background: #f9a8d4; color: #3f0b28; }
+    .thinking-tier-btn[data-thinking="medium"].active { background: #ffffff; color: #111111; }
+    .thinking-tier-btn[data-thinking="high"].active { background: #4ade80; color: #052e16; }
+    .thinking-tier-btn[data-thinking="extra"].active { background: #fb923c; color: #431407; }
+    .thinking-tier-btn[data-thinking="ultra"] {
+      color: #ffffff;
+      background: linear-gradient(105deg, rgba(244, 114, 182, 0.2), rgba(96, 165, 250, 0.22), rgba(74, 222, 128, 0.2), rgba(251, 146, 60, 0.2), rgba(168, 85, 247, 0.22));
+      background-size: 240% 100%;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.34), 2px 0 rgba(96, 165, 250, 0.28), -2px 0 rgba(244, 114, 182, 0.25);
+      animation: ultraRainbowReverb 3.1s linear infinite;
+    }
+    .thinking-tier-btn[data-thinking="ultra"].active {
+      color: #051b10;
+      background: linear-gradient(105deg, #f9a8d4, #bfdbfe, #86efac, #fdba74, #c4b5fd);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55), 0 3px 15px rgba(74, 222, 128, 0.24);
+      text-shadow: none;
+    }
+    @keyframes ultraRainbowReverb {
+      0%, 100% { background-position: 0% 50%; filter: saturate(1); }
+      50% { background-position: 100% 50%; filter: saturate(1.18); }
+    }
+
+    .ultra-risk-banner,
+    .power-saving-risk-box {
+      margin-top: 12px;
+      padding: 11px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      line-height: 1.5;
+      background: rgba(251, 146, 60, 0.12);
+      border: 1px solid rgba(251, 146, 60, 0.34);
+      color: #fed7aa;
+    }
+    .power-saving-risk-box[hidden] { display: none; }
+    .power-saving-switch input:checked + .toggle-slider {
+      background: #16a34a;
+      border-color: #86efac;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12);
+    }
+    .provider-usage-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .provider-usage-chip {
+      min-width: 0;
+      padding: 8px 9px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      background: rgba(255,255,255,0.035);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .provider-usage-chip strong { display: block; color: var(--text-primary); font-size: 11.5px; margin-bottom: 2px; }
+    .approval-technical-details { margin-top: 8px; color: var(--text-muted); font-size: 11.5px; }
+    .approval-technical-details summary { cursor: pointer; user-select: none; }
+    .approval-technical-details .approval-args { margin-top: 6px; max-height: 150px; overflow: auto; }
+    .power-saving-off .usage-ring-wrap { display: none !important; }
+    #ultra-activation-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 140;
+      display: grid;
+      place-items: start center;
+      padding-top: 88px;
+      opacity: 0;
+      background: linear-gradient(180deg, rgba(34, 197, 94, 0.16), rgba(34, 197, 94, 0.08));
+    }
+    #ultra-activation-flash span {
+      padding: 11px 18px;
+      border-radius: 999px;
+      background: rgba(5, 46, 22, 0.94);
+      border: 1px solid rgba(134, 239, 172, 0.82);
+      color: #bbf7d0;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      box-shadow: 0 10px 30px rgba(22, 163, 74, 0.34);
+      transform: translateY(-10px) scale(0.96);
+    }
+    body.ultra-activation-flash #ultra-activation-flash { animation: ultraActivationFlash 2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body.ultra-activation-flash #ultra-activation-flash span { animation: ultraActivationLabel 2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    @keyframes ultraActivationFlash {
+      0% { opacity: 0; } 12%, 68% { opacity: 1; } 100% { opacity: 0; }
+    }
+    @keyframes ultraActivationLabel {
+      0% { opacity: 0; transform: translateY(-10px) scale(0.96); }
+      14%, 72% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-4px) scale(0.985); }
     }
 
     .composer-disclaimer {
@@ -7739,7 +7859,7 @@
             <span id="header-update-label">Update</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.1.6-beta">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.1.7-beta">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -8022,6 +8142,7 @@
                 <button class="thinking-tier-btn active" type="button" data-thinking="medium">Medium</button>
                 <button class="thinking-tier-btn" type="button" data-thinking="high">High</button>
                 <button class="thinking-tier-btn" type="button" data-thinking="extra">Extra High</button>
+                <button class="thinking-tier-btn" type="button" data-thinking="ultra" title="Highest provider-supported reasoning">Ultra ✦</button>
               </div>
               <div class="field-hint" id="thinking-level-note" style="margin-top: 5px; display: block;">
                 Balanced real thinking depth · streams thought summaries when supported by model
@@ -8295,7 +8416,57 @@
       </div>
     </div>
 
-    <!-- 3. SETTINGS PAGE (4 TABS) -->
+    <!-- 3. ULTRA THINKING CONFIRMATION -->
+    <div class="modal-box" id="modal-ultra-thinking" role="dialog" aria-modal="true" aria-labelledby="ultra-thinking-title">
+      <div class="modal-head">
+        <div class="modal-title" id="ultra-thinking-title">
+          <span aria-hidden="true">✦</span>
+          <span>Activate Ultra Thinking?</span>
+        </div>
+        <button class="icon-btn modal-close-x" type="button" aria-label="Cancel Ultra Thinking">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-card" style="margin:0; background:linear-gradient(135deg,rgba(34,197,94,.13),rgba(96,165,250,.1),rgba(168,85,247,.12));border-color:rgba(134,239,172,.28);">
+          <div class="settings-card-title" style="margin-bottom:5px;">Highest provider-supported reasoning</div>
+          <div class="settings-card-desc" style="margin:0;">Brief sends the deepest real reasoning setting your selected model supports. It does not add a fake wait or pretend to think after the provider has answered.</div>
+        </div>
+        <div class="ultra-risk-banner" id="ultra-key-required" hidden>
+          <strong>An API key is required.</strong> Save a Gemini, OpenAI, Anthropic, or OpenRouter key before enabling Ultra so there is a provider that can actually perform the reasoning.
+        </div>
+        <div class="ultra-risk-banner" id="ultra-power-warning">
+          <strong>Use at your own risk.</strong> Ultra can use more real reasoning tokens. Power Saving Mode is on, so Brief will keep its local usage guard visible. Turning that safeguard off enables Endless Mode and can spend a provider quota until the provider stops the request.
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-secondary" id="ultra-open-key-settings-btn" type="button" style="display:none;">Open API Key Settings</button>
+        <button class="btn-secondary" id="ultra-cancel-btn" type="button">Cancel</button>
+        <button class="btn-primary" id="ultra-activate-btn" type="button">Proceed with Ultra</button>
+      </div>
+    </div>
+
+    <!-- 4. POWER SAVING DISABLE CONFIRMATION -->
+    <div class="modal-box danger-modal" id="modal-power-saving-warning" role="dialog" aria-modal="true" aria-labelledby="power-saving-warning-title">
+      <div class="modal-head">
+        <div class="modal-title" id="power-saving-warning-title"><span>⚠</span><span>Turn Off Power Saving?</span></div>
+        <button class="icon-btn modal-close-x" type="button" aria-label="Keep Power Saving on">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="red-bang-banner">
+          <span class="red-bang-icon">⚠</span>
+          <div>
+            <strong style="color:#fecaca;display:block;margin-bottom:4px;">Endless Mode removes Brief’s local quota guard.</strong>
+            <span style="font-size:13px;color:#fee2e2;">The top-right usage circle and reset time will hide. Requests can continue until Google, OpenAI, Anthropic, or OpenRouter rejects the key or its quota is spent.</span>
+          </div>
+        </div>
+        <p style="font-size:13px;color:var(--text-secondary);line-height:1.55;margin:0;">Brief can still show tokens actually returned during this session, but it cannot reliably read the remaining paid balance for every provider.</p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-secondary" id="power-saving-keep-btn" type="button">Keep Protection</button>
+        <button class="btn-danger" id="power-saving-disable-btn" type="button">Turn Off Anyway</button>
+      </div>
+    </div>
+
+    <!-- 5. SETTINGS PAGE -->
     <div class="modal-box wide" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
       <div class="modal-head">
         <div class="modal-title" id="settings-modal-title">
@@ -8363,9 +8534,9 @@
             </div>
 
             <div class="settings-card">
-              <div class="settings-card-title">Honest Token Balance &amp; Session Usage</div>
+              <div class="settings-card-title">Honest Session Usage</div>
               <div class="settings-card-desc">
-                The Gemini API does <strong>not</strong> provide an endpoint to read your remaining token balance or subscription credits. Brief surfaces quota errors directly from test/generation calls and accurately sums tokens used during this session from every response's <code class="mono">usageMetadata</code>.
+                Brief totals tokens returned during this session. Google, OpenAI, Anthropic, and OpenRouter do <strong>not</strong> consistently expose a remaining paid balance to Brief, so the Power Saving circle is a local guard—not a claim about your account balance.
               </div>
               <div id="settings-usage-summary" style="font-size: 13px; color: var(--text-primary); margin-bottom: 10px;"></div>
               <button class="btn-secondary" id="settings-reset-usage-btn" type="button">Reset Session Token Counter</button>
@@ -8460,6 +8631,26 @@
 
           <!-- TAB 4: SAFETY & AUTOMATION -->
           <div class="settings-pane" id="settings-tab-safety">
+            <div class="settings-card" id="power-saving-card">
+              <div class="settings-card-title">Power Saving Mode</div>
+              <div class="settings-card-desc">
+                Keeps Brief’s local quota guard and reset clock visible. It records only local estimates and tokens returned in this session; Google, OpenAI, Anthropic, and OpenRouter do not all expose a trustworthy remaining-account balance to Brief.
+              </div>
+              <div class="toggle-row" style="padding-top:2px;">
+                <div>
+                  <div style="font-weight:700;display:flex;align-items:center;gap:7px;">Power Saving Mode <span class="status-pill granted" id="power-saving-status">ON · protected</span></div>
+                  <div class="field-hint" id="power-saving-description">The local usage circle and reset time are active for the selected provider.</div>
+                </div>
+                <label class="toggle-switch power-saving-switch">
+                  <input type="checkbox" id="opt-power-saving">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="power-saving-risk-box" id="power-saving-risk" hidden>
+                <strong>Important:</strong> Power Saving is off. Brief will not block a request using its local guard, so Endless Mode can continue until your provider rejects the key or its quota is spent. Provider limits still apply.
+              </div>
+              <div class="provider-usage-grid" id="power-saving-provider-usage" aria-label="Local provider usage estimates"></div>
+            </div>
             <div class="settings-card">
               <div class="settings-card-title">Emergency Stop &amp; Overlay Controls</div>
               <div class="field-group" style="margin-top: 10px;">
@@ -8762,7 +8953,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">News · v2.1.6-beta</span>
+          <span class="news-version-pill" id="news-live-version-pill">News · v2.1.7-beta</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -8770,10 +8961,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.1.6-beta — Endless Live Dictation, Correct Speech Language &amp; Stable Chat
+              Brief v2.1.7-beta — Ultra Thinking, Power Saving &amp; Smooth Voice Return
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              You are on <strong>v2.1.6-beta</strong> · Voice sessions now survive long dictation without growing audio memory or switching away from Brief’s language.
+              You are on <strong>v2.1.7-beta</strong> · Choose Ultra reasoning, control the local usage guard, and return from live dictation with a smooth fold-back animation.
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -8812,13 +9003,13 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.1.6-beta</span>
+              <span id="news-col-ver-label">What’s New in v2.1.7-beta</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Long voice sessions stay live:</strong> Recognition resumes after pauses and keeps extending the transcript. Audio now uses a bounded rolling buffer, preventing long sessions from exhausting memory or hitting “Invalid array length.”</li>
-              <li><strong>Correct speech language:</strong> Desktop and Android speech recognition follow Brief’s app language instead of silently using the device’s system language.</li>
-              <li><strong>Words stay on time:</strong> Desktop fallback converts short rolling audio windows and merges overlapping words. Final conversion preserves the live transcript rather than rewriting it.</li>
-              <li><strong>Windows, Linux &amp; Android:</strong> The expanded live voice studio, smooth return-to-chat animation, and seven-second mouse movement notice remain available across all three platforms.</li>
+              <li><strong>Ultra Thinking:</strong> Uses the deepest actual reasoning setting supported by the selected Gemini, OpenAI, Anthropic, or OpenRouter model, without artificial waiting.</li>
+              <li><strong>Power Saving Mode:</strong> Shows the local usage estimate and reset time. Turn it off to hide the circle and allow Endless Mode; your provider still applies its own quota.</li>
+              <li><strong>Clearer permissions:</strong> Brief explains actions in plain language and offers Allow once or Always allow this conversation. Technical arguments are hidden until opened.</li>
+              <li><strong>Windows, Linux &amp; Android:</strong> The voice transcript folds smoothly back into the regular composer on close or completion.</li>
             </ul>
           </div>
 
@@ -8888,6 +9079,8 @@
       </div>
     </div>
   </div>
+
+  <div id="ultra-activation-flash" aria-live="polite" aria-atomic="true"><span>Ultra mode has been activated ✦</span></div>
 
   <!-- Toast Notification Container -->
   <div id="toast-stack" aria-live="polite"></div>
@@ -9077,6 +9270,7 @@
           logPanelOpen: false,
           sendWithEnter: true,
           soundChime: false,
+          powerSavingMode: true,
           selectedMicDeviceId: '',
           selectedMicLabel: '',
           userName: '',
@@ -10989,7 +11183,7 @@
           if (State.settings.activePreset === 'or_argon') State.settings.activePreset = 'or_carbon';
         }
         const tLevel = (State.settings.thinkingLevel || 'medium').toLowerCase();
-        const tLabel = tLevel === 'extra' ? 'Extra High' : (tLevel === 'high' ? 'High' : (tLevel === 'low' ? 'Low' : 'Medium'));
+        const tLabel = tLevel === 'ultra' ? 'Ultra' : (tLevel === 'extra' ? 'Extra High' : (tLevel === 'high' ? 'High' : (tLevel === 'low' ? 'Low' : 'Medium')));
         const vis = providerVisual(State.provider);
         const inWorkMode = isCurrentModeWork();
 
@@ -11052,7 +11246,9 @@
         });
         const tNote = $('thinking-level-note');
         if (tNote) {
-          if (tLevel === 'extra') {
+          if (tLevel === 'ultra') {
+            tNote.textContent = 'Ultra Thinking — deepest real reasoning your selected provider supports. No artificial waiting; may use more provider tokens.';
+          } else if (tLevel === 'extra') {
             tNote.textContent = 'Extra High Thinking — maximum reasoning depth + extra web research & polish for standout results.';
           } else if (tLevel === 'high') {
             tNote.textContent = 'High Thinking — serious maximum-depth analysis, root-cause tracing, and full verification.';
@@ -11132,15 +11328,56 @@
         showToast('Model switched to ' + (labelText || clean), 'ok');
       }
 
-      async function setThinkingLevel(tier) {
-        const norm = ['low', 'medium', 'high', 'extra'].includes(tier) ? tier : 'medium';
+      function flashUltraActivation() {
+        document.body.classList.remove('ultra-activation-flash');
+        // Restart the same CSS animation when Ultra is deliberately selected again.
+        void document.body.offsetWidth;
+        document.body.classList.add('ultra-activation-flash');
+        setTimeout(() => document.body.classList.remove('ultra-activation-flash'), 2050);
+      }
+
+      function openUltraThinkingModal() {
+        const hasKey = !!State.hasKey;
+        const required = $('ultra-key-required');
+        const activate = $('ultra-activate-btn');
+        const openKey = $('ultra-open-key-settings-btn');
+        const warning = $('ultra-power-warning');
+        if (required) required.hidden = hasKey;
+        if (activate) {
+          activate.disabled = !hasKey;
+          activate.title = hasKey ? '' : 'Save an API key before activating Ultra Thinking';
+        }
+        if (openKey) openKey.style.display = hasKey ? 'none' : '';
+        if (warning) {
+          warning.innerHTML = isPowerSavingModeEnabled()
+            ? '<strong>Use at your own risk.</strong> Ultra can use more real reasoning tokens. Power Saving Mode is on, so Brief will keep its local usage guard visible.'
+            : '<strong>Use at your own risk.</strong> Power Saving Mode is off. Endless Mode can keep sending requests until your provider rejects the key or its quota is spent.';
+        }
+        openModal('modal-ultra-thinking');
+      }
+
+      async function commitThinkingLevel(norm, opts) {
         State.settings.thinkingLevel = norm;
         renderModelSelector();
         if (api && api.updateSettings) {
           await api.updateSettings({ thinkingLevel: norm }).catch(() => {});
         }
         const nice = norm === 'extra' ? 'EXTRA HIGH' : norm.toUpperCase();
-        showToast('Thinking level set to ' + nice, 'ok');
+        if (norm === 'ultra') {
+          flashUltraActivation();
+          showToast('Ultra mode activated — Brief will use the highest real reasoning setting supported by this model.', 'ok');
+        } else if (!opts || !opts.silent) {
+          showToast('Thinking level set to ' + nice, 'ok');
+        }
+      }
+
+      async function setThinkingLevel(tier) {
+        const norm = ['low', 'medium', 'high', 'extra', 'ultra'].includes(tier) ? tier : 'medium';
+        if (norm === 'ultra') {
+          openUltraThinkingModal();
+          return;
+        }
+        await commitThinkingLevel(norm);
       }
 
       function renderPermissionAndModeUI() {
@@ -12965,6 +13202,32 @@
         }
       }
 
+      function summarizeApprovalAction(req) {
+        const args = req && req.args ? req.args : {};
+        const tool = String((req && req.toolName) || '').toLowerCase();
+        const description = String((req && req.description) || '').trim();
+        const name = String(args.name || args.appName || '').trim();
+        const url = String(args.url || args.downloadUrl || '').trim();
+        const filePath = String(args.path || args.filePath || args.target || '').trim();
+        const query = String(args.query || args.searchQuery || '').trim();
+        if (/open_app|launch_app/.test(tool)) return name ? 'Open ' + name : 'Open an app';
+        if (/open_url|browser/.test(tool) && url) {
+          try { return 'Open ' + (new URL(url).hostname.replace(/^www\./i, '') || 'a website'); } catch (_) { return 'Open a website'; }
+        }
+        if (/download/.test(tool) || /\bdownload\b/i.test(description)) {
+          const leaf = url.split(/[\\/]/).pop().split(/[?#]/)[0];
+          return 'Download ' + (leaf || name || 'a file');
+        }
+        if (/write_file|create_file/.test(tool)) return 'Create ' + (filePath.split(/[\\/]/).pop() || 'a file');
+        if (/edit_file|move_file|copy_file/.test(tool)) return 'Update ' + (filePath.split(/[\\/]/).pop() || 'a file');
+        if (/web_search|search/.test(tool) && query) return 'Search the web for “' + query.slice(0, 90) + '”';
+        if (/run_command|terminal/.test(tool)) {
+          if (/git\s*gui/i.test(description + ' ' + String(args.command || ''))) return 'Open or use Git GUI';
+          return 'Run a computer action that Brief requested';
+        }
+        return description ? description.split(/[.!?\n]/)[0].slice(0, 150) : 'Allow Brief to perform this action';
+      }
+
       function renderApprovalPrompt(req) {
         State.pendingApproval = req;
         DOM.approvalDock.classList.remove('visible');
@@ -13003,9 +13266,7 @@
             html: techLogoSvg(tk.kind, 13) + '<span>' + escapeHtml(tk.label) + '</span>'
           }));
         }
-        titleEl.appendChild(createElement('span', {
-          text: (req.dangerReason ? '❗ Confirm Action — ' : 'Brief wants to run · Step ') + req.step + ' (' + req.toolName + ')'
-        }));
+        titleEl.appendChild(createElement('span', { text: req.dangerReason ? '❗ Confirm this action' : 'Permission needed' }));
         head.appendChild(titleEl);
         head.appendChild(createElement('span', {
           className: 'model-tag',
@@ -13015,11 +13276,17 @@
 
         const body = createElement('div', { className: 'approval-body' });
         const info = createElement('div', { className: 'approval-info' });
-        info.appendChild(createElement('div', { className: 'approval-desc', text: req.description }));
-        info.appendChild(createElement('pre', {
+        info.appendChild(createElement('div', { className: 'approval-desc', text: summarizeApprovalAction(req) }));
+        if (req.description) {
+          info.appendChild(createElement('div', { className: 'field-hint', text: req.description }));
+        }
+        const techDetails = createElement('details', { className: 'approval-technical-details' });
+        techDetails.appendChild(createElement('summary', { text: 'Technical details' }));
+        techDetails.appendChild(createElement('pre', {
           className: 'approval-args',
           text: JSON.stringify(req.args || {}, null, 2)
         }));
+        info.appendChild(techDetails);
         if (req.dangerReason) {
           info.appendChild(createElement('div', {
             className: 'approval-danger-note',
@@ -13091,14 +13358,14 @@
         footer.appendChild(createElement('button', {
           className: 'btn-secondary',
           type: 'button',
-          text: 'No',
+          text: 'Deny',
           onClick: () => submitApprovalDecision(false, noteInput.value.trim(), { scope: 'once' })
         }));
 
         const acceptOnceBtn = createElement('button', {
           className: 'btn-secondary',
           type: 'button',
-          text: 'Accept once',
+          text: 'Allow once',
           onClick: () => submitApprovalDecision(true, '', { scope: 'once', watchLive: watchChoice })
         });
         footer.appendChild(acceptOnceBtn);
@@ -13107,7 +13374,7 @@
           footer.appendChild(createElement('button', {
             className: 'btn-primary',
             type: 'button',
-            text: 'Always accept in this chat',
+            text: 'Always allow this conversation',
             title: 'Auto-accept non-destructive actions for the rest of this chat (permanent delete still asks).',
             onClick: () => submitApprovalDecision(true, '', { scope: 'conversation', watchLive: watchChoice })
           }));
@@ -13626,13 +13893,69 @@
          Gives 2 hours (fast/balanced) or 3 hours (strong/flagship) cooldown,
          pops up a News-style notice, and refreshes instantly on API key change.
       ==================================================================== */
+      function isPowerSavingModeEnabled() {
+        return !State.settings || State.settings.powerSavingMode !== false;
+      }
+
+      function renderPowerSavingProviderUsage() {
+        const host = $('power-saving-provider-usage');
+        if (!host) return;
+        const enabled = isPowerSavingModeEnabled();
+        const all = (State.settings && State.settings.usageMeters) || {};
+        const active = usageProviderKey();
+        host.innerHTML = '';
+        for (const key of Object.keys(USAGE_PROVIDER_LABEL)) {
+          const meter = all[key] || { percent: 0, resetAt: 0 };
+          const chip = createElement('div', { className: 'provider-usage-chip' + (key === active ? ' active' : '') });
+          const label = USAGE_PROVIDER_LABEL[key] + (key === active ? ' · selected' : '');
+          const detail = enabled
+            ? ((Math.max(0, Math.min(100, Math.round(meter.percent || 0)))) + '% local guard' + (meter.resetAt ? (' · resets ' + formatLocalResetClock(meter.resetAt)) : ''))
+            : 'Guard paused · provider balance unavailable';
+          chip.appendChild(createElement('strong', { text: label }));
+          chip.appendChild(createElement('span', { text: detail }));
+          host.appendChild(chip);
+        }
+      }
+
+      function renderPowerSavingMode() {
+        const enabled = isPowerSavingModeEnabled();
+        document.body.classList.toggle('power-saving-off', !enabled);
+        const toggle = $('opt-power-saving');
+        if (toggle && document.activeElement !== toggle) toggle.checked = enabled;
+        const status = $('power-saving-status');
+        if (status) {
+          status.textContent = enabled ? 'ON · protected' : 'OFF · endless mode';
+          status.className = 'status-pill ' + (enabled ? 'granted' : 'warn');
+        }
+        const desc = $('power-saving-description');
+        if (desc) desc.textContent = enabled
+          ? 'The local usage circle and reset time are active for the selected provider.'
+          : 'The circle and reset time are hidden. Brief will not stop a request using its local safety estimate.';
+        const risk = $('power-saving-risk');
+        if (risk) risk.hidden = enabled;
+        renderPowerSavingProviderUsage();
+      }
+
+      async function setPowerSavingMode(enabled, opts) {
+        const next = !!enabled;
+        State.settings.powerSavingMode = next;
+        renderPowerSavingMode();
+        renderUsageRing();
+        if (api && api.updateSettings) await api.updateSettings({ powerSavingMode: next }).catch(() => {});
+        if (!opts || !opts.silent) {
+          showToast(next
+            ? 'Power Saving Mode is on — local usage protection is visible again.'
+            : 'Power Saving Mode is off — Endless Mode will not use Brief’s local quota guard.', next ? 'ok' : 'warn');
+        }
+      }
+
       const USAGE_WAIT_2H_MS = 2 * 60 * 60 * 1000;
       const USAGE_WAIT_3H_MS = 3 * 60 * 60 * 1000;
       const USAGE_COST = {
-        fastest:  { low: 1,  medium: 1,  high: 2,  extra: 3 },
-        balanced: { low: 3,  medium: 4,  high: 5,  extra: 6 },
-        strong:   { low: 10, medium: 11, high: 12, extra: 13 },
-        flagship: { low: 14, medium: 15, high: 16, extra: 18 }
+        fastest:  { low: 1,  medium: 1,  high: 2,  extra: 3,  ultra: 4 },
+        balanced: { low: 3,  medium: 4,  high: 5,  extra: 6,  ultra: 8 },
+        strong:   { low: 10, medium: 11, high: 12, extra: 13, ultra: 16 },
+        flagship: { low: 14, medium: 15, high: 16, extra: 18, ultra: 22 }
       };
 
       function usageTierOf(modelId) {
@@ -13649,7 +13972,7 @@
       }
 
       function usageCostFor(modelId, thinkingLevel) {
-        const lvl = ['low', 'medium', 'high', 'extra'].includes(String(thinkingLevel)) ? String(thinkingLevel) : 'medium';
+        const lvl = ['low', 'medium', 'high', 'extra', 'ultra'].includes(String(thinkingLevel)) ? String(thinkingLevel) : 'medium';
         return USAGE_COST[usageTierOf(modelId)][lvl];
       }
 
@@ -13751,6 +14074,7 @@
       }
 
       function syncAllProviderUsageTimers() {
+        if (!isPowerSavingModeEnabled()) return;
         for (const pKey of Object.keys(USAGE_PROVIDER_LABEL)) {
           const all = (State.settings && State.settings.usageMeters) || {};
           if (all[pKey] || pKey === usageProviderKey()) {
@@ -13769,6 +14093,10 @@
       }
 
       function renderUsageRing() {
+        if (!isPowerSavingModeEnabled()) {
+          renderPowerSavingMode();
+          return;
+        }
         syncAllProviderUsageTimers();
         const um = getUsageMeter();
         const p = Math.max(0, Math.min(100, Math.round(um.percent || 0)));
@@ -13785,13 +14113,14 @@
         const resetClockStr = formatLocalResetClock(um.resetAt);
         const waitLeft = um.resetAt ? Math.max(0, um.resetAt - Date.now()) : 0;
         const waitInfo = waitLeft > 0 ? (' · resets at ' + resetClockStr + ' (in ' + formatUsageWait(waitLeft) + ')') : '';
-        btn.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' usage: ' + p + '%' + waitInfo + ' (right-click to reset)';
+        btn.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' local usage estimate: ' + p + '%' + waitInfo + ' (right-click to reset)';
         if (clockText) {
-          clockText.textContent = 'Resetting usage at: ' + resetClockStr;
+          clockText.textContent = 'Local estimate resets: ' + resetClockStr;
         }
         if (clockEl) {
-          clockEl.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' (' + p + '% used · ' + (100 - p) + '% left) automatically resets to 0% at ' + resetClockStr + (waitLeft > 0 ? (' (in ' + formatUsageWait(waitLeft) + ')') : '') + ' — even if you still have usage left.';
+          clockEl.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' local guard estimate: ' + p + '% used. The local estimate resets at ' + resetClockStr + (waitLeft > 0 ? (' (in ' + formatUsageWait(waitLeft) + ')') : '') + '. This is not your provider account balance.';
         }
+        renderPowerSavingProviderUsage();
       }
 
       function usageLimitWaitLabel() {
@@ -13832,6 +14161,7 @@
 
       // Blocked while at 100% and local-time reset window is still running.
       function isUsageLimitReached() {
+        if (!isPowerSavingModeEnabled()) return false;
         syncBackgroundUsageTimer();
         const um = getUsageMeter();
         return (um.percent || 0) >= 100 && um.resetAt && Date.now() < um.resetAt;
@@ -13874,12 +14204,17 @@
           // Do NOT lock the entire provider to 100% on a single model's free-tier limit: 0 restriction!
           const isSingleModelTierZero = /limit:\s*0\b|not enabled on this API key/i.test(err);
           if (!isSingleModelTierZero && /quota|rate limit|too many requests|429|credit balance|insufficient_quota|RESOURCE_EXHAUSTED|requests\/day|usage limit/i.test(err)) {
+            if (!isPowerSavingModeEnabled()) {
+              showToast('Your provider rejected this request because of a quota or rate limit. Power Saving Mode is off, so Brief did not apply its local guard.', 'warn');
+              return;
+            }
             const waitMs = usageWaitWindowFor(modelId);
             setUsageMeter(100, Date.now() + waitMs, modelId);
             openUsageLimitModal();
           }
           return;
         }
+        if (!isPowerSavingModeEnabled()) return;
         const cost = usageCostFor(modelId, assistantMsg.thinkingLevel || (State.settings && State.settings.thinkingLevel));
         const cur = getUsageMeter().percent || 0;
         const nextPct = Math.min(100, cur + cost);
@@ -13901,7 +14236,7 @@
           if (p >= 100) {
             openUsageLimitModal();
           } else {
-            showToast(name + ' usage: ' + p + '% (' + (100 - p) + '% left) · Resetting at ' + clockStr, 'ok');
+            showToast(name + ' local usage estimate: ' + p + '% · reset estimate ' + clockStr, 'ok');
           }
         };
         if (btn && !btn.dataset.bound) {
@@ -13956,8 +14291,8 @@
             saveUsageMeter({ percent: 0, startedAt: 0, resetAt: 0 }, 'gemini');
           }
         } catch (_) { /* ignore */ }
-        // Live local-time reset clock & auto-reset across all providers (even if usage is 0%, 35%, 99%, or 100%)
-        syncAllProviderUsageTimers();
+        // Live local-time reset clock & auto-reset across all providers when Power Saving is enabled.
+        if (isPowerSavingModeEnabled()) syncAllProviderUsageTimers();
         renderUsageRing();
         if (!window._briefUsageResetInterval) {
           window._briefUsageResetInterval = setInterval(renderUsageRing, 15000);
@@ -14419,7 +14754,7 @@
             tbl.appendChild(tb);
             modalBody.appendChild(tbl);
           } else {
-            modalBody.appendChild(createElement('div', { className: 'sb-empty', text: 'No Gemini API requests made yet in this session.' }));
+            modalBody.appendChild(createElement('div', { className: 'sb-empty', text: 'No provider API requests made yet in this session.' }));
           }
         }
       }
@@ -14694,6 +15029,7 @@
 
       function renderSettingsSafetyTab() {
         $('settings-hotkey-input').value = State.settings.hotkey || 'CommandOrControl+Alt+Q';
+        renderPowerSavingMode();
         $('opt-show-widget').checked = !!State.settings.showWidget;
         $('opt-show-overlay').checked = !!State.settings.showOverlay;
         $('opt-minimize-agent').checked = !!State.settings.minimizeDuringAgent;
@@ -14927,8 +15263,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.1.6-beta';
-      const BRIEF_BUILD_NUMBER = 228;
+      const BRIEF_NEWS_VERSION = '2.1.7-beta';
+      const BRIEF_BUILD_NUMBER = 229;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -15093,7 +15429,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.6-beta', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.7-beta', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -15112,7 +15448,7 @@
                   apkUrl: apkHit || (feed && feed.apkUrl),
                   winUrl: winHit || (feed && feed.winUrl),
                   linuxDebUrl: debHit || (feed && feed.linuxDebUrl),
-                  mandatoryAndroid: true
+                  mandatoryAndroid: false
                 });
               } else if (feed && ghVer && !isRemoteVersionNewer(feed.version || '0.0.0', ghVer)) {
                 if (apkHit) feed.apkUrl = apkHit;
@@ -15171,18 +15507,18 @@
 
             const hdrBtn = $('header-update-btn');
             const hdrLbl = $('header-update-label');
-            if (hdrBtn) hdrBtn.style.display = 'inline-flex';
+            if (hdrBtn) hdrBtn.style.display = isAndroid ? 'none' : 'inline-flex';
             if (hdrLbl) hdrLbl.textContent = 'Update v' + remoteVer;
 
             const upBtn = $('news-update-now-btn');
             if (upBtn) {
-              upBtn.style.display = 'inline-flex';
-              upBtn.textContent = isAndroid ? ('⚡ Update to v' + remoteVer + ' Now (Required)') : ('⬇️ Update to v' + remoteVer + ' Now');
+              upBtn.style.display = isAndroid ? 'none' : 'inline-flex';
+              upBtn.textContent = '⬇️ Update to v' + remoteVer + ' Now';
             }
             const stEl = $('news-update-status');
             if (stEl) {
               stEl.innerHTML = isAndroid
-                ? '<strong style="color:#6ee7b7;">Update Required for Samsung, Honor &amp; Android:</strong> New version <strong>v' + escapeHtml(remoteVer) + '</strong> is ready — tap Update Now to install straight over v' + escapeHtml(localVer) + '!'
+                ? '<strong style="color:#6ee7b7;">Android APK news:</strong> Brief <strong>v' + escapeHtml(remoteVer) + '</strong> is available on GitHub. <a href="' + escapeHtml(feed.apkUrl || '') + '" target="_blank" rel="noopener noreferrer" style="color:#86efac;text-decoration:underline;">Open the APK download</a>. Install it when you are ready.'
                 : '<strong style="color:#6ee7b7;">New Update Available:</strong> Brief <strong>v' + escapeHtml(remoteVer) + '</strong> is ready to download and install!';
             }
             const closeX = $('whats-new-close-x');
@@ -16018,6 +16354,29 @@
         document.querySelectorAll('.thinking-tier-btn').forEach((btn) => {
           btn.addEventListener('click', () => setThinkingLevel(btn.dataset.thinking));
         });
+        $('ultra-cancel-btn').addEventListener('click', () => closeAllModals());
+        $('ultra-activate-btn').addEventListener('click', async () => {
+          if (!State.hasKey) return;
+          closeAllModals();
+          await commitThinkingLevel('ultra');
+        });
+        $('ultra-open-key-settings-btn').addEventListener('click', () => openSettingsModal('key'));
+        $('opt-power-saving').addEventListener('change', (e) => {
+          if (!e.target.checked && isPowerSavingModeEnabled()) {
+            e.target.checked = true;
+            openModal('modal-power-saving-warning');
+            return;
+          }
+          setPowerSavingMode(!!e.target.checked);
+        });
+        $('power-saving-keep-btn').addEventListener('click', () => {
+          renderPowerSavingMode();
+          closeAllModals();
+        });
+        $('power-saving-disable-btn').addEventListener('click', async () => {
+          closeAllModals();
+          await setPowerSavingMode(false);
+        });
         // Touch Screen Typing is built in and always automatic (no selector shown to the user).
         document.querySelectorAll('.perm-option[data-perm]').forEach((btn) => {
           btn.addEventListener('click', () => requestPermissionChange(btn.dataset.perm));
@@ -16642,24 +17001,38 @@
         VoiceMemoState.analyser = null;
       }
 
-      function closeVoiceMemoUi() {
+      function closeVoiceMemoUi(animate) {
         VoiceMemoState.active = false;
         VoiceMemoState.converting = false;
         VoiceMemoState.usingAndroidNative = false;
-        VoiceMemoState.webSpeechFinal = '';
-        VoiceMemoState.webSpeechInterim = '';
-        VoiceMemoState.liveServerText = '';
-        const liveText = $('voice-memo-live-text');
-        if (liveText) liveText.classList.remove('is-final');
-        if (DOM.composerCapsule) DOM.composerCapsule.classList.remove('is-recording-memo');
-        const micGrp = $('voice-mic-group');
-        if (micGrp) micGrp.classList.remove('recording');
-        const micBtn = $('voice-mic-btn');
-        if (micBtn) micBtn.classList.remove('recording');
-        const doneBtn = $('voice-memo-done');
-        if (doneBtn) doneBtn.disabled = false;
-        const sendBtn = $('voice-memo-send');
-        if (sendBtn) sendBtn.disabled = false;
+        const capsule = DOM.composerCapsule;
+        const shouldAnimate = animate !== false && capsule && capsule.classList.contains('is-recording-memo');
+        if (shouldAnimate) {
+          capsule.classList.remove('is-closing-memo');
+          void capsule.offsetWidth;
+          capsule.classList.add('is-closing-memo');
+        }
+        const finishClose = () => {
+          VoiceMemoState.webSpeechFinal = '';
+          VoiceMemoState.webSpeechInterim = '';
+          VoiceMemoState.liveServerText = '';
+          if (capsule) capsule.classList.remove('is-recording-memo', 'is-closing-memo');
+          const liveText = $('voice-memo-live-text');
+          if (liveText) liveText.classList.remove('is-final', 'is-converting');
+          const micGrp = $('voice-mic-group');
+          if (micGrp) micGrp.classList.remove('recording');
+          const micBtn = $('voice-mic-btn');
+          if (micBtn) micBtn.classList.remove('recording');
+          const doneBtn = $('voice-memo-done');
+          if (doneBtn) doneBtn.disabled = false;
+          const sendBtn = $('voice-memo-send');
+          if (sendBtn) sendBtn.disabled = false;
+        };
+        if (!shouldAnimate) {
+          finishClose();
+          return Promise.resolve();
+        }
+        return new Promise((resolve) => setTimeout(() => { finishClose(); resolve(); }, 410));
       }
 
       function sampleLiveMicAmplitude() {
@@ -16926,12 +17299,17 @@
         animateVoiceWaveLoop();
       }
 
-      function cancelVoiceMemoRecording() {
+      async function cancelVoiceMemoRecording() {
+        const spoken = getCombinedLiveMemoText();
         if (VoiceMemoState.usingAndroidNative && api && api.stopNativeVoiceMemo) {
           api.stopNativeVoiceMemo(true).catch(() => {});
         }
         teardownVoiceMemoAudio();
-        closeVoiceMemoUi();
+        if (spoken) {
+          await animateVoiceMemoToComposer(spoken);
+          insertTranscribedVoiceText(spoken);
+        }
+        await closeVoiceMemoUi();
         if (DOM.composerInput) DOM.composerInput.focus();
       }
 
@@ -16953,11 +17331,12 @@
           const spokenNat = getCombinedLiveMemoText();
           await animateVoiceMemoToComposer(spokenNat);
           teardownVoiceMemoAudio();
-          closeVoiceMemoUi();
           if (spokenNat) {
             insertTranscribedVoiceText(spokenNat);
+            await closeVoiceMemoUi();
             if (autoSend) sendCurrentMessage();
           } else {
+            await closeVoiceMemoUi();
             showToast('No clear speech detected — try speaking a little closer to the mic.', 'warn');
           }
           return;
@@ -16989,11 +17368,12 @@
         }
 
         await animateVoiceMemoToComposer(transcribed);
-        closeVoiceMemoUi();
         if (transcribed) {
           insertTranscribedVoiceText(transcribed);
+          await closeVoiceMemoUi();
           if (autoSend) sendCurrentMessage();
         } else {
+          await closeVoiceMemoUi();
           showToast('Could not hear clear words. Please speak clearly and try again.', 'warn');
           if (DOM.composerInput) DOM.composerInput.focus();
         }

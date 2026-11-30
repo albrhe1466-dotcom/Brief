@@ -76,7 +76,7 @@ function modelPath(id) {
 function buildThinkingConfig(modelId, level, modelsList) {
   const id = stripModelPrefix(modelId).toLowerCase();
   const norm = String(level || 'medium').toLowerCase().replace(/[\s_-]+/g, '_');
-  const isExtra = norm === 'extra' || norm === 'extra_high';
+  const isExtra = norm === 'extra' || norm === 'extra_high' || norm === 'ultra';
   const isFlashLite = /flash-?lite/.test(id);
   const isFlash = !isFlashLite && /\bflash\b/.test(id);
   const tier = norm === 'low' ? 'LOW' : ((norm === 'high' || isExtra) ? 'HIGH' : 'MEDIUM');
@@ -97,22 +97,30 @@ function buildThinkingConfig(modelId, level, modelsList) {
     } else {
       budget = norm === 'low' ? 1024 : (isExtra ? 24576 : (norm === 'high' ? 16384 : 8192));
     }
-    return { thinkingBudget: budget, includeThoughts: norm !== 'low' && budget > 0 };
+    return { thinkingBudget: budget, includeThoughts: norm !== 'low' && budget > 0, extra: isExtra };
   }
   if (/gemini-(3|4)|hydrogen|neon|carbon|thinking/.test(id) || (meta && meta.thinking)) {
     if (isFlashLite) {
       if (norm === 'low') return { thinkingLevel: 'MINIMAL', includeThoughts: false };
       if (norm === 'medium') return { thinkingLevel: 'LOW', includeThoughts: false };
       if (norm === 'high') return { thinkingLevel: 'MEDIUM', includeThoughts: true };
-      return { thinkingLevel: 'HIGH', includeThoughts: true };
+      return { thinkingLevel: 'HIGH', includeThoughts: true, extra: isExtra };
     }
     if (isFlash) {
       if (norm === 'low') return { thinkingLevel: 'LOW', includeThoughts: false };
       if (norm === 'medium') return { thinkingLevel: 'LOW', includeThoughts: true };
       if (norm === 'high') return { thinkingLevel: 'HIGH', includeThoughts: true };
-      return { thinkingLevel: 'HIGH', includeThoughts: true };
+      return { thinkingLevel: 'HIGH', includeThoughts: true, extra: isExtra };
     }
-    return { thinkingLevel: tier, includeThoughts: norm !== 'low' };
+    return { thinkingLevel: tier, includeThoughts: norm !== 'low', extra: isExtra };
+  }
+  // The chat/work runner shares this config with provider adapters. Emit a
+  // neutral level for models whose adapters translate it to their own API;
+  // GeminiClient never sends this branch to Google's endpoint.
+  if (/^(?:(?:openai|anthropic)\/)?(?:o[1345](?:-|$)|gpt-(?:5|6)(?:\.|-|$)|claude-(?:sonnet|opus|haiku)-|claude-(?:fable|mythos))/i.test(id) ||
+      /^(?:sonnet|opus|haiku|fable|mythos)(?:-|$)/i.test(id)) {
+    const mappedLevel = norm === 'low' ? 'LOW' : (norm === 'medium' ? 'MEDIUM' : 'HIGH');
+    return { thinkingLevel: mappedLevel, includeThoughts: norm !== 'low', extra: isExtra };
   }
   return null;
 }
@@ -386,6 +394,11 @@ function adaptGeminiPayloadForTarget(payload, targetId) {
       thinkingLevel: b <= 512 ? 'LOW' : (b >= 8192 ? 'HIGH' : 'MEDIUM'),
       includeThoughts: !!tc.includeThoughts
     };
+    return copy;
+  }
+  if (Object.prototype.hasOwnProperty.call(tc, 'extra')) {
+    const copy = JSON.parse(JSON.stringify(sigSafe));
+    delete copy.generationConfig.thinkingConfig.extra;
     return copy;
   }
   return sigSafe;

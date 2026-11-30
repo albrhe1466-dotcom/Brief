@@ -310,7 +310,8 @@ async function runFunctionalTests(screen, automation) {
       toolConfig: { functionCallingConfig: { mode: 'ANY' } },
       generationConfig: { thinkingConfig: { thinkingLevel: 'HIGH', includeThoughts: true } }
     }, false, true);
-    assert(claudeHigh.thinking && claudeHigh.thinking.budget_tokens >= 12288, 'Claude high thinking must send serious extended budget (>=12288)');
+    assert.deepStrictEqual(claudeHigh.thinking, { type: 'adaptive' }, 'Modern Claude high thinking must use adaptive reasoning');
+    assert.deepStrictEqual(claudeHigh.output_config, { effort: 'high' }, 'Modern Claude high thinking must request high effort');
     assert.strictEqual(claudeHigh.tool_choice, undefined, 'Claude must never send tool_choice=any alongside extended thinking');
     const ks = new KeyStore(os.tmpdir());
     ks.cache = 'AQ.AbCdEfGhIjKlMnOpQrStUvWxYz01234567890123456789AQkA';

@@ -51,6 +51,9 @@ function buildTierDirective(modelId, mode) {
 
 function buildThinkingDirective(thinkingLevel) {
   const lvl = String(thinkingLevel || 'medium').toLowerCase();
+  if (lvl === 'ultra') {
+    return 'THINKING LEVEL = ULTRA (DEEPEST SUPPORTED REASONING): Use the highest genuine reasoning setting exposed by this model/provider. Spend that reasoning on the hard parts: check assumptions, compare plausible answers, and verify important conclusions. Keep the effort proportional to the task, answer as soon as the useful work is complete, do not add artificial waiting, and never expose private chain-of-thought.';
+  }
   if (lvl === 'extra') {
     return 'THINKING LEVEL = EXTRA (EXTRA TOUCHES + EXTRA WEB RESEARCH): Go the extra mile for standout results! Carefully synthesize the attached extra live web research to understand every latest detail, add helpful extra touches (clear examples, edge-case coverage, clean structure, verification, and practical improvements), and polish your final output to the highest standard.';
   }

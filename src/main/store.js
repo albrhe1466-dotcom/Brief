@@ -164,7 +164,8 @@ const DEFAULT_SETTINGS = {
   activeModel: '',                // model id chosen in the chat bar
   activePreset: '',               // preset key chosen in the chat bar ('' = custom/explicit)
   customModel: '',
-  thinkingLevel: 'medium',        // 'low' | 'medium' | 'high' (real Gemini thinkingConfig)
+  thinkingLevel: 'medium',        // 'low' | 'medium' | 'high' | 'extra' | 'ultra' (mapped to each provider's supported reasoning settings)
+  powerSavingMode: true,          // Local request/usage guard; independent of the provider's actual account quota
   roles: {
     chat: '',                     // '' = use active model
     agent: '',                    // '' = use active model (reasoning + tool calls)

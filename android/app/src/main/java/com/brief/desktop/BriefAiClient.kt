@@ -221,11 +221,18 @@ class BriefAiClient {
             }
             genCfg.put("thinkingConfig", JSONObject().put("thinkingLevel", mappedLevel))
         } else if (isGemini25) {
-            val budget = when (thinking) {
+            val budget = if (thinking == ThinkingLevel.ULTRA) {
+                when {
+                    lowerModel.contains("lite") -> 12288
+                    lowerModel.contains("flash") -> 16384
+                    else -> 24576
+                }
+            } else when (thinking) {
                 ThinkingLevel.LOW -> 0
                 ThinkingLevel.MEDIUM -> 1024
                 ThinkingLevel.HIGH -> 4096
                 ThinkingLevel.EXTRA -> 8192
+                ThinkingLevel.ULTRA -> 0
             }
             if (budget > 0) {
                 genCfg.put("thinkingConfig", JSONObject().put("thinkingBudget", budget))
@@ -418,10 +425,10 @@ class BriefAiClient {
                 }
                 put("tools", oaiTools)
             }
-            if (isOpenRouter && !model.contains("lite", true) && !model.contains("haiku", true) && !model.contains("luna", true)) {
+            if (isOpenRouter) {
                 val eff = when (thinking) {
                     ThinkingLevel.LOW -> "low"
-                    ThinkingLevel.HIGH, ThinkingLevel.EXTRA -> "high"
+                    ThinkingLevel.HIGH, ThinkingLevel.EXTRA, ThinkingLevel.ULTRA -> "high"
                     ThinkingLevel.MEDIUM -> "medium"
                 }
                 put("reasoning", JSONObject().put("effort", eff))
@@ -544,7 +551,17 @@ class BriefAiClient {
         val body = JSONObject().apply {
             put("model", model)
             put("system", systemPrompt)
-            put("max_tokens", if (thinking == ThinkingLevel.EXTRA) 8192 else 4096)
+            val supportsThinking = Regex("(sonnet|opus|fable|mythos|5-5|5-2|4-6|4-5)", RegexOption.IGNORE_CASE).containsMatchIn(model)
+            val adaptive = Regex("(claude-(opus|sonnet|haiku)-(5(-[0-9]+)*|4-(6|[7-9][0-9]*)(-[0-9]+)*)|fable|mythos)", RegexOption.IGNORE_CASE).containsMatchIn(model)
+            val useThinking = supportsThinking && thinking in setOf(ThinkingLevel.HIGH, ThinkingLevel.EXTRA, ThinkingLevel.ULTRA)
+            val thinkingBudget = if (thinking == ThinkingLevel.ULTRA || thinking == ThinkingLevel.EXTRA) 16384 else 12288
+            put("max_tokens", if (useThinking && !adaptive) thinkingBudget + 2048 else if (thinking == ThinkingLevel.EXTRA || thinking == ThinkingLevel.ULTRA) 8192 else 4096)
+            if (useThinking && adaptive) {
+                put("thinking", JSONObject().put("type", "adaptive"))
+                put("output_config", JSONObject().put("effort", "high"))
+            } else if (useThinking) {
+                put("thinking", JSONObject().put("type", "enabled").put("budget_tokens", thinkingBudget))
+            }
             put("messages", msgs)
             if (toolDefs.length() > 0) {
                 val aTools = JSONArray()
