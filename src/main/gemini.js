@@ -76,7 +76,8 @@ function modelPath(id) {
 function buildThinkingConfig(modelId, level, modelsList) {
   const id = stripModelPrefix(modelId).toLowerCase();
   const norm = String(level || 'medium').toLowerCase().replace(/[\s_-]+/g, '_');
-  const isExtra = norm === 'extra' || norm === 'extra_high' || norm === 'ultra';
+  const isUltra = norm === 'ultra';
+  const isExtra = norm === 'extra' || norm === 'extra_high';
   const isFlashLite = /flash-?lite/.test(id);
   const isFlash = !isFlashLite && /\bflash\b/.test(id);
   const tier = norm === 'low' ? 'LOW' : ((norm === 'high' || isExtra) ? 'HIGH' : 'MEDIUM');
@@ -91,36 +92,36 @@ function buildThinkingConfig(modelId, level, modelsList) {
     let budget;
     if (isFlashLite) {
       if (norm === 'low') return null;
-      budget = isExtra ? 12288 : (norm === 'high' ? 4096 : 1024);
+      budget = isUltra ? 4096 : (isExtra ? 12288 : (norm === 'high' ? 4096 : 1024));
     } else if (isFlash) {
-      budget = norm === 'low' ? 0 : (isExtra ? 16384 : (norm === 'high' ? 8192 : 2048));
+      budget = norm === 'low' ? 0 : (isUltra ? 4096 : (isExtra ? 16384 : (norm === 'high' ? 8192 : 2048)));
     } else {
-      budget = norm === 'low' ? 1024 : (isExtra ? 24576 : (norm === 'high' ? 16384 : 8192));
+      budget = norm === 'low' ? 1024 : (isUltra ? 8192 : (isExtra ? 24576 : (norm === 'high' ? 16384 : 8192)));
     }
-    return { thinkingBudget: budget, includeThoughts: norm !== 'low' && budget > 0, extra: isExtra };
+    return { thinkingBudget: budget, includeThoughts: norm !== 'low' && budget > 0, extra: isExtra, ultra: isUltra };
   }
   if (/gemini-(3|4)|hydrogen|neon|carbon|thinking/.test(id) || (meta && meta.thinking)) {
     if (isFlashLite) {
       if (norm === 'low') return { thinkingLevel: 'MINIMAL', includeThoughts: false };
       if (norm === 'medium') return { thinkingLevel: 'LOW', includeThoughts: false };
       if (norm === 'high') return { thinkingLevel: 'MEDIUM', includeThoughts: true };
-      return { thinkingLevel: 'HIGH', includeThoughts: true, extra: isExtra };
+      return { thinkingLevel: isUltra ? 'MEDIUM' : 'HIGH', includeThoughts: true, extra: isExtra, ultra: isUltra };
     }
     if (isFlash) {
       if (norm === 'low') return { thinkingLevel: 'LOW', includeThoughts: false };
       if (norm === 'medium') return { thinkingLevel: 'LOW', includeThoughts: true };
       if (norm === 'high') return { thinkingLevel: 'HIGH', includeThoughts: true };
-      return { thinkingLevel: 'HIGH', includeThoughts: true, extra: isExtra };
+      return { thinkingLevel: isUltra ? 'MEDIUM' : 'HIGH', includeThoughts: true, extra: isExtra, ultra: isUltra };
     }
-    return { thinkingLevel: tier, includeThoughts: norm !== 'low', extra: isExtra };
+    return { thinkingLevel: isUltra ? 'MEDIUM' : tier, includeThoughts: norm !== 'low', extra: isExtra, ultra: isUltra };
   }
   // The chat/work runner shares this config with provider adapters. Emit a
   // neutral level for models whose adapters translate it to their own API;
   // GeminiClient never sends this branch to Google's endpoint.
   if (/^(?:(?:openai|anthropic)\/)?(?:o[1345](?:-|$)|gpt-(?:5|6)(?:\.|-|$)|claude-(?:sonnet|opus|haiku)-|claude-(?:fable|mythos))/i.test(id) ||
       /^(?:sonnet|opus|haiku|fable|mythos)(?:-|$)/i.test(id)) {
-    const mappedLevel = norm === 'low' ? 'LOW' : (norm === 'medium' ? 'MEDIUM' : 'HIGH');
-    return { thinkingLevel: mappedLevel, includeThoughts: norm !== 'low', extra: isExtra };
+    const mappedLevel = norm === 'low' ? 'LOW' : ((norm === 'medium' || isUltra) ? 'MEDIUM' : 'HIGH');
+    return { thinkingLevel: mappedLevel, includeThoughts: norm !== 'low', extra: isExtra, ultra: isUltra };
   }
   return null;
 }
@@ -396,9 +397,10 @@ function adaptGeminiPayloadForTarget(payload, targetId) {
     };
     return copy;
   }
-  if (Object.prototype.hasOwnProperty.call(tc, 'extra')) {
+  if (Object.prototype.hasOwnProperty.call(tc, 'extra') || Object.prototype.hasOwnProperty.call(tc, 'ultra')) {
     const copy = JSON.parse(JSON.stringify(sigSafe));
     delete copy.generationConfig.thinkingConfig.extra;
+    delete copy.generationConfig.thinkingConfig.ultra;
     return copy;
   }
   return sigSafe;

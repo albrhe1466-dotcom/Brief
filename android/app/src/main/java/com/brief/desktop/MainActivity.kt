@@ -46,6 +46,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.io.ByteArrayInputStream
 import java.util.concurrent.TimeUnit
 
 /**
@@ -122,7 +123,8 @@ class MainActivity : AppCompatActivity() {
             webChromeClient = object : WebChromeClient() {
                 override fun onPermissionRequest(request: PermissionRequest) {
                     runOnUiThread {
-                        if (request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+                        val appOrigin = request.origin.scheme == "https" && request.origin.host == "appassets.androidplatform.net"
+                        if (appOrigin && request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
                             if (ContextCompat.checkSelfPermission(this@MainActivity, android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                                 request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
                             } else {
@@ -140,11 +142,40 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val uri = request.url
+                    val isLocalApp = uri.scheme == "https" &&
+                        uri.host == "appassets.androidplatform.net" &&
+                        uri.path?.startsWith("/assets/") == true
+                    // Keep the Javascript bridge on the trusted local app origin. External
+                    // pages are opened only through Brief's explicit external-link action.
+                    return !isLocalApp
+                }
+
                 override fun shouldInterceptRequest(
                     view: WebView,
                     request: WebResourceRequest
                 ): WebResourceResponse? {
-                    val resp = assetLoader.shouldInterceptRequest(request.url) ?: return null
+                    val uri = request.url
+                    val isLocalApp = uri.scheme == "https" && uri.host == "appassets.androidplatform.net"
+                    val host = uri.host.orEmpty().lowercase()
+                    val path = uri.path.orEmpty()
+                    val isApprovedAppResource = uri.scheme == "https" && when {
+                        host == "raw.githubusercontent.com" -> path.startsWith("/albrhe1466-dotcom/Brief/main/")
+                        host == "albrhe1466-dotcom.github.io" -> path.startsWith("/Brief/")
+                        host == "api.github.com" -> path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.7-beta"
+                        host == "fonts.googleapis.com" || host == "fonts.gstatic.com" -> true
+                        host == "www.google.com" || host == "icons.duckduckgo.com" || host.endsWith(".gstatic.com") -> true
+                        else -> false
+                    }
+                    if (!isLocalApp && !isApprovedAppResource) {
+                        return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+                    }
+                    // Brief may fetch its public release feed and static images/fonts,
+                    // but no remote page, script, or unlisted host gets WebView access.
+                    if (!isLocalApp) return null
+                    val resp = assetLoader.shouldInterceptRequest(uri)
+                        ?: return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
                     val headers = HashMap<String, String>(resp.responseHeaders ?: emptyMap())
                     headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
                     headers["Pragma"] = "no-cache"
@@ -172,7 +203,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=229")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=230")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -409,7 +440,7 @@ class MainActivity : AppCompatActivity() {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 229
+            pkgInfo?.versionCode ?: 230
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {

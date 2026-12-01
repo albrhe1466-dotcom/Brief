@@ -79,17 +79,30 @@ const latestSamples = context.getRecentVoicePcmSnapshot(10).reduce((n, chunk) =>
 assert.strictEqual(latestSamples, 100, 'Live transcription snapshots must stay within their requested window');
 assert.throws(() => context.encodeFloat32ToWavBase64([new Float32Array(451)], 10), /safe size/, 'Oversized audio must fail with a controlled error before allocating a typed array');
 
+// Live speech is not subject to the audio fallback buffer's size limit.
+const longTranscript = Array.from({ length: 260 }, (_, i) => `word${i}`).join(' ');
+context.VoiceMemoState.webSpeechFinal = '';
+context.VoiceMemoState.webSpeechInterim = '';
+context.commitVoiceFinalText(longTranscript);
+assert.strictEqual(context.getCombinedLiveMemoText().split(/\s+/).length, 260, 'Long live transcripts must not be truncated to a fixed word count');
+
 assert(appHtml.includes('waitForNativeVoiceFinal(1800)'), 'Android final-result wait must replace the former fixed 420 ms delay');
 assert(appHtml.includes('}, 1100);'), 'Desktop fallback must refresh live previews faster than the former 2.6 s loop');
 assert(appHtml.includes('const pushIntervalMs = 64;'), 'Memo waveform must use the slightly faster 64 ms tape cadence');
 assert(appHtml.includes('voiceSurfaceExpand'), 'Voice memo must expand from the normal composer into the larger live speech surface');
 assert(appHtml.includes('animateVoiceMemoToComposer'), 'Final dictation must visibly become a solid transcript before returning to the normal composer');
 assert(appHtml.includes('voiceSurfaceCollapse') && appHtml.includes('voiceMemoCollapse'), 'Closing dictation must animate the live words back into the text composer');
+assert(appHtml.includes('.composer-capsule.is-closing-memo #composer-input') && appHtml.includes('.composer-capsule.is-closing-memo .composer-bottom-bar'), 'The reverse animation must crossfade the normal composer back in while the voice surface closes');
 assert(appHtml.includes('const spoken = getCombinedLiveMemoText();') && appHtml.includes('insertTranscribedVoiceText(spoken);'), 'Closing dictation with X must preserve recognized words in the regular composer');
-assert(appHtml.includes('opacity: 0.44;'), 'Live voice words must remain readable at the requested 40–45% fade');
+assert(appHtml.includes('opacity: 0.6;'), 'Live voice words must remain readable at the requested 60% fade');
+assert(!appHtml.includes('Listening… speak clearly') && !appHtml.includes('Converting speech to text…'), 'The voice surface must show spoken words without listening or converting placeholder copy');
+assert(!appHtml.includes("DOM.composerStatusHint.textContent = st.stepText"), 'The generic running/thinking status must not be shown in the composer header');
 assert(appHtml.includes('mouse-work-guard'), 'The old top-right running status must be replaced with the mouse-movement guard');
 assert(!appHtml.includes('task-running-pill'), 'The old top-right task-running pill must not remain in the interface');
 assert(appHtml.includes('}, 7000);'), 'Mouse-movement notice must remain visible for seven seconds');
+assert(appHtml.includes("onWorkMouseMove(() => showMouseWorkGuard())"), 'The warning must react to desktop pointer movement while the app is minimized');
+const mainSource = fs.readFileSync(path.join(root, 'src', 'main', 'main.js'), 'utf8');
+assert(mainSource.includes('syncMouseWorkGuardTracking') && mainSource.includes('screen.getCursorScreenPoint()'), 'Desktop Work mode must detect mouse movement outside the Brief window');
 assert(androidSource.includes('transientRetryCount < 4'), 'Android must retry transient recognizer failures');
 assert(androidSource.includes('ERROR_NETWORK_TIMEOUT'), 'Android network timeouts must be handled as retryable');
 assert(androidSource.includes('voiceMemoCycle'), 'Late recognizer callbacks must be isolated per dictation cycle');
@@ -98,6 +111,7 @@ assert(appHtml.includes('rec.lang = rawLang'), 'Desktop recognition must use Bri
 assert(appHtml.includes('VoiceMemoState.webSpeechRec !== rec'), 'Continuous desktop recognition must safely restart after a recognition cycle ends');
 assert(appHtml.includes('await waitForDesktopVoiceFinal(700)'), 'Desktop dictation must briefly collect final recognizer words before closing');
 assert(systemPrompt.includes('SEARCH WHEN GENUINELY UNCERTAIN'), 'Unknown people/topics must trigger a search instead of a guess');
+assert(systemPrompt.includes('EXPLAIN CAUSES CLEARLY'), 'Chat answers must explain causes and distinguish verified facts from possibilities');
 assert(agentSource.includes('const fastTimeoutMs = isFastModel ? 13000 : 22000;'), 'Chat requests for every provider must have a bounded response window');
 assert(agentSource.includes('Math.min(8000, Math.max(1200, retryMs'), 'Busy-provider retries must not leave Chat waiting for an excessive backoff');
 

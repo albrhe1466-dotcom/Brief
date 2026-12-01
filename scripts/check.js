@@ -45,6 +45,7 @@ const jsFiles = [
   'scripts/test-functional.js',
   'scripts/test-voice-memo.js',
   'scripts/test-ultra-power.js',
+  'scripts/test-security.js',
   'scripts/test-release-news.js'
 ];
 

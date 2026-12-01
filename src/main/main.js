@@ -4,6 +4,7 @@
  * Private local desktop AI agent. No telemetry, no cloud sync, no accounts.
  */
 const path = require('path');
+const { pathToFileURL } = require('url');
 const fs = require('fs');
 const fsp = require('fs/promises');
 const os = require('os');
@@ -53,6 +54,8 @@ let cursorDisplayBounds = null;
 let nativeBlackCursorActive = false;
 let blackCursorDesired = false;
 let cursorFollowTimer = null;
+let mouseWorkGuardTimer = null;
+let mouseWorkGuardPoint = null;
 let registeredHotkey = '';
 let cachedModels = [];
 let cachedMatch = null;
@@ -102,6 +105,40 @@ function stopCursorFollow() {
     clearInterval(cursorFollowTimer);
     cursorFollowTimer = null;
   }
+}
+
+function stopMouseWorkGuardTracking() {
+  if (mouseWorkGuardTimer) clearInterval(mouseWorkGuardTimer);
+  mouseWorkGuardTimer = null;
+  mouseWorkGuardPoint = null;
+}
+
+function syncMouseWorkGuardTracking() {
+  if (!currentStatus.running || currentStatus.mode !== 'work') {
+    stopMouseWorkGuardTracking();
+    return;
+  }
+  if (mouseWorkGuardTimer) return;
+  try { mouseWorkGuardPoint = screen.getCursorScreenPoint(); } catch (_) { mouseWorkGuardPoint = null; }
+  mouseWorkGuardTimer = setInterval(() => {
+    if (!currentStatus.running || currentStatus.mode !== 'work') {
+      stopMouseWorkGuardTracking();
+      return;
+    }
+    let point;
+    try { point = screen.getCursorScreenPoint(); } catch (_) { return; }
+    const previous = mouseWorkGuardPoint;
+    mouseWorkGuardPoint = point;
+    // Agent-driven cursor moves happen while a tool is acting. Only surface
+    // movement during its thinking/waiting periods as a user warning.
+    if (currentStatus.state !== 'acting' && previous &&
+        (Math.abs(point.x - previous.x) >= 1 || Math.abs(point.y - previous.y) >= 1)) {
+      broadcast('agent:mouse-moved-during-work', {});
+      if (cursorWindow && !cursorWindow.isDestroyed() && cursorWindow.isVisible()) {
+        cursorWindow.webContents.send('cursor:event', { kind: 'mouse-warning' });
+      }
+    }
+  }, 120);
 }
 
 function startCursorFollow() {
@@ -244,6 +281,7 @@ const agent = new AgentRunner({
       nativeCursor: nativeBlackCursorActive,
       provider: prov
     });
+    syncMouseWorkGuardTracking();
     broadcast('agent:status', currentStatus);
     if (widgetWindow && !widgetWindow.isDestroyed()) {
       if (s.showWidget && nextRunning && nextMode === 'work') {
@@ -427,14 +465,21 @@ function createMainWindow() {
 
   try {
     const allowedMediaPerms = new Set(['media', 'audioCapture', 'microphone']);
-    session.defaultSession.setPermissionCheckHandler((_wc, permission) => {
-      if (allowedMediaPerms.has(permission)) return true;
+    session.defaultSession.setPermissionCheckHandler((wc, permission) => {
+      if (wc === mainWindow.webContents && allowedMediaPerms.has(permission)) return true;
       return false;
     });
-    session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
-      callback(allowedMediaPerms.has(permission));
+    session.defaultSession.setPermissionRequestHandler((wc, permission, callback) => {
+      callback(wc === mainWindow.webContents && allowedMediaPerms.has(permission));
     });
   } catch (_) { /* ignore */ }
+
+  const appUrl = pathToFileURL(path.join(ROOT, 'app.html')).href;
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
+    if (targetUrl === appUrl || targetUrl.startsWith(appUrl + '?') || targetUrl.startsWith(appUrl + '#')) return;
+    event.preventDefault();
+  });
 
   mainWindow.loadFile(path.join(ROOT, 'app.html'));
   mainWindow.on('closed', () => {
@@ -648,7 +693,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 229,
+      buildNumber: 230,
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
@@ -975,11 +1020,6 @@ function setupIpc() {
     };
     broadcast('models:updated', outBundle);
     return outBundle;
-  });
-
-  ipcMain.handle('key:peek', async () => {
-    await keyStore.init();
-    return (await keyStore.getAsync()) || '';
   });
 
   ipcMain.handle('key:test-only', async (_e, { key, testModel }) => {

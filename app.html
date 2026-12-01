@@ -3250,6 +3250,14 @@
       display: flex;
       animation: voiceMemoCollapse 0.32s cubic-bezier(0.7, 0, 0.84, 0) both;
     }
+    .composer-capsule.is-closing-memo #composer-input {
+      display: block !important;
+      animation: voiceComposerReturn 0.34s 0.03s ease-out both;
+    }
+    .composer-capsule.is-closing-memo .composer-bottom-bar {
+      display: flex !important;
+      animation: voiceComposerReturn 0.34s 0.06s ease-out both;
+    }
     @keyframes voiceSurfaceCollapse {
       0% { min-height: 176px; transform: scale(1) translateY(0); border-radius: 28px; opacity: 1; }
       100% { min-height: 54px; transform: scale(0.988) translateY(4px); border-radius: 23px; opacity: 0.94; }
@@ -3257,6 +3265,10 @@
     @keyframes voiceMemoCollapse {
       0% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
       100% { opacity: 0; transform: translateY(10px) scale(0.95); filter: blur(4px); }
+    }
+    @keyframes voiceComposerReturn {
+      0% { opacity: 0; transform: translateY(8px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
     }
     .voice-memo-live-wrap {
       width: 100%;
@@ -3273,7 +3285,7 @@
       font-size: 17px;
       line-height: 1.55;
       color: var(--text-primary);
-      opacity: 0.44;
+      opacity: 0.6;
       white-space: pre-wrap;
       word-break: break-word;
       transition: opacity 0.28s ease, transform 0.28s ease, color 0.28s ease;
@@ -3281,7 +3293,7 @@
       letter-spacing: -0.01em;
     }
     .voice-memo-live-text.is-empty {
-      opacity: 0.44;
+      opacity: 0.6;
       font-style: normal;
     }
     .voice-memo-live-text.is-converting {
@@ -3332,14 +3344,6 @@
       font-size: 11px;
       font-weight: 600;
       color: var(--text-secondary);
-    }
-    .voice-memo-status {
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
     .voice-memo-controls-row {
       display: flex;
@@ -8201,11 +8205,10 @@
               <textarea id="composer-input" rows="1" placeholder="Ask Brief…" dir="auto"></textarea>
               <div class="composer-voice-memo" id="composer-voice-memo" aria-live="polite">
                 <div class="voice-memo-live-wrap" id="voice-memo-live-wrap">
-                  <div class="voice-memo-live-text is-empty" id="voice-memo-live-text" dir="auto">Listening… speak clearly</div>
+                  <div class="voice-memo-live-text is-empty" id="voice-memo-live-text" dir="auto"></div>
                   <div class="voice-memo-live-meta">
                     <span class="voice-memo-rec-dot"></span>
                     <span class="voice-memo-timer" id="voice-memo-timer">0:00</span>
-                    <span class="voice-memo-status" id="voice-memo-status">Listening…</span>
                   </div>
                 </div>
                 <div class="voice-memo-controls-row">
@@ -8427,14 +8430,14 @@
       </div>
       <div class="modal-body">
         <div class="settings-card" style="margin:0; background:linear-gradient(135deg,rgba(34,197,94,.13),rgba(96,165,250,.1),rgba(168,85,247,.12));border-color:rgba(134,239,172,.28);">
-          <div class="settings-card-title" style="margin-bottom:5px;">Highest provider-supported reasoning</div>
-          <div class="settings-card-desc" style="margin:0;">Brief sends the deepest real reasoning setting your selected model supports. It does not add a fake wait or pretend to think after the provider has answered.</div>
+          <div class="settings-card-title" style="margin-bottom:5px;">Bounded provider reasoning</div>
+          <div class="settings-card-desc" style="margin:0;">Brief uses a moderate real reasoning setting with response caps where supported. It does not add a fake wait or pretend to think after the provider has answered.</div>
         </div>
         <div class="ultra-risk-banner" id="ultra-key-required" hidden>
           <strong>An API key is required.</strong> Save a Gemini, OpenAI, Anthropic, or OpenRouter key before enabling Ultra so there is a provider that can actually perform the reasoning.
         </div>
         <div class="ultra-risk-banner" id="ultra-power-warning">
-          <strong>Use at your own risk.</strong> Ultra can use more real reasoning tokens. Power Saving Mode is on, so Brief will keep its local usage guard visible. Turning that safeguard off enables Endless Mode and can spend a provider quota until the provider stops the request.
+          <strong>Use at your own risk.</strong> Ultra uses bounded reasoning and response caps where providers support them, but it still uses API quota. Power Saving Mode keeps Brief’s local request guard on. Turning it off enables Endless Mode and can spend quota until your provider stops the request.
         </div>
       </div>
       <div class="modal-foot">
@@ -8961,10 +8964,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.1.7-beta — Ultra Thinking, Power Saving &amp; Smooth Voice Return
+              Brief v2.1.7-beta — Live Voice, Safer Browsing &amp; Bounded Ultra
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              You are on <strong>v2.1.7-beta</strong> · Choose Ultra reasoning, control the local usage guard, and return from live dictation with a smooth fold-back animation.
+              You are on <strong>v2.1.7-beta</strong> · See live voice words, return smoothly to chat, and keep web navigation protected by one-time approvals.
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -9006,7 +9009,7 @@
               <span id="news-col-ver-label">What’s New in v2.1.7-beta</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Ultra Thinking:</strong> Uses the deepest actual reasoning setting supported by the selected Gemini, OpenAI, Anthropic, or OpenRouter model, without artificial waiting.</li>
+              <li><strong>Ultra Thinking:</strong> Uses bounded provider reasoning and response caps where supported, without artificial waiting.</li>
               <li><strong>Power Saving Mode:</strong> Shows the local usage estimate and reset time. Turn it off to hide the circle and allow Endless Mode; your provider still applies its own quota.</li>
               <li><strong>Clearer permissions:</strong> Brief explains actions in plain language and offers Allow once or Always allow this conversation. Technical arguments are hidden until opened.</li>
               <li><strong>Windows, Linux &amp; Android:</strong> The voice transcript folds smoothly back into the regular composer on close or completion.</li>
@@ -9147,7 +9150,6 @@
           getKeyStatus: async () => JSON.parse(window.BriefAndroidBridge.getKeyStatusJson()),
           getKeySlots: async () => JSON.parse(window.BriefAndroidBridge.getKeySlotsJson()),
           switchKeySlot: async (provider) => JSON.parse(window.BriefAndroidBridge.switchKeySlotJson(String(provider || 'gemini'))),
-          peekKey: async () => ({ key: '' }),
           testKeyOnly: (key, testModel) => callAndroidAsync('validateKeyAsync', { key, testModel, save: false }),
           saveKeyOnly: (key, testModel) => callAndroidAsync('validateKeyAsync', { key, testModel, save: true }),
           saveAndValidateKey: (key, testModel) => callAndroidAsync('validateKeyAsync', { key, testModel, save: true }),
@@ -9311,9 +9313,7 @@
         mouseWorkGuard: {
           armed: false,
           timerId: null,
-          hideTimerId: null,
-          lastX: null,
-          lastY: null
+          hideTimerId: null
         },
         status: {
           running: false,
@@ -11247,7 +11247,7 @@
         const tNote = $('thinking-level-note');
         if (tNote) {
           if (tLevel === 'ultra') {
-            tNote.textContent = 'Ultra Thinking — deepest real reasoning your selected provider supports. No artificial waiting; may use more provider tokens.';
+            tNote.textContent = 'Ultra Thinking — bounded provider reasoning with token caps where supported. It can still use quota, so keep Power Saving on for local request limits.';
           } else if (tLevel === 'extra') {
             tNote.textContent = 'Extra High Thinking — maximum reasoning depth + extra web research & polish for standout results.';
           } else if (tLevel === 'high') {
@@ -11350,7 +11350,7 @@
         if (openKey) openKey.style.display = hasKey ? 'none' : '';
         if (warning) {
           warning.innerHTML = isPowerSavingModeEnabled()
-            ? '<strong>Use at your own risk.</strong> Ultra can use more real reasoning tokens. Power Saving Mode is on, so Brief will keep its local usage guard visible.'
+            ? '<strong>Use at your own risk.</strong> Ultra uses bounded reasoning and response caps where providers support them, but it still uses API quota. Power Saving Mode keeps Brief’s local request guard on.'
             : '<strong>Use at your own risk.</strong> Power Saving Mode is off. Endless Mode can keep sending requests until your provider rejects the key or its quota is spent.';
         }
         openModal('modal-ultra-thinking');
@@ -11365,7 +11365,7 @@
         const nice = norm === 'extra' ? 'EXTRA HIGH' : norm.toUpperCase();
         if (norm === 'ultra') {
           flashUltraActivation();
-          showToast('Ultra mode activated — Brief will use the highest real reasoning setting supported by this model.', 'ok');
+          showToast('Ultra mode activated — Brief will use bounded provider reasoning.', 'ok');
         } else if (!opts || !opts.silent) {
           showToast('Thinking level set to ' + nice, 'ok');
         }
@@ -14310,8 +14310,6 @@
         if (state.hideTimerId) clearTimeout(state.hideTimerId);
         state.timerId = null;
         state.hideTimerId = null;
-        state.lastX = null;
-        state.lastY = null;
         if (guard) guard.classList.remove('active', 'leaving');
       }
 
@@ -14349,26 +14347,6 @@
         State.mouseWorkGuard.armed = !!isRunning && effectiveMode === 'work';
         if (!State.mouseWorkGuard.armed) clearMouseWorkGuard();
       }
-
-      // This only listens inside Brief itself. It never blocks the user or moves the
-      // mouse; it offers a calm warning while a Work task is actively controlling apps.
-      window.addEventListener('pointermove', (event) => {
-        const guard = State.mouseWorkGuard;
-        if (!guard || !guard.armed || !State.running) return;
-        const x = Number(event.clientX);
-        const y = Number(event.clientY);
-        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-        if (guard.lastX === null || guard.lastY === null) {
-          guard.lastX = x;
-          guard.lastY = y;
-          return;
-        }
-        if (Math.abs(x - guard.lastX) >= 1 || Math.abs(y - guard.lastY) >= 1) {
-          guard.lastX = x;
-          guard.lastY = y;
-          showMouseWorkGuard();
-        }
-      }, { passive: true });
 
       async function triggerEmergencyStop() {
         if (api && api.stopAgent) {
@@ -14765,11 +14743,12 @@
 
       async function openSettingsModal(tabName) {
         if (tabName) State.ui.activeSettingsTab = tabName;
-        if (api && api.peekKey) {
-          try {
-            const cur = await api.peekKey();
-            $('settings-key-input').value = cur || '';
-          } catch (_) { /* ignore */ }
+        const keyInput = $('settings-key-input');
+        if (keyInput) {
+          keyInput.value = '';
+          keyInput.placeholder = State.hasKey
+            ? 'Saved key stays protected. Enter a new key to replace it…'
+            : 'Paste Gemini, OpenAI, Claude, or OpenRouter API key…';
         }
         renderSettingsTab();
         openModal('modal-settings');
@@ -15264,7 +15243,7 @@
       ==================================================================== */
 
       const BRIEF_NEWS_VERSION = '2.1.7-beta';
-      const BRIEF_BUILD_NUMBER = 229;
+      const BRIEF_BUILD_NUMBER = 230;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -16908,10 +16887,10 @@
           el.textContent = existing ? (existing + ' ' + live) : live;
           el.classList.remove('is-empty');
         } else if (existing) {
-          el.textContent = existing + ' …';
+          el.textContent = existing;
           el.classList.remove('is-empty');
         } else {
-          el.textContent = VoiceMemoState.converting ? 'Converting speech to text…' : 'Listening… speak clearly';
+          el.textContent = '';
           el.classList.add('is-empty');
         }
         el.classList.toggle('is-converting', !!VoiceMemoState.converting);
@@ -17254,12 +17233,6 @@
         const micBtn = $('voice-mic-btn');
         if (micBtn) micBtn.classList.add('recording');
         if ($('voice-memo-timer')) $('voice-memo-timer').textContent = '0:00';
-        const activeMicShort = (!isAndroidApp && State.settings && State.settings.selectedMicLabel)
-          ? clipWorkLabel(State.settings.selectedMicLabel, 24)
-          : '';
-        if ($('voice-memo-status')) {
-          $('voice-memo-status').textContent = activeMicShort ? ('Listening · ' + activeMicShort) : 'Listening…';
-        }
         renderVoiceMemoLiveText();
 
         VoiceMemoState.timerId = setInterval(() => {
@@ -17316,7 +17289,6 @@
       async function finishAndConvertVoiceMemo(autoSend) {
         if (!VoiceMemoState.active || VoiceMemoState.converting) return;
         VoiceMemoState.converting = true;
-        if ($('voice-memo-status')) $('voice-memo-status').textContent = autoSend ? 'Sending…' : 'Converting to text…';
         renderVoiceMemoLiveText();
         const doneBtn = $('voice-memo-done');
         const sendBtn = $('voice-memo-send');
@@ -17603,12 +17575,6 @@
         if (api && api.onVoiceState) {
           api.onVoiceState((p) => {
             if (!VoiceMemoState.active || !p) return;
-            const state = String(p.state || '').toLowerCase();
-            if ($('voice-memo-status') && state === 'reconnecting') {
-              $('voice-memo-status').textContent = 'Keeping the mic live…';
-            } else if ($('voice-memo-status') && state === 'listening') {
-              $('voice-memo-status').textContent = 'Listening live…';
-            }
           });
         }
         if (api && api.onVoicePartial) {
@@ -17668,15 +17634,13 @@
           });
         }
 
+        if (api.onWorkMouseMove) api.onWorkMouseMove(() => showMouseWorkGuard());
         api.onStatus((st) => {
           const prevRunning = State.running;
           State.status = st || State.status;
           setRunningState(!!(st && st.running), '', st && st.mode);
           if (prevRunning && st && !st.running && (st.mode === 'work' || st.mode === 'chat')) {
             playLocallyChime(st.state === 'error' ? 'error' : 'done');
-          }
-          if (st && st.stepText) {
-            DOM.composerStatusHint.textContent = st.stepText;
           }
           const chat = getActiveChat();
           const activeAssistant = chat && chat.messages[chat.messages.length - 1];

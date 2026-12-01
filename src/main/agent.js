@@ -699,7 +699,12 @@ class AgentRunner extends EventEmitter {
    */
   async requestPermission({ chatId, step, toolName, args, description, dangerReason, cuSafety, screenshotPreview, isControlStep }) {
     const s = this.getSettings();
-    const forceConfirm = !!dangerReason || (cuSafety && cuSafety.decision === 'require_confirmation');
+    const browserAction = String(toolName || '').toLowerCase() === 'browser_tab'
+      ? String((args && args.action) || '').toLowerCase()
+      : '';
+    const requiresBrowserConfirmation = String(toolName || '').toLowerCase() === 'open_url' ||
+      (browserAction === 'new' || browserAction === 'navigate');
+    const forceConfirm = !!dangerReason || !!requiresBrowserConfirmation || (cuSafety && cuSafety.decision === 'require_confirmation');
     const mode = s.permissionMode || 'full';
     if (!forceConfirm && mode === 'full') {
       return { allowed: true, autoApproved: true };
@@ -718,7 +723,9 @@ class AgentRunner extends EventEmitter {
       toolName,
       args,
       description,
-      dangerReason: dangerReason || (cuSafety ? cuSafety.explanation : null),
+      dangerReason: dangerReason || (requiresBrowserConfirmation
+        ? 'Opening a website can expose information shown in that page. Check the address and allow this visit once.'
+        : (cuSafety ? cuSafety.explanation : null)),
       permanent: !!dangerReason,
       isControlStep: !!isControlStep,
       watchLiveCurrent: s.showOverlay !== false,

@@ -86,9 +86,21 @@
     transition: opacity 0.2s ease, transform 0.2s ease;
     z-index: 20;
   }
-  #blue-layout-layer.controlling .layer-banner {
+  #blue-layout-layer.mouse-warning-active .layer-banner {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
+    animation: mouseWarningSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  #blue-layout-layer.mouse-warning-leaving .layer-banner {
+    animation: mouseWarningSlideOut 0.42s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  @keyframes mouseWarningSlideIn {
+    from { opacity: 0; transform: translateX(-50%) translateY(-12px); filter: blur(3px); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); filter: blur(0); }
+  }
+  @keyframes mouseWarningSlideOut {
+    from { opacity: 1; transform: translateX(-50%) translateY(0); filter: blur(0); }
+    to { opacity: 0; transform: translateX(-50%) translateY(-12px); filter: blur(3px); }
   }
   #blue-layout-layer[data-provider="openai"] .layer-banner { border-color: rgba(255, 255, 255, 0.88); box-shadow: 0 8px 26px rgba(0,0,0,0.65), 0 0 18px rgba(255,255,255,0.28); }
   #blue-layout-layer[data-provider="anthropic"] .layer-banner { border-color: rgba(249, 115, 22, 0.88); box-shadow: 0 8px 26px rgba(0,0,0,0.65), 0 0 18px rgba(249,115,22,0.32); }
@@ -249,7 +261,7 @@
   <div class="corner br"></div>
   <div class="layer-banner">
     <span class="layer-dot"></span>
-    <span id="layer-status-text">Brief · Desktop Control Active · Ctrl+Alt+Q to Stop</span>
+    <span id="layer-status-text">Please don’t move the mouse — Brief is working</span>
   </div>
 </div>
 
@@ -318,6 +330,28 @@
   let isAnimating = false;
   let cursorHideTimer = null;
   let isWorkActive = false;
+  let mouseWarningTimer = null;
+  let mouseWarningHideTimer = null;
+
+  function showMouseWorkWarning() {
+    clearTimeout(mouseWarningTimer);
+    clearTimeout(mouseWarningHideTimer);
+    mouseWarningHideTimer = null;
+    layerText.textContent = 'Please don’t move the mouse — Brief is working';
+    layer.classList.remove('mouse-warning-leaving');
+    if (!layer.classList.contains('mouse-warning-active')) {
+      layer.classList.add('mouse-warning-active');
+    }
+    mouseWarningTimer = setTimeout(() => {
+      mouseWarningTimer = null;
+      layer.classList.remove('mouse-warning-active');
+      layer.classList.add('mouse-warning-leaving');
+      mouseWarningHideTimer = setTimeout(() => {
+        layer.classList.remove('mouse-warning-leaving');
+        mouseWarningHideTimer = null;
+      }, 430);
+    }, 7000);
+  }
 
   function renderPos(x, y) {
     curX = x;
@@ -383,21 +417,20 @@
       if (s.provider) applyOverlayProvider(s.provider);
       isWorkActive = !!s.running && s.mode === 'work';
       layer.classList.toggle('active', isWorkActive);
-      // Keep the banner steady once while working (never blink in/out between thinking and acting steps).
-      layer.classList.toggle('controlling', isWorkActive);
+      layer.classList.remove('controlling');
       if (typeof s.nativeCursor === 'boolean') {
         wrap.classList.toggle('native-cursor', s.nativeCursor);
       }
       const pillEl = document.getElementById('cursor-pill');
       if (pillEl) pillEl.classList.toggle('watching', s.state === 'watching');
-      if (isWorkActive && s.stepText) {
-        const nextBanner = (s.state === 'watching' ? 'Brief Watching · ' : 'Brief Working · ') + s.stepText.slice(0, 58) + ' · Ctrl+Alt+Q to Stop';
-        if (layerText.textContent !== nextBanner) layerText.textContent = nextBanner;
-        const nextLbl = s.stepText.slice(0, 52);
-        if (label.textContent !== nextLbl) label.textContent = nextLbl;
-      }
       if (!s.running) {
-        layer.classList.remove('controlling');
+        clearTimeout(mouseWarningTimer);
+        clearTimeout(mouseWarningHideTimer);
+        mouseWarningTimer = null;
+        mouseWarningHideTimer = null;
+        layer.classList.remove('controlling', 'mouse-warning-active', 'mouse-warning-leaving');
+        layerText.textContent = 'Please don’t move the mouse — Brief is working';
+        label.textContent = 'Brief';
         wrap.classList.remove('visible');
         wrap.classList.remove('native-cursor');
         if (pillEl) pillEl.classList.remove('watching');
@@ -418,15 +451,16 @@
         wrap.classList.remove('native-cursor');
         return;
       }
+      if (evt.kind === 'mouse-warning') {
+        showMouseWorkWarning();
+        return;
+      }
       if (typeof evt.nativeCursor === 'boolean') {
         wrap.classList.toggle('native-cursor', evt.nativeCursor);
       }
       layer.classList.add('active');
       const pillEl = document.getElementById('cursor-pill');
       if (pillEl) pillEl.classList.toggle('watching', evt.kind === 'watch');
-      if (['move', 'click', 'drag', 'type', 'scroll', 'watch'].includes(evt.kind)) {
-        layer.classList.add('controlling');
-      }
       wrap.classList.add('visible');
       if (evt.label) label.textContent = evt.label;
       if (evt.kind === 'watch' && evt.label) {

@@ -216,6 +216,7 @@ class BriefAiClient {
             val isLite = lowerModel.contains("lite")
             val mappedLevel = when {
                 isLite && thinking == ThinkingLevel.LOW -> "MINIMAL"
+                thinking == ThinkingLevel.ULTRA -> "MEDIUM"
                 thinking == ThinkingLevel.LOW || thinking == ThinkingLevel.MEDIUM -> "LOW"
                 else -> "HIGH"
             }
@@ -223,9 +224,9 @@ class BriefAiClient {
         } else if (isGemini25) {
             val budget = if (thinking == ThinkingLevel.ULTRA) {
                 when {
-                    lowerModel.contains("lite") -> 12288
-                    lowerModel.contains("flash") -> 16384
-                    else -> 24576
+                    lowerModel.contains("lite") -> 2048
+                    lowerModel.contains("flash") -> 4096
+                    else -> 8192
                 }
             } else when (thinking) {
                 ThinkingLevel.LOW -> 0
@@ -428,10 +429,13 @@ class BriefAiClient {
             if (isOpenRouter) {
                 val eff = when (thinking) {
                     ThinkingLevel.LOW -> "low"
-                    ThinkingLevel.HIGH, ThinkingLevel.EXTRA, ThinkingLevel.ULTRA -> "high"
-                    ThinkingLevel.MEDIUM -> "medium"
+                    ThinkingLevel.ULTRA, ThinkingLevel.MEDIUM -> "medium"
+                    ThinkingLevel.HIGH, ThinkingLevel.EXTRA -> "high"
                 }
                 put("reasoning", JSONObject().put("effort", eff))
+            }
+            if (thinking == ThinkingLevel.ULTRA) {
+                put(if (isOpenRouter) "max_tokens" else "max_completion_tokens", 6144)
             }
         }
 
@@ -554,11 +558,15 @@ class BriefAiClient {
             val supportsThinking = Regex("(sonnet|opus|fable|mythos|5-5|5-2|4-6|4-5)", RegexOption.IGNORE_CASE).containsMatchIn(model)
             val adaptive = Regex("(claude-(opus|sonnet|haiku)-(5(-[0-9]+)*|4-(6|[7-9][0-9]*)(-[0-9]+)*)|fable|mythos)", RegexOption.IGNORE_CASE).containsMatchIn(model)
             val useThinking = supportsThinking && thinking in setOf(ThinkingLevel.HIGH, ThinkingLevel.EXTRA, ThinkingLevel.ULTRA)
-            val thinkingBudget = if (thinking == ThinkingLevel.ULTRA || thinking == ThinkingLevel.EXTRA) 16384 else 12288
-            put("max_tokens", if (useThinking && !adaptive) thinkingBudget + 2048 else if (thinking == ThinkingLevel.EXTRA || thinking == ThinkingLevel.ULTRA) 8192 else 4096)
+            val thinkingBudget = when (thinking) {
+                ThinkingLevel.ULTRA -> 6144
+                ThinkingLevel.EXTRA -> 16384
+                else -> 12288
+            }
+            put("max_tokens", if (thinking == ThinkingLevel.ULTRA) 8192 else if (useThinking && !adaptive) thinkingBudget + 2048 else if (thinking == ThinkingLevel.EXTRA) 8192 else 4096)
             if (useThinking && adaptive) {
                 put("thinking", JSONObject().put("type", "adaptive"))
-                put("output_config", JSONObject().put("effort", "high"))
+                put("output_config", JSONObject().put("effort", if (thinking == ThinkingLevel.ULTRA) "medium" else "high"))
             } else if (useThinking) {
                 put("thinking", JSONObject().put("type", "enabled").put("budget_tokens", thinkingBudget))
             }

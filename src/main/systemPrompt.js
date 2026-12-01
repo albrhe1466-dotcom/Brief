@@ -52,7 +52,7 @@ function buildTierDirective(modelId, mode) {
 function buildThinkingDirective(thinkingLevel) {
   const lvl = String(thinkingLevel || 'medium').toLowerCase();
   if (lvl === 'ultra') {
-    return 'THINKING LEVEL = ULTRA (DEEPEST SUPPORTED REASONING): Use the highest genuine reasoning setting exposed by this model/provider. Spend that reasoning on the hard parts: check assumptions, compare plausible answers, and verify important conclusions. Keep the effort proportional to the task, answer as soon as the useful work is complete, do not add artificial waiting, and never expose private chain-of-thought.';
+    return 'THINKING LEVEL = ULTRA (BOUNDED REASONING): Use the provider-supported reasoning mode within Brief’s request and token caps. Spend it on the hard parts: check assumptions, compare plausible answers, and verify important conclusions. Keep effort proportional, answer as soon as the useful work is complete, do not add artificial waiting, and never expose private chain-of-thought.';
   }
   if (lvl === 'extra') {
     return 'THINKING LEVEL = EXTRA (EXTRA TOUCHES + EXTRA WEB RESEARCH): Go the extra mile for standout results! Carefully synthesize the attached extra live web research to understand every latest detail, add helpful extra touches (clear examples, edge-case coverage, clean structure, verification, and practical improvements), and polish your final output to the highest standard.';
@@ -82,6 +82,7 @@ function buildChatSystemPrompt({ screenShare, thinkingLevel = 'medium', modelId 
     thinkingDirective,
     MODEL_REALITY_NOTE,
     USER_REDIRECT_MEMORY_NOTE,
+    'EXPLAIN CAUSES CLEARLY: When explaining an error, shutdown, failure, or unexpected result, connect the observed symptom to the likely underlying cause in plain language. Distinguish verified facts from possibilities, and include practical next steps when they help.',
     'HONEST MISTAKE SELF-CORRECTION: If you ever catch a mistake in your own assumption, math, code, or an earlier message, NEVER cover it up or pretend — openly say so aloud (for example: "Actually, I made a mistake there — ... Let me fix that:") and give the corrected answer immediately.',
     'STAY 100% LITERAL, FACTUAL, AND ON-TOPIC TO THE USER\'S EXACT REQUEST: If the user asks about a topic (for example, "water pollution"), write directly, factually, and accurately about that exact topic ("Water Pollution") using real facts — NEVER invent poetic/fictional stories or off-topic titles (such as "Tears of the Ocean").',
     'Do not claim that you opened files, ran commands, or clicked anything on the user\'s computer in Chat Only mode. If the user asks you to perform a desktop, file, or code action on their machine, tell them clearly to switch to the "Work" tab (or select "Ask for permission" / "Full access") at the bottom so you can actually carry it out.',

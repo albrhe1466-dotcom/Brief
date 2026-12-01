@@ -29,7 +29,6 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   getKeyStatus: () => ipcRenderer.invoke('key:status'),
   getKeySlots: () => ipcRenderer.invoke('key:slots'),
   switchKeySlot: (provider) => ipcRenderer.invoke('key:switch-slot', { provider }),
-  peekKey: () => ipcRenderer.invoke('key:peek'),
   testKeyOnly: (key, testModel) => ipcRenderer.invoke('key:test-only', { key, testModel }),
   saveKeyOnly: (key, testModel) => ipcRenderer.invoke('key:save-only', { key, testModel }),
   saveAndValidateKey: (key, testModel) => ipcRenderer.invoke('key:save-validate', { key, testModel }),
@@ -77,6 +76,7 @@ contextBridge.exposeInMainWorld('locallyAPI', {
 
   // Events from main process
   onStatus: (fn) => subscribe('agent:status', fn),
+  onWorkMouseMove: (fn) => subscribe('agent:mouse-moved-during-work', fn),
   onLog: (fn) => subscribe('agent:log', fn),
   onChatDelta: (fn) => subscribe('agent:chat-delta', fn),
   onWorkPlan: (fn) => subscribe('agent:work-plan', fn),

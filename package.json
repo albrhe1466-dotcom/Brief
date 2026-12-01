@@ -13,6 +13,7 @@
     "test:voice-memo": "node scripts/test-voice-memo.js",
     "test:ultra-power": "node scripts/test-ultra-power.js",
     "test:release-news": "node scripts/test-release-news.js",
+    "test:security": "node scripts/test-security.js",
     "build:win": "node scripts/build-win.js",
     "build:linux": "node scripts/build-linux.js",
     "build:installer": "node scripts/build-installer.js",
