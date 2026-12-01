@@ -3281,6 +3281,34 @@
       background: rgba(255, 255, 255, 0.035);
       border: 1px solid rgba(255, 255, 255, 0.055);
     }
+    .voice-memo-empty-wave {
+      display: none;
+      min-height: 54px;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      pointer-events: none;
+    }
+    .voice-memo-live-wrap.is-empty .voice-memo-empty-wave { display: flex; }
+    .voice-memo-empty-wave span {
+      width: 3px;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(147, 197, 253, 0.78);
+      box-shadow: 0 0 9px rgba(59, 130, 246, 0.28);
+      transform-origin: center;
+      animation: voiceMemoIdleWave 900ms ease-in-out infinite alternate;
+    }
+    .voice-memo-empty-wave span:nth-child(2) { animation-delay: 110ms; }
+    .voice-memo-empty-wave span:nth-child(3) { animation-delay: 220ms; }
+    .voice-memo-empty-wave span:nth-child(4) { animation-delay: 330ms; }
+    .voice-memo-empty-wave span:nth-child(5) { animation-delay: 440ms; }
+    .voice-memo-empty-wave span:nth-child(6) { animation-delay: 550ms; }
+    .voice-memo-empty-wave span:nth-child(7) { animation-delay: 660ms; }
+    @keyframes voiceMemoIdleWave {
+      from { transform: scaleY(0.48); opacity: 0.45; }
+      to { transform: scaleY(1.55); opacity: 0.95; }
+    }
     .voice-memo-live-text {
       font-size: 17px;
       line-height: 1.55;
@@ -8206,6 +8234,7 @@
               <div class="composer-voice-memo" id="composer-voice-memo" aria-live="polite">
                 <div class="voice-memo-live-wrap" id="voice-memo-live-wrap">
                   <div class="voice-memo-live-text is-empty" id="voice-memo-live-text" dir="auto"></div>
+                  <div class="voice-memo-empty-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
                   <div class="voice-memo-live-meta">
                     <span class="voice-memo-rec-dot"></span>
                     <span class="voice-memo-timer" id="voice-memo-timer">0:00</span>
@@ -15243,7 +15272,7 @@
       ==================================================================== */
 
       const BRIEF_NEWS_VERSION = '2.1.7-beta';
-      const BRIEF_BUILD_NUMBER = 230;
+      const BRIEF_BUILD_NUMBER = 231;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -16883,6 +16912,8 @@
         if (!el) return;
         const live = getCombinedLiveMemoText();
         const existing = (DOM.composerInput && DOM.composerInput.value) ? String(DOM.composerInput.value).trim() : '';
+        const hasText = !!(live || existing);
+        if (wrap) wrap.classList.toggle('is-empty', !hasText);
         if (live) {
           el.textContent = existing ? (existing + ' ' + live) : live;
           el.classList.remove('is-empty');
@@ -16901,9 +16932,11 @@
       // voice surface folds back into the normal white text composer.
       function animateVoiceMemoToComposer(text) {
         const el = $('voice-memo-live-text');
+        const wrap = $('voice-memo-live-wrap');
         if (!el) return Promise.resolve();
         const clean = normalizeVoiceTranscript(text);
         if (clean) {
+          if (wrap) wrap.classList.remove('is-empty');
           el.textContent = clean;
           el.classList.remove('is-empty', 'is-converting');
           el.classList.add('is-final');

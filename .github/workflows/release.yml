@@ -209,7 +209,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v2.1.7-beta"
-          NOTES="Brief v2.1.7-beta build 230 for Windows, Linux and Android. Adds word-by-word live voice text, a visible close/complete animation, bounded Ultra reasoning, one-time approval for website navigation, renderer-safe API keys, and a mouse-movement reminder during Work."
+          NOTES="Brief v2.1.7-beta build 231 for Windows, Linux and Android. Refreshes the live transcript UI with a quiet idle waveform that gives way to recognized words immediately; keeps the 60% text fade and return animation."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --latest=false
           fi

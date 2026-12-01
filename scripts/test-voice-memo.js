@@ -53,6 +53,34 @@ for (const name of ['normalizeVoiceTranscript', 'mergeVoiceTranscript', 'commitV
   vm.runInContext(extractFunction(appHtml, name), context, { filename: `app.html:${name}` });
 }
 
+function makeClassList(initial = []) {
+  const values = new Set(initial);
+  return {
+    add: (...names) => names.forEach((name) => values.add(name)),
+    remove: (...names) => names.forEach((name) => values.delete(name)),
+    toggle: (name, force) => {
+      const add = force === undefined ? !values.has(name) : !!force;
+      if (add) values.add(name); else values.delete(name);
+      return add;
+    },
+    contains: (name) => values.has(name)
+  };
+}
+
+const transcriptElement = { textContent: '', classList: makeClassList(['is-empty']) };
+const transcriptWrap = { scrollTop: 0, scrollHeight: 88, classList: makeClassList() };
+context.DOM = { composerInput: { value: '' } };
+context.$ = (id) => id === 'voice-memo-live-text' ? transcriptElement : id === 'voice-memo-live-wrap' ? transcriptWrap : null;
+vm.runInContext(extractFunction(appHtml, 'renderVoiceMemoLiveText'), context, { filename: 'app.html:renderVoiceMemoLiveText' });
+context.renderVoiceMemoLiveText();
+assert.strictEqual(transcriptElement.textContent, '', 'The transcript must not invent placeholder words before recognition begins');
+assert(transcriptWrap.classList.contains('is-empty'), 'The memo panel must use its nonverbal idle state before transcript text arrives');
+assert(appHtml.includes('voice-memo-empty-wave') && appHtml.includes('.voice-memo-live-wrap.is-empty .voice-memo-empty-wave'), 'A visible waveform must replace the blank transcript area without listening/converting filler text');
+context.VoiceMemoState.webSpeechInterim = 'These are my live words';
+context.renderVoiceMemoLiveText();
+assert.strictEqual(transcriptElement.textContent, 'These are my live words', 'Interim speech must render immediately in the transcript panel');
+assert(!transcriptElement.classList.contains('is-empty') && !transcriptWrap.classList.contains('is-empty'), 'The idle waveform must disappear as soon as words are rendered');
+
 // A partial result and the matching final result must render exactly once.
 context.commitVoiceFinalText('hello world');
 context.VoiceMemoState.webSpeechInterim = 'world';
@@ -96,6 +124,7 @@ assert(appHtml.includes('.composer-capsule.is-closing-memo #composer-input') && 
 assert(appHtml.includes('const spoken = getCombinedLiveMemoText();') && appHtml.includes('insertTranscribedVoiceText(spoken);'), 'Closing dictation with X must preserve recognized words in the regular composer');
 assert(appHtml.includes('opacity: 0.6;'), 'Live voice words must remain readable at the requested 60% fade');
 assert(!appHtml.includes('Listening… speak clearly') && !appHtml.includes('Converting speech to text…'), 'The voice surface must show spoken words without listening or converting placeholder copy');
+assert(!appHtml.includes('voice-memo-status'), 'The voice transcript panel must not show a separate listening status line');
 assert(!appHtml.includes("DOM.composerStatusHint.textContent = st.stepText"), 'The generic running/thinking status must not be shown in the composer header');
 assert(appHtml.includes('mouse-work-guard'), 'The old top-right running status must be replaced with the mouse-movement guard');
 assert(!appHtml.includes('task-running-pill'), 'The old top-right task-running pill must not remain in the interface');

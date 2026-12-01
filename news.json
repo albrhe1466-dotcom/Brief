@@ -1,15 +1,15 @@
 {
   "version": "2.1.7-beta",
-  "build": 230,
+  "build": 231,
   "releasedAt": "2026-12-01",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
   "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.7-beta/Brief-Android-v2.1.7-beta.apk",
   "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.7-beta/Brief-Setup.exe",
   "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.7-beta/Brief-Linux-x64.deb",
-  "headline": "Brief v2.1.7-beta — Live Voice, Safer Browsing & Bounded Ultra",
+  "headline": "Brief v2.1.7-beta — Live Transcript UI Refresh",
   "bullets": [
-    "Live voice text: See each recognized phrase as it arrives at 60% fade. Final text becomes solid, and both X and Done animate back into the chat composer.",
+    "Live voice text: A quiet animated waveform appears only before words arrive. It disappears as soon as the live transcript appears; words stay 60% faded until X or Done returns to chat.",
     "Bounded Ultra: Keep enhanced provider reasoning with moderate effort and response caps where supported, so Ultra does not request the provider's maximum token budget.",
     "Power Saving Mode: Turn the local usage guard and reset estimate on or off. With it off, the usage circle hides and Endless Mode can continue until the provider applies its own quota. Session tokens are shown when the provider returns them; account balances are not guessed.",
     "Safer web navigation: Opening a site or navigating a browser tab now needs a one-time approval, even in Full access. The app no longer exposes its saved API key to the page renderer.",
@@ -18,9 +18,9 @@
   "photos": [
     {
       "src": "assets/news-v213-voice-memo.svg",
-      "tag": "Bounded reasoning · Build 230",
-      "title": "Ultra With Usage Caps",
-      "caption": "Ultra keeps provider reasoning enabled while applying a moderate effort setting and response cap where supported."
+      "tag": "Live transcript · Build 231",
+      "title": "Words Appear Live",
+      "caption": "The memo screen uses an animated waveform only while the recognizer has not returned words. Live transcript replaces it immediately."
     },
     {
       "src": "assets/news-v213-web-search.svg",
