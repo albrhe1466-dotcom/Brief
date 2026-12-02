@@ -36,6 +36,9 @@ jobs:
       - name: Run static checks
         run: npm run check
 
+      - name: Run math & markdown rendering regression tests
+        run: npm run test:math
+
       - name: Run voice memo regression tests
         run: npm run test:voice-memo
 
@@ -209,7 +212,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v2.1.8-beta"
-          NOTES="Brief v2.1.8-beta build 233 for Windows, Linux and Android. Crisp serif LaTeX math equations, real photo previews with Ctrl+V screenshot paste, deep Ultra reasoning, fast multi-button clicking, and spring word-by-word live voice dictation."
+          NOTES="Brief v2.1.8-beta build 234 for Windows, Linux and Android. Fixes Invalid array length math crash, adds clean serif math/aligned/matrix rendering with zero raw $ or # on paste/type/send, real photo previews with Ctrl+V paste, multi-stage Ultra deep reasoning (Think -> Analyze/Search -> Check & Plan -> Deliver), and spring word-by-word live voice dictation."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --latest=false
           fi

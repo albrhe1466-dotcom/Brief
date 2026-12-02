@@ -2226,6 +2226,69 @@
       line-height: 0;
     }
 
+    /* Math environments (aligned / cases / matrices) + composer live math preview */
+    .math-table {
+      display: inline-grid;
+      vertical-align: middle;
+      row-gap: 0.32em;
+      column-gap: 0.12em;
+      margin: 0 0.25em;
+      text-align: left;
+    }
+    .math-tr { display: contents; }
+    .math-td { padding: 0 0.12em; white-space: nowrap; }
+    .math-td-r { text-align: right; justify-self: end; }
+    .math-td-l { text-align: left; justify-self: start; }
+    .math-cases { display: inline-flex; align-items: center; vertical-align: middle; }
+    .math-cases .math-td { text-align: left; justify-self: start; padding-right: 1.1em; }
+    .math-cases-brace {
+      font-size: 2.7em;
+      line-height: 1;
+      font-weight: 200;
+      margin-right: 0.1em;
+      transform: scaleX(0.62);
+      transform-origin: right center;
+    }
+    .math-matrix {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+      padding: 0.12em 0.5em;
+      margin: 0 0.2em;
+      border-left: 1.4px solid currentColor;
+      border-right: 1.4px solid currentColor;
+    }
+    .math-matrix-p { border-radius: 14px / 50%; }
+    .math-matrix-b { border-radius: 2px; }
+    .math-matrix-v { border-radius: 0; }
+    .math-amp { display: inline-block; width: 0.15em; }
+    .math-overline { border-top: 1.2px solid currentColor; padding-top: 0.04em; }
+    .math-underline { border-bottom: 1.2px solid currentColor; padding-bottom: 0.04em; }
+    .math-pending { opacity: 0.72; }
+    .composer-math-preview {
+      display: none;
+      margin: 0 0 8px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      max-height: 150px;
+      overflow: auto;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #f1f5f9;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .composer-math-preview.visible {
+      display: block;
+      animation: mathPreviewPop 0.28s cubic-bezier(0.2, 1.3, 0.34, 1) both;
+    }
+    @keyframes mathPreviewPop {
+      from { opacity: 0; transform: translateY(8px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
     .msg-user-attachments {
       display: flex;
       flex-wrap: wrap;
@@ -8733,6 +8796,7 @@
             <div id="composer-approval-panel"></div>
             <div class="composer-attachments" id="composer-attachments"></div>
 
+            <div class="composer-math-preview" id="composer-math-preview" aria-live="polite"></div>
             <div class="composer-input-row">
               <textarea id="composer-input" rows="1" placeholder="Ask Brief…" dir="auto"></textarea>
               <div class="composer-voice-memo" id="composer-voice-memo" aria-live="polite">
@@ -10235,6 +10299,74 @@
       };
       const MATH_UPRIGHT_FNS = new Set(['sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh', 'log', 'ln', 'exp', 'lim', 'max', 'min', 'sup', 'inf', 'det', 'gcd', 'lcm', 'mod']);
 
+      Object.assign(MATH_SYMBOL_MAP, {
+        mid: '|', vert: '|', Vert: '‖', lvert: '|', rvert: '|', langle: '⟨', rangle: '⟩', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉',
+        hbar: 'ℏ', ell: 'ℓ', aleph: 'ℵ', neg: '¬', lnot: '¬', land: '∧', lor: '∨', wedge: '∧', vee: '∨', oplus: '⊕', otimes: '⊗', setminus: '∖',
+        ast: '∗', star: '⋆', bullet: '•', prime: '′', dagger: '†', ni: '∋', varnothing: '∅', lt: '<', gt: '>', Re: 'ℜ', Im: 'ℑ',
+        uparrow: '↑', downarrow: '↓', longrightarrow: '⟶', longleftarrow: '⟵', Longrightarrow: '⟹', implies: '⟹', iff: '⟺', impliedby: '⟸',
+        leqslant: '≤', geqslant: '≥', ll: '≪', gg: '≫', nmid: '∤', subsetneq: '⊊', supsetneq: '⊋'
+      });
+
+      // Splits TeX on top-level row breaks (\\\\) or column separators (&), ignoring braces and nested environments.
+      function splitMathTopLevel(str, mode) {
+        const parts = [];
+        let cur = '';
+        let depth = 0;
+        let envDepth = 0;
+        for (let k = 0; k < str.length; k++) {
+          const c = str[k];
+          if (c === '\\') {
+            if (str.startsWith('\\begin', k)) envDepth += 1;
+            else if (str.startsWith('\\end', k)) envDepth = Math.max(0, envDepth - 1);
+            if (mode === 'row' && str[k + 1] === '\\' && depth === 0 && envDepth === 0) {
+              parts.push(cur);
+              cur = '';
+              k += 1;
+              continue;
+            }
+            cur += c + (str[k + 1] || '');
+            k += 1;
+            continue;
+          }
+          if (c === '{') depth += 1;
+          else if (c === '}') depth = Math.max(0, depth - 1);
+          if (mode === 'col' && c === '&' && depth === 0 && envDepth === 0) {
+            parts.push(cur);
+            cur = '';
+            continue;
+          }
+          cur += c;
+        }
+        parts.push(cur);
+        return parts;
+      }
+
+      // \begin{aligned} / align / cases / pmatrix / bmatrix ... \end{...} typeset as a clean aligned grid
+      function renderMathEnvironment(env, body) {
+        const name = String(env || '').replace(/\*$/, '').trim();
+        const rowsRaw = splitMathTopLevel(String(body || ''), 'row').map((r) => r.trim());
+        while (rowsRaw.length && !rowsRaw[rowsRaw.length - 1]) rowsRaw.pop();
+        const isAlign = /^(?:align|aligned|alignat|alignedat|eqnarray|split|flalign)$/.test(name);
+        const rows = rowsRaw.slice(0, 40).map((r) => splitMathTopLevel(r, 'col').slice(0, 12).map((c) => c.trim()));
+        const colCount = Math.max(1, rows.reduce((m, r) => Math.max(m, r.length), 1));
+        let cells = '';
+        rows.forEach((r) => {
+          cells += '<span class="math-tr">';
+          for (let c = 0; c < colCount; c++) {
+            const cls = 'math-td' + (isAlign ? (c % 2 === 0 ? ' math-td-r' : ' math-td-l') : '');
+            cells += '<span class="' + cls + '">' + renderMathTokens(r[c] || '') + '</span>';
+          }
+          cells += '</span>';
+        });
+        const table = '<span class="math-table" style="grid-template-columns: repeat(' + colCount + ', auto);">' + cells + '</span>';
+        if (name === 'cases' || name === 'dcases') {
+          return '<span class="math-cases"><span class="math-cases-brace">{</span>' + table + '</span>';
+        }
+        const mk = { pmatrix: 'p', bmatrix: 'b', Bmatrix: 'b', vmatrix: 'v', Vmatrix: 'v' }[name];
+        if (mk) return '<span class="math-matrix math-matrix-' + mk + '">' + table + '</span>';
+        return table;
+      }
+
       function readBraceGroup(str, pos) {
         let i = pos;
         while (i < str.length && /\s/.test(str[i])) i++;
@@ -10269,6 +10401,11 @@
           if (ch === '\\') {
             if (i + 1 < s.length && !/[A-Za-z]/.test(s[i + 1])) {
               const esc = s[i + 1];
+              if (esc === '\\') {
+                out += '<br class="math-br">';
+                i += 2;
+                continue;
+              }
               if (esc === ',' || esc === ';' || esc === ':') out += '\u2009';
               else if (esc === ' ') out += ' ';
               else if (esc === '!') { /* thin negative space */ }
@@ -10282,6 +10419,56 @@
             i = j;
             if (cmd === 'left' || cmd === 'right' || cmd === 'displaystyle' || cmd === 'textstyle') {
               if ((cmd === 'left' || cmd === 'right') && s[i] === '.') i += 1;
+              continue;
+            }
+            if (cmd === 'begin') {
+              const envG = readBraceGroup(s, i);
+              const endTag = '\\end{' + envG.content + '}';
+              const endIdx = s.indexOf(endTag, envG.next);
+              const bodyTex = endIdx < 0 ? s.slice(envG.next) : s.slice(envG.next, endIdx);
+              i = endIdx < 0 ? s.length : endIdx + endTag.length;
+              out += renderMathEnvironment(envG.content, bodyTex);
+              continue;
+            }
+            if (cmd === 'end') {
+              i = readBraceGroup(s, i).next;
+              continue;
+            }
+            if (cmd === 'binom' || cmd === 'dbinom' || cmd === 'tbinom') {
+              const top = readBraceGroup(s, i);
+              const bot = readBraceGroup(s, top.next);
+              i = bot.next;
+              out += '<span class="math-matrix math-matrix-p"><span class="math-frac"><span class="math-frac-num">' + renderMathTokens(top.content) + '</span><span class="math-frac-den">' + renderMathTokens(bot.content) + '</span></span></span>';
+              continue;
+            }
+            if (cmd === 'mathbb' || cmd === 'mathcal' || cmd === 'mathscr' || cmd === 'mathfrak' || cmd === 'mathsf' || cmd === 'mathtt' || cmd === 'textbf' || cmd === 'textit' || cmd === 'textsf') {
+              const g = readBraceGroup(s, i);
+              i = g.next;
+              const bbMap = { R: 'ℝ', C: 'ℂ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ', P: 'ℙ', H: 'ℍ' };
+              if (cmd === 'mathbb') {
+                out += '<span class="math-fn">' + escapeHtml(g.content).replace(/[RCNZQPH]/g, (ch) => bbMap[ch]) + '</span>';
+              } else if (cmd === 'textbf') {
+                out += '<strong>' + escapeHtml(g.content) + '</strong>';
+              } else if (cmd === 'textit') {
+                out += '<em>' + escapeHtml(g.content) + '</em>';
+              } else {
+                out += '<span class="math-fn">' + renderMathTokens(g.content) + '</span>';
+              }
+              continue;
+            }
+            if (cmd === 'overline' || cmd === 'underline' || cmd === 'bar' || cmd === 'widebar') {
+              const g = readBraceGroup(s, i);
+              i = g.next;
+              out += '<span class="' + (cmd === 'underline' ? 'math-underline' : 'math-overline') + '">' + renderMathTokens(g.content) + '</span>';
+              continue;
+            }
+            if (cmd === 'hat' || cmd === 'widehat' || cmd === 'tilde' || cmd === 'widetilde' || cmd === 'vec' || cmd === 'dot' || cmd === 'ddot') {
+              const g = readBraceGroup(s, i);
+              i = g.next;
+              const comb = { hat: '\u0302', widehat: '\u0302', tilde: '\u0303', widetilde: '\u0303', vec: '\u20D7', dot: '\u0307', ddot: '\u0308' }[cmd];
+              const plain = String(g.content || '').trim();
+              if (/^[A-Za-z]$/.test(plain)) out += '<var class="math-var">' + plain + comb + '</var>';
+              else out += '<span class="math-accent">' + renderMathTokens(plain) + comb + '</span>';
               continue;
             }
             if (cmd === 'quad') { out += '\u2003'; continue; }
@@ -10351,6 +10538,11 @@
             const grp = readBraceGroup(s, i + 1);
             i = grp.next;
             out += '<' + tag + ' class="' + cls + '">' + renderMathTokens(grp.content) + '</' + tag + '>';
+            continue;
+          }
+          if (ch === '&') {
+            out += '<span class="math-amp"></span>';
+            i++;
             continue;
           }
           if (ch === '{' || ch === '}') {
@@ -10436,6 +10628,9 @@
         // Display math $$...$$ and \[...\]
         s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_m, tex) => stash(renderMathLatexToHtml(tex, true)));
         s = s.replace(/\\\[([\s\S]+?)\\\]/g, (_m, tex) => stash(renderMathLatexToHtml(tex, true)));
+
+        // Still-streaming display math (opening $$ with no closing $$ yet) — show it typeset, never as raw $$ glitch
+        s = s.replace(/\$\$([^$]*)$/, (_m, tex) => stash('<span class="math-display math-pending" dir="ltr">' + renderMathTokens(tex) + '</span>'));
 
         // Explicit inline math \(...\)
         s = s.replace(/\\\(([^\n]+?)\\\)/g, (_m, tex) => stash(renderMathLatexToHtml(tex, false)));
@@ -10591,23 +10786,36 @@
         return wrap;
       }
 
+      // Safe wrapper: a markdown/math glitch can NEVER turn into a Task / Request Error — worst case the raw text is shown.
       function renderMarkdownInto(container, markdownText) {
+        try {
+          renderMarkdownIntoCore(container, markdownText);
+        } catch (err) {
+          try { container.textContent = String(markdownText || ''); } catch (_) { /* ignore */ }
+        }
+      }
+
+      function renderMarkdownIntoCore(container, markdownText) {
         container.innerHTML = '';
         const source = String(markdownText || '').replace(/\r\n/g, '\n');
         const blocks = [];
         const lines = source.split('\n');
         let idx = 0;
+        let guardSteps = 0;
+        const guardLimit = lines.length * 4 + 80;
 
         while (idx < lines.length) {
+          // Hard progress guard: no input can ever spin this loop forever.
+          if (++guardSteps > guardLimit || blocks.length > 6000) break;
           const line = lines[idx];
 
-          // Fenced code block (tracks unclosed live-streaming fences too!)
-          const fenceMatch = /^```([^\s`]*)\s*$/.exec(line);
+          // Fenced code block (accepts indented fences and info strings like ```js title="a"; tracks unclosed live-streaming fences too!)
+          const fenceMatch = /^\s*```\s*([^\s`]*)[^`]*$/.exec(line);
           if (fenceMatch) {
             const lang = fenceMatch[1] || 'code';
             const codeLines = [];
             idx += 1;
-            while (idx < lines.length && !/^```\s*$/.test(lines[idx])) {
+            while (idx < lines.length && !/^\s*```\s*$/.test(lines[idx])) {
               codeLines.push(lines[idx]);
               idx += 1;
             }
@@ -10652,10 +10860,10 @@
             continue;
           }
 
-          // Heading
-          const hMatch = /^(#{1,4})\s+(.+)$/.exec(line);
+          // Heading (supports # through ###### with optional leading indent so raw # never leaks)
+          const hMatch = /^\s*(#{1,6})\s+(.+)$/.exec(line);
           if (hMatch) {
-            blocks.push({ type: 'heading', level: hMatch[1].length, text: hMatch[2].trim() });
+            blocks.push({ type: 'heading', level: Math.min(4, hMatch[1].length), text: hMatch[2].trim() });
             idx += 1;
             continue;
           }
@@ -10711,12 +10919,18 @@
           while (
             idx < lines.length &&
             lines[idx].trim() &&
-            !/^```/.test(lines[idx]) &&
-            !/^(#{1,4})\s+/.test(lines[idx]) &&
+            !/^\s*```/.test(lines[idx]) &&
+            !/^\s*(#{1,6})\s+/.test(lines[idx]) &&
             !/^>\s?/.test(lines[idx]) &&
             !/^\s*[-*•]\s+/.test(lines[idx]) &&
-            !/^\s*\d+\.\s+/.test(lines[idx])
+            !/^\s*\d+\.\s+/.test(lines[idx]) &&
+            !/^\s*(\$\$|\\\[)\s*$/.test(lines[idx])
           ) {
+            paraLines.push(lines[idx]);
+            idx += 1;
+          }
+          if (!paraLines.length) {
+            // Always make progress on any line that matched no other block type.
             paraLines.push(lines[idx]);
             idx += 1;
           }
@@ -12504,6 +12718,154 @@
         });
       }
 
+      // Converts clean LaTeX expression into readable Unicode math (no raw $ or \commands) for pasted composer text
+      function latexExprToReadableUnicode(rawTex) {
+        let t = String(rawTex || '').trim();
+        if (!t) return '';
+        const supMap = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','+':'⁺','-':'⁻','=':'⁼','(':'⁽',')':'⁾','n':'ⁿ','i':'ⁱ' };
+        const subMap = { '0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','+':'₊','-':'₋','=':'₌','(':'₍',')':'₎','i':'ᵢ','j':'ⱼ','n':'ₙ','x':'ₓ' };
+        const mapChars = (str, tbl) => {
+          let ok = true;
+          let out = '';
+          for (const ch of str) {
+            if (!tbl[ch]) { ok = false; break; }
+            out += tbl[ch];
+          }
+          return ok ? out : null;
+        };
+        t = t.replace(/\\begin\{(?:aligned|align\*?|gather\*?|split|cases|dcases)\}/g, '')
+             .replace(/\\end\{(?:aligned|align\*?|gather\*?|split|cases|dcases)\}/g, '')
+             .replace(/\\left\s*([()[\]|.]|\\\{|\\\})/g, (_, d) => d === '.' ? '' : d.replace(/^\\/, ''))
+             .replace(/\\right\s*([()[\]|.]|\\\{|\\\})/g, (_, d) => d === '.' ? '' : d.replace(/^\\/, ''))
+             .replace(/\\(?:displaystyle|textstyle|scriptstyle|quad|qquad|,|;|!)/g, ' ')
+             .replace(/\\\\\s*(?:\[[^\]]*\])?/g, '\n')
+             .replace(/\s*&\s*/g, ' ');
+        // Unwrap \text{...}, \mathrm{...}, \mathbf{...}, \mathbb{R}
+        const bbMap = { R: 'ℝ', C: 'ℂ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ' };
+        t = t.replace(/\\mathbb\{([A-Za-z])\}/g, (_, c) => bbMap[c] || c);
+        t = t.replace(/\\(?:text|mathrm|mathbf|mathit|operatorname)\{([^{}]*)\}/g, '$1');
+        // Fractions & square roots (simple non-nested passes)
+        for (let pass = 0; pass < 3; pass++) {
+          t = t.replace(/\\d?frac\{([^{}]+)\}\{([^{}]+)\}/g, (_, a, b) => {
+            const aa = a.trim(), bb = b.trim();
+            const lhs = /^[A-Za-z0-9]+$/.test(aa) ? aa : '(' + aa + ')';
+            const rhs = /^[A-Za-z0-9]+$/.test(bb) ? bb : '(' + bb + ')';
+            return lhs + '/' + rhs;
+          });
+          t = t.replace(/\\sqrt\{([^{}]+)\}/g, (_, a) => /^[A-Za-z0-9]$/.test(a.trim()) ? ('√' + a.trim()) : ('√(' + a.trim() + ')'));
+        }
+        // Known math symbols
+        t = t.replace(/\\([A-Za-z]+)/g, (full, cmd) => (MATH_SYMBOL_MAP[cmd] !== undefined ? MATH_SYMBOL_MAP[cmd] : full));
+        // Superscripts & subscripts
+        t = t.replace(/\^\{([^{}]+)\}/g, (full, inner) => mapChars(inner.trim(), supMap) || ('^(' + inner.trim() + ')'));
+        t = t.replace(/\^([0-9ni])/g, (full, ch) => supMap[ch] || full);
+        t = t.replace(/_\{([^{}]+)\}/g, (full, inner) => mapChars(inner.trim(), subMap) || ('_' + inner.trim()));
+        t = t.replace(/_([0-9ijnx])/g, (full, ch) => subMap[ch] || full);
+        return t.replace(/[ \t]{2,}/g, ' ').replace(/\n[ \t]+/g, '\n').trim();
+      }
+
+      // Cleans pasted math ($...$, $$...$$, \(...\), \[...\]) and leading markdown # headings so pasting never shows raw $ or # in the composer
+      function cleanPastedComposerText(raw) {
+        const text = String(raw || '');
+        if (!text) return text;
+        // Never alter fenced code blocks or C/shell preprocessor lines
+        if (/```/.test(text) || /^\s*#(?:include|define|pragma|if|ifdef|ifndef|endif|!)/m.test(text)) return text;
+        let out = text.replace(/\r\n/g, '\n');
+        let changed = false;
+        // Strip leading markdown # headings (keep #1, C#, #hex untouched because they lack trailing space after leading #s)
+        const strippedH = out.replace(/^[ \t]*#{1,6}[ \t]+(?=\S)/gm, '');
+        if (strippedH !== out) { out = strippedH; changed = true; }
+        // Convert LaTeX math delimiters into clean Unicode math
+        if (/[$\\]/.test(out)) {
+          out = out.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$(?!\s)([^$\n]+?)(?<!\s)\$/g, (full, d1, d2, i1, i2) => {
+            if (i2 !== undefined && !looksLikeRealInlineMath(i2)) return full;
+            const isDisplay = d1 !== undefined || d2 !== undefined;
+            const tex = d1 !== undefined ? d1 : (d2 !== undefined ? d2 : (i1 !== undefined ? i1 : i2));
+            const clean = latexExprToReadableUnicode(tex);
+            if (!clean) return full;
+            changed = true;
+            return isDisplay ? ('\n' + clean + '\n') : clean;
+          });
+        }
+        return changed ? out.replace(/\n{3,}/g, '\n\n').trim() : text;
+      }
+
+      // Typesets $...$, $$...$$, \(...\), \[...\] and leading markdown # headings inside user bubbles + live composer preview. Returns null when plain text has no math/headings.
+      function renderUserMessageHtml(raw) {
+        const text = String(raw || '').replace(/\r\n/g, '\n');
+        const hasMath = /[$\\]/.test(text);
+        const hasHeading = /^[ \t]*#{1,6}[ \t]+\S/m.test(text);
+        if (!hasMath && !hasHeading) return null;
+        const renderSegmentMath = (seg) => {
+          const re = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$(?!\s)([^$\n]+?)(?<!\s)\$/g;
+          let out = '';
+          let last = 0;
+          let matched = false;
+          let m;
+          let guard = 0;
+          while ((m = re.exec(seg)) && guard++ < 400) {
+            if (m[4] !== undefined && !looksLikeRealInlineMath(m[4])) continue;
+            matched = true;
+            out += escapeHtml(seg.slice(last, m.index));
+            const isDisplay = m[1] !== undefined || m[2] !== undefined;
+            const tex = m[1] !== undefined ? m[1] : (m[2] !== undefined ? m[2] : (m[3] !== undefined ? m[3] : m[4]));
+            out += renderMathLatexToHtml(tex, isDisplay);
+            last = m.index + m[0].length;
+          }
+          let tail = seg.slice(last);
+          // Graceful unclosed $$ while user is still typing
+          const unclosed = tail.indexOf('$$');
+          if (unclosed !== -1) {
+            const inner = tail.slice(unclosed + 2).trim();
+            matched = true;
+            out += escapeHtml(tail.slice(0, unclosed));
+            if (inner) out += renderMathLatexToHtml(inner, true);
+            tail = '';
+          }
+          out += escapeHtml(tail);
+          return { html: out, matched };
+        };
+
+        // First convert any multi-line display blocks across the whole text, then clean line-leading # headings
+        const lines = text.split('\n');
+        let anyMatched = false;
+        // If there's a multi-line $$...$$ or \[...\] spanning lines, render whole text first and clean leading # headings per line
+        if (/\$\$[\s\S]*\n[\s\S]*\$\$|\\\[[\s\S]*\n[\s\S]*\\\]/.test(text)) {
+          const cleaned = text.replace(/^[ \t]*#{1,6}[ \t]+(.+)$/gm, (_, title) => { anyMatched = true; return title; });
+          const segRes = renderSegmentMath(cleaned);
+          if (!segRes.matched && !anyMatched) return null;
+          return segRes.html;
+        }
+        const renderedLines = lines.map((line) => {
+          const hm = /^[ \t]*#{1,6}[ \t]+(.+)$/.exec(line);
+          if (hm) {
+            anyMatched = true;
+            const inner = renderSegmentMath(hm[1].trim());
+            return '<strong class="user-md-heading">' + inner.html + '</strong>';
+          }
+          const segRes = renderSegmentMath(line);
+          if (segRes.matched) anyMatched = true;
+          return segRes.html;
+        });
+        if (!anyMatched) return null;
+        return renderedLines.join('\n');
+      }
+
+      function updateComposerMathPreview() {
+        const box = $('composer-math-preview');
+        const inp = DOM.composerInput;
+        if (!box || !inp) return;
+        let html = null;
+        try { html = renderUserMessageHtml(inp.value); } catch (_) { html = null; }
+        if (html) {
+          box.innerHTML = html;
+          if (!box.classList.contains('visible')) box.classList.add('visible');
+        } else if (box.classList.contains('visible')) {
+          box.classList.remove('visible');
+          box.innerHTML = '';
+        }
+      }
+
       function getAttachmentImageSrc(att) {
         if (!att) return '';
         if (att.dataUrl && /^data:image\//i.test(String(att.dataUrl))) return String(att.dataUrl);
@@ -12539,7 +12901,17 @@
         if (hasText || otherAtts.length || !imageAtts.length) {
           const bubble = createElement('div', { className: 'msg-bubble-user' });
           bubble.setAttribute('dir', 'auto');
-          if (hasText) bubble.appendChild(document.createTextNode(msg.text || ''));
+          if (hasText) {
+            let mathHtml = null;
+            try { mathHtml = renderUserMessageHtml(msg.text); } catch (_) { mathHtml = null; }
+            if (mathHtml) {
+              const mathSpan = document.createElement('span');
+              mathSpan.innerHTML = mathHtml;
+              bubble.appendChild(mathSpan);
+            } else {
+              bubble.appendChild(document.createTextNode(msg.text || ''));
+            }
+          }
           if (otherAtts.length) {
             const list = createElement('div', { className: 'msg-user-attachments' });
             for (const att of otherAtts) {
@@ -14495,6 +14867,7 @@
         const el = DOM.composerInput;
         el.style.height = 'auto';
         el.style.height = Math.min(170, Math.max(26, el.scrollHeight)) + 'px';
+        updateComposerMathPreview();
       }
 
       async function animateAssistantText(chat, msg, fullTargetText) {
@@ -14556,6 +14929,7 @@
             if (overridePrompt === undefined) {
               DOM.composerInput.value = '';
               autoResizeComposer();
+              updateComposerMathPreview();
             }
             setView('chat');
             renderSidebar();
@@ -14598,6 +14972,7 @@
           if (overridePrompt === undefined) {
             DOM.composerInput.value = '';
             autoResizeComposer();
+            updateComposerMathPreview();
           }
           setView('chat');
           renderSidebar();
@@ -14667,6 +15042,7 @@
         if (overridePrompt === undefined) {
           DOM.composerInput.value = '';
           autoResizeComposer();
+          updateComposerMathPreview();
         }
         const outgoingAttachments = State.attachments.slice();
         State.attachments = [];
@@ -14765,23 +15141,26 @@
             }
             if (typeof State._cancelStreamTyping === 'function') State._cancelStreamTyping();
             // Smoothly finish typing any remaining characters so it never dumps all at once or cuts off!
-            let curLen = assistantMsg.text ? assistantMsg.text.length : 0;
-            if (finalChatTxt && curLen < finalChatTxt.length) {
-              renderThread();
-              while (curLen < finalChatTxt.length && !State.stopped) {
-                const rem = finalChatTxt.length - curLen;
-                const stepChars = Math.max(1, Math.min(5, Math.ceil(rem / 14)));
-                curLen = Math.min(finalChatTxt.length, curLen + stepChars);
-                assistantMsg.text = finalChatTxt.slice(0, curLen);
-                const prose = document.querySelector('[data-msg-id="' + assistantMsg.id + '"] .msg-prose');
-                if (prose) {
-                  renderMarkdownInto(prose, assistantMsg.text);
-                  prose.appendChild(createElement('span', { className: 'typing-caret' }));
-                  scrollThreadToBottom();
+            // Isolated try/catch so a UI rendering hiccup can NEVER replace a valid answer with Task / Request Error!
+            try {
+              let curLen = assistantMsg.text ? assistantMsg.text.length : 0;
+              if (finalChatTxt && curLen < finalChatTxt.length) {
+                renderThread();
+                while (curLen < finalChatTxt.length && !State.stopped) {
+                  const rem = finalChatTxt.length - curLen;
+                  const stepChars = Math.max(1, Math.min(5, Math.ceil(rem / 14)));
+                  curLen = Math.min(finalChatTxt.length, curLen + stepChars);
+                  assistantMsg.text = finalChatTxt.slice(0, curLen);
+                  const prose = document.querySelector('[data-msg-id="' + assistantMsg.id + '"] .msg-prose');
+                  if (prose) {
+                    renderMarkdownInto(prose, assistantMsg.text);
+                    prose.appendChild(createElement('span', { className: 'typing-caret' }));
+                    scrollThreadToBottom();
+                  }
+                  await new Promise((r) => setTimeout(r, 34));
                 }
-                await new Promise((r) => setTimeout(r, 34));
               }
-            }
+            } catch (_) {}
             assistantMsg.text = finalChatTxt;
           } else {
             const res = await api.runWork({
@@ -14803,24 +15182,25 @@
             if (Array.isArray(res.webSearches) && res.webSearches.length) {
               assistantMsg.webSearches = res.webSearches;
             }
-            if (finalTxt && (!assistantMsg.text || assistantMsg.text.length < finalTxt.length * 0.7)) {
-              let curLen = assistantMsg.text ? assistantMsg.text.length : 0;
-              renderThread();
-              while (curLen < finalTxt.length) {
-                const stepChars = Math.max(2, Math.min(9, Math.ceil((finalTxt.length - curLen) / 10)));
-                curLen = Math.min(finalTxt.length, curLen + stepChars);
-                assistantMsg.text = finalTxt.slice(0, curLen);
-                const prose = document.querySelector('[data-msg-id="' + assistantMsg.id + '"] .msg-prose');
-                if (prose) {
-                  renderMarkdownInto(prose, assistantMsg.text);
-                  prose.appendChild(createElement('span', { className: 'typing-caret' }));
-                  scrollThreadToBottom();
+            try {
+              if (finalTxt && (!assistantMsg.text || assistantMsg.text.length < finalTxt.length * 0.7)) {
+                let curLen = assistantMsg.text ? assistantMsg.text.length : 0;
+                renderThread();
+                while (curLen < finalTxt.length) {
+                  const stepChars = Math.max(2, Math.min(9, Math.ceil((finalTxt.length - curLen) / 10)));
+                  curLen = Math.min(finalTxt.length, curLen + stepChars);
+                  assistantMsg.text = finalTxt.slice(0, curLen);
+                  const prose = document.querySelector('[data-msg-id="' + assistantMsg.id + '"] .msg-prose');
+                  if (prose) {
+                    renderMarkdownInto(prose, assistantMsg.text);
+                    prose.appendChild(createElement('span', { className: 'typing-caret' }));
+                    scrollThreadToBottom();
+                  }
+                  await new Promise((r) => setTimeout(r, 22));
                 }
-                await new Promise((r) => setTimeout(r, 22));
               }
-            } else {
-              assistantMsg.text = finalTxt;
-            }
+            } catch (_) {}
+            assistantMsg.text = finalTxt;
           }
         } catch (err) {
           const cleanErr = String((err && err.message) || err || 'Unknown error')
@@ -16205,7 +16585,7 @@
       ==================================================================== */
 
       const BRIEF_NEWS_VERSION = '2.1.8-beta';
-      const BRIEF_BUILD_NUMBER = 233;
+      const BRIEF_BUILD_NUMBER = 234;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -17754,12 +18134,28 @@
             return;
           }
 
-          if (pastedText && DOM.composerInput && activeEl !== DOM.composerInput) {
-            e.preventDefault();
-            const cur = DOM.composerInput.value || '';
-            DOM.composerInput.value = cur ? (cur + (/\s$/.test(cur) ? '' : ' ') + pastedText) : pastedText;
-            autoResizeComposer();
-            DOM.composerInput.focus();
+          if (pastedText && DOM.composerInput) {
+            const cleanedText = cleanPastedComposerText(pastedText);
+            if (activeEl !== DOM.composerInput) {
+              e.preventDefault();
+              const cur = DOM.composerInput.value || '';
+              DOM.composerInput.value = cur ? (cur + (/\s$/.test(cur) ? '' : ' ') + cleanedText) : cleanedText;
+              autoResizeComposer();
+              updateComposerMathPreview();
+              DOM.composerInput.focus();
+            } else if (cleanedText !== pastedText) {
+              e.preventDefault();
+              const inp = DOM.composerInput;
+              const start = inp.selectionStart != null ? inp.selectionStart : inp.value.length;
+              const end = inp.selectionEnd != null ? inp.selectionEnd : inp.value.length;
+              inp.value = inp.value.slice(0, start) + cleanedText + inp.value.slice(end);
+              const caret = start + cleanedText.length;
+              try { inp.setSelectionRange(caret, caret); } catch (_) {}
+              autoResizeComposer();
+              updateComposerMathPreview();
+            } else {
+              setTimeout(updateComposerMathPreview, 0);
+            }
           }
         });
 

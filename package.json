@@ -10,6 +10,7 @@
     "start": "node scripts/launch.js",
     "selftest": "node scripts/launch.js --selftest",
     "check": "node scripts/check.js",
+    "test:math": "node scripts/test-math-render.js",
     "test:voice-memo": "node scripts/test-voice-memo.js",
     "test:ultra-power": "node scripts/test-ultra-power.js",
     "test:release-news": "node scripts/test-release-news.js",

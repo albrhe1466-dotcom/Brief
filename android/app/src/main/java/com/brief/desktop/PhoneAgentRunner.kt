@@ -360,13 +360,104 @@ class PhoneAgentRunner(
         } else null
 
         try {
+            // ULTRA MULTI-STAGE DEEP REASONING PIPELINE (Chat Mode):
+            // Think & Look -> Analyze & Check/Search (topic-aware) -> Verify Work & Plan -> Set Things Up & Deliver Best Answer!
+            val isTrivialUltraGreeting = Regex("^(?:hi+|hello+|hey+|yo+|sup|thanks|thank\\s+you|ok(?:ay)?)\\s*[!?.]*$", RegexOption.IGNORE_CASE)
+                .matches(prompt.trim())
+            if (!workMode && thinking == ThinkingLevel.ULTRA && !isTrivialUltraGreeting && prompt.trim().length > 2) {
+                if (stopped) return "Stopped by user."
+                onStep("Ultra · Thinking & looking closely…")
+                val stage1Sys = "You are Brief in ULTRA STAGE 1 (THINK & LOOK). Carefully analyze every detail, equation, code snippet, or constraint.\n" +
+                    "Start with:\nTOPIC_TYPE: <math | code | research | analysis | general>\n" +
+                    "SEARCH_NEEDED: <yes | no>\nSEARCH_QUERY: <best web query if yes, else none>\n" +
+                    "Then write a thorough initial working analysis and draft solution."
+                val stage1Res = runCatching {
+                    aiClient.generate(
+                        provider = provider,
+                        apiKey = apiKey,
+                        modelId = model,
+                        thinking = ThinkingLevel.ULTRA,
+                        systemPrompt = stage1Sys,
+                        history = history,
+                        toolDefs = JSONArray()
+                    )
+                }.getOrNull()
+                val stage1Draft = stage1Res?.text?.trim().orEmpty()
+
+                if (stopped) return "Stopped by user."
+                val wantsSearch = Regex("SEARCH_NEEDED\\s*:\\s*yes\\b", RegexOption.IGNORE_CASE).containsMatchIn(stage1Draft)
+                val qMatch = Regex("SEARCH_QUERY\\s*:\\s*(.+)").find(stage1Draft)
+                val suggestedQuery = qMatch?.groupValues?.getOrNull(1)?.trim()?.takeIf { !it.equals("none", true) } ?: ""
+                var ultraWebNote = ""
+                if (wantsSearch && suggestedQuery.isNotEmpty()) {
+                    onStep("Ultra · Checking & searching real sources…")
+                    onWebSources?.invoke(
+                        JSONObject().put("phase", "searching").put("query", suggestedQuery).put("engine", "duckduckgo.com").put("sources", JSONArray())
+                    )
+                    val searchJson = runCatching { aiClient.webSearch(suggestedQuery) }.getOrNull().orEmpty()
+                    if (searchJson.isNotBlank()) {
+                        ultraWebNote = "\n\n[ULTRA Verified Web Search for \"$suggestedQuery\"]:\n${searchJson.take(6000)}"
+                    }
+                } else {
+                    onStep("Ultra · Analyzing & looking deeper…")
+                }
+
+                if (stopped) return "Stopped by user."
+                var stage3Verification = ""
+                if (stage1Draft.isNotEmpty()) {
+                    onStep("Ultra · Checking work & planning answer…")
+                    val verifyHistory = mutableListOf(
+                        ConversationTurn(
+                            role = "user",
+                            text = "Original User Request:\n$prompt\n\nStage 1 Working Analysis:\n${stage1Draft.take(14000)}$ultraWebNote"
+                        )
+                    )
+                    val stage3Sys = "You are Brief in ULTRA STAGE 3 (CHECK, VERIFY & PLAN). Independently check EVERY step: " +
+                        "for math substitute every candidate solution back into every original equation and verify no root/case was missed; " +
+                        "for code trace edge cases and bugs; for facts cross-check against the sources. Fix any mistake and outline the clearest final answer plan."
+                    stage3Verification = runCatching {
+                        aiClient.generate(
+                            provider = provider,
+                            apiKey = apiKey,
+                            modelId = model,
+                            thinking = ThinkingLevel.ULTRA,
+                            systemPrompt = stage3Sys,
+                            history = verifyHistory,
+                            toolDefs = JSONArray()
+                        ).text.trim()
+                    }.getOrDefault("")
+                }
+
+                if (stopped) return "Stopped by user."
+                onStep("Ultra · Setting things up & writing answer…")
+                if (stage1Draft.isNotEmpty() || stage3Verification.isNotEmpty() || ultraWebNote.isNotEmpty()) {
+                    val lastIdx = history.lastIndex
+                    if (lastIdx >= 0 && history[lastIdx].role == "user") {
+                        val briefBlock = buildString {
+                            append("\n\n[INTERNAL ULTRA VERIFIED BRIEF — DO NOT mention Stage 1/2/3 labels; write one seamless, polished, 100% verified final answer directly to the user]:")
+                            if (stage1Draft.isNotEmpty()) append("\n\nInitial Analysis:\n${stage1Draft.take(10000)}")
+                            if (stage3Verification.isNotEmpty()) append("\n\nIndependent Verification & Plan:\n${stage3Verification.take(10000)}")
+                            if (ultraWebNote.isNotEmpty()) append(ultraWebNote)
+                            append("\n\nNow deliver the complete, thoroughly verified final answer with crisp math notation and zero raw # or $ glitches.")
+                        }
+                        history[lastIdx] = history[lastIdx].copy(text = history[lastIdx].text + briefBlock)
+                    }
+                }
+            }
+
             for (step in 1..maxSteps) {
                 if (stopped) return "Stopped by user."
                 if (workMode && System.currentTimeMillis() - workStartMs >= maxWorkMs) {
                     return "Reached maximum 4-hour endurance limit (${formatWatchElapsed(System.currentTimeMillis() - workStartMs)}). Please check screen state."
                 }
                 pruneAndroidHistoryForLongRun()
-                onStep(if (workMode) "Step $step — Thinking & checking…" else "Thinking…")
+                onStep(
+                    when {
+                        workMode -> "Step $step — Thinking & checking…"
+                        thinking == ThinkingLevel.ULTRA && step == 1 -> "Ultra · Setting things up & writing answer…"
+                        else -> "Thinking…"
+                    }
+                )
                 if (workMode && !isBgVisual) {
                     BriefAccessibilityService.instance?.updateOverlayState(provider, "Step $step · Thinking…")
                 }
@@ -905,7 +996,7 @@ class PhoneAgentRunner(
 
     private fun buildSystemPrompt(workMode: Boolean, thinking: ThinkingLevel): String {
         val extraHint = when (thinking) {
-            ThinkingLevel.ULTRA -> "\nThinking Level is ULTRA: use provider-supported reasoning within Brief's token and response caps. Check important assumptions and conclusions, keep effort proportional, answer as soon as the useful work is complete, and never add artificial waiting or expose private chain-of-thought."
+            ThinkingLevel.ULTRA -> "\nThinking Level is ULTRA (Highest Effort — Think -> Look -> Analyze -> Check/Search -> Plan -> Set Up -> Deliver): Take your full time to inspect every detail, verify every calculation or source independently, plan the clearest structure, and deliver an extraordinary, verified, publication-grade final answer. Use crisp LaTeX math and never emit messy raw `#` hashtags or raw `$` characters."
             ThinkingLevel.EXTRA -> "\nThinking Level is EXTRA: double-check important visual details and verify the result."
             else -> ""
         }

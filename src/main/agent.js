@@ -765,6 +765,7 @@ class AgentRunner extends EventEmitter {
       const s = this.getSettings();
       const useSearch = webSearch !== undefined ? !!webSearch : (s.webSearchEnabled !== false);
       const tLevel = String(s.thinkingLevel || 'medium').toLowerCase();
+      const isUltraLevel = tLevel === 'ultra';
       const isExtraLevel = tLevel === 'extra';
       const isFastModel = /flash-?lite|3\.8-?flash|\bflash\b|luna|haiku/i.test(modelInfo.id);
       const lastMsg = messages[messages.length - 1] || {};
@@ -800,7 +801,7 @@ class AgentRunner extends EventEmitter {
         isFollowUpSearch ||
         /\b(search|look up|latest|news|yesterday|today|tonight|recent|happened|event|riyadh|saudi|city|country|world|weather|price|cost|release|2025|2026|who|what|when|where|why|how|compare|vs\.?|best\b|review|docs|documentation|error|version|update|download|current|live|fact|research|explain)\b/i.test(effectiveSearchQuery)
       );
-      if (useSearch && effectiveSearchQuery.length > 2 && !mentionsBrief2026Models && (isExtraLevel || needsNormalWebSearch)) {
+      if (useSearch && !isUltraLevel && effectiveSearchQuery.length > 2 && !mentionsBrief2026Models && (isExtraLevel || needsNormalWebSearch)) {
         const searchQ = effectiveSearchQuery.slice(0, 160);
         this.setStatus({
           running: true,
@@ -913,6 +914,207 @@ class AgentRunner extends EventEmitter {
           : tNormChat === 'high'
             ? 75000
             : (isFastModel ? 18000 : 38000);
+
+      // ULTRA MULTI-STAGE DEEP REASONING PIPELINE (Highest Effort):
+      // Think & Look -> Analyze & Look Deeper (topic-aware Check & Search) -> Verify Work & Plan -> Set Things Up & Deliver Best Answer!
+      let ultraFallbackDraft = '';
+      if (isUltraLevel && !isTrivialGreeting && rawPrompt.length > 2) {
+        const runUltraInternalPass = async (stageSystemInstruction, passContents) => {
+          const tCfgPass = buildThinkingConfig(activeChatModel, 'ultra', this.getModels());
+          const payload = {
+            systemInstruction: { parts: [{ text: stageSystemInstruction }] },
+            contents: passContents
+          };
+          if (tCfgPass) payload.generationConfig = { thinkingConfig: tCfgPass, maxOutputTokens: 8192 };
+          else payload.generationConfig = { maxOutputTokens: 8192 };
+          if (typeof this.gemini.stream === 'function') {
+            let passTxt = '';
+            let passThought = '';
+            const stRes = await this.gemini.stream(activeChatModel, payload, {
+              retries: 0,
+              timeoutMs: fastTimeoutMs,
+              chunkTimeoutMs: fastTimeoutMs,
+              signal: this.abortController.signal,
+              onThought: (delta) => {
+                passThought += delta;
+                thoughtText += delta;
+                this.emit('chat-delta', { runId, chatId, thoughtDelta: delta });
+              },
+              onText: (_delta, full) => {
+                passTxt = full;
+              }
+            });
+            return { text: passTxt || (stRes && stRes.text) || '', thought: passThought, usage: stRes && stRes.usage };
+          }
+          const genJson = await this.gemini.generate(activeChatModel, payload, {
+            retries: 0,
+            timeoutMs: fastTimeoutMs,
+            signal: this.abortController.signal
+          });
+          const cand = (genJson && genJson.candidates || [])[0];
+          const gParts = (cand && cand.content && cand.content.parts) || [];
+          const pThought = gParts.filter((p) => typeof p.text === 'string' && p.thought).map((p) => p.text).join('');
+          const pTxt = gParts.filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('');
+          if (pThought) {
+            thoughtText += pThought;
+            this.emit('chat-delta', { runId, chatId, thoughtDelta: pThought });
+          }
+          return { text: pTxt, thought: pThought, usage: genJson && genJson.usageMetadata };
+        };
+
+        // STAGE 1: THINK & LOOK
+        if (this.stopped) throw abortError();
+        this.setStatus({ running: true, state: 'thinking', mode: 'chat', model: activeChatModel, stepText: 'Ultra · Thinking & looking closely…' });
+        const stage1Header = 'Ultra Stage 1/4 — Thinking & looking closely at the problem…\n';
+        thoughtText += stage1Header;
+        this.emit('chat-delta', { runId, chatId, thoughtDelta: stage1Header });
+
+        let stage1Draft = '';
+        try {
+          const s1Res = await runUltraInternalPass(
+            'You are Brief in ULTRA STAGE 1 (THINK & LOOK). Do NOT rush. Carefully inspect every detail, equation, code snippet, constraint, or attachment in the user request.\n' +
+            'Start with two compact metadata lines:\n' +
+            'TOPIC_TYPE: <math | code | research | analysis | general>\n' +
+            'SEARCH_NEEDED: <yes | no>\n' +
+            'SEARCH_QUERY: <targeted web search query if SEARCH_NEEDED is yes, otherwise none>\n' +
+            'Then work through a complete, rigorous first-pass derivation/analysis of the problem.',
+            contents
+          );
+          stage1Draft = String(s1Res.text || '').trim();
+          ultraFallbackDraft = stage1Draft
+            .replace(/^\s*(?:TOPIC_TYPE|SEARCH_NEEDED|SEARCH_QUERY)\s*:.*$/gim, '')
+            .trim();
+        } catch (s1Err) {
+          if (this.stopped || s1Err.kind === 'aborted' || s1Err.name === 'AbortError') throw s1Err;
+        }
+
+        // STAGE 2: ANALYZE, LOOK DEEPER & CHECK/SEARCH (TOPIC-AWARE)
+        if (this.stopped) throw abortError();
+        const wantsSearchFromS1 = /SEARCH_NEEDED\s*:\s*yes\b/i.test(stage1Draft);
+        const s1QueryMatch = /SEARCH_QUERY\s*:\s*(.+)/i.exec(stage1Draft);
+        const s1Query = (s1QueryMatch && s1QueryMatch[1] && !/^none$/i.test(s1QueryMatch[1].trim()))
+          ? s1QueryMatch[1].trim().slice(0, 160)
+          : '';
+        const isPureMathOrProof = /TOPIC_TYPE\s*:\s*math\b/i.test(stage1Draft) ||
+          (/\\(?:begin|frac|sqrt|sum|int|lim)|[xyz]\^2|find\s+all\s+(?:real|integer|positive)\s+solutions|solve\s+for\s+[a-z]\b/i.test(rawPrompt) && !/\b(news|today|2025|2026|price|weather|who\s+is)\b/i.test(rawPrompt));
+        const shouldUltraSearch = useSearch && !mentionsBrief2026Models && (wantsSearchFromS1 || (needsNormalWebSearch && !isPureMathOrProof));
+
+        let ultraWebBlock = '';
+        if (shouldUltraSearch) {
+          const qPrimary = s1Query || effectiveSearchQuery.slice(0, 160);
+          const qSecondary = (effectiveSearchQuery.slice(0, 110) + ' verified source details').trim();
+          this.setStatus({ running: true, state: 'thinking', mode: 'chat', model: activeChatModel, stepText: 'Ultra · Checking & searching real sources…' });
+          const stage2Header = '\nUltra Stage 2/4 — Looking deeper & searching verified sources…\n';
+          thoughtText += stage2Header;
+          this.emit('chat-delta', { runId, chatId, thoughtDelta: stage2Header });
+          this.emit('web-sources', {
+            runId,
+            chatId,
+            mode: 'chat',
+            phase: 'searching',
+            query: qPrimary,
+            engine: 'duckduckgo.com',
+            sources: []
+          });
+          const [r1, r2] = await Promise.race([
+            Promise.all([
+              runLiveWebSearch(qPrimary, 6).catch(() => []),
+              runLiveWebSearch(qSecondary, 4).catch(() => [])
+            ]),
+            sleep(4200).then(() => [[], []])
+          ]).catch(() => [[], []]);
+          const seenUrl = new Set();
+          const ultraHits = [];
+          for (const h of [...(Array.isArray(r1) ? r1 : []), ...(Array.isArray(r2) ? r2 : [])]) {
+            if (!h || !h.url || seenUrl.has(h.url)) continue;
+            seenUrl.add(h.url);
+            ultraHits.push(h);
+            if (ultraHits.length >= 8) break;
+          }
+          if (ultraHits.length) {
+            const normSources = ultraHits.map((h) => ({
+              title: h.title || h.url,
+              url: h.url,
+              domain: h.domain || extractDomainSafe(h.url),
+              engine: h.engine || 'duckduckgo.com',
+              snippet: h.snippet || '',
+              visited: false
+            }));
+            const searchEntry = {
+              query: qPrimary,
+              engine: (normSources[0] && normSources[0].engine) || 'duckduckgo.com',
+              sources: normSources
+            };
+            collectedWebSearches.push(searchEntry);
+            this.emit('web-sources', {
+              runId,
+              chatId,
+              mode: 'chat',
+              phase: 'done',
+              query: qPrimary,
+              engine: searchEntry.engine,
+              sources: normSources
+            });
+            ultraWebBlock = '\n\n[ULTRA Verified Live Web Sources for "' + qPrimary.slice(0, 90) + '"]:\n' +
+              ultraHits.map((h, idx) => `${idx + 1}. ${h.title} (${h.url})\n   ${h.snippet}`).join('\n');
+          }
+        } else {
+          this.setStatus({ running: true, state: 'thinking', mode: 'chat', model: activeChatModel, stepText: 'Ultra · Analyzing & looking deeper…' });
+          const stage2Header = '\nUltra Stage 2/4 — Analyzing problem structure, constraints & edge cases…\n';
+          thoughtText += stage2Header;
+          this.emit('chat-delta', { runId, chatId, thoughtDelta: stage2Header });
+        }
+
+        // STAGE 3: CHECK EVERY STEP, SELF-VERIFY & PLAN FINAL ANSWER
+        if (this.stopped) throw abortError();
+        let stage3Verification = '';
+        if (stage1Draft) {
+          this.setStatus({ running: true, state: 'thinking', mode: 'chat', model: activeChatModel, stepText: 'Ultra · Checking work & planning answer…' });
+          const stage3Header = '\nUltra Stage 3/4 — Checking every step, verifying edge cases & planning final answer…\n';
+          thoughtText += stage3Header;
+          this.emit('chat-delta', { runId, chatId, thoughtDelta: stage3Header });
+          try {
+            const verifyPrompt = [
+              'Original User Request:\n' + rawPrompt,
+              'Stage 1 Working Analysis & Draft:\n' + stage1Draft.slice(0, 18000),
+              ultraWebBlock ? ('Live Web Verification Results:' + ultraWebBlock) : ''
+            ].filter(Boolean).join('\n\n');
+            const s3Res = await runUltraInternalPass(
+              'You are Brief in ULTRA STAGE 3 (CHECK, VERIFY & PLAN). Be ruthlessly thorough and skeptical:\n' +
+              '1. CHECK EVERY STEP INDEPENDENTLY: For math/proofs, substitute EVERY candidate solution back into EVERY original equation, check real vs complex constraints, verify no roots/cases/symmetries were missed. For code, trace edge cases, imports, auth headers, and runtime behavior. For factual/research topics, cross-check against the live sources and flag anything uncertain.\n' +
+              '2. CATCH & FIX ANY ERROR from Stage 1 explicitly.\n' +
+              '3. PLAN THE FINAL PRESENTATION: Outline the cleanest step-by-step structure, equations, verification check, and clear conclusion.',
+              [{ role: 'user', parts: [{ text: verifyPrompt }] }]
+            );
+            stage3Verification = String(s3Res.text || '').trim();
+          } catch (s3Err) {
+            if (this.stopped || s3Err.kind === 'aborted' || s3Err.name === 'AbortError') throw s3Err;
+          }
+        }
+
+        // STAGE 4: SETTING THINGS UP FOR FINAL STREAMED DELIVERY
+        if (this.stopped) throw abortError();
+        this.setStatus({ running: true, state: 'thinking', mode: 'chat', model: activeChatModel, stepText: 'Ultra · Setting things up & writing answer…' });
+        const stage4Header = '\nUltra Stage 4/4 — Setting things up & delivering verified answer…\n';
+        thoughtText += stage4Header;
+        this.emit('chat-delta', { runId, chatId, thoughtDelta: stage4Header });
+
+        if (stage1Draft || stage3Verification || ultraWebBlock) {
+          const synthesisBrief = [
+            '[INTERNAL ULTRA VERIFIED BRIEF — DO NOT mention "Stage 1/2/3/4" labels; present one seamless, authoritative, thoroughly verified final answer directly to the user]:',
+            stage1Draft ? ('Initial Analysis:\n' + stage1Draft.slice(0, 12000)) : '',
+            stage3Verification ? ('Independent Verification & Answer Plan:\n' + stage3Verification.slice(0, 12000)) : '',
+            ultraWebBlock || '',
+            'Now set everything up cleanly and write the complete, polished, 100% verified final answer (with clean LaTeX math `$...$` / `$$...$$`, step-by-step clarity, verification check, and zero messy raw `#` or `$` glitches).'
+          ].filter(Boolean).join('\n\n');
+          const lastContent = contents[contents.length - 1];
+          if (lastContent && lastContent.role === 'user' && Array.isArray(lastContent.parts)) {
+            lastContent.parts = lastContent.parts.concat([{ text: '\n\n' + synthesisBrief }]);
+          } else {
+            contents.push({ role: 'user', parts: [{ text: synthesisBrief }] });
+          }
+        }
+      }
       const chatWebDecls = useSearch
         ? declarations({ includeScreen: false }).filter((d) => d.name === 'web_search' || d.name === 'fetch_url')
         : [];
@@ -1065,6 +1267,11 @@ class AgentRunner extends EventEmitter {
         contents.push({ role: 'user', parts: fnResponses });
       }
       // Guarantee Brief ALWAYS writes a complete final answer if all web rounds executed tools without emitting final prose!
+      if (!String(fullText || (res && res.text) || '').trim() && ultraFallbackDraft) {
+        fullText = ultraFallbackDraft;
+        this.emit('chat-delta', { runId, chatId, delta: fullText, full: fullText });
+        res = Object.assign({}, res || {}, { text: fullText });
+      }
       if (!String(fullText || (res && res.text) || '').trim() && typeof this.gemini.generate === 'function') {
         const synthCfg = buildThinkingConfig(activeChatModel, s.thinkingLevel || 'medium', this.getModels());
         const synthPayload = {

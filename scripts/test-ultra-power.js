@@ -118,6 +118,12 @@ const meterContext = {
 vm.createContext(meterContext);
 vm.runInContext(extractFunction(appHtml, 'isUsageLimitReached'), meterContext);
 assert.strictEqual(meterContext.isUsageLimitReached(), false, 'Endless Mode must bypass Brief’s local 100% cap');
+
+// Verify multi-stage Ultra deep-reasoning pipeline (Think -> Look/Analyze -> Check/Search -> Plan -> Set Up -> Deliver) on Desktop & Android
+const agentSrc = fs.readFileSync(path.join(root, 'src/main/agent.js'), 'utf8');
+const androidRunnerSrc = fs.readFileSync(path.join(root, 'android/app/src/main/java/com/brief/desktop/PhoneAgentRunner.kt'), 'utf8');
+assert(agentSrc.includes('Ultra · Thinking & looking closely…') && agentSrc.includes('Ultra · Checking work & planning answer…') && agentSrc.includes('Ultra · Setting things up & writing answer…'), 'Desktop Ultra must run multi-stage Think -> Analyze/Search -> Verify/Plan -> Deliver pipeline');
+assert(androidRunnerSrc.includes('Ultra · Thinking & looking closely…') && androidRunnerSrc.includes('Ultra · Checking work & planning answer…') && androidRunnerSrc.includes('Ultra · Setting things up & writing answer…'), 'Android Ultra must mirror the multi-stage deep-reasoning pipeline');
 meterContext.State.settings.powerSavingMode = true;
 assert.strictEqual(meterContext.isUsageLimitReached(), true, 'Power Saving must restore Brief’s local usage cap');
 

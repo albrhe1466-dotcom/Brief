@@ -43,6 +43,7 @@ const jsFiles = [
   'scripts/build-win.js',
   'scripts/build-linux.js',
   'scripts/test-functional.js',
+  'scripts/test-math-render.js',
   'scripts/test-voice-memo.js',
   'scripts/test-ultra-power.js',
   'scripts/test-security.js',
