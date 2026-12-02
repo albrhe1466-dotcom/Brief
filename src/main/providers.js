@@ -448,9 +448,9 @@ class OpenAIClient {
     if (genCfg.maxOutputTokens) body.max_completion_tokens = genCfg.maxOutputTokens;
     if (genCfg.thinkingConfig && genCfg.thinkingConfig.thinkingLevel && /^(?:o3|o4|o5|gpt-5|gpt-6)/i.test(body.model)) {
       const eff = String(genCfg.thinkingConfig.thinkingLevel).toLowerCase();
-      body.reasoning_effort = genCfg.thinkingConfig.ultra ? 'medium' : (eff === 'extra' ? 'high' : eff);
+      body.reasoning_effort = (genCfg.thinkingConfig.ultra || eff === 'extra') ? 'high' : eff;
       if (genCfg.thinkingConfig.ultra) {
-        body.max_completion_tokens = Math.min(Number(body.max_completion_tokens) || 6144, 6144);
+        body.max_completion_tokens = Math.max(Number(body.max_completion_tokens) || 16384, 16384);
       }
     }
     return body;
@@ -920,12 +920,11 @@ class AnthropicClient {
       const usesAdaptiveThinking = /(?:claude-(?:opus|sonnet|haiku)-(?:5(?:-[0-9]+)*|4-(?:6|[7-9][0-9]*)(?:-[0-9]+)*)|fable|mythos)/i.test(body.model);
       if (usesAdaptiveThinking) {
         body.thinking = { type: 'adaptive' };
-        body.output_config = { effort: tCfg.ultra ? 'medium' : 'high' };
-        body.max_tokens = tCfg.ultra ? Math.min(body.max_tokens, 8192) : Math.max(body.max_tokens, 8192);
+        body.output_config = { effort: 'high' };
+        body.max_tokens = tCfg.ultra ? Math.max(body.max_tokens, 16384) : Math.max(body.max_tokens, 8192);
       } else {
-        const budget = tCfg.ultra ? 6144 : (tCfg.extra ? 16384 : (tier === 'HIGH' ? 12288 : (tier === 'LOW' ? 2048 : 5120)));
-        if (tCfg.ultra) body.max_tokens = Math.min(body.max_tokens, budget + 2048);
-        else if (body.max_tokens <= budget) body.max_tokens = budget + 2048;
+        const budget = tCfg.ultra ? 16384 : (tCfg.extra ? 16384 : (tier === 'HIGH' ? 12288 : (tier === 'LOW' ? 2048 : 5120)));
+        if (body.max_tokens <= budget + 2048) body.max_tokens = budget + 4096;
         body.thinking = { type: 'enabled', budget_tokens: budget };
       }
     }
@@ -1274,10 +1273,10 @@ class OpenRouterClient {
     let wantReasoning = null;
     if (genCfg.thinkingConfig && (genCfg.thinkingConfig.thinkingLevel || Number.isFinite(genCfg.thinkingConfig.thinkingBudget))) {
       const lvl = String(genCfg.thinkingConfig.thinkingLevel).toLowerCase();
-      const high = lvl === 'high' || lvl === 'extra' || genCfg.thinkingConfig.extra || (genCfg.thinkingConfig.thinkingBudget || 0) >= 8192;
-      wantReasoning = { effort: genCfg.thinkingConfig.ultra ? 'medium' : (lvl === 'low' ? 'low' : (high ? 'high' : 'medium')) };
+      const high = genCfg.thinkingConfig.ultra || lvl === 'high' || lvl === 'extra' || genCfg.thinkingConfig.extra || (genCfg.thinkingConfig.thinkingBudget || 0) >= 8192;
+      wantReasoning = { effort: lvl === 'low' ? 'low' : (high ? 'high' : 'medium') };
       body.reasoning = wantReasoning;
-      if (genCfg.thinkingConfig.ultra) body.max_completion_tokens = Math.min(Number(genCfg.maxOutputTokens) || 6144, 6144);
+      if (genCfg.thinkingConfig.ultra) body.max_completion_tokens = Math.max(Number(genCfg.maxOutputTokens) || 16384, 16384);
     }
     if (tools.length) {
       body.tools = tools;

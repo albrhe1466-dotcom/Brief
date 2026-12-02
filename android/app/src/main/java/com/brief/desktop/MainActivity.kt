@@ -163,7 +163,7 @@ class MainActivity : AppCompatActivity() {
                     val isApprovedAppResource = uri.scheme == "https" && when {
                         host == "raw.githubusercontent.com" -> path.startsWith("/albrhe1466-dotcom/Brief/main/")
                         host == "albrhe1466-dotcom.github.io" -> path.startsWith("/Brief/")
-                        host == "api.github.com" -> path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.7-beta"
+                        host == "api.github.com" -> path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.8-beta"
                         host == "fonts.googleapis.com" || host == "fonts.gstatic.com" -> true
                         host == "www.google.com" || host == "icons.duckduckgo.com" || host.endsWith(".gstatic.com") -> true
                         else -> false
@@ -203,7 +203,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=232")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=233")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -435,12 +435,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.1.7-beta"
+        val actualVersionName = pkgInfo?.versionName ?: "2.1.8-beta"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 232
+            pkgInfo?.versionCode ?: 233
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -613,7 +613,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.7-beta")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.8-beta")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()
@@ -667,7 +667,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun startAndroidApkUpdateJson(apkUrl: String, versionTag: String): String {
-            val safeVer = versionTag.replace(Regex("[^a-zA-Z0-9._-]"), "").removePrefix("v").ifEmpty { "2.1.7-beta" }
+            val safeVer = versionTag.replace(Regex("[^a-zA-Z0-9._-]"), "").removePrefix("v").ifEmpty { "2.1.8-beta" }
             val cleanUrl = apkUrl.trim().ifEmpty {
                 "https://github.com/albrhe1466-dotcom/Brief/releases/download/v$safeVer/Brief-Android-v$safeVer.apk"
             }

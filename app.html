@@ -2044,6 +2044,188 @@
       opacity: 1;
     }
 
+    .msg-user-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      max-width: min(78%, 680px);
+    }
+    .msg-user-col .msg-bubble-user {
+      max-width: 100%;
+    }
+    .msg-user-photos {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .msg-photo-card {
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(20, 22, 28, 0.85);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+      cursor: zoom-in;
+      animation: photoThumbPopIn 0.36s cubic-bezier(0.2, 1.28, 0.34, 1) both;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .msg-photo-card:hover {
+      transform: translateY(-2px) scale(1.02);
+      border-color: rgba(255, 255, 255, 0.3);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.56);
+    }
+    .msg-photo-card img {
+      display: block;
+      max-width: min(240px, 64vw);
+      max-height: 220px;
+      min-width: 72px;
+      min-height: 72px;
+      object-fit: cover;
+    }
+
+    .attach-photo-card {
+      position: relative;
+      width: 74px;
+      height: 74px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(18, 20, 26, 0.9);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+      flex-shrink: 0;
+      animation: photoThumbPopIn 0.34s cubic-bezier(0.2, 1.32, 0.34, 1) both;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .attach-photo-card:hover {
+      transform: translateY(-2px) scale(1.03);
+      border-color: rgba(255, 255, 255, 0.34);
+    }
+    .attach-photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+    .attach-photo-remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(10, 12, 16, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 11px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .attach-photo-remove:hover {
+      background: #dc2626;
+      transform: scale(1.1);
+    }
+    @keyframes photoThumbPopIn {
+      0% { opacity: 0; transform: scale(0.76) translateY(8px); filter: blur(4px); }
+      70% { opacity: 1; transform: scale(1.035) translateY(-1px); filter: blur(0); }
+      100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+    }
+
+    /* Academic Serif Math Typography (Computer Modern / Cambria / STIX style — ZERO raw $ signs) */
+    .math-display,
+    .math-inline {
+      font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Computer Modern Serif", "Times New Roman", Georgia, serif;
+      font-variant-numeric: lining-nums;
+      letter-spacing: 0.01em;
+      color: #f8fafc;
+    }
+    .math-display {
+      display: block;
+      text-align: center;
+      font-size: 1.22em;
+      line-height: 1.7;
+      margin: 14px 0;
+      padding: 4px 8px;
+      overflow-x: auto;
+      animation: mathEquationFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .math-inline {
+      display: inline-block;
+      font-size: 1.07em;
+      line-height: 1.25;
+      padding: 0 1.5px;
+      vertical-align: baseline;
+    }
+    @keyframes mathEquationFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .math-var {
+      font-style: italic;
+      padding-right: 0.5px;
+    }
+    .math-op {
+      padding: 0 0.22em;
+      font-style: normal;
+    }
+    .math-fn {
+      font-style: normal;
+      padding-right: 0.12em;
+    }
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.2em;
+      font-size: 0.92em;
+      line-height: 1.12;
+    }
+    .math-frac-num {
+      padding: 0 0.28em 0.14em;
+      border-bottom: 1.3px solid currentColor;
+      text-align: center;
+      width: 100%;
+    }
+    .math-frac-den {
+      padding: 0.15em 0.28em 0;
+      text-align: center;
+      width: 100%;
+    }
+    .math-sqrt {
+      display: inline-flex;
+      align-items: baseline;
+      margin: 0 0.08em;
+    }
+    .math-sqrt-rad {
+      font-size: 1.12em;
+      line-height: 1;
+      margin-right: 1px;
+    }
+    .math-sqrt-body {
+      border-top: 1.25px solid currentColor;
+      padding: 0.04em 0.18em 0 0.1em;
+    }
+    .math-boxed {
+      display: inline-block;
+      border: 1.3px solid rgba(248, 250, 252, 0.72);
+      border-radius: 5px;
+      padding: 2px 8px;
+      margin: 0 2px;
+    }
+    .math-sup,
+    .math-sub {
+      font-size: 0.74em;
+      line-height: 0;
+    }
+
     .msg-user-attachments {
       display: flex;
       flex-wrap: wrap;
@@ -3272,14 +3454,39 @@
     }
     .voice-memo-live-wrap {
       width: 100%;
-      min-height: 76px;
+      min-height: 58px;
       max-height: 180px;
       overflow-y: auto;
-      padding: 8px 10px 4px;
+      padding: 10px 12px 6px;
       scroll-behavior: smooth;
-      border-radius: 15px;
-      background: rgba(255, 255, 255, 0.035);
-      border: 1px solid rgba(255, 255, 255, 0.055);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.075);
+      transform-origin: center bottom;
+    }
+    /* Hide the empty box & 0:02 timer completely until real spoken words arrive! */
+    .voice-memo-live-wrap.is-empty {
+      display: none !important;
+    }
+    .voice-memo-live-wrap.is-popping-in {
+      animation: voiceBoxSpringPop 0.44s cubic-bezier(0.18, 1.34, 0.32, 1) both;
+    }
+    @keyframes voiceBoxSpringPop {
+      0% { opacity: 0; transform: translateY(14px) scale(0.92, 0.76); filter: blur(7px); }
+      62% { opacity: 1; transform: translateY(-2px) scale(1.014, 1.02); filter: blur(0); }
+      100% { opacity: 1; transform: translateY(0) scale(1, 1); filter: blur(0); }
+    }
+    .voice-live-word {
+      display: inline-block;
+      white-space: pre;
+    }
+    .voice-live-word.is-new {
+      animation: voiceWordSpringPop 0.36s cubic-bezier(0.18, 1.38, 0.32, 1) both;
+    }
+    @keyframes voiceWordSpringPop {
+      0% { opacity: 0; transform: translateY(9px) scale(0.82); filter: blur(5px); }
+      66% { opacity: 1; transform: translateY(-1.5px) scale(1.05); filter: blur(0); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
     }
     .voice-memo-live-text {
       font-size: 17px;
@@ -8166,7 +8373,7 @@
             <span id="header-update-label">Update</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.1.7-beta">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.1.8-beta">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -9279,7 +9486,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">News · v2.1.7-beta</span>
+          <span class="news-version-pill" id="news-live-version-pill">News · v2.1.8-beta</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -9287,10 +9494,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.1.7-beta — Live Voice, Safer Browsing &amp; Bounded Ultra
+              Brief v2.1.8-beta — Serif Math, Photo Previews, Deep Ultra &amp; Spring Live Voice
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              You are on <strong>v2.1.7-beta</strong> · See live voice words, return smoothly to chat, and keep web navigation protected by one-time approvals.
+              You are on <strong>v2.1.8-beta</strong> · Crisp serif math equations, real photo previews with Ctrl+V screenshot paste, deep Ultra reasoning, and spring word-by-word voice dictation.
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -9329,7 +9536,7 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.1.7-beta</span>
+              <span id="news-col-ver-label">What’s New in v2.1.8-beta</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
               <li><strong>Ultra Thinking:</strong> Uses bounded provider reasoning and response caps where supported, without artificial waiting.</li>
@@ -10012,6 +10219,198 @@
         return found;
       }
 
+      /* Built-in offline LaTeX Math Typesetter (Computer Modern / Cambria serif — zero raw $ money signs!) */
+      const MATH_SYMBOL_MAP = {
+        times: '×', cdot: '·', div: '÷', pm: '±', mp: '∓', le: '≤', leq: '≤', ge: '≥', geq: '≥',
+        ne: '≠', neq: '≠', approx: '≈', equiv: '≡', sim: '∼', simeq: '≃', cong: '≅', propto: '∝',
+        infty: '∞', partial: '∂', nabla: '∇', forall: '∀', exists: '∃', in: '∈', notin: '∉',
+        subset: '⊂', subseteq: '⊆', supset: '⊃', supseteq: '⊇', cup: '∪', cap: '∩', emptyset: '∅',
+        to: '→', rightarrow: '→', leftarrow: '←', leftrightarrow: '↔', Rightarrow: '⇒', Leftarrow: '⇐',
+        Leftrightarrow: '⇔', mapsfrom: '↤', mapsto: '↦', therefore: '∴', because: '∵', degree: '°', circ: '∘',
+        alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ϵ', varepsilon: 'ε', zeta: 'ζ', eta: 'η',
+        theta: 'θ', vartheta: 'ϑ', iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ',
+        pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', upsilon: 'υ', phi: 'ϕ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
+        Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Upsilon: 'Υ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+        sum: '∑', prod: '∏', int: '∫', oint: '∮', ldots: '…', cdots: '⋯', dots: '…', angle: '∠', perp: '⊥', parallel: '∥'
+      };
+      const MATH_UPRIGHT_FNS = new Set(['sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh', 'log', 'ln', 'exp', 'lim', 'max', 'min', 'sup', 'inf', 'det', 'gcd', 'lcm', 'mod']);
+
+      function readBraceGroup(str, pos) {
+        let i = pos;
+        while (i < str.length && /\s/.test(str[i])) i++;
+        if (str[i] !== '{') {
+          if (str[i] === '\\') {
+            let j = i + 1;
+            while (j < str.length && /[A-Za-z]/.test(str[j])) j++;
+            if (j === i + 1 && j < str.length) j++;
+            return { content: str.slice(i, j), next: j };
+          }
+          return { content: str[i] || '', next: Math.min(str.length, i + 1) };
+        }
+        let depth = 0;
+        const start = i + 1;
+        for (; i < str.length; i++) {
+          if (str[i] === '\\') { i++; continue; }
+          if (str[i] === '{') depth++;
+          else if (str[i] === '}') {
+            depth--;
+            if (depth === 0) return { content: str.slice(start, i), next: i + 1 };
+          }
+        }
+        return { content: str.slice(start), next: str.length };
+      }
+
+      function renderMathTokens(tex) {
+        let out = '';
+        let i = 0;
+        const s = String(tex || '').trim();
+        while (i < s.length) {
+          const ch = s[i];
+          if (ch === '\\') {
+            if (i + 1 < s.length && !/[A-Za-z]/.test(s[i + 1])) {
+              const esc = s[i + 1];
+              if (esc === ',' || esc === ';' || esc === ':') out += '\u2009';
+              else if (esc === ' ') out += ' ';
+              else if (esc === '!') { /* thin negative space */ }
+              else out += escapeHtml(esc);
+              i += 2;
+              continue;
+            }
+            let j = i + 1;
+            while (j < s.length && /[A-Za-z]/.test(s[j])) j++;
+            const cmd = s.slice(i + 1, j);
+            i = j;
+            if (cmd === 'left' || cmd === 'right' || cmd === 'displaystyle' || cmd === 'textstyle') {
+              if ((cmd === 'left' || cmd === 'right') && s[i] === '.') i += 1;
+              continue;
+            }
+            if (cmd === 'quad') { out += '\u2003'; continue; }
+            if (cmd === 'qquad') { out += '\u2003\u2003'; continue; }
+            if (cmd === 'frac' || cmd === 'dfrac' || cmd === 'tfrac') {
+              const num = readBraceGroup(s, i);
+              const den = readBraceGroup(s, num.next);
+              i = den.next;
+              out += '<span class="math-frac"><span class="math-frac-num">' + renderMathTokens(num.content) + '</span><span class="math-frac-den">' + renderMathTokens(den.content) + '</span></span>';
+              continue;
+            }
+            if (cmd === 'sqrt') {
+              let degHtml = '';
+              while (i < s.length && /\s/.test(s[i])) i++;
+              if (s[i] === '[') {
+                const closeB = s.indexOf(']', i + 1);
+                if (closeB > i) {
+                  degHtml = '<sup class="math-sup">' + renderMathTokens(s.slice(i + 1, closeB)) + '</sup>';
+                  i = closeB + 1;
+                }
+              }
+              const rad = readBraceGroup(s, i);
+              i = rad.next;
+              out += '<span class="math-sqrt">' + degHtml + '<span class="math-sqrt-rad">√</span><span class="math-sqrt-body">' + renderMathTokens(rad.content) + '</span></span>';
+              continue;
+            }
+            if (cmd === 'boxed') {
+              const bx = readBraceGroup(s, i);
+              i = bx.next;
+              out += '<span class="math-boxed">' + renderMathTokens(bx.content) + '</span>';
+              continue;
+            }
+            if (cmd === 'text' || cmd === 'textrm' || cmd === 'mathrm' || cmd === 'operatorname') {
+              const tx = readBraceGroup(s, i);
+              i = tx.next;
+              out += '<span class="math-fn">' + escapeHtml(tx.content) + '</span>';
+              continue;
+            }
+            if (cmd === 'mathbf' || cmd === 'boldsymbol' || cmd === 'bm') {
+              const bf = readBraceGroup(s, i);
+              i = bf.next;
+              out += '<strong>' + renderMathTokens(bf.content) + '</strong>';
+              continue;
+            }
+            if (cmd === 'mathit') {
+              const it = readBraceGroup(s, i);
+              i = it.next;
+              out += '<var class="math-var">' + escapeHtml(it.content) + '</var>';
+              continue;
+            }
+            if (MATH_UPRIGHT_FNS.has(cmd)) {
+              out += '<span class="math-fn">' + cmd + '</span>';
+              continue;
+            }
+            if (Object.prototype.hasOwnProperty.call(MATH_SYMBOL_MAP, cmd)) {
+              const sym = MATH_SYMBOL_MAP[cmd];
+              const isRelOp = /^[×·÷±∓≤≥≠≈≡∼≃≅∝→←↔⇒⇐⇔∈∉⊂⊆⊃⊇∪∩]$/.test(sym);
+              out += isRelOp ? ('<span class="math-op">' + sym + '</span>') : sym;
+              continue;
+            }
+            out += escapeHtml(cmd);
+            continue;
+          }
+          if (ch === '^' || ch === '_') {
+            const tag = ch === '^' ? 'sup' : 'sub';
+            const cls = ch === '^' ? 'math-sup' : 'math-sub';
+            const grp = readBraceGroup(s, i + 1);
+            i = grp.next;
+            out += '<' + tag + ' class="' + cls + '">' + renderMathTokens(grp.content) + '</' + tag + '>';
+            continue;
+          }
+          if (ch === '{' || ch === '}') {
+            i++;
+            continue;
+          }
+          if (ch === '-') {
+            const prevNonSpace = s.slice(0, i).trimEnd().slice(-1);
+            const isUnary = !prevNonSpace || /[=(+\-*/^_[\x7b,<>]/.test(prevNonSpace);
+            out += isUnary ? '−' : '<span class="math-op">−</span>';
+            i++;
+            continue;
+          }
+          if (ch === '+' || ch === '=') {
+            const prevNonSpace = s.slice(0, i).trimEnd().slice(-1);
+            const isUnaryPlus = ch === '+' && (!prevNonSpace || /[=(+\-*/^_[\x7b,<>]/.test(prevNonSpace));
+            out += isUnaryPlus ? '+' : ('<span class="math-op">' + ch + '</span>');
+            i++;
+            continue;
+          }
+          if (ch === '<' || ch === '>') {
+            out += '<span class="math-op">' + escapeHtml(ch) + '</span>';
+            i++;
+            continue;
+          }
+          if (/[A-Za-z]/.test(ch)) {
+            let j = i + 1;
+            while (j < s.length && /[A-Za-z]/.test(s[j])) j++;
+            const word = s.slice(i, j);
+            i = j;
+            if (MATH_UPRIGHT_FNS.has(word)) {
+              out += '<span class="math-fn">' + word + '</span>';
+            } else {
+              for (let k = 0; k < word.length; k++) {
+                out += '<var class="math-var">' + word[k] + '</var>';
+              }
+            }
+            continue;
+          }
+          out += escapeHtml(ch);
+          i++;
+        }
+        return out;
+      }
+
+      function renderMathLatexToHtml(tex, displayMode) {
+        const inner = renderMathTokens(tex);
+        return displayMode
+          ? ('<span class="math-display" dir="ltr">' + inner + '</span>')
+          : ('<span class="math-inline" dir="ltr">' + inner + '</span>');
+      }
+
+      function looksLikeRealInlineMath(expr) {
+        const t = String(expr || '').trim();
+        if (!t || t.length > 220) return false;
+        // Guard plain currency spans like "$100 and $200" where digits are followed by prose words without math syntax
+        if (/^\d+(?:[.,]\d+)?\s+[A-Za-z][A-Za-z]+/.test(t) && !/[=+\-*/^_\\<>()]/.test(t)) return false;
+        return true;
+      }
+
       function renderInlineMarkdown(raw) {
         const placeholders = [];
         const stash = (html) => {
@@ -10027,6 +10426,27 @@
           const kinds = detectTechKinds(code, '');
           const icon = kinds.length ? '<span class="tech-logo-inline">' + techLogoSvg(kinds[0].kind, 13) + '</span>' : '';
           return stash('<code class="inline-code">' + icon + escapeHtml(code) + '</code>');
+        });
+
+        // Bold-wrapped display math like **$$x = 3$$** -> bold serif display block without raw ** or $$!
+        s = s.replace(/\*\*\s*\$\$([\s\S]+?)\$\$\s*\*\*/g, (_m, tex) => {
+          return stash('<span class="math-display" dir="ltr"><strong>' + renderMathTokens(tex) + '</strong></span>');
+        });
+
+        // Display math $$...$$ and \[...\]
+        s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_m, tex) => stash(renderMathLatexToHtml(tex, true)));
+        s = s.replace(/\\\[([\s\S]+?)\\\]/g, (_m, tex) => stash(renderMathLatexToHtml(tex, true)));
+
+        // Explicit inline math \(...\)
+        s = s.replace(/\\\(([^\n]+?)\\\)/g, (_m, tex) => stash(renderMathLatexToHtml(tex, false)));
+
+        // Escaped literal dollar \$
+        s = s.replace(/\\\$/g, () => stash('&#36;'));
+
+        // Inline $...$ math (supports single symbols like $x$, $5$ and algebraic expressions like $-12 + 5 = -7$)
+        s = s.replace(/\$(?!\s)([^$\n]+?)(?<!\s)\$/g, (full, tex) => {
+          if (!looksLikeRealInlineMath(tex)) return full;
+          return stash(renderMathLatexToHtml(tex, false));
         });
 
         // Markdown links [label](url)
@@ -10197,6 +10617,28 @@
             continue;
           }
 
+          // Multi-line $$ or \[ display math block
+          if (/^\s*(\$\$|\\\[)\s*$/.test(line)) {
+            const closeRe = /^\s*\$\$/.test(line) ? /^\s*\$\$\s*$/ : /^\s*\\\]\s*$/;
+            const mathLines = [];
+            idx += 1;
+            while (idx < lines.length && !closeRe.test(lines[idx])) {
+              mathLines.push(lines[idx]);
+              idx += 1;
+            }
+            if (idx < lines.length) idx += 1;
+            blocks.push({ type: 'math', tex: mathLines.join(' ') });
+            continue;
+          }
+
+          // Standalone single-line $$...$$ or \[...\] display equation
+          const singleMath = /^\s*(?:\*\*\s*)?(?:\$\$(.+?)\$\$|\\\[(.+?)\\\])(?:\s*\*\*)?\s*$/.exec(line);
+          if (singleMath) {
+            blocks.push({ type: 'math', tex: (singleMath[1] || singleMath[2] || '').trim(), bold: /^\s*\*\*/.test(line) });
+            idx += 1;
+            continue;
+          }
+
           // Blank line
           if (!line.trim()) {
             idx += 1;
@@ -10284,6 +10726,11 @@
         for (const blk of blocks) {
           if (blk.type === 'code') {
             container.appendChild(buildCodeBlockElement(blk.code, blk.lang, { isStreaming: !!blk.isStreaming }));
+          } else if (blk.type === 'math') {
+            const mDiv = createElement('div', { className: 'math-display' });
+            mDiv.setAttribute('dir', 'ltr');
+            mDiv.innerHTML = blk.bold ? ('<strong>' + renderMathTokens(blk.tex) + '</strong>') : renderMathTokens(blk.tex);
+            container.appendChild(mDiv);
           } else if (blk.type === 'hr') {
             container.appendChild(createElement('hr', {
               style: 'border:none;border-top:1px solid var(--border-subtle);margin:12px 0;'
@@ -12057,22 +12504,55 @@
         });
       }
 
+      function getAttachmentImageSrc(att) {
+        if (!att) return '';
+        if (att.dataUrl && /^data:image\//i.test(String(att.dataUrl))) return String(att.dataUrl);
+        if (att.previewUrl && /^data:image\//i.test(String(att.previewUrl))) return String(att.previewUrl);
+        if (att.base64) return 'data:' + (att.mime || 'image/png') + ';base64,' + att.base64;
+        return '';
+      }
+
       function buildUserMessageEl(msg) {
         const row = createElement('div', { className: 'msg-row user' });
-        const bubble = createElement('div', { className: 'msg-bubble-user' });
-        bubble.setAttribute('dir', 'auto');
-        bubble.appendChild(document.createTextNode(msg.text || ''));
-        if (Array.isArray(msg.attachments) && msg.attachments.length) {
-          const list = createElement('div', { className: 'msg-user-attachments' });
-          for (const att of msg.attachments) {
-            list.appendChild(createElement('span', {
-              className: 'msg-attach-chip',
-              text: (att.kind === 'image' ? '🖼 ' : '📄 ') + att.name
-            }));
+        const col = createElement('div', { className: 'msg-user-col' });
+        const atts = Array.isArray(msg.attachments) ? msg.attachments : [];
+        const imageAtts = atts.filter((a) => a && (a.kind === 'image' || /^image\//i.test(a.mime || '')) && getAttachmentImageSrc(a));
+        const otherAtts = atts.filter((a) => !imageAtts.includes(a));
+
+        if (imageAtts.length) {
+          const photoWrap = createElement('div', { className: 'msg-user-photos' });
+          for (const att of imageAtts) {
+            const src = getAttachmentImageSrc(att);
+            const btn = createElement('button', {
+              className: 'msg-photo-card',
+              type: 'button',
+              title: 'Click to view full photo',
+              onClick: () => openLightbox(src, 'Attached photo')
+            });
+            btn.appendChild(createElement('img', { src, alt: 'Attached photo' }));
+            photoWrap.appendChild(btn);
           }
-          bubble.appendChild(list);
+          col.appendChild(photoWrap);
         }
-        row.appendChild(bubble);
+
+        const hasText = !!(msg.text && String(msg.text).trim());
+        if (hasText || otherAtts.length || !imageAtts.length) {
+          const bubble = createElement('div', { className: 'msg-bubble-user' });
+          bubble.setAttribute('dir', 'auto');
+          if (hasText) bubble.appendChild(document.createTextNode(msg.text || ''));
+          if (otherAtts.length) {
+            const list = createElement('div', { className: 'msg-user-attachments' });
+            for (const att of otherAtts) {
+              list.appendChild(createElement('span', {
+                className: 'msg-attach-chip',
+                text: (att.kind === 'folder' ? '📁 ' : '📄 ') + att.name
+              }));
+            }
+            bubble.appendChild(list);
+          }
+          col.appendChild(bubble);
+        }
+        row.appendChild(col);
         return row;
       }
 
@@ -13885,8 +14365,33 @@
         }
         DOM.composerAttachments.classList.add('visible');
         State.attachments.forEach((att, idx) => {
+          const imgSrc = (att.kind === 'image' || /^image\//i.test(att.mime || '')) ? getAttachmentImageSrc(att) : '';
+          if (imgSrc) {
+            const card = createElement('div', { className: 'attach-photo-card' });
+            const img = createElement('img', {
+              src: imgSrc,
+              alt: 'Attached photo',
+              title: 'Click to preview photo',
+              onClick: () => openLightbox(imgSrc, 'Attached photo')
+            });
+            const rm = createElement('button', {
+              className: 'attach-photo-remove',
+              type: 'button',
+              title: 'Remove photo',
+              text: '✕',
+              onClick: (ev) => {
+                ev.stopPropagation();
+                State.attachments.splice(idx, 1);
+                renderAttachments();
+              }
+            });
+            card.appendChild(img);
+            card.appendChild(rm);
+            DOM.composerAttachments.appendChild(card);
+            return;
+          }
           const chip = createElement('span', { className: 'attach-chip' });
-          const icon = att.kind === 'image' ? '🖼 ' : (att.kind === 'folder' ? '📁 ' : '📄 ');
+          const icon = att.kind === 'folder' ? '📁 ' : '📄 ';
           const meta = att.kind === 'folder' ? (att.size + ' items') : formatBytes(att.size);
           chip.appendChild(createElement('span', {
             text: icon + att.name + ' (' + meta + ')'
@@ -15699,8 +16204,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.1.7-beta';
-      const BRIEF_BUILD_NUMBER = 232;
+      const BRIEF_NEWS_VERSION = '2.1.8-beta';
+      const BRIEF_BUILD_NUMBER = 233;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -15772,6 +16277,7 @@
       }
 
       function openWhatsNewModal() {
+        dismissWhatsNewPermanently();
         openModal('modal-whats-new');
       }
 
@@ -15865,7 +16371,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.7-beta', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.8-beta', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -15959,7 +16465,13 @@
             }
             const closeX = $('whats-new-close-x');
             if (closeX) closeX.style.display = '';
-            openWhatsNewModal();
+            const remoteNoticeKey = remoteVer + ':' + String(remoteBuild || 0);
+            let alreadyAutoShown = false;
+            try { alreadyAutoShown = localStorage.getItem('brief_auto_news_shown') === remoteNoticeKey; } catch (_) {}
+            if (manualCheck || !alreadyAutoShown) {
+              try { localStorage.setItem('brief_auto_news_shown', remoteNoticeKey); } catch (_) {}
+              openWhatsNewModal();
+            }
           } else if (manualCheck) {
             const stEl = $('news-update-status');
             if (stEl) stEl.innerHTML = '✅ You are running the latest version (<strong>v' + escapeHtml(localVer) + '</strong>).';
@@ -17168,8 +17680,98 @@
           }
         });
 
+        // Ctrl+V Clipboard Paste Anywhere: paste screenshots, copied photos, files, or text straight into Brief without ever opening News!
+        async function readImageBlobAsAttachment(blob, fallbackName) {
+          return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const dataUrl = String(reader.result || '');
+              const commaIdx = dataUrl.indexOf(',');
+              const base64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : '';
+              if (!base64) { resolve(null); return; }
+              resolve({
+                name: fallbackName || 'Photo.png',
+                kind: 'image',
+                mime: blob.type || 'image/png',
+                base64,
+                dataUrl,
+                size: blob.size || Math.round(base64.length * 0.75)
+              });
+            };
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(blob);
+          });
+        }
+
+        document.addEventListener('paste', async (e) => {
+          const activeEl = document.activeElement;
+          const isOtherTextInput = activeEl && activeEl !== DOM.composerInput &&
+            (/^(INPUT|TEXTAREA)$/i.test(activeEl.tagName) || activeEl.isContentEditable);
+          if (isOtherTextInput || State.ui.activeModal) return;
+
+          const cd = e.clipboardData;
+          const imageBlobs = [];
+          if (cd && cd.items) {
+            for (let i = 0; i < cd.items.length; i++) {
+              const item = cd.items[i];
+              if (item && item.kind === 'file' && /^image\//i.test(item.type || '')) {
+                const f = item.getAsFile();
+                if (f) imageBlobs.push(f);
+              }
+            }
+          }
+          if (!imageBlobs.length && cd && cd.files) {
+            for (let i = 0; i < cd.files.length; i++) {
+              const f = cd.files[i];
+              if (f && /^image\//i.test(f.type || '')) imageBlobs.push(f);
+            }
+          }
+
+          if (imageBlobs.length) {
+            e.preventDefault();
+            const converted = (await Promise.all(imageBlobs.map((b, i) => readImageBlobAsAttachment(b, b.name || ('Photo-' + (i + 1) + '.png'))))).filter(Boolean);
+            if (converted.length) {
+              State.attachments = State.attachments.concat(converted).slice(0, 6);
+              renderAttachments();
+              if (DOM.composerInput) DOM.composerInput.focus();
+            }
+            return;
+          }
+
+          const pastedText = cd ? cd.getData('text/plain') : '';
+          if (!pastedText && api && api.readClipboard) {
+            e.preventDefault();
+            const nativeClip = await api.readClipboard().catch(() => null);
+            if (nativeClip && nativeClip.hasImage && nativeClip.attachment) {
+              State.attachments = State.attachments.concat([nativeClip.attachment]).slice(0, 6);
+              renderAttachments();
+              if (DOM.composerInput) DOM.composerInput.focus();
+              return;
+            }
+            if (nativeClip && nativeClip.text && DOM.composerInput && activeEl !== DOM.composerInput) {
+              insertTranscribedVoiceText(nativeClip.text);
+            }
+            return;
+          }
+
+          if (pastedText && DOM.composerInput && activeEl !== DOM.composerInput) {
+            e.preventDefault();
+            const cur = DOM.composerInput.value || '';
+            DOM.composerInput.value = cur ? (cur + (/\s$/.test(cur) ? '' : ' ') + pastedText) : pastedText;
+            autoResizeComposer();
+            DOM.composerInput.focus();
+          }
+        });
+
         document.addEventListener('keydown', (e) => {
           const mod = e.ctrlKey || e.metaKey;
+          if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'v' && !State.ui.activeModal) {
+            const activeEl = document.activeElement;
+            const inInput = activeEl && (/^(INPUT|TEXTAREA)$/i.test(activeEl.tagName) || activeEl.isContentEditable);
+            if (!inInput && DOM.composerInput && State.view !== 'gate') {
+              DOM.composerInput.focus();
+            }
+          }
           if (e.key === 'Escape') {
             closePopovers();
             if (State.ui.activeModal) closeAllModals();
@@ -17217,6 +17819,10 @@
         liveCurrentSegmentText: '',
         liveSegmentStartSample: 0,
         liveSegmentId: 0,
+        liveInFlightCount: 0,
+        liveReqSeq: 0,
+        lastAppliedSeq: 0,
+        renderedWordTokens: [],
         lastSpeechVoiceMs: 0,
         lastNativeSpeechMs: 0,
         nativeFinalWaiter: null,
@@ -17455,20 +18061,48 @@
         if (!el) return;
         const live = getCombinedLiveMemoText();
         const existing = (DOM.composerInput && DOM.composerInput.value) ? String(DOM.composerInput.value).trim() : '';
-        const hasText = !!(live || existing);
-        if (wrap) wrap.classList.toggle('is-empty', !hasText);
-        if (live) {
-          el.textContent = existing ? (existing + ' ' + live) : live;
+        const fullDisplay = live ? (existing ? (existing + ' ' + live) : live) : existing;
+        const hasText = !!fullDisplay;
+        const wasEmpty = wrap ? wrap.classList.contains('is-empty') : true;
+
+        if (wrap) {
+          wrap.classList.toggle('is-empty', !hasText);
+          if (hasText && wasEmpty) {
+            wrap.classList.remove('is-popping-in');
+            if (typeof wrap.offsetWidth === 'number') void wrap.offsetWidth;
+            wrap.classList.add('is-popping-in');
+          } else if (!hasText) {
+            wrap.classList.remove('is-popping-in');
+          }
+        }
+
+        if (hasText) {
           el.classList.remove('is-empty');
-        } else if (existing) {
-          el.textContent = existing;
-          el.classList.remove('is-empty');
+          const words = fullDisplay.split(/\s+/).filter(Boolean);
+          const prevWords = Array.isArray(VoiceMemoState.renderedWordTokens) ? VoiceMemoState.renderedWordTokens : [];
+          if (typeof document !== 'undefined' && typeof el.appendChild === 'function') {
+            el.innerHTML = '';
+            words.forEach((w, idx) => {
+              const span = document.createElement('span');
+              const isBrandNew = idx >= prevWords.length || prevWords[idx] !== w;
+              span.className = 'voice-live-word' + (isBrandNew ? ' is-new' : '');
+              if (isBrandNew && idx > prevWords.length) {
+                span.style.animationDelay = Math.min(180, (idx - prevWords.length) * 26) + 'ms';
+              }
+              span.textContent = (idx > 0 ? ' ' : '') + w;
+              el.appendChild(span);
+            });
+          } else {
+            el.textContent = fullDisplay;
+          }
+          VoiceMemoState.renderedWordTokens = words;
         } else {
           el.textContent = '';
           el.classList.add('is-empty');
+          VoiceMemoState.renderedWordTokens = [];
         }
         el.classList.toggle('is-converting', !!VoiceMemoState.converting);
-        if (wrap) wrap.scrollTop = wrap.scrollHeight;
+        if (wrap && hasText) wrap.scrollTop = wrap.scrollHeight;
       }
 
       // Let the user see the final words turn fully solid before the expanded
@@ -17575,6 +18209,8 @@
           VoiceMemoState.webSpeechInterim = '';
           VoiceMemoState.liveServerText = '';
           VoiceMemoState.liveCurrentSegmentText = '';
+          VoiceMemoState.renderedWordTokens = [];
+          VoiceMemoState.liveInFlightCount = 0;
           if (capsule) capsule.classList.remove('is-recording-memo', 'is-closing-memo');
           const liveText = $('voice-memo-live-text');
           if (liveText) liveText.classList.remove('is-final', 'is-converting');
@@ -17691,6 +18327,10 @@
         VoiceMemoState.liveCurrentSegmentText = '';
         VoiceMemoState.liveSegmentStartSample = 0;
         VoiceMemoState.liveSegmentId = (VoiceMemoState.liveSegmentId || 0) + 1;
+        VoiceMemoState.liveInFlightCount = 0;
+        VoiceMemoState.liveReqSeq = 0;
+        VoiceMemoState.lastAppliedSeq = 0;
+        VoiceMemoState.renderedWordTokens = [];
         VoiceMemoState.lastSpeechVoiceMs = 0;
         VoiceMemoState.lastNativeSpeechMs = 0;
         VoiceMemoState.usingAndroidNative = false;
@@ -17830,16 +18470,15 @@
           if ($('voice-memo-timer')) $('voice-memo-timer').textContent = formatMemoTimer(sec);
         }, 250);
 
-        // Sub-second (<= 1.0s) incremental segment live speech-to-text:
-        // Locks completed phrases across natural pauses so old words NEVER show up again, and drops any slow >1s late responses!
+        // Pipelined sub-second incremental segment live speech-to-text:
+        // Up to 2 overlapping requests (340ms cadence) ordered monotonically by `reqSeq` + phrase-boundary cursor locking
+        // so words pop in fast even without OS speech packs AND locked prior phrases NEVER show up again!
         if (gotWebAudio && api && api.transcribeVoice) {
           VoiceMemoState.liveChunkTimerId = setInterval(async () => {
-            if (!VoiceMemoState.active || VoiceMemoState.converting || VoiceMemoState.liveChunkBusy) return;
+            if (!VoiceMemoState.active || VoiceMemoState.converting || (VoiceMemoState.liveInFlightCount || 0) >= 2) return;
             const nowMs = Date.now();
-            // If native live recognizer is actively streaming words in real time (<850ms ago), let native stream lead cleanly
-            if (VoiceMemoState.lastNativeSpeechMs && (nowMs - VoiceMemoState.lastNativeSpeechMs) < 850) return;
+            if (VoiceMemoState.lastNativeSpeechMs && (nowMs - VoiceMemoState.lastNativeSpeechMs) < 800) return;
 
-            // Lock finished phrase across brief silence (>= 520ms) & advance sample cursor so prior words are NEVER re-sent!
             if (VoiceMemoState.liveCurrentSegmentText && VoiceMemoState.lastSpeechVoiceMs && (nowMs - VoiceMemoState.lastSpeechVoiceMs) >= 520) {
               VoiceMemoState.liveServerText = mergeVoiceTranscript(VoiceMemoState.liveServerText, VoiceMemoState.liveCurrentSegmentText);
               VoiceMemoState.liveCurrentSegmentText = '';
@@ -17852,42 +18491,42 @@
 
             const sr = Math.max(1, Number(VoiceMemoState.sampleRate) || 48000);
             const curSamples = VoiceMemoState.pcmTotalSamples;
-            const minimumNewSamples = Math.max(1, Math.floor(sr * 0.34));
+            const minimumNewSamples = Math.max(1, Math.floor(sr * 0.30));
             if (curSamples - VoiceMemoState.lastChunkLen < minimumNewSamples) return;
-            if (!VoiceMemoState.lastSpeechVoiceMs || (nowMs - VoiceMemoState.lastSpeechVoiceMs) > 900) {
+            if (!VoiceMemoState.lastSpeechVoiceMs || (nowMs - VoiceMemoState.lastSpeechVoiceMs) > 950) {
               if (!VoiceMemoState.liveCurrentSegmentText) {
-                VoiceMemoState.liveSegmentStartSample = Math.max(0, curSamples - Math.floor(sr * 0.25));
+                VoiceMemoState.liveSegmentStartSample = Math.max(0, curSamples - Math.floor(sr * 0.22));
                 VoiceMemoState.lastChunkLen = curSamples;
               }
               return;
             }
 
             const reqSegId = VoiceMemoState.liveSegmentId;
-            const reqStartedMs = Date.now();
-            VoiceMemoState.liveChunkBusy = true;
+            const reqSeq = (VoiceMemoState.liveReqSeq = (VoiceMemoState.liveReqSeq || 0) + 1);
+            VoiceMemoState.liveInFlightCount = (VoiceMemoState.liveInFlightCount || 0) + 1;
             VoiceMemoState.lastChunkLen = curSamples;
             try {
-              const snap = getVoicePcmSliceFromSample(VoiceMemoState.liveSegmentStartSample, 3.6);
+              const snap = getVoicePcmSliceFromSample(VoiceMemoState.liveSegmentStartSample, 3.8);
               const wavBase64 = encodeFloat32ToWavBase64(snap, sr);
               if (wavBase64) {
                 const res = await api.transcribeVoice({ wavBase64, isLivePreview: true });
-                const elapsedMs = Date.now() - reqStartedMs;
                 if (
                   VoiceMemoState.active &&
                   !VoiceMemoState.converting &&
                   reqSegId === VoiceMemoState.liveSegmentId &&
-                  elapsedMs <= 1050 &&
+                  reqSeq > (VoiceMemoState.lastAppliedSeq || 0) &&
                   res && res.ok && res.text
                 ) {
+                  VoiceMemoState.lastAppliedSeq = reqSeq;
                   VoiceMemoState.liveCurrentSegmentText = normalizeVoiceTranscript(res.text);
                   renderVoiceMemoLiveText();
                 }
               }
             } catch (_) { /* silent background preview */ }
             finally {
-              VoiceMemoState.liveChunkBusy = false;
+              VoiceMemoState.liveInFlightCount = Math.max(0, (VoiceMemoState.liveInFlightCount || 1) - 1);
             }
-          }, 380);
+          }, 340);
         }
 
         animateVoiceWaveLoop();

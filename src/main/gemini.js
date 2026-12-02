@@ -80,7 +80,7 @@ function buildThinkingConfig(modelId, level, modelsList) {
   const isExtra = norm === 'extra' || norm === 'extra_high';
   const isFlashLite = /flash-?lite/.test(id);
   const isFlash = !isFlashLite && /\bflash\b/.test(id);
-  const tier = norm === 'low' ? 'LOW' : ((norm === 'high' || isExtra) ? 'HIGH' : 'MEDIUM');
+  const tier = norm === 'low' ? 'LOW' : ((norm === 'high' || isExtra || isUltra) ? 'HIGH' : 'MEDIUM');
   if (!id || /computer-use|image|tts|embedding|gemini-2\.0/.test(id)) return null;
 
   const meta = Array.isArray(modelsList) ? modelsList.find((m) => m.id.toLowerCase() === id) : null;
@@ -92,11 +92,11 @@ function buildThinkingConfig(modelId, level, modelsList) {
     let budget;
     if (isFlashLite) {
       if (norm === 'low') return null;
-      budget = isUltra ? 4096 : (isExtra ? 12288 : (norm === 'high' ? 4096 : 1024));
+      budget = isUltra ? 12288 : (isExtra ? 12288 : (norm === 'high' ? 4096 : 1024));
     } else if (isFlash) {
-      budget = norm === 'low' ? 0 : (isUltra ? 4096 : (isExtra ? 16384 : (norm === 'high' ? 8192 : 2048)));
+      budget = norm === 'low' ? 0 : (isUltra ? 16384 : (isExtra ? 16384 : (norm === 'high' ? 8192 : 2048)));
     } else {
-      budget = norm === 'low' ? 1024 : (isUltra ? 8192 : (isExtra ? 24576 : (norm === 'high' ? 16384 : 8192)));
+      budget = norm === 'low' ? 1024 : (isUltra ? 24576 : (isExtra ? 24576 : (norm === 'high' ? 16384 : 8192)));
     }
     return { thinkingBudget: budget, includeThoughts: norm !== 'low' && budget > 0, extra: isExtra, ultra: isUltra };
   }
@@ -105,22 +105,21 @@ function buildThinkingConfig(modelId, level, modelsList) {
       if (norm === 'low') return { thinkingLevel: 'MINIMAL', includeThoughts: false };
       if (norm === 'medium') return { thinkingLevel: 'LOW', includeThoughts: false };
       if (norm === 'high') return { thinkingLevel: 'MEDIUM', includeThoughts: true };
-      return { thinkingLevel: isUltra ? 'MEDIUM' : 'HIGH', includeThoughts: true, extra: isExtra, ultra: isUltra };
+      return { thinkingLevel: 'HIGH', includeThoughts: true, extra: isExtra, ultra: isUltra };
     }
     if (isFlash) {
       if (norm === 'low') return { thinkingLevel: 'LOW', includeThoughts: false };
       if (norm === 'medium') return { thinkingLevel: 'LOW', includeThoughts: true };
-      if (norm === 'high') return { thinkingLevel: 'HIGH', includeThoughts: true };
-      return { thinkingLevel: isUltra ? 'MEDIUM' : 'HIGH', includeThoughts: true, extra: isExtra, ultra: isUltra };
+      return { thinkingLevel: 'HIGH', includeThoughts: true, extra: isExtra, ultra: isUltra };
     }
-    return { thinkingLevel: isUltra ? 'MEDIUM' : tier, includeThoughts: norm !== 'low', extra: isExtra, ultra: isUltra };
+    return { thinkingLevel: tier, includeThoughts: norm !== 'low', extra: isExtra, ultra: isUltra };
   }
   // The chat/work runner shares this config with provider adapters. Emit a
   // neutral level for models whose adapters translate it to their own API;
   // GeminiClient never sends this branch to Google's endpoint.
   if (/^(?:(?:openai|anthropic)\/)?(?:o[1345](?:-|$)|gpt-(?:5|6)(?:\.|-|$)|claude-(?:sonnet|opus|haiku)-|claude-(?:fable|mythos))/i.test(id) ||
       /^(?:sonnet|opus|haiku|fable|mythos)(?:-|$)/i.test(id)) {
-    const mappedLevel = norm === 'low' ? 'LOW' : ((norm === 'medium' || isUltra) ? 'MEDIUM' : 'HIGH');
+    const mappedLevel = norm === 'low' ? 'LOW' : (norm === 'medium' ? 'MEDIUM' : 'HIGH');
     return { thinkingLevel: mappedLevel, includeThoughts: norm !== 'low', extra: isExtra, ultra: isUltra };
   }
   return null;

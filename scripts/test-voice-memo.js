@@ -19,40 +19,44 @@ function extractFunction(source, name) {
   const marker = `function ${name}(`;
   const start = source.indexOf(marker);
   assert(start >= 0, `Missing ${name} in app.html`);
-  const open = source.indexOf('{', start);
-  let depth = 0;
-  let quote = '';
-  let escaped = false;
-  for (let i = open; i < source.length; i += 1) {
-    const ch = source[i];
-    if (quote) {
-      if (escaped) escaped = false;
-      else if (ch === '\\') escaped = true;
-      else if (ch === quote) quote = '';
-      continue;
-    }
-    if (ch === '"' || ch === "'" || ch === '`') { quote = ch; continue; }
-    if (ch === '{') depth += 1;
-    if (ch === '}') {
-      depth -= 1;
-      if (depth === 0) return source.slice(start, i + 1);
-    }
+  const endMarker = '\n      function ';
+  const nextFn = source.indexOf(endMarker, start + marker.length);
+  const candidate = (nextFn > start ? source.slice(start, nextFn) : source.slice(start)).trimEnd();
+  // Trim trailing comments between functions if any
+  const lines = candidate.split(/\r?\n/);
+  while (lines.length && /^\s*(?:\/\/|\/\*|\*)/.test(lines[lines.length - 1])) {
+    lines.pop();
   }
-  throw new Error(`Unterminated ${name} in app.html`);
+  const fnCode = lines.join('\n');
+  new vm.Script(fnCode);
+  return fnCode;
 }
 
 const context = {
+  escapeHtml: (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+  detectTechKinds: () => [],
+  techLogoSvg: () => '',
   VoiceMemoState: {
     webSpeechFinal: '', webSpeechInterim: '', liveServerText: '', liveCurrentSegmentText: '',
-    liveSegmentStartSample: 0, liveSegmentId: 0, lastSpeechVoiceMs: 0, lastNativeSpeechMs: 0,
+    liveSegmentStartSample: 0, liveSegmentId: 0, liveInFlightCount: 0, liveReqSeq: 0, lastAppliedSeq: 0,
+    renderedWordTokens: [], lastSpeechVoiceMs: 0, lastNativeSpeechMs: 0,
     pcmChunks: [], pcmSampleCount: 0, pcmTotalSamples: 0, sampleRate: 10
   }
 };
 vm.createContext(context);
-vm.runInContext('const MAX_VOICE_BUFFER_SECONDS = 45;', context);
-for (const name of ['usageTierOf', 'effortLabelForTier', 'modelSupportsUltraEffort', 'getEffortStopsForModel', 'normalizeVoiceTranscript', 'mergeVoiceTranscript', 'commitVoiceFinalText', 'getCombinedLiveMemoText', 'appendVoicePcmChunk', 'getRecentVoicePcmSnapshot', 'getVoicePcmSliceFromSample', 'encodeFloat32ToWavBase64']) {
+vm.runInContext('const MAX_VOICE_BUFFER_SECONDS = 45; const MATH_SYMBOL_MAP = { times: "×", div: "÷", pm: "±", leq: "≤", geq: "≥", neq: "≠", pi: "π" }; const MATH_UPRIGHT_FNS = new Set(["sin","cos","tan","log","ln"]);', context);
+for (const name of ['usageTierOf', 'effortLabelForTier', 'modelSupportsUltraEffort', 'getEffortStopsForModel', 'readBraceGroup', 'renderMathTokens', 'renderMathLatexToHtml', 'looksLikeRealInlineMath', 'renderInlineMarkdown', 'normalizeVoiceTranscript', 'mergeVoiceTranscript', 'commitVoiceFinalText', 'getCombinedLiveMemoText', 'appendVoicePcmChunk', 'getRecentVoicePcmSnapshot', 'getVoicePcmSliceFromSample', 'encodeFloat32ToWavBase64']) {
   vm.runInContext(extractFunction(appHtml, name), context, { filename: `app.html:${name}` });
 }
+
+// Verify built-in academic serif LaTeX math renderer (eliminates raw $ money signs!)
+const mathInlineOut = context.renderInlineMarkdown('First subtract $3x$ from $-12 + 5 = -7$');
+assert(!mathInlineOut.includes('$'), 'Inline math must never leak raw dollar signs');
+assert(mathInlineOut.includes('class="math-inline"') && mathInlineOut.includes('<var class="math-var">x</var>') && mathInlineOut.includes('−12'), 'Inline math must italicize variables and render typographic minus');
+const mathFracOut = context.renderInlineMarkdown('$$x = \\frac{15}{5}$$');
+assert(!mathFracOut.includes('$') && mathFracOut.includes('class="math-frac"') && mathFracOut.includes('math-frac-num') && mathFracOut.includes('15'), 'Fractions must render as real vertical stacked fractions');
+assert(appHtml.includes('attach-photo-card') && appHtml.includes('msg-photo-card') && appHtml.includes("document.addEventListener('paste'"), 'Real photo thumbnails and Ctrl+V paste must be active');
+assert(appHtml.includes('brief_auto_news_shown') && /\.voice-memo-live-wrap\.is-empty\s*\{\s*display:\s*none\s*!important;/.test(appHtml) && appHtml.includes('voiceWordSpringPop'), 'One-time news guard, hidden empty voice box, and spring word pop-in must be active');
 
 function makeClassList(initial = []) {
   const values = new Set(initial);
@@ -128,7 +132,7 @@ context.commitVoiceFinalText(longTranscript);
 assert.strictEqual(context.getCombinedLiveMemoText().split(/\s+/).length, 260, 'Long live transcripts must not be truncated to a fixed word count');
 
 assert(appHtml.includes('waitForNativeVoiceFinal(1800)'), 'Android final-result wait must replace the former fixed 420 ms delay');
-assert(appHtml.includes('}, 380);') && appHtml.includes('elapsedMs <= 1050'), 'Desktop sub-second live speech loop must poll every 380ms and reject >1s stale responses');
+assert(appHtml.includes('}, 340);') && appHtml.includes('reqSeq > (VoiceMemoState.lastAppliedSeq || 0)'), 'Desktop pipelined sub-second live speech loop must stream ordered segments every 340ms');
 assert(appHtml.includes('getVoicePcmSliceFromSample(VoiceMemoState.liveSegmentStartSample'), 'Locked spoken phrases must never be re-sent or repeated');
 assert(appHtml.includes('const pushIntervalMs = 64;'), 'Memo waveform must use the slightly faster 64 ms tape cadence');
 assert(appHtml.includes('voiceSurfaceExpand'), 'Voice memo must expand from the normal composer into the larger live speech surface');
@@ -155,7 +159,7 @@ assert(appHtml.includes('VoiceMemoState.webSpeechRec !== rec'), 'Continuous desk
 assert(appHtml.includes('await waitForDesktopVoiceFinal(700)'), 'Desktop dictation must briefly collect final recognizer words before closing');
 assert(systemPrompt.includes('SEARCH WHEN GENUINELY UNCERTAIN'), 'Unknown people/topics must trigger a search instead of a guess');
 assert(systemPrompt.includes('EXPLAIN CAUSES CLEARLY'), 'Chat answers must explain causes and distinguish verified facts from possibilities');
-assert(agentSource.includes('const fastTimeoutMs = isFastModel ? 13000 : 22000;'), 'Chat requests for every provider must have a bounded response window');
+assert(agentSource.includes('? 180000'), 'Ultra Chat requests must receive a deep 180s reasoning timeout so answers never cut off');
 assert(agentSource.includes('Math.min(8000, Math.max(1200, retryMs'), 'Busy-provider retries must not leave Chat waiting for an excessive backoff');
 
 // Verify key selection still routes Chat to each of the four supported providers.

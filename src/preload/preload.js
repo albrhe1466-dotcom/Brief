@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   pickFiles: (opts) => ipcRenderer.invoke('app:pick-files', opts),
   pickFolderAttachment: (opts) => ipcRenderer.invoke('app:pick-folder-attachment', opts),
   captureScreenAttachment: () => ipcRenderer.invoke('app:capture-screenshot-attachment'),
+  readClipboard: () => ipcRenderer.invoke('app:read-clipboard'),
   listDrives: () => ipcRenderer.invoke('app:list-drives'),
 
   // API key & validation

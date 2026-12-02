@@ -904,9 +904,15 @@ class AgentRunner extends EventEmitter {
       let thoughtText = '';
       // STRICT MODEL LOCK: Always run the exact model the user selected. NEVER demote to weaker models.
       const activeChatModel = modelInfo.id;
-      // Keep chat responsive across Google, OpenAI, Anthropic and OpenRouter.
-      // A stalled stream gets one direct same-model fallback, with a firm cap.
-      const fastTimeoutMs = isFastModel ? 13000 : 22000;
+      // Tier-aware deep-thinking timeout: Ultra & Extra High get generous reasoning budgets so deep math/logic NEVER cuts off before answering!
+      const tNormChat = String(s.thinkingLevel || 'medium').toLowerCase();
+      const fastTimeoutMs = tNormChat === 'ultra'
+        ? 180000
+        : tNormChat === 'extra'
+          ? 110000
+          : tNormChat === 'high'
+            ? 75000
+            : (isFastModel ? 18000 : 38000);
       const chatWebDecls = useSearch
         ? declarations({ includeScreen: false }).filter((d) => d.name === 'web_search' || d.name === 'fetch_url')
         : [];
@@ -1057,6 +1063,28 @@ class AgentRunner extends EventEmitter {
           });
         }
         contents.push({ role: 'user', parts: fnResponses });
+      }
+      // Guarantee Brief ALWAYS writes a complete final answer if all web rounds executed tools without emitting final prose!
+      if (!String(fullText || (res && res.text) || '').trim() && typeof this.gemini.generate === 'function') {
+        const synthCfg = buildThinkingConfig(activeChatModel, s.thinkingLevel || 'medium', this.getModels());
+        const synthPayload = {
+          systemInstruction: { parts: [{ text: buildChatSystemPrompt({ screenShare, thinkingLevel: s.thinkingLevel || 'medium', modelId: activeChatModel }) }] },
+          contents: contents.concat([{ role: 'user', parts: [{ text: 'Now synthesize everything thoroughly and write your complete, clear final answer to the user\'s question right now.' }] }])
+        };
+        if (synthCfg) synthPayload.generationConfig = { thinkingConfig: synthCfg, maxOutputTokens: 16384 };
+        const synthJson = await this.gemini.generate(activeChatModel, synthPayload, {
+          retries: 0,
+          timeoutMs: fastTimeoutMs,
+          signal: this.abortController.signal
+        });
+        const sc = (synthJson && synthJson.candidates || [])[0];
+        const sp = (sc && sc.content && sc.content.parts) || [];
+        const synthTxt = sp.filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('');
+        if (synthTxt) {
+          fullText = synthTxt;
+          this.emit('chat-delta', { runId, chatId, delta: fullText, full: fullText });
+          res = Object.assign({}, res || {}, { text: fullText, usage: (synthJson && synthJson.usageMetadata) || (res && res.usage) });
+        }
       }
       this.emitLog({
         kind: 'chat',
@@ -1862,7 +1890,8 @@ class AgentRunner extends EventEmitter {
         forceToolNextTurn = false;
         if (workTCfg) workPayload.generationConfig = { thinkingConfig: workTCfg };
 
-        const workTimeoutMs = isFastWork ? 20000 : 45000;
+        const tNormWork = String(settings.thinkingLevel || 'medium').toLowerCase();
+        const workTimeoutMs = tNormWork === 'ultra' ? 150000 : (tNormWork === 'extra' ? 95000 : (isFastWork ? 20000 : 55000));
         let workUseDirectGenerate = isFastWork; // Flash-Lite / Flash / Low use direct generateContent for fastest zero-stall tool calls!
         for (let transientTry = 0; transientTry < 4; transientTry++) {
           if (this.stopped) throw abortError();
@@ -2212,6 +2241,7 @@ class AgentRunner extends EventEmitter {
 
         const responseParts = [];
         const extraVisionImages = [];
+        let minimizedThisTurn = false;
         for (const p of calls) {
           if (this.stopped) throw abortError();
           const fc = p.functionCall;
@@ -2351,9 +2381,10 @@ class AgentRunner extends EventEmitter {
                 seenShot: thumbOf(currentShot)
               }
             });
-            if ((tool && (tool.screen || tool.kind === 'app')) && this.getSettings().minimizeDuringAgent !== false) {
+            if ((tool && (tool.screen || tool.kind === 'app')) && this.getSettings().minimizeDuringAgent !== false && !minimizedThisTurn) {
+              minimizedThisTurn = true;
               this.emit('before-screen-action', { tool: name });
-              await sleep(160);
+              await sleep(85);
             }
             // Animate the single black OS cursor visibly to the active workspace/file/app and click when modifying or opening items.
             const skipPreClick = ['browser_tab', 'focus_window', 'window_control', 'close_other_windows', 'open_app', 'open_url', 'wait', 'watch_and_wait', 'take_screenshot', 'list_windows', 'web_search', 'fetch_url', 'mouse_button', 'hold_key', 'scroll', 'click', 'click_element', 'type_text', 'press_keys'].includes(name);

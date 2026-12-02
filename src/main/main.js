@@ -693,7 +693,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 231,
+      buildNumber: 233,
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
@@ -774,6 +774,33 @@ function setupIpc() {
     return out;
   }
 
+  ipcMain.handle('app:read-clipboard', async () => {
+    try {
+      const { clipboard } = require('electron');
+      const img = clipboard.readImage();
+      if (img && !img.isEmpty()) {
+        const pngBuf = img.toPNG();
+        if (pngBuf && pngBuf.length > 0 && pngBuf.length <= 12 * 1024 * 1024) {
+          const sz = img.getSize();
+          return {
+            hasImage: true,
+            attachment: {
+              name: `Pasted photo (${sz.width}×${sz.height}).png`,
+              kind: 'image',
+              mime: 'image/png',
+              base64: pngBuf.toString('base64'),
+              size: pngBuf.length
+            },
+            text: clipboard.readText() || ''
+          };
+        }
+      }
+      return { hasImage: false, text: clipboard.readText() || '' };
+    } catch (_) {
+      return { hasImage: false, text: '' };
+    }
+  });
+
   ipcMain.handle('app:pick-folder', async (_e, defaultPath) => {
     const opts = { properties: ['openDirectory'] };
     if (defaultPath && fs.existsSync(defaultPath)) opts.defaultPath = defaultPath;
@@ -828,7 +855,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.7-beta', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.8-beta', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -1398,47 +1425,74 @@ function setupIpc() {
     if (warmLiveSpeechProc && !warmLiveSpeechProc.killed) return warmLiveSpeechProc;
     try {
       const { spawn } = require('child_process');
-      const psScript = [
-        '[Console]::InputEncoding = [Text.Encoding]::UTF8',
-        '[Console]::OutputEncoding = [Text.Encoding]::UTF8',
-        'Add-Type -AssemblyName System.Speech',
-        '$rec = $null',
-        'try {',
-        '  $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine',
-        '} catch {',
-        '  $all = [System.Speech.Recognition.SpeechRecognitionEngine]::InstalledRecognizers()',
-        '  if ($all -and $all.Count -gt 0) { $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine($all[0].Culture) }',
-        '}',
-        'if (-not $rec) { Write-Output "ERR:no-recognizer"; exit 0 }',
-        '$rec.LoadGrammar((New-Object System.Speech.Recognition.DictationGrammar))',
-        '$rec.InitialSilenceTimeout = [TimeSpan]::Zero',
-        '$rec.BabbleTimeout = [TimeSpan]::Zero',
-        '$rec.EndSilenceTimeout = [TimeSpan]::FromMilliseconds(320)',
-        '$rec.EndSilenceTimeoutAmbiguous = [TimeSpan]::FromMilliseconds(180)',
-        '$null = Register-ObjectEvent -InputObject $rec -EventName SpeechHypothesized -Action {',
-        '  $t = $EventArgs.Result.Text',
-        '  if ($t) { [Console]::Out.WriteLine("H:" + $t); [Console]::Out.Flush() }',
-        '}',
-        '$null = Register-ObjectEvent -InputObject $rec -EventName SpeechRecognized -Action {',
-        '  $t = $EventArgs.Result.Text',
-        '  if ($t) { [Console]::Out.WriteLine("F:" + $t); [Console]::Out.Flush() }',
-        '}',
-        '[Console]::Out.WriteLine("READY")',
-        '[Console]::Out.Flush()',
-        '$active = $false',
-        'while ($true) {',
-        '  $cmd = [Console]::In.ReadLine()',
-        '  if ($null -eq $cmd -or $cmd -eq "QUIT") { break }',
-        '  if ($cmd -eq "START" -and -not $active) {',
-        '    try { $rec.SetInputToDefaultAudioDevice(); $rec.RecognizeAsync([System.Speech.Recognition.RecognizeMode]::Multiple); $active = $true } catch {}',
-        '  } elseif ($cmd -eq "STOP" -and $active) {',
-        '    try { $rec.RecognizeAsyncCancel(); $active = $false } catch {}',
+      // Compiled native C# SAPI host: events fire directly on SAPI's native audio thread (~80-150ms)
+      // without ever being blocked by PowerShell's main-thread Console.In.ReadLine() loop!
+      const csSource = [
+        'using System;',
+        'using System.Text;',
+        'using System.Globalization;',
+        'using System.Speech.Recognition;',
+        'public static class BriefLiveSapi {',
+        '  private static SpeechRecognitionEngine rec;',
+        '  private static bool active = false;',
+        '  private static readonly object gate = new object();',
+        '  public static void Run() {',
+        '    Console.InputEncoding = Encoding.UTF8;',
+        '    Console.OutputEncoding = Encoding.UTF8;',
+        '    try { rec = new SpeechRecognitionEngine(); } catch {',
+        '      try {',
+        '        var all = SpeechRecognitionEngine.InstalledRecognizers();',
+        '        if (all != null && all.Count > 0) rec = new SpeechRecognitionEngine(all[0].Culture);',
+        '      } catch {}',
+        '    }',
+        '    if (rec == null) { Console.Out.WriteLine("ERR:no-recognizer"); Console.Out.Flush(); return; }',
+        '    rec.LoadGrammar(new DictationGrammar());',
+        '    rec.InitialSilenceTimeout = TimeSpan.Zero;',
+        '    rec.BabbleTimeout = TimeSpan.Zero;',
+        '    rec.EndSilenceTimeout = TimeSpan.FromMilliseconds(340);',
+        '    rec.EndSilenceTimeoutAmbiguous = TimeSpan.FromMilliseconds(190);',
+        '    rec.SpeechHypothesized += (s, e) => {',
+        '      if (active && e != null && e.Result != null && !string.IsNullOrWhiteSpace(e.Result.Text)) {',
+        '        Console.Out.WriteLine("H:" + e.Result.Text.Trim());',
+        '        Console.Out.Flush();',
+        '      }',
+        '    };',
+        '    rec.SpeechRecognized += (s, e) => {',
+        '      if (active && e != null && e.Result != null && !string.IsNullOrWhiteSpace(e.Result.Text)) {',
+        '        Console.Out.WriteLine("F:" + e.Result.Text.Trim());',
+        '        Console.Out.Flush();',
+        '      }',
+        '    };',
+        '    Console.Out.WriteLine("READY");',
+        '    Console.Out.Flush();',
+        '    string line;',
+        '    while ((line = Console.In.ReadLine()) != null) {',
+        '      string cmd = line.Trim();',
+        '      if (cmd == "QUIT") break;',
+        '      lock (gate) {',
+        '        if (cmd.StartsWith("START") && !active) {',
+        '          try { rec.SetInputToDefaultAudioDevice(); rec.RecognizeAsync(RecognizeMode.Multiple); active = true; } catch {}',
+        '        } else if (cmd == "STOP" && active) {',
+        '          active = false;',
+        '          try { rec.RecognizeAsyncCancel(); } catch {}',
+        '        }',
+        '      }',
+        '    }',
+        '    try { rec.RecognizeAsyncCancel(); rec.Dispose(); } catch {}',
         '  }',
-        '}',
-        'try { $rec.RecognizeAsyncCancel(); $rec.Dispose() } catch {}'
+        '}'
       ].join('\n');
 
-      const child = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', psScript], {
+      const psScript = [
+        "$cs = @'",
+        csSource,
+        "'@",
+        'Add-Type -ReferencedAssemblies System.Speech -TypeDefinition $cs',
+        '[BriefLiveSapi]::Run()'
+      ].join('\n');
+      const encoded = Buffer.from(psScript, 'utf16le').toString('base64');
+
+      const child = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], {
         windowsHide: true,
         stdio: ['pipe', 'pipe', 'ignore']
       });
@@ -1492,6 +1546,25 @@ function setupIpc() {
   }
 
   ipcMain.handle('voice:live-start', async () => {
+    // Pre-warm HTTPS TLS socket to active cloud STT endpoint while user starts speaking so first chunk returns in ~350-600ms!
+    (async () => {
+      try {
+        await keyStore.init();
+        const activeProv = String(settingsStore.get().provider || 'gemini').toLowerCase();
+        const order = [activeProv, 'openai', 'gemini', 'openrouter'];
+        for (const p of order) {
+          const k = await keyStore.getAsync(p);
+          if (!k) continue;
+          const pingUrl = p === 'openai'
+            ? 'https://api.openai.com/v1/models'
+            : p === 'openrouter'
+              ? 'https://openrouter.ai/api/v1/models'
+              : (/^AQ\./i.test(k.trim()) ? 'https://aiplatform.googleapis.com/' : 'https://generativelanguage.googleapis.com/');
+          fetch(pingUrl, { method: 'HEAD' }).catch(() => {});
+          break;
+        }
+      } catch (_) {}
+    })();
     if (process.platform !== 'win32') return { ok: false, unsupported: true };
     const proc = ensureWarmWindowsLiveSpeech();
     if (!proc || !proc.stdin) return { ok: false };
@@ -1515,7 +1588,7 @@ function setupIpc() {
   ipcMain.handle('voice:transcribe', async (_e, payload) => {
     await keyStore.init();
     const isLivePreview = !!(payload && payload.isLivePreview);
-    const liveTimeoutMs = isLivePreview ? 950 : 12000;
+    const liveTimeoutMs = isLivePreview ? 2200 : 14000;
     const fetchWithLimit = async (url, opts) => {
       const ctrl = new AbortController();
       const tId = setTimeout(() => ctrl.abort(), liveTimeoutMs);

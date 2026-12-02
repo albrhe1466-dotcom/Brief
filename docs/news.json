@@ -1,38 +1,38 @@
 {
-  "version": "2.1.7-beta",
-  "build": 232,
+  "version": "2.1.8-beta",
+  "build": 233,
   "releasedAt": "2026-12-02",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.7-beta/Brief-Android-v2.1.7-beta.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.7-beta/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.7-beta/Brief-Linux-x64.deb",
-  "headline": "Brief v2.1.7-beta — Sub-Second Live Voice & Select Effort Analog Slider",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.8-beta/Brief-Android-v2.1.8-beta.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.8-beta/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.8-beta/Brief-Linux-x64.deb",
+  "headline": "Brief v2.1.8-beta — Serif Math, Real Photo Previews, Deep Ultra & Spring Live Voice",
   "bullets": [
-    "Sub-second live voice dictation: Removed all 'Listening…' filler text. Spoken words appear live in under 1 second with phrase-boundary locking so earlier spoken words never repeat.",
-    "Select effort analog slider: Thinking Level is now Select effort — swipe smoothly across Light, Medium, High, Extra High, and Ultra (with Ultra gated to Balanced, Strong, Challenger & Flagship models).",
-    "Forever Rainbow Ultra: Swiping to Ultra shows a safety warning first, then illuminates the analog bar and composer pill in a continuous rainbow gradient with moving dots.",
-    "Expanding inline model picker: Tap the active model arrow inside Select effort to smoothly expand Brief's model list for Gemini, OpenAI, Claude, or OpenRouter.",
-    "Synced build 232 under v2.1.7-beta across Windows, Linux & Android."
+    "Academic Serif Math Typography: Equations ($...$ and $$...$$, fractions \\frac{a}{b}, powers, radicals & Greek symbols) now render in crisp Computer Modern / Cambria serif math font with zero raw dollar signs.",
+    "Real Photo Previews & Ctrl+V Screenshot Paste: Attached and pasted screenshots/photos display as full visual thumbnails in both the composer and chat bubbles (never filename chips), and News never interrupts Ctrl+V.",
+    "Spring Word-by-Word Live Voice: The transcript box stays completely hidden until you speak, then pops open with elastic spring physics as each spoken word animates in live.",
+    "Deep Ultra Reasoning & Fast Multi-Button Clicking: Ultra now uses full high-depth reasoning with generous timeouts to think thoroughly and always answer completely, while Work mode glides and clicks across buttons twice as fast.",
+    "Synced v2.1.8-beta (build 233) across Windows, Linux & Android."
   ],
   "photos": [
     {
       "src": "assets/news-v213-voice-memo.svg",
-      "tag": "Live voice · Build 232",
-      "title": "Sub-Second Live Words Only",
-      "caption": "Zero 'Listening…' placeholder text — only your real spoken words appear live within a second without repeating earlier phrases."
+      "tag": "Spring Live Voice · v2.1.8-beta",
+      "title": "Pop-In Live Words & Serif Math",
+      "caption": "Hidden until your first word arrives, then pops open word-by-word with spring physics — plus publication-grade serif math rendering."
     },
     {
       "src": "assets/news-v213-web-search.svg",
-      "tag": "Select effort · v2.1.7-beta",
-      "title": "Analog Effort & Rainbow Ultra",
-      "caption": "Swipe smoothly from Light to Extra High or Ultra, with an expanding model selector and a continuous moving-dot rainbow bar in Ultra."
+      "tag": "Photos & Ctrl+V · Build 233",
+      "title": "Visual Photo Cards & Instant Paste",
+      "caption": "Press Ctrl+V anywhere to paste screenshots, photos, or text directly into Brief with crisp visual photo previews."
     },
     {
       "src": "assets/news-v214-stay-watch.svg",
-      "tag": "Windows · Linux · Android · v2.1.7-beta",
-      "title": "All Platforms & Providers",
-      "caption": "Tailored model tiers and effort controls across Gemini, OpenAI, Anthropic Claude, and OpenRouter."
+      "tag": "Deep Ultra · Fast Clicks · v2.1.8-beta",
+      "title": "Deep Ultra & Snappy Multi-Button Control",
+      "caption": "Full-depth Ultra thinking across Gemini, OpenAI, Claude & OpenRouter plus rapid consecutive button clicking."
     }
   ]
 }

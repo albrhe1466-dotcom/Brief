@@ -442,12 +442,12 @@ async function computeAdaptiveMoveMs(ctx, targetNative, speedOverride = '', prec
   }
   const baseRaw = Number(s.cursorSpeedMs !== undefined ? s.cursorSpeedMs : 200);
   if (baseRaw === 0) return 0;
-  if (prof === 'slow') return Math.round(Math.max(320, Math.min(720, Math.max(360, dist * 0.65))));
-  if (prof === 'fast') return Math.round(Math.max(75, Math.min(180, dist * 0.16 + 70)));
-  if (prof === 'medium') return Math.round(Math.max(170, Math.min(340, dist * 0.25 + 150)));
-  // 'adaptive' ("it depends"): fast over long empty jumps, medium in mid-range, slower steady landing on small targets/text/buttons
-  if (precision || dist <= 190) return Math.round(Math.max(220, Math.min(380, 260 + (precision ? 40 : 0))));
-  if (dist > 650) return Math.round(Math.max(130, Math.min(210, 120 + dist * 0.06)));
+  if (prof === 'slow') return Math.round(Math.max(280, Math.min(620, Math.max(300, dist * 0.55))));
+  if (prof === 'fast') return Math.round(Math.max(55, Math.min(130, dist * 0.11 + 50)));
+  if (prof === 'medium') return Math.round(Math.max(115, Math.min(220, dist * 0.18 + 95)));
+  // 'adaptive': snappy, athletic pro-grade glides so Brief clicks fast and jumps straight to the next button!
+  if (precision || dist <= 190) return Math.round(Math.max(95, Math.min(165, 105 + (precision ? 25 : 0))));
+  if (dist > 650) return Math.round(Math.max(115, Math.min(185, 105 + dist * 0.045)));
   return Math.round(Math.max(185, Math.min(265, 165 + dist * 0.14)));
 }
 

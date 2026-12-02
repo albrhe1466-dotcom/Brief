@@ -952,7 +952,7 @@ async function main() {
   const fallbackUrl = process.env.BRIEF_FALLBACK_DOWNLOAD_URL ||
     (primaryUrl.indexOf('127.0.0.1') !== -1 ? 'http://localhost:4173/download/brief-package.zip' : '');
   const cloudFallbackUrl = process.env.BRIEF_CLOUD_FALLBACK_URL ||
-    'https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.7-beta/brief-package.zip';
+    'https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.8-beta/brief-package.zip';
   fs.writeFileSync(csPath, getSetupWizardCSharpSource(primaryUrl, fallbackUrl, cloudFallbackUrl), 'utf8');
   fs.writeFileSync(manifestPath, getSetupManifestXml(), 'utf8');
 

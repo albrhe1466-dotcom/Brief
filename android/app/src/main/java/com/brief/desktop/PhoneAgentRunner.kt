@@ -235,7 +235,7 @@ class PhoneAgentRunner(
         onWebSources: ((JSONObject) -> Unit)? = null
     ): String {
         stopped = false
-        BriefAccessibilityService.configuredCursorSpeedMs = cursorSpeedMs.coerceIn(220L, 1400L)
+        BriefAccessibilityService.configuredCursorSpeedMs = cursorSpeedMs.coerceIn(135L, 1400L)
         BriefAccessibilityService.configuredTouchTypingMode = "keyboard"
 
         // Sync multi-turn conversation memory cleanly for this chat (including "no, open X instead of Y" redirects!)
@@ -582,11 +582,12 @@ class PhoneAgentRunner(
                         openedExternalAppThisTurn = true
                     }
 
-                    // Capture a fresh live 150f settled frame right after the action so both the user & AI see live progress!
+                    // Capture a fresh live 150f settled frame right after the LAST action in the batch (or after opening an app) so multi-button tapping moves immediately to the next button!
+                    val isLastInBatch = (tc === res.toolCalls.lastOrNull())
                     val accAfter = BriefAccessibilityService.instance
-                    val stepFrame = if (workMode && accAfter != null) {
+                    val stepFrame = if (workMode && accAfter != null && (isLastInBatch || openedExternalAppThisTurn)) {
                         accAfter.captureLiveVisionFrame(
-                            settleMaxMs = if (openedExternalAppThisTurn) 1400L else 700L,
+                            settleMaxMs = if (openedExternalAppThisTurn) 1100L else 380L,
                             expectAwayFromBrief = openedExternalAppThisTurn
                         )
                     } else null
