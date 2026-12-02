@@ -34,7 +34,7 @@ enum class ProviderId(
 }
 
 enum class ThinkingLevel(val wire: String, val label: String) {
-    LOW("low", "Low"),
+    LOW("low", "Light"),
     MEDIUM("medium", "Medium"),
     HIGH("high", "High"),
     EXTRA("extra", "Extra High"),

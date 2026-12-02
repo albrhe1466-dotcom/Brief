@@ -1,38 +1,38 @@
 {
   "version": "2.1.7-beta",
-  "build": 231,
-  "releasedAt": "2026-12-01",
+  "build": 232,
+  "releasedAt": "2026-12-02",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
   "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.7-beta/Brief-Android-v2.1.7-beta.apk",
   "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.7-beta/Brief-Setup.exe",
   "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.7-beta/Brief-Linux-x64.deb",
-  "headline": "Brief v2.1.7-beta — Live Transcript UI Refresh",
+  "headline": "Brief v2.1.7-beta — Sub-Second Live Voice & Select Effort Analog Slider",
   "bullets": [
-    "Live voice text: A quiet animated waveform appears only before words arrive. It disappears as soon as the live transcript appears; words stay 60% faded until X or Done returns to chat.",
-    "Bounded Ultra: Keep enhanced provider reasoning with moderate effort and response caps where supported, so Ultra does not request the provider's maximum token budget.",
-    "Power Saving Mode: Turn the local usage guard and reset estimate on or off. With it off, the usage circle hides and Endless Mode can continue until the provider applies its own quota. Session tokens are shown when the provider returns them; account balances are not guessed.",
-    "Safer web navigation: Opening a site or navigating a browser tab now needs a one-time approval, even in Full access. The app no longer exposes its saved API key to the page renderer.",
-    "Mouse warning: Brief shows a seven-second slide-away reminder if the pointer moves while a Work task is thinking. Visible version stays v2.1.7-beta for Windows, Linux & Android."
+    "Sub-second live voice dictation: Removed all 'Listening…' filler text. Spoken words appear live in under 1 second with phrase-boundary locking so earlier spoken words never repeat.",
+    "Select effort analog slider: Thinking Level is now Select effort — swipe smoothly across Light, Medium, High, Extra High, and Ultra (with Ultra gated to Balanced, Strong, Challenger & Flagship models).",
+    "Forever Rainbow Ultra: Swiping to Ultra shows a safety warning first, then illuminates the analog bar and composer pill in a continuous rainbow gradient with moving dots.",
+    "Expanding inline model picker: Tap the active model arrow inside Select effort to smoothly expand Brief's model list for Gemini, OpenAI, Claude, or OpenRouter.",
+    "Synced build 232 under v2.1.7-beta across Windows, Linux & Android."
   ],
   "photos": [
     {
       "src": "assets/news-v213-voice-memo.svg",
-      "tag": "Live transcript · Build 231",
-      "title": "Words Appear Live",
-      "caption": "The memo screen uses an animated waveform only while the recognizer has not returned words. Live transcript replaces it immediately."
+      "tag": "Live voice · Build 232",
+      "title": "Sub-Second Live Words Only",
+      "caption": "Zero 'Listening…' placeholder text — only your real spoken words appear live within a second without repeating earlier phrases."
     },
     {
       "src": "assets/news-v213-web-search.svg",
-      "tag": "Power Saving · v2.1.7-beta",
-      "title": "Usage Guard When You Want It",
-      "caption": "Keep the local usage estimate and reset time visible, or switch to Endless Mode with a clear quota warning."
+      "tag": "Select effort · v2.1.7-beta",
+      "title": "Analog Effort & Rainbow Ultra",
+      "caption": "Swipe smoothly from Light to Extra High or Ultra, with an expanding model selector and a continuous moving-dot rainbow bar in Ultra."
     },
     {
       "src": "assets/news-v214-stay-watch.svg",
       "tag": "Windows · Linux · Android · v2.1.7-beta",
-      "title": "Live Words and Safer Tabs",
-      "caption": "Watch recognized words arrive, return smoothly to chat, and approve each website before Brief opens it."
+      "title": "All Platforms & Providers",
+      "caption": "Tailored model tiers and effort controls across Gemini, OpenAI, Anthropic Claude, and OpenRouter."
     }
   ]
 }

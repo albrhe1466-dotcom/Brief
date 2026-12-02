@@ -43,13 +43,14 @@ function extractFunction(source, name) {
 
 const context = {
   VoiceMemoState: {
-    webSpeechFinal: '', webSpeechInterim: '', liveServerText: '',
+    webSpeechFinal: '', webSpeechInterim: '', liveServerText: '', liveCurrentSegmentText: '',
+    liveSegmentStartSample: 0, liveSegmentId: 0, lastSpeechVoiceMs: 0, lastNativeSpeechMs: 0,
     pcmChunks: [], pcmSampleCount: 0, pcmTotalSamples: 0, sampleRate: 10
   }
 };
 vm.createContext(context);
 vm.runInContext('const MAX_VOICE_BUFFER_SECONDS = 45;', context);
-for (const name of ['normalizeVoiceTranscript', 'mergeVoiceTranscript', 'commitVoiceFinalText', 'getCombinedLiveMemoText', 'appendVoicePcmChunk', 'getRecentVoicePcmSnapshot', 'encodeFloat32ToWavBase64']) {
+for (const name of ['usageTierOf', 'effortLabelForTier', 'modelSupportsUltraEffort', 'getEffortStopsForModel', 'normalizeVoiceTranscript', 'mergeVoiceTranscript', 'commitVoiceFinalText', 'getCombinedLiveMemoText', 'appendVoicePcmChunk', 'getRecentVoicePcmSnapshot', 'getVoicePcmSliceFromSample', 'encodeFloat32ToWavBase64']) {
   vm.runInContext(extractFunction(appHtml, name), context, { filename: `app.html:${name}` });
 }
 
@@ -74,12 +75,24 @@ context.$ = (id) => id === 'voice-memo-live-text' ? transcriptElement : id === '
 vm.runInContext(extractFunction(appHtml, 'renderVoiceMemoLiveText'), context, { filename: 'app.html:renderVoiceMemoLiveText' });
 context.renderVoiceMemoLiveText();
 assert.strictEqual(transcriptElement.textContent, '', 'The transcript must not invent placeholder words before recognition begins');
-assert(transcriptWrap.classList.contains('is-empty'), 'The memo panel must use its nonverbal idle state before transcript text arrives');
-assert(appHtml.includes('voice-memo-empty-wave') && appHtml.includes('.voice-memo-live-wrap.is-empty .voice-memo-empty-wave'), 'A visible waveform must replace the blank transcript area without listening/converting filler text');
+assert(transcriptWrap.classList.contains('is-empty'), 'The memo panel must remain clean before transcript text arrives');
+assert(!appHtml.includes('voice-memo-empty-wave') && !/Listening[.…]*\s*speak clearly/i.test(appHtml), 'No Listening filler or extra inner waveform may clutter the live transcript box');
 context.VoiceMemoState.webSpeechInterim = 'These are my live words';
 context.renderVoiceMemoLiveText();
 assert.strictEqual(transcriptElement.textContent, 'These are my live words', 'Interim speech must render immediately in the transcript panel');
-assert(!transcriptElement.classList.contains('is-empty') && !transcriptWrap.classList.contains('is-empty'), 'The idle waveform must disappear as soon as words are rendered');
+assert(!transcriptElement.classList.contains('is-empty') && !transcriptWrap.classList.contains('is-empty'), 'Transcript container must mark active speech as non-empty');
+
+// Verify Select effort naming, Fast-vs-Balanced/Strong/Challenger Ultra gating, and Forever Rainbow + Moving Dots UI!
+assert.strictEqual(context.effortLabelForTier('low'), 'Light', 'Low tier must be renamed to Light in Select effort');
+assert.strictEqual(context.effortLabelForTier('extra'), 'Extra High');
+assert.strictEqual(context.effortLabelForTier('ultra'), 'Ultra');
+assert.deepStrictEqual(Array.from(context.getEffortStopsForModel('gpt-6-luna')), ['low', 'medium', 'high', 'extra'], 'Fast GPT-6 Luna must cap at Extra High (100% full bar)');
+assert.deepStrictEqual(Array.from(context.getEffortStopsForModel('gemini-3.5-flash-lite')), ['low', 'medium', 'high', 'extra'], 'Fast Gemini 3.5 Flash-Lite must cap at Extra High');
+assert.deepStrictEqual(Array.from(context.getEffortStopsForModel('claude-haiku-5-5')), ['low', 'medium', 'high', 'extra'], 'Fast Claude Haiku 5.5 must cap at Extra High');
+assert.deepStrictEqual(Array.from(context.getEffortStopsForModel('gpt-6.1-terra')), ['low', 'medium', 'high', 'extra', 'ultra'], 'Balanced GPT-6.1 Terra must unlock Ultra');
+assert.deepStrictEqual(Array.from(context.getEffortStopsForModel('gemini-4-carbon')), ['low', 'medium', 'high', 'extra', 'ultra'], 'Flagship Gemini 4 Carbon must unlock Ultra');
+assert.deepStrictEqual(Array.from(context.getEffortStopsForModel('claude-fable-5-2')), ['low', 'medium', 'high', 'extra', 'ultra'], 'Challenger Claude Fable 5.2 must unlock Ultra');
+assert(appHtml.includes('effort-analog-track') && appHtml.includes('is-ultra-rainbow') && appHtml.includes('effort-rainbow-dots') && appHtml.includes('effortModelsExpand'), 'Select effort must include analog slider, Ultra forever rainbow + moving dots, and expanding model view');
 
 // A partial result and the matching final result must render exactly once.
 context.commitVoiceFinalText('hello world');
@@ -115,7 +128,8 @@ context.commitVoiceFinalText(longTranscript);
 assert.strictEqual(context.getCombinedLiveMemoText().split(/\s+/).length, 260, 'Long live transcripts must not be truncated to a fixed word count');
 
 assert(appHtml.includes('waitForNativeVoiceFinal(1800)'), 'Android final-result wait must replace the former fixed 420 ms delay');
-assert(appHtml.includes('}, 1100);'), 'Desktop fallback must refresh live previews faster than the former 2.6 s loop');
+assert(appHtml.includes('}, 380);') && appHtml.includes('elapsedMs <= 1050'), 'Desktop sub-second live speech loop must poll every 380ms and reject >1s stale responses');
+assert(appHtml.includes('getVoicePcmSliceFromSample(VoiceMemoState.liveSegmentStartSample'), 'Locked spoken phrases must never be re-sent or repeated');
 assert(appHtml.includes('const pushIntervalMs = 64;'), 'Memo waveform must use the slightly faster 64 ms tape cadence');
 assert(appHtml.includes('voiceSurfaceExpand'), 'Voice memo must expand from the normal composer into the larger live speech surface');
 assert(appHtml.includes('animateVoiceMemoToComposer'), 'Final dictation must visibly become a solid transcript before returning to the normal composer');

@@ -1390,8 +1390,141 @@ function setupIpc() {
     return { platform: process.platform, devices: [] };
   });
 
+  let warmLiveSpeechProc = null;
+  let warmLiveSpeechListening = false;
+
+  function ensureWarmWindowsLiveSpeech() {
+    if (process.platform !== 'win32') return null;
+    if (warmLiveSpeechProc && !warmLiveSpeechProc.killed) return warmLiveSpeechProc;
+    try {
+      const { spawn } = require('child_process');
+      const psScript = [
+        '[Console]::InputEncoding = [Text.Encoding]::UTF8',
+        '[Console]::OutputEncoding = [Text.Encoding]::UTF8',
+        'Add-Type -AssemblyName System.Speech',
+        '$rec = $null',
+        'try {',
+        '  $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine',
+        '} catch {',
+        '  $all = [System.Speech.Recognition.SpeechRecognitionEngine]::InstalledRecognizers()',
+        '  if ($all -and $all.Count -gt 0) { $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine($all[0].Culture) }',
+        '}',
+        'if (-not $rec) { Write-Output "ERR:no-recognizer"; exit 0 }',
+        '$rec.LoadGrammar((New-Object System.Speech.Recognition.DictationGrammar))',
+        '$rec.InitialSilenceTimeout = [TimeSpan]::Zero',
+        '$rec.BabbleTimeout = [TimeSpan]::Zero',
+        '$rec.EndSilenceTimeout = [TimeSpan]::FromMilliseconds(320)',
+        '$rec.EndSilenceTimeoutAmbiguous = [TimeSpan]::FromMilliseconds(180)',
+        '$null = Register-ObjectEvent -InputObject $rec -EventName SpeechHypothesized -Action {',
+        '  $t = $EventArgs.Result.Text',
+        '  if ($t) { [Console]::Out.WriteLine("H:" + $t); [Console]::Out.Flush() }',
+        '}',
+        '$null = Register-ObjectEvent -InputObject $rec -EventName SpeechRecognized -Action {',
+        '  $t = $EventArgs.Result.Text',
+        '  if ($t) { [Console]::Out.WriteLine("F:" + $t); [Console]::Out.Flush() }',
+        '}',
+        '[Console]::Out.WriteLine("READY")',
+        '[Console]::Out.Flush()',
+        '$active = $false',
+        'while ($true) {',
+        '  $cmd = [Console]::In.ReadLine()',
+        '  if ($null -eq $cmd -or $cmd -eq "QUIT") { break }',
+        '  if ($cmd -eq "START" -and -not $active) {',
+        '    try { $rec.SetInputToDefaultAudioDevice(); $rec.RecognizeAsync([System.Speech.Recognition.RecognizeMode]::Multiple); $active = $true } catch {}',
+        '  } elseif ($cmd -eq "STOP" -and $active) {',
+        '    try { $rec.RecognizeAsyncCancel(); $active = $false } catch {}',
+        '  }',
+        '}',
+        'try { $rec.RecognizeAsyncCancel(); $rec.Dispose() } catch {}'
+      ].join('\n');
+
+      const child = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', psScript], {
+        windowsHide: true,
+        stdio: ['pipe', 'pipe', 'ignore']
+      });
+      let lineBuf = '';
+      child.stdout.on('data', (chunk) => {
+        lineBuf += chunk.toString('utf8');
+        const lines = lineBuf.split(/\r?\n/);
+        lineBuf = lines.pop() || '';
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line || !warmLiveSpeechListening) continue;
+          if (line.startsWith('H:') || line.startsWith('F:')) {
+            const isFinal = line.startsWith('F:');
+            const text = line.slice(2).trim();
+            if (text && mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.webContents.send('voice:partial', {
+                text,
+                isFinal,
+                source: 'win-live',
+                ts: Date.now()
+              });
+            }
+          }
+        }
+      });
+      child.on('exit', () => {
+        if (warmLiveSpeechProc === child) {
+          warmLiveSpeechProc = null;
+          warmLiveSpeechListening = false;
+        }
+      });
+      warmLiveSpeechProc = child;
+      return child;
+    } catch (_) {
+      warmLiveSpeechProc = null;
+      return null;
+    }
+  }
+
+  function disposeWarmWindowsLiveSpeech() {
+    warmLiveSpeechListening = false;
+    if (warmLiveSpeechProc) {
+      try { warmLiveSpeechProc.stdin.write('QUIT\n'); } catch (_) {}
+      try { warmLiveSpeechProc.kill(); } catch (_) {}
+      warmLiveSpeechProc = null;
+    }
+  }
+  app.on('will-quit', disposeWarmWindowsLiveSpeech);
+  if (process.platform === 'win32' && !IS_SELFTEST && !IS_FUNCTEST) {
+    setTimeout(() => { ensureWarmWindowsLiveSpeech(); }, 900);
+  }
+
+  ipcMain.handle('voice:live-start', async () => {
+    if (process.platform !== 'win32') return { ok: false, unsupported: true };
+    const proc = ensureWarmWindowsLiveSpeech();
+    if (!proc || !proc.stdin) return { ok: false };
+    warmLiveSpeechListening = true;
+    try {
+      proc.stdin.write('START\n');
+      return { ok: true };
+    } catch (_) {
+      return { ok: false };
+    }
+  });
+
+  ipcMain.handle('voice:live-stop', async () => {
+    warmLiveSpeechListening = false;
+    if (warmLiveSpeechProc && warmLiveSpeechProc.stdin) {
+      try { warmLiveSpeechProc.stdin.write('STOP\n'); } catch (_) {}
+    }
+    return { ok: true };
+  });
+
   ipcMain.handle('voice:transcribe', async (_e, payload) => {
     await keyStore.init();
+    const isLivePreview = !!(payload && payload.isLivePreview);
+    const liveTimeoutMs = isLivePreview ? 950 : 12000;
+    const fetchWithLimit = async (url, opts) => {
+      const ctrl = new AbortController();
+      const tId = setTimeout(() => ctrl.abort(), liveTimeoutMs);
+      try {
+        return await fetch(url, Object.assign({}, opts, { signal: ctrl.signal }));
+      } finally {
+        clearTimeout(tId);
+      }
+    };
     const wavB64 = String((payload && payload.wavBase64) || '').trim();
     if (!wavB64 || wavB64.length < 120) {
       return { ok: false, error: 'Voice memo was too short or silent.' };
@@ -1409,12 +1542,13 @@ function setupIpc() {
       const apiKey = await keyStore.getAsync(prov);
       if (!apiKey) continue;
       if (prov === 'openai') {
-        for (const sttModel of ['gpt-4o-mini-transcribe', 'whisper-1']) {
+        const oaiModels = isLivePreview ? ['gpt-4o-mini-transcribe'] : ['gpt-4o-mini-transcribe', 'whisper-1'];
+        for (const sttModel of oaiModels) {
           try {
             const fd = new FormData();
             fd.append('file', new Blob([wavBuf], { type: 'audio/wav' }), 'memo.wav');
             fd.append('model', sttModel);
-            const r = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+            const r = await fetchWithLimit('https://api.openai.com/v1/audio/transcriptions', {
               method: 'POST',
               headers: { 'Authorization': 'Bearer ' + apiKey },
               body: fd
@@ -1427,20 +1561,31 @@ function setupIpc() {
           } catch (_) { /* try next */ }
         }
       } else if (prov === 'gemini') {
-        for (const gModel of ['gemini-2.5-flash', 'gemini-2.0-flash']) {
+        const isVertexExpress = /^AQ\./i.test(apiKey.trim());
+        const gModels = isLivePreview
+          ? ['gemini-2.5-flash-lite', 'gemini-2.5-flash']
+          : ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+        for (const gModel of gModels) {
           try {
-            const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + gModel + ':generateContent?key=' + encodeURIComponent(apiKey), {
+            const gUrl = isVertexExpress
+              ? ('https://aiplatform.googleapis.com/v1/publishers/google/models/' + gModel + ':generateContent?key=' + encodeURIComponent(apiKey))
+              : ('https://generativelanguage.googleapis.com/v1beta/models/' + gModel + ':generateContent?key=' + encodeURIComponent(apiKey));
+            const r = await fetchWithLimit(gUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 contents: [{
                   role: 'user',
                   parts: [
-                    { text: 'Listen carefully to this voice memo and transcribe the exact spoken words verbatim with accurate spelling and punctuation. Output ONLY the exact spoken words — no commentary, no labels, no quotes. If completely silent, output nothing.' },
+                    { text: 'Transcribe ONLY the exact spoken words in this audio verbatim. Output ONLY the exact spoken words — no commentary, no labels, no quotes. If silent, output nothing.' },
                     { inlineData: { mimeType: 'audio/wav', data: wavB64 } }
                   ]
                 }],
-                generationConfig: { temperature: 0 }
+                generationConfig: {
+                  temperature: 0,
+                  maxOutputTokens: isLivePreview ? 128 : 2048,
+                  thinkingConfig: { thinkingBudget: 0 }
+                }
               })
             });
             if (r.ok) {
@@ -1452,9 +1597,12 @@ function setupIpc() {
           } catch (_) { /* try next */ }
         }
       } else if (prov === 'openrouter') {
-        for (const orModel of ['google/gemini-2.5-flash', 'openai/gpt-4o-audio-preview']) {
+        const orModels = isLivePreview
+          ? ['google/gemini-2.5-flash-lite', 'google/gemini-2.5-flash']
+          : ['google/gemini-2.5-flash-lite', 'google/gemini-2.5-flash', 'openai/gpt-4o-audio-preview'];
+        for (const orModel of orModels) {
           try {
-            const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+            const r = await fetchWithLimit('https://openrouter.ai/api/v1/chat/completions', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -1465,10 +1613,11 @@ function setupIpc() {
               body: JSON.stringify({
                 model: orModel,
                 temperature: 0,
+                max_tokens: isLivePreview ? 128 : 2048,
                 messages: [{
                   role: 'user',
                   content: [
-                    { type: 'text', text: 'Transcribe the exact spoken words in this audio verbatim with accurate punctuation. Output ONLY the spoken transcript, nothing else.' },
+                    { type: 'text', text: 'Transcribe ONLY the exact spoken words in this audio verbatim. Output ONLY the spoken transcript, nothing else. If silent, output nothing.' },
                     { type: 'input_audio', input_audio: { data: wavB64, format: 'wav' } }
                   ]
                 }]
@@ -1483,6 +1632,10 @@ function setupIpc() {
           } catch (_) { /* try next */ }
         }
       }
+    }
+
+    if (isLivePreview) {
+      return { ok: false, error: 'Live preview skipped offline disk pass.' };
     }
 
     // Native Windows offline speech recognition fallback (works even with Claude-only API key!)

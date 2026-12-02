@@ -3272,42 +3272,14 @@
     }
     .voice-memo-live-wrap {
       width: 100%;
-      min-height: 84px;
+      min-height: 76px;
       max-height: 180px;
       overflow-y: auto;
-      padding: 8px 10px 2px;
+      padding: 8px 10px 4px;
       scroll-behavior: smooth;
       border-radius: 15px;
       background: rgba(255, 255, 255, 0.035);
       border: 1px solid rgba(255, 255, 255, 0.055);
-    }
-    .voice-memo-empty-wave {
-      display: none;
-      min-height: 54px;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      pointer-events: none;
-    }
-    .voice-memo-live-wrap.is-empty .voice-memo-empty-wave { display: flex; }
-    .voice-memo-empty-wave span {
-      width: 3px;
-      height: 9px;
-      border-radius: 999px;
-      background: rgba(147, 197, 253, 0.78);
-      box-shadow: 0 0 9px rgba(59, 130, 246, 0.28);
-      transform-origin: center;
-      animation: voiceMemoIdleWave 900ms ease-in-out infinite alternate;
-    }
-    .voice-memo-empty-wave span:nth-child(2) { animation-delay: 110ms; }
-    .voice-memo-empty-wave span:nth-child(3) { animation-delay: 220ms; }
-    .voice-memo-empty-wave span:nth-child(4) { animation-delay: 330ms; }
-    .voice-memo-empty-wave span:nth-child(5) { animation-delay: 440ms; }
-    .voice-memo-empty-wave span:nth-child(6) { animation-delay: 550ms; }
-    .voice-memo-empty-wave span:nth-child(7) { animation-delay: 660ms; }
-    @keyframes voiceMemoIdleWave {
-      from { transform: scaleY(0.48); opacity: 0.45; }
-      to { transform: scaleY(1.55); opacity: 0.95; }
     }
     .voice-memo-live-text {
       font-size: 17px;
@@ -4623,20 +4595,50 @@
     }
 
     #model-popover {
-      left: 0;
-      width: 480px;
-      max-width: calc(100vw - 48px);
-      max-height: min(515px, calc(100vh - 170px));
+      right: 44px;
+      left: auto;
+      width: 288px;
+      max-width: calc(100vw - 36px);
+      max-height: min(460px, calc(100vh - 160px));
+      overflow: hidden;
+      padding: 15px 16px 16px;
+      border-radius: 22px;
+      background: rgba(26, 27, 32, 0.98);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.76), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      backdrop-filter: blur(22px);
+      transform-origin: bottom right;
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), padding 0.22s ease, border-radius 0.22s ease;
+    }
+
+    #model-popover.open {
+      animation: effortPopoverReveal 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    #model-popover.is-models-view {
+      width: 336px;
       overflow-y: auto;
-      padding: 9px 11px;
+      padding: 13px 13px 12px;
+      animation: effortModelsExpand 0.26s cubic-bezier(0.2, 1.08, 0.32, 1) both;
+    }
+
+    @keyframes effortPopoverReveal {
+      from { opacity: 0; transform: translateY(8px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes effortModelsExpand {
+      0% { transform: scale(0.92) translateY(4px); opacity: 0.88; }
+      65% { transform: scale(1.018) translateY(-1px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
     }
 
     body.is-welcome #model-popover {
-      max-height: min(405px, calc(100vh - 310px));
+      max-height: min(405px, calc(100vh - 300px));
     }
 
     #perm-popover {
-      left: 140px;
+      left: 44px;
       width: 350px;
       max-width: calc(100vw - 48px);
     }
@@ -5642,82 +5644,355 @@
       50% { opacity: 0.15; }
     }
 
-    /* Thinking Level Selector inside Model Popover */
-    .thinking-level-wrap {
-      margin-top: 6px;
-      padding-top: 7px;
-      border-top: 1px solid var(--border-subtle);
-    }
-
-    .thinking-level-bar {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-top: 5px;
-      padding: 3px;
-      border-radius: var(--radius-sm);
-      background: rgba(0, 0, 0, 0.36);
-      border: 1px solid var(--border-subtle);
-    }
-
-    .thinking-tier-btn {
-      padding: 5px 8px;
-      border-radius: 7px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-align: center;
-      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .thinking-level-bar .thinking-tier-btn[data-thinking="extra"] {
-      grid-column: 1 / span 1;
-      padding: 5px 8px;
-    }
-
-    .thinking-level-bar .thinking-tier-btn[data-thinking="ultra"] {
-      grid-column: 2 / -1;
-      padding: 5px 12px;
+    /* Select Effort Analog Slider + Expanding Model View + Ultra Forever Rainbow */
+    .effort-analog-view {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
       position: relative;
-      overflow: hidden;
+      gap: 2px;
     }
+    #model-popover.is-models-view .effort-analog-view { display: none; }
+    .effort-models-view { display: none; flex-direction: column; gap: 4px; }
+    #model-popover.is-models-view .effort-models-view { display: flex; }
 
-    .thinking-tier-btn:hover {
+    .effort-reset-btn {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.56);
+      background: transparent;
+      transition: color 0.16s ease, background 0.16s ease, transform 0.22s ease;
+    }
+    .effort-reset-btn:hover {
       color: #ffffff;
       background: rgba(255, 255, 255, 0.08);
+      transform: rotate(-35deg);
     }
 
-    .thinking-tier-btn.active {
-      background: #ffffff;
-      color: #111111;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    .effort-level-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #4da3ff;
+      line-height: 1.25;
+      margin-top: 1px;
+      transition: color 0.18s ease, transform 0.15s ease;
+    }
+    body[data-provider="anthropic"] .effort-level-title:not(.is-ultra) { color: #ee8c68; }
+    body[data-provider="openrouter"] .effort-level-title:not(.is-ultra) { color: #a78bfa; }
+    .effort-level-title.is-ultra {
+      background: linear-gradient(90deg, #ff5978, #ffa94d, #ffe066, #38d9a9, #4dabf7, #b197fc, #f783ac, #ff5978);
+      background-size: 260% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: effortUltraRainbowFlow 2.6s linear infinite;
     }
 
-    /* Thinking levels keep a clear visual identity even before they are selected. */
-    .thinking-tier-btn[data-thinking="low"] { color: #f9a8d4; }
-    .thinking-tier-btn[data-thinking="medium"] { color: #f8fafc; }
-    .thinking-tier-btn[data-thinking="high"] { color: #86efac; }
-    .thinking-tier-btn[data-thinking="extra"] { color: #fdba74; }
-    .thinking-tier-btn[data-thinking="low"].active { background: #f9a8d4; color: #3f0b28; }
-    .thinking-tier-btn[data-thinking="medium"].active { background: #ffffff; color: #111111; }
-    .thinking-tier-btn[data-thinking="high"].active { background: #4ade80; color: #052e16; }
-    .thinking-tier-btn[data-thinking="extra"].active { background: #fb923c; color: #431407; }
-    .thinking-tier-btn[data-thinking="ultra"] {
+    .effort-model-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px 4px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.78);
+      background: transparent;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+      margin-bottom: 11px;
+    }
+    .effort-model-pill-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
       color: #ffffff;
-      background: linear-gradient(105deg, rgba(244, 114, 182, 0.2), rgba(96, 165, 250, 0.22), rgba(74, 222, 128, 0.2), rgba(251, 146, 60, 0.2), rgba(168, 85, 247, 0.22));
-      background-size: 240% 100%;
-      text-shadow: 0 0 8px rgba(255, 255, 255, 0.34), 2px 0 rgba(96, 165, 250, 0.28), -2px 0 rgba(244, 114, 182, 0.25);
-      animation: ultraRainbowReverb 3.1s linear infinite;
     }
-    .thinking-tier-btn[data-thinking="ultra"].active {
-      color: #051b10;
-      background: linear-gradient(105deg, #f9a8d4, #bfdbfe, #86efac, #fdba74, #c4b5fd);
-      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55), 0 3px 15px rgba(74, 222, 128, 0.24);
-      text-shadow: none;
+    .effort-model-pill-btn:active {
+      transform: scale(0.97);
     }
-    @keyframes ultraRainbowReverb {
-      0%, 100% { background-position: 0% 50%; filter: saturate(1); }
-      50% { background-position: 100% 50%; filter: saturate(1.18); }
+    .effort-model-pill-btn svg {
+      opacity: 0.62;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .effort-model-pill-btn:hover svg {
+      opacity: 1;
+      transform: translateX(1.5px);
+    }
+
+    .effort-analog-track {
+      position: relative;
+      width: 100%;
+      height: 30px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.42);
+    }
+    .effort-analog-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 30px;
+      min-width: 30px;
+      max-width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+      transition: width 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease, opacity 0.18s ease;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    body[data-provider="anthropic"] .effort-analog-track:not(.is-ultra-rainbow) .effort-analog-fill {
+      background: linear-gradient(90deg, #e07a5f 0%, #d97757 100%);
+    }
+    body[data-provider="openrouter"] .effort-analog-track:not(.is-ultra-rainbow) .effort-analog-fill {
+      background: linear-gradient(90deg, #8b5cf6 0%, #6d28d9 100%);
+    }
+    .effort-analog-track.is-dragging .effort-analog-fill,
+    .effort-analog-track.is-dragging .effort-analog-thumb {
+      transition: none !important;
+    }
+    .effort-analog-track.is-light-min:not(.is-ultra-rainbow) .effort-analog-fill {
+      opacity: 0;
+    }
+
+    /* Forever Rainbow + Moving Dots when Ultra is Active */
+    .effort-analog-track.is-ultra-rainbow .effort-analog-fill {
+      opacity: 1 !important;
+      background: linear-gradient(90deg, #ff4d6d, #ff922b, #ffd43b, #20c997, #339af0, #845ef7, #f06595, #ff4d6d);
+      background-size: 280% 100%;
+      animation: effortUltraRainbowFlow 2.4s linear infinite;
+      box-shadow: 0 0 16px rgba(132, 94, 247, 0.42), 0 0 24px rgba(51, 154, 240, 0.26);
+    }
+    .effort-rainbow-dots {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      background-image: radial-gradient(circle, rgba(255, 255, 255, 0.92) 2px, transparent 2.6px);
+      background-size: 26px 100%;
+      background-position: 0 center;
+      transition: opacity 0.2s ease;
+    }
+    .effort-analog-track.is-ultra-rainbow .effort-rainbow-dots {
+      opacity: 0.92;
+      animation: effortRainbowDotsDrift 1.15s linear infinite;
+    }
+    @keyframes effortUltraRainbowFlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 280% 50%; }
+    }
+    @keyframes effortRainbowDotsDrift {
+      from { background-position: 0px center; }
+      to { background-position: 26px center; }
+    }
+
+    .effort-analog-stops {
+      position: absolute;
+      inset: 0 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .thinking-tier-btn {
+      width: 6px;
+      height: 6px;
+      padding: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.34);
+      border: none;
+      pointer-events: auto;
+      cursor: pointer;
+      font-size: 0;
+      color: transparent;
+      transition: transform 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+    .thinking-tier-btn.is-passed {
+      background: rgba(255, 255, 255, 0.58);
+    }
+    .effort-analog-track.is-ultra-rainbow .thinking-tier-btn {
+      opacity: 0;
+    }
+
+    .effort-analog-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(0, 0, 0, 0.08);
+      z-index: 3;
+      pointer-events: none;
+      transition: left 0.18s cubic-bezier(0.22, 1, 0.36, 1), transform 0.14s ease;
+    }
+    .effort-analog-track:active .effort-analog-thumb {
+      transform: scale(1.06);
+    }
+
+    /* Composer Trigger Pill + Persistent Ultra Rainbow Moving-Dot Line */
+    #model-trigger-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 12.5px;
+      position: relative;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+    }
+    #model-trigger-btn:hover,
+    #model-trigger-btn.popover-open {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    #model-trigger-label {
+      color: #f8fafc;
+      font-weight: 600;
+    }
+    #model-trigger-badge {
+      background: transparent;
+      border: none;
+      padding: 0;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.56);
+    }
+    #model-trigger-btn.is-ultra-active #model-trigger-badge {
+      background: linear-gradient(90deg, #ff5978, #ffa94d, #ffe066, #38d9a9, #4dabf7, #b197fc, #ff5978);
+      background-size: 260% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-weight: 700;
+      animation: effortUltraRainbowFlow 2.5s linear infinite;
+    }
+    .ultra-pill-rainbow-line {
+      display: none;
+      width: 28px;
+      height: 6px;
+      border-radius: 999px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(90deg, #ff4d6d, #ff922b, #ffd43b, #20c997, #339af0, #845ef7, #f06595, #ff4d6d);
+      background-size: 280% 100%;
+      animation: effortUltraRainbowFlow 2.2s linear infinite;
+      box-shadow: 0 0 8px rgba(132, 94, 247, 0.5);
+    }
+    .ultra-pill-rainbow-line::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(circle, rgba(255, 255, 255, 0.95) 1.2px, transparent 1.7px);
+      background-size: 9px 100%;
+      animation: effortPillDotsDrift 0.85s linear infinite;
+    }
+    @keyframes effortPillDotsDrift {
+      from { background-position: 0px center; }
+      to { background-position: 9px center; }
+    }
+    #model-trigger-btn.is-ultra-active:not(.popover-open) .ultra-pill-rainbow-line {
+      display: inline-block;
+    }
+
+    /* Expanded Select Model View inside #model-popover */
+    .effort-models-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 4px 7px;
+    }
+    .effort-models-header-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .effort-back-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.05);
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .effort-back-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+    #model-preset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    #model-popover .model-choice {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: transparent;
+      border: 1px solid transparent;
+      text-align: left;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    #model-popover .model-choice:hover {
+      background: rgba(255, 255, 255, 0.065);
+    }
+    #model-popover .model-choice.active {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+    #model-popover .model-choice-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+    #model-popover .model-choice-sub {
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.5);
+      margin-top: 1px;
+    }
+    .model-choice-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .model-choice-tier-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: rgba(255, 255, 255, 0.62);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .model-choice-check {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+      min-width: 14px;
+      text-align: center;
     }
 
     .ultra-risk-banner,
@@ -8157,32 +8432,54 @@
             </div>
           </div>
 
-          <!-- Model Selector Popover -->
-          <div class="popover-panel" id="model-popover" role="dialog" aria-label="Select AI Model">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-              <div class="pop-section-label" id="model-popover-heading" style="margin:0;">Select Model</div>
-              <button class="btn-secondary" id="popover-refresh-models-btn" type="button" style="padding:3px 9px;font-size:11.5px;">Refresh</button>
-            </div>
-            <div id="model-preset-list"></div>
-            <div class="pop-section-label" id="model-all-heading" style="margin:10px 0 5px;display:none;">Working Models Detected on This Key</div>
-            <div id="model-all-list" style="display:none;max-height:190px;overflow-y:auto;flex-direction:column;gap:4px;margin-bottom:8px;"></div>
-
-            <div class="thinking-level-wrap">
-              <div class="pop-section-label" style="margin: 0;">Thinking Level (Real Reasoning Depth)</div>
-              <div class="thinking-level-bar" id="thinking-level-bar" role="group" aria-label="Thinking Level">
-                <button class="thinking-tier-btn" type="button" data-thinking="low">Low</button>
-                <button class="thinking-tier-btn active" type="button" data-thinking="medium">Medium</button>
-                <button class="thinking-tier-btn" type="button" data-thinking="high">High</button>
-                <button class="thinking-tier-btn" type="button" data-thinking="extra">Extra High</button>
-                <button class="thinking-tier-btn" type="button" data-thinking="ultra" title="Highest provider-supported reasoning">Ultra ✦</button>
+          <!-- Select Effort & Model Morphing Popover -->
+          <div class="popover-panel" id="model-popover" role="dialog" aria-label="Select effort">
+            <div class="effort-analog-view" id="effort-analog-view">
+              <button class="effort-reset-btn" id="effort-reset-btn" type="button" title="Reset effort to Medium" aria-label="Reset effort">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                  <polyline points="3 3 3 8 8 8"></polyline>
+                </svg>
+              </button>
+              <div class="effort-level-title" id="effort-level-title">Medium</div>
+              <button class="effort-model-pill-btn" id="effort-model-pill-btn" type="button" title="Choose AI model">
+                <span id="effort-active-model-name">Select model</span>
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+              <div class="effort-analog-track" id="effort-analog-track" role="slider" tabindex="0" aria-label="Select effort" aria-valuemin="0" aria-valuemax="4" aria-valuenow="1">
+                <div class="effort-analog-fill" id="effort-analog-fill">
+                  <div class="effort-rainbow-dots" id="effort-rainbow-dots" aria-hidden="true"></div>
+                </div>
+                <div class="effort-analog-stops" id="thinking-level-bar" role="group" aria-label="Select effort">
+                  <button class="thinking-tier-btn" type="button" data-thinking="low" aria-label="Light">Light</button>
+                  <button class="thinking-tier-btn active" type="button" data-thinking="medium" aria-label="Medium">Medium</button>
+                  <button class="thinking-tier-btn" type="button" data-thinking="high" aria-label="High">High</button>
+                  <button class="thinking-tier-btn" type="button" data-thinking="extra" aria-label="Extra High">Extra High</button>
+                  <button class="thinking-tier-btn" type="button" data-thinking="ultra" aria-label="Ultra">Ultra</button>
+                </div>
+                <div class="effort-analog-thumb" id="effort-analog-thumb"></div>
               </div>
-              <div class="field-hint" id="thinking-level-note" style="margin-top: 5px; display: block;">
-                Balanced real thinking depth · streams thought summaries when supported by model
-              </div>
+              <div class="field-hint" id="thinking-level-note" style="display:none;"></div>
             </div>
 
-            <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <span class="field-hint" id="model-cu-summary" style="margin:0;">Screen vision &amp; aligned desktop control ready</span>
+            <div class="effort-models-view" id="effort-models-view">
+              <div class="effort-models-header">
+                <div class="effort-models-header-left">
+                  <button class="effort-back-btn" id="effort-models-back-btn" type="button" title="Back to Select effort" aria-label="Back to Select effort">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                  </button>
+                  <div class="pop-section-label" id="model-popover-heading" style="margin:0;text-transform:none;font-size:13px;letter-spacing:0;">Select model</div>
+                </div>
+                <button class="btn-secondary" id="popover-refresh-models-btn" type="button" style="padding:3px 9px;font-size:11px;">Refresh</button>
+              </div>
+              <div id="model-preset-list"></div>
+              <div class="pop-section-label" id="model-all-heading" style="margin:10px 0 5px;display:none;">Working Models Detected on This Key</div>
+              <div id="model-all-list" style="display:none;max-height:190px;overflow-y:auto;flex-direction:column;gap:4px;margin-bottom:8px;"></div>
+              <span class="field-hint" id="model-cu-summary" style="display:none;"></span>
             </div>
           </div>
 
@@ -8234,7 +8531,6 @@
               <div class="composer-voice-memo" id="composer-voice-memo" aria-live="polite">
                 <div class="voice-memo-live-wrap" id="voice-memo-live-wrap">
                   <div class="voice-memo-live-text is-empty" id="voice-memo-live-text" dir="auto"></div>
-                  <div class="voice-memo-empty-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
                   <div class="voice-memo-live-meta">
                     <span class="voice-memo-rec-dot"></span>
                     <span class="voice-memo-timer" id="voice-memo-timer">0:00</span>
@@ -8276,15 +8572,6 @@
                   </svg>
                 </button>
 
-                <!-- Model Selector Trigger -->
-                <button class="selector-pill" id="model-trigger-btn" type="button" title="Choose Gemini model or custom model ID">
-                  <span id="model-trigger-label">Select model</span>
-                  <span class="selector-subbadge" id="model-trigger-badge">Preset</span>
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                  </svg>
-                </button>
-
                 <!-- Permission Mode Trigger -->
                 <button class="selector-pill" id="perm-trigger-btn" type="button" title="Choose permission mode">
                   <span class="selector-dot full" id="perm-trigger-dot"></span>
@@ -8307,8 +8594,15 @@
                   <span class="stop-btn-kbd" id="hotkey-chip">Ctrl+Alt+Q</span>
                 </button>
 
+                <!-- Select Effort & Model Trigger Pill -->
+                <button class="selector-pill" id="model-trigger-btn" type="button" title="Select effort" aria-label="Select effort">
+                  <span id="model-trigger-label">Select effort</span>
+                  <span class="selector-subbadge" id="model-trigger-badge">Medium</span>
+                  <span class="ultra-pill-rainbow-line" id="ultra-pill-rainbow-line" aria-hidden="true"></span>
+                </button>
+
                 <div class="voice-mic-group" id="voice-mic-group">
-                  <button class="voice-mic-btn" id="voice-mic-btn" type="button" title="Voice Memo — Speak clearly to convert speech to text" aria-label="Voice Memo Microphone">
+                  <button class="voice-mic-btn" id="voice-mic-btn" type="button" title="Voice Memo" aria-label="Voice Memo Microphone">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <rect x="9" y="2" width="6" height="12" rx="3"></rect>
                       <path d="M5 10a7 7 0 0 0 14 0"></path>
@@ -8453,7 +8747,7 @@
       <div class="modal-head">
         <div class="modal-title" id="ultra-thinking-title">
           <span aria-hidden="true">✦</span>
-          <span>Activate Ultra Thinking?</span>
+          <span>Activate Ultra Effort?</span>
         </div>
         <button class="icon-btn modal-close-x" type="button" aria-label="Cancel Ultra Thinking">✕</button>
       </div>
@@ -10661,8 +10955,11 @@
       ==================================================================== */
 
       const OPENAI_CHAT_PRESETS = [
-        { key: 'openai_auto', id: 'auto',          label: 'Auto',          hint: 'Smart',    desc: 'Automatically routes speed vs. deep reasoning based on prompt complexity' },
-        { key: 'gpt61terra',  id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', hint: 'Balanced', desc: 'Balanced GPT-6 model — crisp reasoning, coding & everyday conversation' }
+        { key: 'openai_auto', id: 'auto',          label: 'Auto',          hint: 'Recommended', desc: 'Recommended set of models — routes speed vs. deep reasoning automatically' },
+        { key: 'gpt6luna',    id: 'gpt-6-luna',    label: 'GPT-6 Luna',    hint: 'Fastest',     desc: 'Fastest GPT-6 model — crisp speed for everyday chat & instant tasks' },
+        { key: 'gpt61terra',  id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', hint: 'Balanced',    desc: 'Balanced GPT-6 model — crisp reasoning, coding & everyday conversation' },
+        { key: 'gpt6sol',     id: 'gpt-6-sol',     label: 'GPT-6.2 Sol',   hint: 'Strong',      desc: 'Strong GPT-6.2 model — deep planning, analysis & complex problem solving' },
+        { key: 'gpt62astra',  id: 'gpt-6.2-astra', label: 'GPT-6.2 Astra', hint: 'Flagship',    desc: 'Flagship GPT-6.2 model — maximum reasoning, architecture & QA checks' }
       ];
 
       const OPENAI_WORK_PRESETS = [
@@ -11201,6 +11498,122 @@
         };
       }
 
+      function effortLabelForTier(tier) {
+        const t = String(tier || 'medium').toLowerCase();
+        if (t === 'low') return 'Light';
+        if (t === 'high') return 'High';
+        if (t === 'extra') return 'Extra High';
+        if (t === 'ultra') return 'Ultra';
+        return 'Medium';
+      }
+
+      function modelSupportsUltraEffort(modelId) {
+        const id = String(modelId || '').toLowerCase().replace(/^(?:models|google|openai|anthropic)\//, '');
+        if (!id) return true;
+        if (/flash-?lite|gemini-?2|luna|haiku/.test(id)) return false;
+        return usageTierOf(id) !== 'fastest';
+      }
+
+      function getEffortStopsForModel(modelId) {
+        return modelSupportsUltraEffort(modelId)
+          ? ['low', 'medium', 'high', 'extra', 'ultra']
+          : ['low', 'medium', 'high', 'extra'];
+      }
+
+      function setModelPopoverView(view) {
+        if (!DOM.modelPopover) return;
+        const modelsMode = view === 'models';
+        DOM.modelPopover.classList.toggle('is-models-view', modelsMode);
+        syncEffortTriggerLabel();
+      }
+
+      let currentEffortDisplayModelLabel = 'Select model';
+      function syncEffortTriggerLabel() {
+        const btn = DOM.modelTriggerBtn;
+        if (!btn) return;
+        const popOpen = !!(DOM.modelPopover && DOM.modelPopover.classList.contains('open'));
+        const inEffortView = popOpen && !DOM.modelPopover.classList.contains('is-models-view');
+        const activeId = (State.settings && State.settings.activeModel) || '';
+        const stops = getEffortStopsForModel(activeId);
+        let tLevel = String((State.settings && State.settings.thinkingLevel) || 'medium').toLowerCase();
+        if (!stops.includes(tLevel)) tLevel = stops[stops.length - 1];
+        const eLabel = effortLabelForTier(tLevel);
+        const isUltra = tLevel === 'ultra' && stops.includes('ultra');
+
+        btn.classList.toggle('popover-open', popOpen);
+        btn.classList.toggle('is-ultra-active', isUltra);
+        if (inEffortView) {
+          DOM.modelTriggerLabel.textContent = 'Select effort';
+          DOM.modelTriggerBadge.textContent = '';
+          DOM.modelTriggerBadge.style.display = 'none';
+        } else {
+          DOM.modelTriggerLabel.textContent = currentEffortDisplayModelLabel || 'Select model';
+          DOM.modelTriggerBadge.textContent = eLabel;
+          DOM.modelTriggerBadge.style.display = 'inline';
+        }
+      }
+
+      function renderEffortAnalogUI(previewTier, rawRatioOverride) {
+        const activeId = (State.settings && State.settings.activeModel) || '';
+        const stops = getEffortStopsForModel(activeId);
+        let tier = String(previewTier || (State.settings && State.settings.thinkingLevel) || 'medium').toLowerCase();
+        if (!stops.includes(tier)) tier = stops[stops.length - 1];
+        const idx = Math.max(0, stops.indexOf(tier));
+        const maxIdx = Math.max(1, stops.length - 1);
+        const ratio = (typeof rawRatioOverride === 'number' && isFinite(rawRatioOverride))
+          ? Math.max(0, Math.min(1, rawRatioOverride))
+          : (idx / maxIdx);
+
+        const titleEl = $('effort-level-title');
+        if (titleEl) {
+          titleEl.textContent = effortLabelForTier(tier);
+          titleEl.classList.toggle('is-ultra', tier === 'ultra');
+        }
+        const modelNameEl = $('effort-active-model-name');
+        if (modelNameEl) {
+          modelNameEl.textContent = currentEffortDisplayModelLabel || 'Select model';
+        }
+
+        const track = $('effort-analog-track');
+        const fill = $('effort-analog-fill');
+        const thumb = $('effort-analog-thumb');
+        const committedUltra = String((State.settings && State.settings.thinkingLevel) || '').toLowerCase() === 'ultra' && stops.includes('ultra');
+        const showUltraRainbow = committedUltra || tier === 'ultra';
+
+        if (track) {
+          track.setAttribute('aria-valuemax', String(maxIdx));
+          track.setAttribute('aria-valuenow', String(idx));
+          track.setAttribute('aria-valuetext', effortLabelForTier(tier));
+          track.classList.toggle('is-ultra-rainbow', showUltraRainbow);
+          track.classList.toggle('is-light-min', ratio <= 0.02 && !showUltraRainbow);
+        }
+
+        // Thumb travels smoothly from left: 2px (ratio 0) to calc(100% - 28px) (ratio 1), and fill covers right edge of thumb (or 100% at max stop!)
+        if (thumb) {
+          thumb.style.left = 'calc(2px + ' + (ratio * 100).toFixed(3) + '% - ' + (ratio * 28).toFixed(3) + 'px)';
+        }
+        if (fill) {
+          if (ratio >= 0.985) {
+            fill.style.width = '100%';
+          } else {
+            fill.style.width = 'calc(28px + ' + (ratio * 100).toFixed(3) + '% - ' + (ratio * 28).toFixed(3) + 'px)';
+          }
+        }
+
+        document.querySelectorAll('.thinking-tier-btn').forEach((btn) => {
+          const bTier = btn.dataset.thinking;
+          const bIdx = stops.indexOf(bTier);
+          if (bIdx < 0) {
+            btn.style.display = 'none';
+            btn.classList.remove('active', 'is-passed');
+          } else {
+            btn.style.display = 'inline-block';
+            btn.classList.toggle('active', bTier === tier);
+            btn.classList.toggle('is-passed', bIdx <= idx);
+          }
+        });
+      }
+
       function renderModelSelector() {
         if (typeof renderUsageRing === 'function') { try { renderUsageRing(); } catch (_) { /* ring not ready yet */ } }
         const genModels = (State.models || []).filter((m) => Array.isArray(m.methods) && m.methods.includes('generateContent'));
@@ -11211,8 +11624,6 @@
           if (State.settings.activePreset === 'argon') State.settings.activePreset = 'carbon';
           if (State.settings.activePreset === 'or_argon') State.settings.activePreset = 'or_carbon';
         }
-        const tLevel = (State.settings.thinkingLevel || 'medium').toLowerCase();
-        const tLabel = tLevel === 'ultra' ? 'Ultra' : (tLevel === 'extra' ? 'Extra High' : (tLevel === 'high' ? 'High' : (tLevel === 'low' ? 'Low' : 'Medium')));
         const vis = providerVisual(State.provider);
         const inWorkMode = isCurrentModeWork();
 
@@ -11223,24 +11634,18 @@
             State.settings.openaiChatModel = 'auto';
             active = State.settings.openaiWorkModel || 'gpt-6.1-terra';
             State.settings.activeModel = active;
-          } else if (!inWorkMode && active && active !== 'auto' && active !== 'gpt-6.1-terra') {
-            State.settings.openaiWorkModel = active;
-            active = State.settings.openaiChatModel || 'auto';
-            State.settings.activeModel = active;
           }
         }
 
         const headingEl = $('model-popover-heading');
         if (headingEl) {
-          headingEl.textContent = vis.id === 'openai'
-            ? (inWorkMode ? 'OpenAI GPT-6 Work Models' : 'OpenAI Chat Models')
-            : (vis.name + ' Models');
+          headingEl.textContent = 'Select model';
         }
 
         const modelBelongsToProvider = (modelId, provId) => {
           const m = String(modelId || '').toLowerCase();
           if (!m) return false;
-          if (provId === 'anthropic') return m.includes('claude') || m.includes('sonnet') || m.includes('opus') || m.includes('haiku');
+          if (provId === 'anthropic') return m.includes('claude') || m.includes('sonnet') || m.includes('opus') || m.includes('haiku') || m.includes('fable');
           if (provId === 'openai') return m === 'auto' || m.startsWith('gpt-') || m.startsWith('o1') || m.startsWith('o3') || m.startsWith('o4');
           if (provId === 'openrouter') return m.includes('/');
           return m.includes('gemini');
@@ -11256,9 +11661,7 @@
           State.settings.activeModel = active;
         }
 
-        let displayLabel = (matchedGen && matchedGen.displayName) || active || 'Select Model';
-        const badge = tLabel;
-
+        let displayLabel = (matchedGen && matchedGen.displayName) || active || 'Select model';
         for (const p of State.presets) {
           if (p.id === active || p.key === State.settings.activePreset) {
             displayLabel = p.label;
@@ -11266,29 +11669,27 @@
             break;
           }
         }
-        DOM.modelTriggerLabel.textContent = displayLabel;
-        DOM.modelTriggerBadge.textContent = badge;
+        currentEffortDisplayModelLabel = displayLabel;
 
-        // Render Thinking Level buttons & clear human reasoning description
-        document.querySelectorAll('.thinking-tier-btn').forEach((btn) => {
-          btn.classList.toggle('active', btn.dataset.thinking === tLevel);
-        });
-        const tNote = $('thinking-level-note');
-        if (tNote) {
-          if (tLevel === 'ultra') {
-            tNote.textContent = 'Ultra Thinking — bounded provider reasoning with token caps where supported. It can still use quota, so keep Power Saving on for local request limits.';
-          } else if (tLevel === 'extra') {
-            tNote.textContent = 'Extra High Thinking — maximum reasoning depth + extra web research & polish for standout results.';
-          } else if (tLevel === 'high') {
-            tNote.textContent = 'High Thinking — serious maximum-depth analysis, root-cause tracing, and full verification.';
-          } else if (tLevel === 'low') {
-            tNote.textContent = 'Low Thinking — fastest replies with instant minimal-delay streaming (snappiest on Flash & Flash-Lite).';
-          } else {
-            tNote.textContent = 'Medium Thinking (Balanced) — fast on Flash & Flash-Lite, deliberate step-by-step analysis on larger models.';
+        // Clamp Ultra down to Extra High automatically when switching onto a Fast model
+        let tLevel = (State.settings.thinkingLevel || 'medium').toLowerCase();
+        if (tLevel === 'ultra' && !modelSupportsUltraEffort(active)) {
+          tLevel = 'extra';
+          State.settings.thinkingLevel = 'extra';
+          if (api && api.updateSettings) {
+            api.updateSettings({ thinkingLevel: 'extra' }).catch(() => {});
           }
         }
 
-        // Provider preset slots — friendly everyday / research / Challenger descriptions without raw coding IDs
+        syncEffortTriggerLabel();
+        renderEffortAnalogUI(tLevel);
+
+        const tNote = $('thinking-level-note');
+        if (tNote) {
+          tNote.textContent = effortLabelForTier(tLevel);
+        }
+
+        // Clean Brief Model List inside expanded Select Model view
         const shownIds = new Set();
         DOM.modelPresetList.innerHTML = '';
         for (const p of State.presets) {
@@ -11305,23 +11706,33 @@
             }
           });
 
-          const left = createElement('div');
-          left.appendChild(createElement('div', { className: 'model-choice-title', text: p.label }));
+          const left = createElement('div', { style: 'min-width:0;' });
+          left.appendChild(createElement('div', {
+            className: 'model-choice-title',
+            text: p.id === 'auto' ? 'Default' : p.label
+          }));
           left.appendChild(createElement('div', {
             className: 'model-choice-sub',
-            text: p.desc || info.desc || p.hint
+            text: p.id === 'auto' ? 'Recommended set of models' : (p.desc || info.desc || p.hint)
           }));
           btn.appendChild(left);
 
-          btn.appendChild(createElement('span', {
-            className: 'model-tag',
-            text: isSelected ? ('✓ Active · ' + p.hint) : p.hint
+          const right = createElement('div', { className: 'model-choice-right' });
+          if (p.hint && p.id !== 'auto') {
+            right.appendChild(createElement('span', {
+              className: 'model-choice-tier-pill',
+              text: p.hint
+            }));
+          }
+          right.appendChild(createElement('span', {
+            className: 'model-choice-check',
+            text: isSelected ? '✓' : ''
           }));
+          btn.appendChild(right);
 
           DOM.modelPresetList.appendChild(btn);
         }
 
-        // Keep UI free of cryptic raw API model slugs unless the user explicitly enters a Custom Model ID below
         DOM.modelAllList.innerHTML = '';
         const allHeading = $('model-all-heading');
         if (allHeading) allHeading.style.display = 'none';
@@ -11329,10 +11740,8 @@
 
         if (State.match && State.match.computerUse) {
           DOM.modelCuSummary.textContent = 'Screen vision & aligned desktop control ready';
-          DOM.modelCuSummary.style.color = 'var(--ok-text)';
         } else {
           DOM.modelCuSummary.textContent = 'Using ' + displayLabel + ' with live desktop vision & web search';
-          DOM.modelCuSummary.style.color = 'var(--text-muted)';
         }
       }
 
@@ -11350,7 +11759,12 @@
           renderThread();
         }
         renderModelSelector();
-        closePopovers();
+        // Smoothly return from expanded Select model list back to Select effort analog view!
+        if (DOM.modelPopover && DOM.modelPopover.classList.contains('open') && DOM.modelPopover.classList.contains('is-models-view')) {
+          setModelPopoverView('effort');
+        } else {
+          closePopovers();
+        }
         if (api && api.updateSettings) {
           await api.updateSettings({ activeModel: clean, activePreset: presetKey || '' }).catch(() => {});
         }
@@ -11386,27 +11800,35 @@
       }
 
       async function commitThinkingLevel(norm, opts) {
-        State.settings.thinkingLevel = norm;
+        const activeId = (State.settings && State.settings.activeModel) || '';
+        const allowed = getEffortStopsForModel(activeId);
+        const safeTier = allowed.includes(norm) ? norm : allowed[allowed.length - 1];
+        State.settings.thinkingLevel = safeTier;
         renderModelSelector();
         if (api && api.updateSettings) {
-          await api.updateSettings({ thinkingLevel: norm }).catch(() => {});
+          await api.updateSettings({ thinkingLevel: safeTier }).catch(() => {});
         }
-        const nice = norm === 'extra' ? 'EXTRA HIGH' : norm.toUpperCase();
-        if (norm === 'ultra') {
+        const nice = effortLabelForTier(safeTier);
+        if (safeTier === 'ultra') {
           flashUltraActivation();
-          showToast('Ultra mode activated — Brief will use bounded provider reasoning.', 'ok');
+          showToast('Ultra effort activated — rainbow mode active.', 'ok');
         } else if (!opts || !opts.silent) {
-          showToast('Thinking level set to ' + nice, 'ok');
+          showToast('Effort set to ' + nice, 'ok');
         }
       }
 
-      async function setThinkingLevel(tier) {
-        const norm = ['low', 'medium', 'high', 'extra', 'ultra'].includes(tier) ? tier : 'medium';
-        if (norm === 'ultra') {
+      async function setThinkingLevel(tier, opts) {
+        const activeId = (State.settings && State.settings.activeModel) || '';
+        const allowed = getEffortStopsForModel(activeId);
+        let norm = ['low', 'medium', 'high', 'extra', 'ultra'].includes(tier) ? tier : 'medium';
+        if (!allowed.includes(norm)) norm = allowed[allowed.length - 1];
+        if (norm === 'ultra' && String(State.settings.thinkingLevel || '').toLowerCase() !== 'ultra') {
+          // Snap analog preview safely back to current committed stop until warning is confirmed!
+          renderEffortAnalogUI(State.settings.thinkingLevel || 'extra');
           openUltraThinkingModal();
           return;
         }
-        await commitThinkingLevel(norm);
+        await commitThinkingLevel(norm, opts);
       }
 
       function renderPermissionAndModeUI() {
@@ -11542,6 +11964,10 @@
         const willOpen = force !== undefined ? !!force : !popoverEl.classList.contains('open');
         closePopovers();
         if (willOpen) {
+          if (popoverEl === DOM.modelPopover) {
+            DOM.modelPopover.classList.remove('is-models-view');
+            renderEffortAnalogUI(State.settings.thinkingLevel || 'medium');
+          }
           if (document.documentElement.getAttribute('data-platform') !== 'android') {
             const wrap = document.querySelector('.composer-wrap');
             if (wrap) {
@@ -11551,17 +11977,19 @@
             }
           }
           popoverEl.classList.add('open');
+          syncEffortTriggerLabel();
         }
       }
 
       function closePopovers() {
         if (DOM.attachPopover) DOM.attachPopover.classList.remove('open');
-        DOM.modelPopover.classList.remove('open');
+        DOM.modelPopover.classList.remove('open', 'is-models-view');
         DOM.permPopover.classList.remove('open');
         const vmPop = $('voice-mic-popover');
         if (vmPop) vmPop.classList.remove('open');
         const vmGrp = $('voice-mic-group');
         if (vmGrp) vmGrp.classList.remove('popover-open');
+        syncEffortTriggerLabel();
       }
 
       /* ===================================================================
@@ -15272,7 +15700,7 @@
       ==================================================================== */
 
       const BRIEF_NEWS_VERSION = '2.1.7-beta';
-      const BRIEF_BUILD_NUMBER = 231;
+      const BRIEF_BUILD_NUMBER = 232;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -16350,7 +16778,7 @@
         DOM.emergencyStopBtn.addEventListener('click', () => triggerEmergencyStop());
         bindVoiceMemoFeature();
 
-        // Model & Permission Popovers
+        // Select Effort Analog Slider, Reset, & Expanding Model Picker
         DOM.modelTriggerBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           togglePopover(DOM.modelPopover);
@@ -16359,9 +16787,85 @@
           e.stopPropagation();
           togglePopover(DOM.permPopover);
         });
-        document.querySelectorAll('.thinking-tier-btn').forEach((btn) => {
-          btn.addEventListener('click', () => setThinkingLevel(btn.dataset.thinking));
+        $('effort-reset-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          setThinkingLevel('medium');
         });
+        $('effort-model-pill-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          setModelPopoverView('models');
+        });
+        $('effort-models-back-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          setModelPopoverView('effort');
+        });
+        document.querySelectorAll('.thinking-tier-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setThinkingLevel(btn.dataset.thinking);
+          });
+        });
+
+        // Smooth Analog Swipe / Drag / Click / Keyboard Slider
+        const analogTrack = $('effort-analog-track');
+        if (analogTrack) {
+          let isDraggingAnalog = false;
+          let dragPreviewTier = null;
+          const computeAnalogStop = (clientX) => {
+            const rect = analogTrack.getBoundingClientRect();
+            const pad = 15;
+            const usableW = Math.max(24, rect.width - pad * 2);
+            const rawRatio = Math.max(0, Math.min(1, (clientX - (rect.left + pad)) / usableW));
+            const stops = getEffortStopsForModel((State.settings && State.settings.activeModel) || '');
+            const maxIdx = Math.max(1, stops.length - 1);
+            const nearestIdx = Math.round(rawRatio * maxIdx);
+            return { rawRatio, tier: stops[nearestIdx] || 'medium' };
+          };
+          analogTrack.addEventListener('pointerdown', (ev) => {
+            if (ev.button && ev.button !== 0) return;
+            ev.stopPropagation();
+            isDraggingAnalog = true;
+            analogTrack.classList.add('is-dragging');
+            try { analogTrack.setPointerCapture(ev.pointerId); } catch (_) {}
+            const hit = computeAnalogStop(ev.clientX);
+            dragPreviewTier = hit.tier;
+            // If swiping toward Ultra while not yet confirmed, preview up to the Ultra edge smoothly and gate on release!
+            renderEffortAnalogUI(hit.tier, hit.rawRatio);
+          });
+          analogTrack.addEventListener('pointermove', (ev) => {
+            if (!isDraggingAnalog) return;
+            const hit = computeAnalogStop(ev.clientX);
+            dragPreviewTier = hit.tier;
+            renderEffortAnalogUI(hit.tier, hit.rawRatio);
+          });
+          const finishAnalogDrag = (ev) => {
+            if (!isDraggingAnalog) return;
+            isDraggingAnalog = false;
+            analogTrack.classList.remove('is-dragging');
+            try { analogTrack.releasePointerCapture(ev.pointerId); } catch (_) {}
+            const chosen = dragPreviewTier || computeAnalogStop(ev.clientX).tier;
+            dragPreviewTier = null;
+            setThinkingLevel(chosen);
+          };
+          analogTrack.addEventListener('pointerup', finishAnalogDrag);
+          analogTrack.addEventListener('pointercancel', () => {
+            if (!isDraggingAnalog) return;
+            isDraggingAnalog = false;
+            dragPreviewTier = null;
+            analogTrack.classList.remove('is-dragging');
+            renderEffortAnalogUI(State.settings.thinkingLevel || 'medium');
+          });
+          analogTrack.addEventListener('keydown', (ev) => {
+            if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+            ev.preventDefault();
+            const stops = getEffortStopsForModel((State.settings && State.settings.activeModel) || '');
+            const curIdx = Math.max(0, stops.indexOf(String(State.settings.thinkingLevel || 'medium').toLowerCase()));
+            const nextIdx = ev.key === 'ArrowRight'
+              ? Math.min(stops.length - 1, curIdx + 1)
+              : Math.max(0, curIdx - 1);
+            if (nextIdx !== curIdx) setThinkingLevel(stops[nextIdx]);
+          });
+        }
         $('ultra-cancel-btn').addEventListener('click', () => closeAllModals());
         $('ultra-activate-btn').addEventListener('click', async () => {
           if (!State.hasKey) return;
@@ -16649,7 +17153,8 @@
             DOM.attachPopover.classList.remove('open');
           }
           if (!path.includes(DOM.modelPopover) && !DOM.modelPopover.contains(e.target) && !DOM.modelTriggerBtn.contains(e.target)) {
-            DOM.modelPopover.classList.remove('open');
+            DOM.modelPopover.classList.remove('open', 'is-models-view');
+            syncEffortTriggerLabel();
           }
           if (!path.includes(DOM.permPopover) && !DOM.permPopover.contains(e.target) && !DOM.permTriggerBtn.contains(e.target)) {
             DOM.permPopover.classList.remove('open');
@@ -16709,6 +17214,11 @@
         webSpeechFinal: '',
         webSpeechInterim: '',
         liveServerText: '',
+        liveCurrentSegmentText: '',
+        liveSegmentStartSample: 0,
+        liveSegmentId: 0,
+        lastSpeechVoiceMs: 0,
+        lastNativeSpeechMs: 0,
         nativeFinalWaiter: null,
         nativeFinalTimeoutId: null,
         usingAndroidNative: false,
@@ -16722,6 +17232,14 @@
       function appendVoicePcmChunk(samples) {
         const chunk = new Float32Array(samples);
         if (!chunk.length) return;
+        let peak = 0;
+        for (let i = 0; i < chunk.length; i += 4) {
+          const a = Math.abs(chunk[i]);
+          if (a > peak) peak = a;
+        }
+        if (peak >= 0.011) {
+          VoiceMemoState.lastSpeechVoiceMs = Date.now();
+        }
         VoiceMemoState.pcmChunks.push(chunk);
         VoiceMemoState.pcmSampleCount += chunk.length;
         VoiceMemoState.pcmTotalSamples += chunk.length;
@@ -16737,6 +17255,26 @@
             VoiceMemoState.pcmSampleCount -= excess;
           }
         }
+      }
+
+      // Slice ONLY audio captured since `startTotalSample` (capped at `maxSeconds`) so locked phrases are NEVER re-sent or shown twice!
+      function getVoicePcmSliceFromSample(startTotalSample, maxSeconds) {
+        const chunks = VoiceMemoState.pcmChunks;
+        const sampleRate = Math.max(1, Number(VoiceMemoState.sampleRate) || 48000);
+        const capSamples = Math.max(1, Math.floor(sampleRate * Math.min(MAX_VOICE_BUFFER_SECONDS, Number(maxSeconds) || 3.6)));
+        const bufferFirstTotalSample = Math.max(0, VoiceMemoState.pcmTotalSamples - VoiceMemoState.pcmSampleCount);
+        const wantedStart = Math.max(bufferFirstTotalSample, Number(startTotalSample) || 0, VoiceMemoState.pcmTotalSamples - capSamples);
+        let skip = Math.max(0, wantedStart - bufferFirstTotalSample);
+        const out = [];
+        for (const chunk of chunks) {
+          if (skip >= chunk.length) {
+            skip -= chunk.length;
+            continue;
+          }
+          out.push(skip ? chunk.subarray(skip) : chunk);
+          skip = 0;
+        }
+        return out;
       }
 
       function getRecentVoicePcmSnapshot(maxSeconds) {
@@ -16865,8 +17403,13 @@
 
       function getCombinedLiveMemoText() {
         const speechJoined = mergeVoiceTranscript(VoiceMemoState.webSpeechFinal, VoiceMemoState.webSpeechInterim);
-        if (speechJoined) return speechJoined;
-        return normalizeVoiceTranscript(VoiceMemoState.liveServerText);
+        const serverJoined = mergeVoiceTranscript(VoiceMemoState.liveServerText, VoiceMemoState.liveCurrentSegmentText);
+        if (speechJoined && serverJoined) {
+          return serverJoined.split(/\s+/).length > speechJoined.split(/\s+/).length + 1
+            ? serverJoined
+            : speechJoined;
+        }
+        return speechJoined || serverJoined;
       }
 
       function waitForNativeVoiceFinal(timeoutMs) {
@@ -16994,6 +17537,9 @@
           try { VoiceMemoState.webSpeechRec.onend = null; VoiceMemoState.webSpeechRec.stop(); } catch (_) {}
           VoiceMemoState.webSpeechRec = null;
         }
+        if (api && api.stopLiveVoice) {
+          api.stopLiveVoice().catch(() => {});
+        }
         if (VoiceMemoState.processor) {
           try { VoiceMemoState.processor.disconnect(); } catch (_) {}
           VoiceMemoState.processor = null;
@@ -17028,6 +17574,7 @@
           VoiceMemoState.webSpeechFinal = '';
           VoiceMemoState.webSpeechInterim = '';
           VoiceMemoState.liveServerText = '';
+          VoiceMemoState.liveCurrentSegmentText = '';
           if (capsule) capsule.classList.remove('is-recording-memo', 'is-closing-memo');
           const liveText = $('voice-memo-live-text');
           if (liveText) liveText.classList.remove('is-final', 'is-converting');
@@ -17141,6 +17688,11 @@
         VoiceMemoState.webSpeechFinal = '';
         VoiceMemoState.webSpeechInterim = '';
         VoiceMemoState.liveServerText = '';
+        VoiceMemoState.liveCurrentSegmentText = '';
+        VoiceMemoState.liveSegmentStartSample = 0;
+        VoiceMemoState.liveSegmentId = (VoiceMemoState.liveSegmentId || 0) + 1;
+        VoiceMemoState.lastSpeechVoiceMs = 0;
+        VoiceMemoState.lastNativeSpeechMs = 0;
         VoiceMemoState.usingAndroidNative = false;
         VoiceMemoState.androidRmsLevel = 0.05;
 
@@ -17260,6 +17812,11 @@
         VoiceMemoState.active = true;
         VoiceMemoState.converting = false;
         VoiceMemoState.startedMs = Date.now();
+        // Start pre-warmed native Windows live speech recognizer immediately (~150ms word-by-word latency!)
+        if (!isAndroidApp && api && api.startLiveVoice) {
+          const rawLang = String(document.documentElement.lang || 'en-US').replace('_', '-');
+          api.startLiveVoice(rawLang.length === 2 ? rawLang + '-US' : rawLang).catch(() => {});
+        }
         if (DOM.composerCapsule) DOM.composerCapsule.classList.add('is-recording-memo');
         const micGrp = $('voice-mic-group');
         if (micGrp) micGrp.classList.add('recording');
@@ -17273,25 +17830,56 @@
           if ($('voice-memo-timer')) $('voice-memo-timer').textContent = formatMemoTimer(sec);
         }, 250);
 
-        // Live rolling desktop fallback when Chromium's live Speech API is unavailable.
-        // It deliberately refreshes much faster than the old 2.6 s loop; browser Speech
-        // still wins whenever it is available because it delivers word-level interim text.
+        // Sub-second (<= 1.0s) incremental segment live speech-to-text:
+        // Locks completed phrases across natural pauses so old words NEVER show up again, and drops any slow >1s late responses!
         if (gotWebAudio && api && api.transcribeVoice) {
           VoiceMemoState.liveChunkTimerId = setInterval(async () => {
             if (!VoiceMemoState.active || VoiceMemoState.converting || VoiceMemoState.liveChunkBusy) return;
-            if (VoiceMemoState.webSpeechFinal || VoiceMemoState.webSpeechInterim) return;
+            const nowMs = Date.now();
+            // If native live recognizer is actively streaming words in real time (<850ms ago), let native stream lead cleanly
+            if (VoiceMemoState.lastNativeSpeechMs && (nowMs - VoiceMemoState.lastNativeSpeechMs) < 850) return;
+
+            // Lock finished phrase across brief silence (>= 520ms) & advance sample cursor so prior words are NEVER re-sent!
+            if (VoiceMemoState.liveCurrentSegmentText && VoiceMemoState.lastSpeechVoiceMs && (nowMs - VoiceMemoState.lastSpeechVoiceMs) >= 520) {
+              VoiceMemoState.liveServerText = mergeVoiceTranscript(VoiceMemoState.liveServerText, VoiceMemoState.liveCurrentSegmentText);
+              VoiceMemoState.liveCurrentSegmentText = '';
+              VoiceMemoState.liveSegmentStartSample = VoiceMemoState.pcmTotalSamples;
+              VoiceMemoState.lastChunkLen = VoiceMemoState.pcmTotalSamples;
+              VoiceMemoState.liveSegmentId += 1;
+              renderVoiceMemoLiveText();
+              return;
+            }
+
+            const sr = Math.max(1, Number(VoiceMemoState.sampleRate) || 48000);
             const curSamples = VoiceMemoState.pcmTotalSamples;
-            const minimumNewSamples = Math.max(1, Math.floor((VoiceMemoState.sampleRate || 48000) * 1.5));
-            if (curSamples < minimumNewSamples || curSamples - VoiceMemoState.lastChunkLen < minimumNewSamples) return;
+            const minimumNewSamples = Math.max(1, Math.floor(sr * 0.34));
+            if (curSamples - VoiceMemoState.lastChunkLen < minimumNewSamples) return;
+            if (!VoiceMemoState.lastSpeechVoiceMs || (nowMs - VoiceMemoState.lastSpeechVoiceMs) > 900) {
+              if (!VoiceMemoState.liveCurrentSegmentText) {
+                VoiceMemoState.liveSegmentStartSample = Math.max(0, curSamples - Math.floor(sr * 0.25));
+                VoiceMemoState.lastChunkLen = curSamples;
+              }
+              return;
+            }
+
+            const reqSegId = VoiceMemoState.liveSegmentId;
+            const reqStartedMs = Date.now();
             VoiceMemoState.liveChunkBusy = true;
             VoiceMemoState.lastChunkLen = curSamples;
             try {
-              const snap = getRecentVoicePcmSnapshot(8);
-              const wavBase64 = encodeFloat32ToWavBase64(snap, VoiceMemoState.sampleRate || 48000);
+              const snap = getVoicePcmSliceFromSample(VoiceMemoState.liveSegmentStartSample, 3.6);
+              const wavBase64 = encodeFloat32ToWavBase64(snap, sr);
               if (wavBase64) {
-                const res = await api.transcribeVoice({ wavBase64 });
-                if (VoiceMemoState.active && !VoiceMemoState.converting && res && res.ok && res.text) {
-                  VoiceMemoState.liveServerText = mergeVoiceTranscript(VoiceMemoState.liveServerText, res.text);
+                const res = await api.transcribeVoice({ wavBase64, isLivePreview: true });
+                const elapsedMs = Date.now() - reqStartedMs;
+                if (
+                  VoiceMemoState.active &&
+                  !VoiceMemoState.converting &&
+                  reqSegId === VoiceMemoState.liveSegmentId &&
+                  elapsedMs <= 1050 &&
+                  res && res.ok && res.text
+                ) {
+                  VoiceMemoState.liveCurrentSegmentText = normalizeVoiceTranscript(res.text);
                   renderVoiceMemoLiveText();
                 }
               }
@@ -17299,7 +17887,7 @@
             finally {
               VoiceMemoState.liveChunkBusy = false;
             }
-          }, 1100);
+          }, 380);
         }
 
         animateVoiceWaveLoop();
@@ -17612,8 +18200,11 @@
         }
         if (api && api.onVoicePartial) {
           api.onVoicePartial((p) => {
+            if (!VoiceMemoState.active || VoiceMemoState.converting) return;
             if (p && p.text) {
               const t = String(p.text).trim();
+              if (!t) return;
+              VoiceMemoState.lastNativeSpeechMs = Date.now();
               if (p.isFinal) {
                 commitVoiceFinalText(t);
               } else {

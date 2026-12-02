@@ -203,7 +203,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=231")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=232")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -440,7 +440,7 @@ class MainActivity : AppCompatActivity() {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 231
+            pkgInfo?.versionCode ?: 232
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -888,7 +888,7 @@ class MainActivity : AppCompatActivity() {
                                         error == SpeechRecognizer.ERROR_CLIENT
                                     if (naturalPause || (transientFailure && transientRetryCount < 4)) {
                                         if (transientFailure) transientRetryCount += 1 else transientRetryCount = 0
-                                        val delayMs = if (naturalPause) 180L else (280L * transientRetryCount)
+                                        val delayMs = if (naturalPause) 40L else (220L * transientRetryCount)
                                         emitJsEvent("voice:state", JSONObject()
                                             .put("state", if (naturalPause) "listening" else "reconnecting")
                                             .put("retry", transientRetryCount))
@@ -916,7 +916,7 @@ class MainActivity : AppCompatActivity() {
                                         if (txt.isNotEmpty()) {
                                             emitJsEvent("voice:partial", JSONObject().put("text", txt).put("isFinal", true))
                                         }
-                                        webView.postDelayed({ startRecognizerCycle() }, 140L)
+                                        webView.postDelayed({ startRecognizerCycle() }, 35L)
                                     } else {
                                         emitJsEvent("voice:result", JSONObject().put("ok", txt.isNotEmpty()).put("text", txt))
                                     }

@@ -16,7 +16,7 @@ android {
         applicationId = "com.brief.desktop"
         minSdk = 26
         targetSdk = 34
-        versionCode = 231
+        versionCode = 232
         versionName = "2.1.7-beta"
     }
 

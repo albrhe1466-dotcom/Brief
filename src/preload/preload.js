@@ -62,6 +62,8 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   stopAgent: (reason) => ipcRenderer.invoke('agent:stop', reason),
   resolveApproval: (decision) => ipcRenderer.invoke('agent:approval', decision),
   transcribeVoice: (payload) => ipcRenderer.invoke('voice:transcribe', payload),
+  startLiveVoice: (lang) => ipcRenderer.invoke('voice:live-start', { lang }),
+  stopLiveVoice: () => ipcRenderer.invoke('voice:live-stop'),
   listMics: () => ipcRenderer.invoke('voice:list-mics'),
 
   // MCP Servers
@@ -91,5 +93,6 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   onModelsUpdated: (fn) => subscribe('models:updated', fn),
   onMcpUpdated: (fn) => subscribe('mcp:updated', fn),
   onCursorEvent: (fn) => subscribe('cursor:event', fn),
-  onWebSources: (fn) => subscribe('agent:web-sources', fn)
+  onWebSources: (fn) => subscribe('agent:web-sources', fn),
+  onVoicePartial: (fn) => subscribe('voice:partial', fn)
 });
