@@ -125,13 +125,16 @@ object ProviderModels {
                         add("gemini-2.5-pro")
                         add("gemini-3-flash-preview")
                         add("gemini-2.5-flash")
+                        add("gemini-3.1-flash-lite-preview")
+                        add("gemini-2.5-flash-lite")
                     }
                     else -> {
                         discovered.filter { it.contains("flash", true) && !it.contains("lite", true) }.forEach(::add)
                         add("gemini-3.8-flash")
                         add("gemini-3-flash-preview")
                         add("gemini-2.5-flash")
-                        add("gemini-2.0-flash")
+                        add("gemini-3.1-flash-lite-preview")
+                        add("gemini-2.5-flash-lite")
                     }
                 }
             }

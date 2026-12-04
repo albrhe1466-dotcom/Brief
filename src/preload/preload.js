@@ -60,6 +60,7 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   // Chat / Work agent execution & Voice Memo Speech-to-Text
   runChat: (payload) => ipcRenderer.invoke('agent:chat', payload),
   runWork: (payload) => ipcRenderer.invoke('agent:work', payload),
+  exportDocumentPdf: (payload) => ipcRenderer.invoke('doc:export-pdf', payload),
   stopAgent: (reason) => ipcRenderer.invoke('agent:stop', reason),
   resolveApproval: (decision) => ipcRenderer.invoke('agent:approval', decision),
   transcribeVoice: (payload) => ipcRenderer.invoke('voice:transcribe', payload),
@@ -95,5 +96,6 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   onMcpUpdated: (fn) => subscribe('mcp:updated', fn),
   onCursorEvent: (fn) => subscribe('cursor:event', fn),
   onWebSources: (fn) => subscribe('agent:web-sources', fn),
+  onDocProgress: (fn) => subscribe('agent:doc-progress', fn),
   onVoicePartial: (fn) => subscribe('voice:partial', fn)
 });

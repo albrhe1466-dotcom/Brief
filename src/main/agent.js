@@ -1118,6 +1118,102 @@ class AgentRunner extends EventEmitter {
       const chatWebDecls = useSearch
         ? declarations({ includeScreen: false }).filter((d) => d.name === 'web_search' || d.name === 'fetch_url')
         : [];
+
+      // Multi-chunk long document creation / extension engine (never fails on 500+ sentence requests!)
+      let prevDocMatch = null;
+      for (let mi = messages.length - 2; mi >= 0; mi--) {
+        const mTxt = String((messages[mi] && messages[mi].text) || '');
+        const dm = /<brief_doc\s+([^>]*)>([\s\S]*?)<\/brief_doc>/i.exec(mTxt);
+        if (dm) {
+          const tM = /title=["']([^"']+)["']/i.exec(dm[1] || '');
+          prevDocMatch = { title: (tM && tM[1]) || 'Brief Document', body: dm[2].trim() };
+          break;
+        }
+      }
+      const isDocExtendIntent = /\b(make\s+it\s+longer|extend\s+(?:the\s+)?doc|add\s+more|expand\s+(?:the\s+)?doc|very\s+long|more\s+than\s+\d+\s+sentences?|create\s+(?:a\s+)?(?:claude\s+|openai\s+|gemini\s+|brief\s+)?doc(?:ument)?(?:\s+from)?)\b/i.test(rawPrompt);
+      const numMatch = /\b(\d{3,4})\s*(?:sentences?|lines?|words?)\b/i.exec(rawPrompt);
+      const isHeavyLongDoc = isDocExtendIntent && (!!prevDocMatch || /\b(?:very\s+long|long|detailed|complete)\b/i.test(rawPrompt) || (numMatch && Number(numMatch[1]) >= 120));
+      if (isHeavyLongDoc && typeof this.gemini.generate === 'function') {
+        const docStartedAt = Date.now();
+        const isUpdate = !!prevDocMatch;
+        const docTitle = (prevDocMatch && prevDocMatch.title)
+          || rawPrompt.replace(/^(?:create|make|write|generate)\s+(?:a\s+)?(?:very\s+long\s+)?(?:claude\s+|openai\s+|gemini\s+|brief\s+)?(?:doc|document)\s*(?:about|on|for|from)?\s*/i, '').trim().slice(0, 72)
+          || 'Brief Document';
+        const batchSteps = [
+          { label: 'Planning the document\'s next section in chunks', status: 'running' },
+          { label: 'Preparing the document update in chunks', status: 'pending' },
+          { label: 'Extending the document with deep sections', status: 'pending' }
+        ];
+        const emitDocStage = (phase, elapsedStr) => {
+          this.emit('doc-progress', {
+            runId,
+            chatId,
+            phase,
+            heading: isUpdate ? 'Update content' : 'Make changes (batch)',
+            title: docTitle,
+            elapsed: elapsedStr || '',
+            steps: batchSteps.map((s) => Object.assign({}, s))
+          });
+        };
+        this.setStatus({ running: true, state: 'thinking', mode: 'chat', model: activeChatModel, stepText: isUpdate ? 'Planning document update in chunks…' : 'Creating document in chunks…' });
+        emitDocStage('running');
+
+        const baseDraft = (prevDocMatch && prevDocMatch.body) || '';
+        const chunkPrompts = [
+          `Part 1 of 3 for the document "${docTitle}".\nUser Request: "${rawPrompt}"\n${baseDraft ? ('Existing Document Opening:\n' + baseDraft.slice(0, 3500) + '\n\n') : ''}Write a thorough, richly detailed Markdown section block (core overview, architecture, mechanics, and concrete details — around 160–200 complete sentences, NO wrapping tags).`,
+          `Part 2 of 3 for "${docTitle}". Continue seamlessly without repeating Part 1: write deep technical/conceptual breakdowns, characters/entities/systems, workflows, strategies, and real examples (~160–200 complete sentences in clean Markdown, NO wrapping tags).`,
+          `Part 3 of 3 for "${docTitle}". Conclude seamlessly without repeating Parts 1–2: write edge cases, advanced insights, full reference tables/checklists, and a strong closing synthesis (~160–200 complete sentences in clean Markdown, NO wrapping tags).`
+        ];
+        const builtChunks = [];
+        let lastUsage = null;
+        for (let ci = 0; ci < chunkPrompts.length; ci++) {
+          if (this.stopped) throw abortError();
+          if (ci === 0) {
+            batchSteps[0].status = 'done';
+            batchSteps[1].status = 'running';
+          } else {
+            batchSteps[1].status = 'done';
+            batchSteps[2].status = 'running';
+            batchSteps[2].label = `Extending the document (${ci + 1}/${chunkPrompts.length})`;
+          }
+          emitDocStage('running', Math.max(1, Math.round((Date.now() - docStartedAt) / 1000)) + 's');
+          this.setStatus({ running: true, state: 'thinking', mode: 'chat', model: activeChatModel, stepText: `Writing document chunk ${ci + 1}/${chunkPrompts.length}…` });
+          try {
+            const cRes = await this.gemini.generate(activeChatModel, {
+              systemInstruction: { parts: [{ text: 'You are Brief writing a long high-depth Markdown document section by section. Output ONLY clean Markdown content for the requested section — rich, thorough, accurate, zero filler meta-chatter and zero `<brief_doc>` tags.' }] },
+              contents: [{ role: 'user', parts: [{ text: chunkPrompts[ci] }] }],
+              generationConfig: { maxOutputTokens: 8192 }
+            }, {
+              retries: 1,
+              timeoutMs: Math.max(fastTimeoutMs, 110000),
+              signal: this.abortController.signal
+            });
+            const cand = (cRes && cRes.candidates || [])[0];
+            const gParts = (cand && cand.content && cand.content.parts) || [];
+            const txt = gParts.filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('').trim();
+            if (txt) builtChunks.push(txt);
+            if (cRes && cRes.usageMetadata) lastUsage = cRes.usageMetadata;
+          } catch (chunkErr) {
+            if (this.stopped || chunkErr.kind === 'aborted' || chunkErr.name === 'AbortError') throw chunkErr;
+            if (!builtChunks.length && !baseDraft) throw chunkErr;
+          }
+        }
+        if (builtChunks.length) {
+          batchSteps[0].status = 'done';
+          batchSteps[1].status = 'done';
+          batchSteps[2].status = 'done';
+          batchSteps[2].label = 'Extending the document with complete sections';
+          const elapsedStr = Math.max(1, Math.round((Date.now() - docStartedAt) / 1000)) + 's';
+          emitDocStage('done', elapsedStr);
+          const mergedDoc = (baseDraft && isUpdate ? (baseDraft + '\n\n' + builtChunks.join('\n\n')) : builtChunks.join('\n\n')).trim();
+          const finalDocReply = `<brief_doc title="${docTitle.replace(/"/g, '&quot;')}" action="${isUpdate ? 'update' : 'create'}">\n${mergedDoc}\n</brief_doc>\n\nThe document **${docTitle}** is ${isUpdate ? 'updated and extended' : 'ready'} across all sections. You can read it side-by-side, edit inline, convert to PDF, download, or share it anytime.`;
+          this.emit('chat-delta', { runId, chatId, delta: finalDocReply, full: finalDocReply });
+          this.emitLog({ kind: 'chat', status: 'ok', model: activeChatModel, tool: 'chat_doc', detail: `Built document (${builtChunks.length} chunks, ${elapsedStr})` });
+          this.setStatus({ running: false, state: 'idle', stepText: 'Ready' });
+          return { text: finalDocReply, thought: thoughtText, model: activeChatModel, usage: lastUsage, webSearches: collectedWebSearches };
+        }
+      }
+
       let res = null;
       let fellBackToGenerate = false;
       for (let webRound = 0; webRound < 3; webRound++) {

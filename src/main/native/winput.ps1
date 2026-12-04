@@ -1318,7 +1318,109 @@ public static class LocallyInput
         }
     }
 
-    public static string CaptureRegionBase64(int x, int y, int w, int h, bool pngFormat, bool withGrid)
+    public static int[] FindVisualShapeCenter(int cx, int cy, int radiusPx)
+    {
+        EnsureThreadDpi();
+        int R = Math.Max(24, Math.Min(180, radiusPx));
+        int left = cx - R;
+        int top = cy - R;
+        int size = R * 2 + 1;
+        try
+        {
+            byte[] png = CaptureRegionPngBytes(left, top, size, size);
+            using (System.IO.MemoryStream ms = new System.IO.MemoryStream(png))
+            using (Bitmap bmp = new Bitmap(ms))
+            {
+                int w = bmp.Width;
+                int h = bmp.Height;
+                if (w < 16 || h < 16) return new int[] { cx, cy, 0, 0, 0 };
+                // Sample border ring median-like average color as local background
+                long br = 0, bg = 0, bb = 0, bc = 0;
+                for (int x = 0; x < w; x += 2)
+                {
+                    Color c1 = bmp.GetPixel(x, 1);
+                    Color c2 = bmp.GetPixel(x, h - 2);
+                    br += c1.R + c2.R; bg += c1.G + c2.G; bb += c1.B + c2.B; bc += 2;
+                }
+                for (int y = 0; y < h; y += 2)
+                {
+                    Color c1 = bmp.GetPixel(1, y);
+                    Color c2 = bmp.GetPixel(w - 2, y);
+                    br += c1.R + c2.R; bg += c1.G + c2.G; bb += c1.B + c2.B; bc += 2;
+                }
+                int bR = (int)(br / Math.Max(1, bc));
+                int bG = (int)(bg / Math.Max(1, bc));
+                int bB = (int)(bb / Math.Max(1, bc));
+
+                bool[,] fg = new bool[w, h];
+                for (int y = 2; y < h - 2; y++)
+                {
+                    for (int x = 2; x < w - 2; x++)
+                    {
+                        Color p = bmp.GetPixel(x, y);
+                        int diff = Math.Abs(p.R - bR) + Math.Abs(p.G - bG) + Math.Abs(p.B - bB);
+                        fg[x, y] = diff >= 52;
+                    }
+                }
+                // Flood-fill component near center (search tiny 14px radius if center pixel is hollow ring interior)
+                bool[,] vis = new bool[w, h];
+                int bestArea = 0;
+                int bestCx = cx, bestCy = cy, bestW = 0, bestH = 0;
+                double bestScore = double.MaxValue;
+                int mid = w / 2;
+                int[] dxs = { 1, -1, 0, 0, 1, -1, 1, -1 };
+                int[] dys = { 0, 0, 1, -1, 1, 1, -1, -1 };
+                for (int sy = Math.Max(3, mid - R / 2); sy <= Math.Min(h - 4, mid + R / 2); sy += 3)
+                {
+                    for (int sx = Math.Max(3, mid - R / 2); sx <= Math.Min(w - 4, mid + R / 2); sx += 3)
+                    {
+                        if (!fg[sx, sy] || vis[sx, sy]) continue;
+                        int minX = sx, maxX = sx, minY = sy, maxY = sy, area = 0;
+                        Queue<int> q = new Queue<int>();
+                        q.Enqueue(sx); q.Enqueue(sy);
+                        vis[sx, sy] = true;
+                        while (q.Count > 0 && area < 12000)
+                        {
+                            int px = q.Dequeue(); int py = q.Dequeue();
+                            area++;
+                            if (px < minX) minX = px; if (px > maxX) maxX = px;
+                            if (py < minY) minY = py; if (py > maxY) maxY = py;
+                            for (int d = 0; d < 8; d++)
+                            {
+                                int nx = px + dxs[d], ny = py + dys[d];
+                                if (nx >= 2 && nx < w - 2 && ny >= 2 && ny < h - 2 && !vis[nx, ny] && fg[nx, ny])
+                                {
+                                    vis[nx, ny] = true;
+                                    q.Enqueue(nx); q.Enqueue(ny);
+                                }
+                            }
+                        }
+                        int cw = maxX - minX + 1;
+                        int ch = maxY - minY + 1;
+                        if (cw < 8 || ch < 8 || cw > (int)(w * 0.85) || ch > (int)(h * 0.85)) continue;
+                        double ratio = (double)cw / Math.Max(1, ch);
+                        if (ratio < 0.48 || ratio > 2.08) continue;
+                        int cX = left + (minX + maxX) / 2;
+                        int cY = top + (minY + maxY) / 2;
+                        double dist = Math.Sqrt((cX - cx) * (cX - cx) + (cY - cy) * (cY - cy));
+                        bool containsClick = (mid >= minX - 4 && mid <= maxX + 4 && mid >= minY - 4 && mid <= maxY + 4);
+                        if (!containsClick && dist > R * 0.45) continue;
+                        double score = dist - (containsClick ? 25.0 : 0.0) - Math.Min(15.0, area / 40.0);
+                        if (score < bestScore)
+                        {
+                            bestScore = score; bestArea = area;
+                            bestCx = cX; bestCy = cY; bestW = cw; bestH = ch;
+                        }
+                    }
+                }
+                if (bestArea > 0) return new int[] { bestCx, bestCy, bestW, bestH, 1 };
+            }
+        }
+        catch { }
+        return new int[] { cx, cy, 0, 0, 0 };
+    }
+
+    public static string CaptureRegionBase64(int x, int y, int w, int h, bool pngFormat, bool withGrid, int nx1, int ny1, int nx2, int ny2)
     {
         byte[] raw = CaptureRegionPngBytes(x, y, w, h);
         if (!withGrid && pngFormat) return Convert.ToBase64String(raw);
@@ -1332,24 +1434,29 @@ public static class LocallyInput
             {
                 int gw = bmp.Width;
                 int gh = bmp.Height;
-                using (Pen gridPen = new Pen(Color.FromArgb(90, 0, 210, 255), Math.Max(1f, gw / 1600f)))
-                using (Font f = new Font("Consolas", Math.Max(11f, gw / 115f), FontStyle.Bold))
-                using (SolidBrush bgBrush = new SolidBrush(Color.FromArgb(185, 10, 14, 24)))
-                using (SolidBrush fgBrush = new SolidBrush(Color.FromArgb(245, 125, 225, 255)))
+                bool hasGlobalRange = (nx2 > nx1 && ny2 > ny1);
+                using (Pen gridPen = new Pen(Color.FromArgb(105, 0, 210, 255), Math.Max(1f, gw / 1400f)))
+                using (Font f = new Font("Consolas", Math.Max(10f, Math.Min(16f, gw / 65f)), FontStyle.Bold))
+                using (SolidBrush bgBrush = new SolidBrush(Color.FromArgb(195, 10, 14, 24)))
+                using (SolidBrush fgBrush = new SolidBrush(Color.FromArgb(250, 135, 232, 255)))
                 {
-                    gridPen.DashPattern = new float[] { 6f, 6f };
+                    gridPen.DashPattern = new float[] { 5f, 5f };
                     for (int k = 100; k <= 900; k += 100)
                     {
                         float px = (k / 1000f) * gw;
                         float py = (k / 1000f) * gh;
                         g.DrawLine(gridPen, px, 0, px, gh);
                         g.DrawLine(gridPen, 0, py, gw, py);
-                        string lbl = k.ToString();
-                        SizeF sz = g.MeasureString(lbl, f);
-                        g.FillRectangle(bgBrush, px + 2, 2, sz.Width + 4, sz.Height);
-                        g.DrawString(lbl, f, fgBrush, px + 4, 2);
-                        g.FillRectangle(bgBrush, 2, py + 2, sz.Width + 4, sz.Height);
-                        g.DrawString(lbl, f, fgBrush, 4, py + 2);
+                        int gx = hasGlobalRange ? (int)Math.Round(nx1 + (k / 1000.0) * (nx2 - nx1)) : k;
+                        int gy = hasGlobalRange ? (int)Math.Round(ny1 + (k / 1000.0) * (ny2 - ny1)) : k;
+                        string lblX = gx.ToString();
+                        string lblY = gy.ToString();
+                        SizeF szX = g.MeasureString(lblX, f);
+                        SizeF szY = g.MeasureString(lblY, f);
+                        g.FillRectangle(bgBrush, px + 2, 2, szX.Width + 4, szX.Height);
+                        g.DrawString(lblX, f, fgBrush, px + 4, 2);
+                        g.FillRectangle(bgBrush, 2, py + 2, szY.Width + 4, szY.Height);
+                        g.DrawString(lblY, f, fgBrush, 4, py + 2);
                     }
                 }
             }
@@ -1401,19 +1508,23 @@ public static class LocallyInput
             {
                 minorPen.DashPattern = new float[] { 3f, 7f };
                 gridPen.DashPattern = new float[] { 6f, 6f };
-                for (int k = 50; k <= 950; k += 100)
+                for (int k = 25; k <= 975; k += 50)
                 {
                     float x = (k / 1000f) * w;
                     float y = (k / 1000f) * h;
                     g.DrawLine(minorPen, x, 0, x, h);
                     g.DrawLine(minorPen, 0, y, w, y);
                 }
-                for (int k = 100; k <= 900; k += 100)
+                for (int k = 50; k <= 950; k += 50)
                 {
                     float x = (k / 1000f) * w;
                     float y = (k / 1000f) * h;
-                    g.DrawLine(gridPen, x, 0, x, h);
-                    g.DrawLine(gridPen, 0, y, w, y);
+                    bool isMajor = (k % 100 == 0);
+                    if (isMajor)
+                    {
+                        g.DrawLine(gridPen, x, 0, x, h);
+                        g.DrawLine(gridPen, 0, y, w, y);
+                    }
                     string lbl = k.ToString();
                     SizeF sz = g.MeasureString(lbl, f);
                     g.FillRectangle(bgBrush, x + 2, 2, sz.Width + 4, sz.Height);
@@ -1580,8 +1691,16 @@ while ($true) {
                 $result = @{ base64 = $gB64 }
             }
             'capture' {
-                $b64 = [LocallyInput]::CaptureRegionBase64([int]$req.x, [int]$req.y, [int]$req.width, [int]$req.height, [bool]$req.png, [bool]$req.grid)
+                $nx1 = if ($null -ne $req.nx1) { [int]$req.nx1 } else { 0 }
+                $ny1 = if ($null -ne $req.ny1) { [int]$req.ny1 } else { 0 }
+                $nx2 = if ($null -ne $req.nx2) { [int]$req.nx2 } else { 0 }
+                $ny2 = if ($null -ne $req.ny2) { [int]$req.ny2 } else { 0 }
+                $b64 = [LocallyInput]::CaptureRegionBase64([int]$req.x, [int]$req.y, [int]$req.width, [int]$req.height, [bool]$req.png, [bool]$req.grid, $nx1, $ny1, $nx2, $ny2)
                 $result = @{ base64 = $b64; width = [int]$req.width; height = [int]$req.height; mime = if ($req.png) { 'image/png' } else { 'image/jpeg' } }
+            }
+            'findshape' {
+                $sc = [LocallyInput]::FindVisualShapeCenter([int]$req.x, [int]$req.y, [int]$req.radius)
+                $result = @{ x = $sc[0]; y = $sc[1]; width = $sc[2]; height = $sc[3]; found = ($sc[4] -eq 1) }
             }
             'ocr' {
                 $result = Run-RegionOcr ([int]$req.x) ([int]$req.y) ([int]$req.width) ([int]$req.height)

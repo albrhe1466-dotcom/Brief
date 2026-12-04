@@ -277,45 +277,50 @@ function resolveGeminiRuntimeCandidates(model) {
     return out;
   }
   if (/3\.8.*flash|\bflash\b/.test(id)) {
-    for (const m of live) if (/(?:3\.8|3(?:\.0)?).*flash/i.test(m) && !/lite/i.test(m)) push(m);
+    for (const m of live) if (/(?:3\.8|3(?:\.0)?|2\.5).*flash/i.test(m) && !/lite/i.test(m)) push(m);
     push('gemini-3.8-flash');
     push('gemini-3-flash-preview');
     push('gemini-2.5-flash');
-    push('gemini-2.0-flash');
+    push('gemini-3.1-flash-lite-preview');
+    push('gemini-2.5-flash-lite');
     return out;
   }
   if (/neon/.test(id)) {
-    for (const m of live) if (/neon|3\.1-pro/i.test(m)) push(m);
+    for (const m of live) if (/neon|3\.1-pro|3-pro|2\.5-pro/i.test(m)) push(m);
     push('gemini-4-neon');
     push('gemini-3.1-pro-preview');
     push('gemini-2.5-pro');
     push('gemini-3-flash-preview');
     push('gemini-2.5-flash');
-    push('gemini-2.0-flash');
+    push('gemini-3.1-flash-lite-preview');
+    push('gemini-2.5-flash-lite');
     return out;
   }
   if (/hydrogen/.test(id)) {
-    for (const m of live) if (/hydrogen|3-flash/i.test(m) && !/lite/i.test(m)) push(m);
+    for (const m of live) if (/hydrogen|3-flash|2\.5-flash/i.test(m) && !/lite/i.test(m)) push(m);
     push('gemini-4-hydrogen');
     push('gemini-3-flash-preview');
     push('gemini-2.5-flash');
-    push('gemini-2.0-flash');
+    push('gemini-3.1-flash-lite-preview');
+    push('gemini-2.5-flash-lite');
     return out;
   }
   if (/carbon|argon|\bpro\b/.test(id)) {
-    for (const m of live) if (/carbon|3\.1-pro/i.test(m)) push(m);
+    for (const m of live) if (/carbon|3\.1-pro|3-pro|2\.5-pro/i.test(m)) push(m);
     push('gemini-4-carbon');
     push('gemini-3.1-pro-preview');
     push('gemini-2.5-pro');
     push('gemini-3-flash-preview');
     push('gemini-2.5-flash');
-    push('gemini-2.0-flash');
+    push('gemini-3.1-flash-lite-preview');
+    push('gemini-2.5-flash-lite');
     return out;
   }
   if (out.length) return out;
   push('gemini-4-hydrogen');
   push('gemini-3-flash-preview');
   push('gemini-2.5-flash');
+  push('gemini-2.5-flash-lite');
   return out;
 }
 
@@ -536,11 +541,23 @@ class GeminiClient {
     return out;
   }
 
+  async ensureLiveModelsDiscovered(key) {
+    if (LIVE_GEMINI_34_MODELS.length || this._probedLiveModels || !key) return;
+    this._probedLiveModels = true;
+    try {
+      await Promise.race([
+        this.listModels(key),
+        sleep(3200)
+      ]);
+    } catch (_) { /* ignore discovery failure on offline/restricted keys */ }
+  }
+
   async generate(model, body, { signal, key, retries = 3, onRetry, timeoutMs = 60000 } = {}) {
     let attempt = 0;
     if (!this._good) this._good = new Map();
     if (!this._useVertexExpress) this._useVertexExpress = new Set();
     const apiKey = key || this.getKey();
+    await this.ensureLiveModelsDiscovered(apiKey);
     const isAqKey = /^AQ\./i.test(String(apiKey || '').trim());
     const _base = resolveGeminiRuntimeCandidates(model);
     const _g = this._good.get(model);
@@ -550,6 +567,7 @@ class GeminiClient {
     let payload = adaptGeminiPayloadForTarget(body, targetModel);
     let retriedThoughtSig = false;
     let triedVertexExpress = this._useVertexExpress.has(targetModel);
+    let firstQuotaOrRateErr = null;
     for (;;) {
       const useVertex = isAqKey && this._useVertexExpress.has(targetModel);
       try {
@@ -594,10 +612,12 @@ class GeminiClient {
           } catch (_) { /* keep original Google error */ }
         }
         const modelRetiredOrMissing = /no longer available|deprecated|retired|unknown model|not found|not supported for generateContent/i.test(e.message || '');
+        if ((e.kind === 'quota' || e.kind === 'rate') && !firstQuotaOrRateErr) firstQuotaOrRateErr = e;
         const isCandUnavailableOrExhausted = e.kind === 'noaccess' || e.status === 404 || modelRetiredOrMissing || e.kind === 'quota' || e.kind === 'rate' || e.kind === 'server' || e.kind === 'timeout';
         if (isCandUnavailableOrExhausted && candIdx + 1 < runtimeCands.length) {
           candIdx += 1;
           targetModel = runtimeCands[candIdx];
+          triedVertexExpress = this._useVertexExpress.has(targetModel);
           payload = adaptGeminiPayloadForTarget(body, targetModel);
           continue;
         }
@@ -613,7 +633,7 @@ class GeminiClient {
           continue;
         }
         const retriable = ['rate', 'server', 'network', 'timeout'].includes(e.kind) || (e.kind === 'quota' && e.retryAfterMs > 0 && e.retryAfterMs <= 65000);
-        if (!retriable || attempt >= retries) throw e;
+        if (!retriable || attempt >= retries) throw ((e.kind === 'noaccess' || e.status === 404) && firstQuotaOrRateErr ? firstQuotaOrRateErr : e);
         attempt += 1;
         const wait = Math.min(62000, e.retryAfterMs || (2000 * Math.pow(2, attempt - 1)));
         if (onRetry) onRetry({ attempt, wait, error: e.message, kind: e.kind });
@@ -628,6 +648,7 @@ class GeminiClient {
     if (!this._good) this._good = new Map();
     if (!this._useVertexExpress) this._useVertexExpress = new Set();
     const apiKey = this.getKey();
+    await this.ensureLiveModelsDiscovered(apiKey);
     const isAqKey = /^AQ\./i.test(String(apiKey || '').trim());
     const _base = resolveGeminiRuntimeCandidates(model);
     const _g = this._good.get(model);
@@ -637,6 +658,7 @@ class GeminiClient {
     let payload = adaptGeminiPayloadForTarget(body, targetModel);
     let retriedThoughtSig = false;
     let triedVertexExpress = this._useVertexExpress.has(targetModel);
+    let firstStreamQuotaOrRateErr = null;
     let res;
     for (;;) {
       const useVertex = isAqKey && this._useVertexExpress.has(targetModel);
@@ -675,10 +697,12 @@ class GeminiClient {
           } catch (_) { /* keep original Google error */ }
         }
         const modelRetiredOrMissing = /no longer available|deprecated|retired|unknown model|not found|not supported for generateContent/i.test(e.message || '');
+        if ((e.kind === 'quota' || e.kind === 'rate') && !firstStreamQuotaOrRateErr) firstStreamQuotaOrRateErr = e;
         const isCandUnavailableOrExhausted = e.kind === 'noaccess' || e.status === 404 || modelRetiredOrMissing || e.kind === 'quota' || e.kind === 'rate' || e.kind === 'server' || e.kind === 'timeout';
         if (isCandUnavailableOrExhausted && candIdx + 1 < runtimeCands.length) {
           candIdx += 1;
           targetModel = runtimeCands[candIdx];
+          triedVertexExpress = this._useVertexExpress.has(targetModel);
           payload = adaptGeminiPayloadForTarget(body, targetModel);
           continue;
         }
@@ -693,7 +717,7 @@ class GeminiClient {
           continue;
         }
         const retriable = ['rate', 'server', 'network', 'timeout'].includes(e.kind) || (e.kind === 'quota' && e.retryAfterMs > 0 && e.retryAfterMs <= 65000);
-        if (!retriable || attempt >= retries) throw e;
+        if (!retriable || attempt >= retries) throw ((e.kind === 'noaccess' || e.status === 404) && firstStreamQuotaOrRateErr ? firstStreamQuotaOrRateErr : e);
         attempt += 1;
         const wait = Math.min(62000, e.retryAfterMs || (2000 * attempt));
         if (onRetry) onRetry({ attempt, wait, error: e.message, kind: e.kind });

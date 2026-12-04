@@ -182,30 +182,32 @@ class PhoneAgentRunner(
         val clauses = clean
             .split(Regex("\\b(?:and\\s+then|then|after\\s+that|next|finally)\\b|[;]+", RegexOption.IGNORE_CASE))
             .map { it.trim(' ', ',', '.') }
-            .filter { it.length >= 4 }
+            .filter { it.split(Regex("\\s+")).size >= 2 && it.length >= 6 }
+        val targetApp = Regex("\\b(YouTube|Chrome|Settings|WhatsApp|Telegram|Spotify|Instagram|TikTok|Roblox|CapCut|Blender|Discord|Gmail|Notes)\\b", RegexOption.IGNORE_CASE)
+            .find(clean)?.value?.replaceFirstChar { it.uppercase() }
         val titles: List<String> = when {
-            clauses.size >= 3 -> clauses.take(4).map { it.replaceFirstChar { c -> c.uppercase() }.take(84) } +
-                listOf("Verify result on screen")
+            clauses.size >= 3 -> clauses.take(3).map { it.replaceFirstChar { c -> c.uppercase() }.take(84) } +
+                listOf("Add final touches and review result")
             Regex("\\b(youtube|video|short|shorts|channel|watch|play|music|spotify)\\b", RegexOption.IGNORE_CASE).containsMatchIn(clean) -> listOf(
-                "Check screen & open target app",
-                "Search for requested channel or topic",
-                "Open matching channel or result",
-                "Select & open requested video or Short",
-                "Verify live screen state"
+                "Open ${targetApp ?: "the target app"} on screen",
+                "Check the search and channel results",
+                "Open the matching video or content",
+                "Add final check and make sure it plays"
             )
             Regex("\\b(write|create|edit|code|file|script|html|build)\\b", RegexOption.IGNORE_CASE).containsMatchIn(clean) -> listOf(
-                "Inspect context & target files",
-                "Plan implementation steps",
-                "Create & update content",
-                "Validate output & finish"
+                "Open ${targetApp ?: "the workspace"} and locate files",
+                "Check existing structure and requirements",
+                clean.replaceFirstChar { it.uppercase() }.take(82),
+                "Add final touches and review output"
             )
             else -> {
-                val shortGoal = if (clean.length > 52) clean.take(49) + "…" else clean.ifEmpty { "requested task" }
+                val tName = targetApp ?: "the app"
+                val goal = if (clean.length > 68) clean.take(65) + "…" else clean.ifEmpty { "requested task" }
                 listOf(
-                    "Observe live 150f screen & UI elements",
-                    "Open or focus target for: $shortGoal",
-                    "Execute actions with animated cursor",
-                    "Verify completion on screen"
+                    "Open $tName on screen",
+                    "Check what is currently shown in $tName",
+                    goal.replaceFirstChar { it.uppercase() },
+                    "Add final touches and review result"
                 )
             }
         }
@@ -1002,7 +1004,7 @@ class PhoneAgentRunner(
         }
         val causeHint = "\nWhen explaining an error, shutdown, or failure, connect the visible symptom to its likely cause in plain language, separate verified facts from possibilities, and include practical next steps when useful."
         return if (!workMode) {
-            "You are Brief on Android (Chat Mode). Give rich, thorough, well-structured, full-length answers just like Gemini, ChatGPT, and Claude — use clear paragraphs, clean numbered lists, helpful details, and concrete examples matching the user's exact language (including natural Arabic or English). Never give artificially short 1-sentence replies unless the user explicitly asks for a brief summary! Use web_search and fetch_url whenever live research helps and verify you cite real sources. CALM REDIRECT MEMORY: Whenever the user says 'no, open/do X instead of Y' or corrects your path, remember BOTH what NOT to repeat (Y) and the new target (X), stay calm without confusion, and follow X directly.$causeHint$extraHint"
+            "You are Brief on Android (Chat Mode). Give rich, thorough, well-structured, full-length answers just like Gemini, ChatGPT, and Claude — use clear paragraphs, clean numbered lists, helpful details, and concrete examples matching the user's exact language (including natural Arabic or English). Never give artificially short 1-sentence replies unless the user explicitly asks for a brief summary! Use web_search and fetch_url whenever live research helps and verify you cite real sources. DOCUMENT CREATION & UPDATES: When the user asks to create a document, doc, report, guide, or update/extend an earlier document in the chat, wrap the complete Markdown document inside `<brief_doc title=\"Clear Title\" action=\"create\">...</brief_doc>` (or `action=\"update\"`), then add 1–2 short sentences after `</brief_doc>` confirming it is ready to open, edit, download, convert to PDF, or share. CALM REDIRECT MEMORY: Whenever the user says 'no, open/do X instead of Y' or corrects your path, remember BOTH what NOT to repeat (Y) and the new target (X), stay calm without confusion, and follow X directly.$causeHint$extraHint"
         } else {
             """You are Brief on Android (Work Mode — Smart 150-Frame Vision Phone & Tablet Agent).
 You have LIVE calibrated HD screenshots (0..1000 x 0..1000 coordinate ruler on top/left edges, where 0,0 is top-left and 1000,1000 is bottom-right) PLUS a 150-node interactive UI element map on EVERY step.

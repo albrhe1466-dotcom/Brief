@@ -10,6 +10,8 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.print.PrintAttributes
+import android.print.PrintManager
 import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -163,7 +165,7 @@ class MainActivity : AppCompatActivity() {
                     val isApprovedAppResource = uri.scheme == "https" && when {
                         host == "raw.githubusercontent.com" -> path.startsWith("/albrhe1466-dotcom/Brief/main/")
                         host == "albrhe1466-dotcom.github.io" -> path.startsWith("/Brief/")
-                        host == "api.github.com" -> path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.8-beta"
+                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.9-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
                         host == "fonts.googleapis.com" || host == "fonts.gstatic.com" -> true
                         host == "www.google.com" || host == "icons.duckduckgo.com" || host.endsWith(".gstatic.com") -> true
                         else -> false
@@ -203,7 +205,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=234")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=235")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -435,12 +437,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.1.8-beta"
+        val actualVersionName = pkgInfo?.versionName ?: "2.1.9-beta"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 234
+            pkgInfo?.versionCode ?: 235
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -613,7 +615,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.8-beta")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.9-beta")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()
@@ -667,7 +669,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun startAndroidApkUpdateJson(apkUrl: String, versionTag: String): String {
-            val safeVer = versionTag.replace(Regex("[^a-zA-Z0-9._-]"), "").removePrefix("v").ifEmpty { "2.1.8-beta" }
+            val safeVer = versionTag.replace(Regex("[^a-zA-Z0-9._-]"), "").removePrefix("v").ifEmpty { "2.1.9-beta" }
             val cleanUrl = apkUrl.trim().ifEmpty {
                 "https://github.com/albrhe1466-dotcom/Brief/releases/download/v$safeVer/Brief-Android-v$safeVer.apk"
             }
@@ -1002,6 +1004,45 @@ class MainActivity : AppCompatActivity() {
                         put("webSearches", webSearches)
                     }
                 )
+            }
+        }
+
+        @JavascriptInterface
+        fun exportDocumentPdfAsync(callId: String, payloadJson: String) {
+            val payload = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
+            val title = payload.optString("title", "Brief Document").ifBlank { "Brief Document" }
+            val htmlBody = payload.optString("htmlBody", "")
+            val providerLabel = payload.optString("providerLabel", "Brief Docs")
+            runOnUiThread {
+                try {
+                    val printWv = WebView(this@MainActivity)
+                    val safeTitle = title.replace("&", "&amp;").replace("<", "&lt;")
+                    val safeProv = providerLabel.replace("&", "&amp;").replace("<", "&lt;")
+                    val printHtml = """<!DOCTYPE html><html><head><meta charset="utf-8"><title>$safeTitle</title><style>
+                        body { font-family: sans-serif; color: #111827; padding: 24px; line-height: 1.6; }
+                        .hd { border-bottom: 1.5px solid #e5e7eb; padding-bottom: 10px; margin-bottom: 16px; }
+                        .t { font-size: 20pt; font-weight: 700; margin: 0 0 4px 0; }
+                        .m { font-size: 9pt; color: #64748b; }
+                        pre { background: #f8fafc; padding: 10px; border-radius: 6px; white-space: pre-wrap; }
+                        table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+                        th, td { border: 1px solid #cbd5e1; padding: 6px; text-align: left; }
+                    </style></head><body><div class="hd"><div class="t">$safeTitle</div><div class="m">$safeProv</div></div>$htmlBody</body></html>"""
+                    printWv.webViewClient = object : WebViewClient() {
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            val pm = getSystemService(Context.PRINT_SERVICE) as? PrintManager
+                            if (pm != null && view != null) {
+                                val adapter = view.createPrintDocumentAdapter(title.take(40))
+                                pm.print("Brief - ${title.take(36)}", adapter, PrintAttributes.Builder().build())
+                                resolveJsCall(callId, JSONObject().put("ok", true).put("printed", true))
+                            } else {
+                                resolveJsCall(callId, JSONObject().put("ok", false).put("error", "Print service unavailable"))
+                            }
+                        }
+                    }
+                    printWv.loadDataWithBaseURL("https://appassets.androidplatform.net/assets/", printHtml, "text/html", "UTF-8", null)
+                } catch (e: Exception) {
+                    resolveJsCall(callId, JSONObject().put("ok", false).put("error", e.message ?: "PDF export failed"))
+                }
             }
         }
 

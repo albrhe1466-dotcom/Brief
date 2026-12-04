@@ -296,9 +296,25 @@ class WindowsBackend {
         width: Math.max(16, Math.round(width)),
         height: Math.max(16, Math.round(height)),
         png: !!opts.png,
-        grid: !!opts.grid
+        grid: !!opts.grid,
+        nx1: opts.nx1 !== undefined ? Math.round(opts.nx1) : 0,
+        ny1: opts.ny1 !== undefined ? Math.round(opts.ny1) : 0,
+        nx2: opts.nx2 !== undefined ? Math.round(opts.nx2) : 0,
+        ny2: opts.ny2 !== undefined ? Math.round(opts.ny2) : 0
       }, 15000);
       return (r && r.base64) ? r : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  async findShapeCenter(x, y, radiusPx = 60) {
+    try {
+      const r = await this.call('findshape', {
+        x: Math.round(x),
+        y: Math.round(y),
+        radius: Math.max(20, Math.min(180, Math.round(radiusPx)))
+      }, 4000);
+      return (r && r.found) ? r : null;
     } catch (_) {
       return null;
     }

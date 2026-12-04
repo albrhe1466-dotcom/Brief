@@ -827,54 +827,89 @@ async function findOcrMatchesOnDisplay(ctx, query = '') {
 /* tool definitions                                                     */
 /* ------------------------------------------------------------------ */
 
-/** Precision Glasses snap: if clicking within ~12 normalized units of a small UIA control center, snap dead-center so small buttons aren't missed on edges. */
-async function resolveSmartClickPoint(ctx, nx, ny) {
+/**
+ * Precision Glasses snap:
+ * 1) ONLY snap to a UIA control if the requested point actually lands INSIDE its bounding rectangle (+4px tolerance),
+ *    so clicks aimed at a circle/dot/button NEVER get pulled onto an adjacent button above/below/beside it!
+ * 2) Otherwise, if clicking a visual circle/icon/badge without UIA bounds, snap dead-center using visual shape centroid detection.
+ */
+async function resolveSmartClickPoint(ctx, nx, ny, opts = {}) {
   const m = ctx.screen.mapPoint(nx, ny, { scale: 1000 });
-  if (!ctx || !ctx.automation || typeof ctx.automation.inspectUi !== 'function') {
+  if (!ctx || !ctx.automation) {
     return { nx: m.normalized.x, ny: m.normalized.y, m, snapped: null };
   }
-  try {
-    const els = await Promise.race([
-      ctx.automation.inspectUi(100).catch(() => []),
-      sleep(320).then(() => [])
-    ]);
-    if (!Array.isArray(els) || !els.length) return { nx: m.normalized.x, ny: m.normalized.y, m, snapped: null };
-    const disp = (ctx.screen && typeof ctx.screen.currentDisplay === 'function') ? ctx.screen.currentDisplay() : null;
-    const sf = (disp && disp.scaleFactor) || 1;
-    const maxSnapPx = Math.round(20 * sf);
-    let best = null;
-    let bestDist = maxSnapPx + 1;
-    for (const el of els) {
-      if (!el || typeof el.x !== 'number' || typeof el.y !== 'number') continue;
-      if (!/^(Button|SplitButton|MenuItem|TabItem|CheckBox|RadioButton|Edit|Hyperlink)$/i.test(String(el.type || ''))) continue;
-      if (el.rect) {
-        const parts = String(el.rect).split(',').map(Number);
-        if (parts.length === 4 && parts.every(isFinite)) {
-          const w = parts[2] - parts[0];
-          const h = parts[3] - parts[1];
-          // Don't snap if the point is already comfortably inside a large region/box
-          if (w > 220 * sf || h > 90 * sf) continue;
+  const disp = (ctx.screen && typeof ctx.screen.currentDisplay === 'function') ? ctx.screen.currentDisplay() : null;
+  const sf = (disp && disp.scaleFactor) || 1;
+  const b = (disp && disp.bounds) || { x: 0, y: 0, width: 1920, height: 1080 };
+  let snappedToUia = false;
+  if (typeof ctx.automation.inspectUi === 'function' && !opts.preferVisualShape) {
+    try {
+      const els = await Promise.race([
+        ctx.automation.inspectUi(100).catch(() => []),
+        sleep(300).then(() => [])
+      ]);
+      if (Array.isArray(els) && els.length) {
+        const tol = Math.round(4 * sf);
+        let best = null;
+        let bestArea = Number.MAX_SAFE_INTEGER;
+        for (const el of els) {
+          if (!el || typeof el.x !== 'number' || typeof el.y !== 'number' || !el.rect) continue;
+          if (!/^(Button|SplitButton|MenuItem|TabItem|CheckBox|RadioButton|Edit|Hyperlink|Custom|Thumb|ListItem)$/i.test(String(el.type || ''))) continue;
+          const parts = String(el.rect).split(',').map(Number);
+          if (parts.length !== 4 || !parts.every(isFinite)) continue;
+          const [l, t, r, bot] = parts;
+          const w = r - l;
+          const h = bot - t;
+          // Strictly require the aimed coordinate to lie inside this control's real hitbox (never hijack neighboring buttons!)
+          if (m.native.x < l - tol || m.native.x > r + tol || m.native.y < t - tol || m.native.y > bot + tol) continue;
+          if (w > 140 * sf || h > 72 * sf) continue;
+          const area = w * h;
+          if (area < bestArea) {
+            bestArea = area;
+            best = el;
+          }
+        }
+        if (best) {
+          snappedToUia = true;
+          const dist = Math.hypot(best.x - m.native.x, best.y - m.native.y);
+          if (dist >= 2 && dist <= 75 * sf) {
+            const dip = ctx.screen.nativeToDip(best.x, best.y);
+            const snx = Math.max(0, Math.min(999, Math.round(((dip.x - b.x) / Math.max(1, b.width)) * 1000)));
+            const sny = Math.max(0, Math.min(999, Math.round(((dip.y - b.y) / Math.max(1, b.height)) * 1000)));
+            return {
+              nx: snx,
+              ny: sny,
+              m: { dip, native: { x: best.x, y: best.y }, display: disp, normalized: { x: snx, y: sny, scale: 1000 } },
+              snapped: best.name || best.type || 'UI Control'
+            };
+          }
         }
       }
-      const dist = Math.hypot(el.x - m.native.x, el.y - m.native.y);
-      if (dist <= maxSnapPx && dist < bestDist) {
-        bestDist = dist;
-        best = el;
+    } catch (_) { /* ignore */ }
+  }
+  // Visual circle / round button centroid refinement when no compact UIA button enclosed the click
+  if (!snappedToUia && !opts.disableShapeSnap && typeof ctx.automation.findShapeCenter === 'function') {
+    try {
+      const sh = await Promise.race([
+        ctx.automation.findShapeCenter(m.native.x, m.native.y, Math.round(58 * sf)).catch(() => null),
+        sleep(220).then(() => null)
+      ]);
+      if (sh && sh.found && isFinite(sh.x) && isFinite(sh.y)) {
+        const dist = Math.hypot(sh.x - m.native.x, sh.y - m.native.y);
+        if (dist >= 2 && dist <= 46 * sf) {
+          const dip = ctx.screen.nativeToDip(sh.x, sh.y);
+          const snx = Math.max(0, Math.min(999, Math.round(((dip.x - b.x) / Math.max(1, b.width)) * 1000)));
+          const sny = Math.max(0, Math.min(999, Math.round(((dip.y - b.y) / Math.max(1, b.height)) * 1000)));
+          return {
+            nx: snx,
+            ny: sny,
+            m: { dip, native: { x: sh.x, y: sh.y }, display: disp, normalized: { x: snx, y: sny, scale: 1000 } },
+            snapped: 'Visual Circle/Button Center (' + sh.width + 'x' + sh.height + ')'
+          };
+        }
       }
-    }
-    if (best && bestDist >= 3) {
-      const dip = ctx.screen.nativeToDip(best.x, best.y);
-      const b = (disp && disp.bounds) || { x: 0, y: 0, width: 1920, height: 1080 };
-      const snx = Math.max(0, Math.min(999, Math.round(((dip.x - b.x) / Math.max(1, b.width)) * 1000)));
-      const sny = Math.max(0, Math.min(999, Math.round(((dip.y - b.y) / Math.max(1, b.height)) * 1000)));
-      return {
-        nx: snx,
-        ny: sny,
-        m: { dip, native: { x: best.x, y: best.y }, display: disp, normalized: { x: snx, y: sny, scale: 1000 } },
-        snapped: best.name || best.type || 'UI Control'
-      };
-    }
-  } catch (_) { /* ignore */ }
+    } catch (_) { /* ignore */ }
+  }
   return { nx: m.normalized.x, ny: m.normalized.y, m, snapped: null };
 }
 
@@ -894,7 +929,8 @@ const TOOLS = [
       hold_ms: { type: 'integer', description: 'Hold mouse button down for this many milliseconds (long press, e.g. 1500-30000) before releasing.' },
       long_press: { type: 'boolean', description: 'Set true to long-press (~2000ms) at (x, y) if hold_ms is omitted.' },
       speed: { type: 'string', enum: ['adaptive', 'slow', 'medium', 'fast'], description: 'Optional cursor speed ("slow" for tiny/precision buttons, "medium", "fast", or "adaptive").' },
-      exact: { type: 'boolean', description: 'Set true to disable UIA button-center snap (for canvas/art coordinates).' }
+      exact: { type: 'boolean', description: 'Set true to disable UIA/shape center snapping (for freehand canvas coordinates).' },
+      prefer_shape_center: { type: 'boolean', description: 'Set true when clicking a visual circle, dot, radio indicator, or icon to snap to its geometric visual center.' }
     }), required: ['x', 'y'] },
     describe: (a) => {
       const h = resolveHoldMs(a, 0);
@@ -903,7 +939,9 @@ const TOOLS = [
     async run(a, ctx) {
       const btn = a.button || 'left';
       const holdMs = resolveHoldMs(a, 0);
-      const snap = (!a.exact && holdMs <= 80 && btn === 'left') ? await resolveSmartClickPoint(ctx, a.x, a.y) : null;
+      const snap = (!a.exact && holdMs <= 80 && btn === 'left')
+        ? await resolveSmartClickPoint(ctx, a.x, a.y, { preferVisualShape: !!a.prefer_shape_center })
+        : null;
       const tx = snap ? snap.nx : a.x;
       const ty = snap ? snap.ny : a.y;
       const m = await pointer(ctx, tx, ty, 1000, holdMs > 80 ? 'long-press' : (snap && snap.snapped ? ('Click ' + String(snap.snapped).slice(0, 22)) : 'click'), a.speed || '', true);

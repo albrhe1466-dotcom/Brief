@@ -405,6 +405,56 @@
       }
     }
 
+    /* OpenRouter Dynamic UI Morph + Custom Vector Star Shimmer (zero emojis!) */
+    #provider-morph-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9998;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    #provider-morph-overlay.active {
+      opacity: 1;
+    }
+    .provider-morph-sheen {
+      position: absolute;
+      top: -25%;
+      left: -45%;
+      width: 62%;
+      height: 155%;
+      transform: rotate(21deg) translateX(-110%);
+      filter: blur(22px);
+      animation: providerMorphSweep 0.96s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes providerMorphSweep {
+      0% { transform: rotate(21deg) translateX(-110%); opacity: 0; }
+      25% { opacity: 0.88; }
+      100% { transform: rotate(21deg) translateX(340%); opacity: 0; }
+    }
+    .provider-morph-star {
+      position: absolute;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0) rotate(-35deg);
+      animation: providerMorphStarPop var(--star-dur, 920ms) var(--star-delay, 0ms) cubic-bezier(0.18, 1.32, 0.32, 1) forwards;
+      will-change: transform, opacity;
+    }
+    @keyframes providerMorphStarPop {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.15) rotate(-45deg); filter: blur(3px); }
+      38% { opacity: 1; transform: translate(calc(-50% + var(--star-dx, 0px) * 0.45), calc(-50% + var(--star-dy, -18px) * 0.45)) scale(1.18) rotate(12deg); filter: blur(0px); }
+      72% { opacity: 0.92; transform: translate(calc(-50% + var(--star-dx, 0px) * 0.85), calc(-50% + var(--star-dy, -18px) * 0.85)) scale(0.95) rotate(28deg); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--star-dx, 0px)), calc(-50% + var(--star-dy, -18px))) scale(0.25) rotate(52deg); }
+    }
+    .composer-capsule.provider-morph-glow {
+      animation: composerMorphPulse 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes composerMorphPulse {
+      0% { box-shadow: 0 0 0 0 rgba(96, 165, 250, 0); transform: scale(1); }
+      35% { box-shadow: 0 0 38px 6px var(--morph-glow, rgba(96, 165, 250, 0.38)); transform: scale(1.012); }
+      100% { box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3); transform: scale(1); }
+    }
+
     /* =====================================================================
        APP SHELL LAYOUT (RAIL + SIDEBAR + MAIN + RIGHT LOG DRAWER)
     ===================================================================== */
@@ -1954,6 +2004,441 @@
       min-height: 0;
     }
 
+    #view-chat.active {
+      display: flex;
+    }
+
+    .chat-split-layout {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .chat-main-col {
+      position: relative;
+      flex: 1 1 100%;
+      width: 100%;
+      min-width: 0;
+      height: 100%;
+      transition: flex-basis 0.32s cubic-bezier(0.16, 1, 0.3, 1), width 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #view-chat.has-open-doc .chat-main-col {
+      flex: 0 0 var(--doc-left-pct, 50%);
+      width: var(--doc-left-pct, 50%);
+    }
+
+    .doc-split-resizer {
+      display: none;
+      width: 5px;
+      flex-shrink: 0;
+      cursor: col-resize;
+      background: rgba(255, 255, 255, 0.06);
+      transition: background 0.16s ease;
+    }
+
+    .doc-split-resizer:hover,
+    .doc-split-resizer.dragging {
+      background: rgba(96, 165, 250, 0.55);
+    }
+
+    #view-chat.has-open-doc .doc-split-resizer {
+      display: block;
+    }
+
+    .doc-split-pane {
+      display: none;
+      flex: 1 1 50%;
+      min-width: 0;
+      height: 100%;
+      flex-direction: column;
+      background: #17181c;
+      border-left: 1px solid rgba(255, 255, 255, 0.09);
+      animation: docPaneSlideIn 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #view-chat.has-open-doc .doc-split-pane {
+      display: flex;
+    }
+
+    @keyframes docPaneSlideIn {
+      from { opacity: 0; transform: translateX(22px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .doc-pane-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.02);
+      flex-shrink: 0;
+    }
+
+    .doc-tab-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .doc-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 210px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    .doc-tab-btn.active {
+      background: rgba(96, 165, 250, 0.14);
+      border-color: rgba(96, 165, 250, 0.38);
+      color: #f8fafc;
+    }
+
+    body[data-provider="anthropic"] .doc-tab-btn.active {
+      background: rgba(217, 119, 87, 0.16);
+      border-color: rgba(217, 119, 87, 0.44);
+    }
+
+    .doc-pane-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.015);
+      flex-shrink: 0;
+    }
+
+    .doc-pane-brand-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .doc-provider-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.28);
+    }
+
+    body[data-provider="anthropic"] .doc-provider-pill {
+      color: #fdba74;
+      background: rgba(217, 119, 87, 0.16);
+      border-color: rgba(217, 119, 87, 0.34);
+    }
+
+    body[data-provider="openai"] .doc-provider-pill {
+      color: #e5e7eb;
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .doc-pane-stats {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .doc-pane-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .doc-mode-seg {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .doc-mode-btn {
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .doc-mode-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    .doc-act-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11.8px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .doc-act-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+
+    .doc-act-btn.primary-pdf {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(248, 113, 113, 0.36);
+      color: #fecaca;
+    }
+
+    .doc-dl-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .doc-dl-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 165px;
+      padding: 5px;
+      border-radius: 10px;
+      background: #1f2229;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      z-index: 40;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .doc-dl-menu.open {
+      display: flex;
+    }
+
+    .doc-dl-menu button {
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
+    .doc-dl-menu button:hover {
+      background: rgba(96, 165, 250, 0.16);
+    }
+
+    .doc-pane-content {
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .doc-preview-scroll {
+      flex: 1 1 0;
+      overflow-y: auto;
+      padding: 22px 26px 40px;
+    }
+
+    .doc-preview-h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0 0 14px 0;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      line-height: 1.3;
+    }
+
+    .doc-preview-body {
+      max-width: 720px;
+      line-height: 1.72;
+      font-size: 14.2px;
+    }
+
+    .doc-editor-wrap {
+      flex: 1 1 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 18px;
+      min-height: 0;
+    }
+
+    .doc-editor-textarea {
+      flex: 1 1 0;
+      width: 100%;
+      resize: none;
+      border-radius: 10px;
+      padding: 14px;
+      background: #101216;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f1f5f9;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.65;
+      outline: none;
+    }
+
+    /* In-chat Claude/Brief Doc card & batch progress strip */
+    .doc-batch-panel {
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.03);
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+    }
+
+    .doc-batch-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .doc-batch-steps {
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .doc-batch-panel.collapsed .doc-batch-steps {
+      display: none;
+    }
+
+    .brief-doc-up-line {
+      font-size: 14px;
+      color: var(--text-primary);
+      margin: 4px 0 8px;
+    }
+
+    .brief-doc-inline-link {
+      color: #60a5fa;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+      background: none;
+      border: none;
+      font: inherit;
+    }
+
+    .brief-doc-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 460px;
+      padding: 12px 14px;
+      margin: 6px 0 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .brief-doc-card:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(96, 165, 250, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .brief-doc-card-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(59, 130, 246, 0.16);
+      color: #60a5fa;
+      flex-shrink: 0;
+    }
+
+    body[data-provider="anthropic"] .brief-doc-card-icon {
+      background: rgba(217, 119, 87, 0.18);
+      color: #fb923c;
+    }
+
+    body[data-provider="openai"] .brief-doc-card-icon {
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+    }
+
+    .brief-doc-card-meta {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .brief-doc-card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brief-doc-card-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    @media (max-width: 820px) {
+      #view-chat.has-open-doc .chat-main-col {
+        flex: 1 1 100%;
+        width: 100%;
+      }
+      #view-chat.has-open-doc .doc-split-resizer {
+        display: none;
+      }
+      #view-chat.has-open-doc .doc-split-pane {
+        position: absolute;
+        inset: 0;
+        z-index: 30;
+        width: 100%;
+      }
+    }
+
     #messages-scroll {
       position: absolute;
       inset: 0;
@@ -3448,9 +3933,9 @@
       0%, 100% { box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22), 0 4px 12px rgba(220, 38, 38, 0.4); }
       50% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0.34), 0 4px 18px rgba(220, 38, 38, 0.6); }
     }
-    /* Voice composer: the ordinary text field contracts into a spacious live speech surface. */
+    /* Voice composer: compact bottom bar that expands smoothly upward as live words arrive at the top. */
     .composer-capsule.is-recording-memo {
-      min-height: 176px;
+      min-height: 68px;
       padding: 12px 16px 12px;
       border-radius: 28px;
       border-color: rgba(96, 165, 250, 0.42);
@@ -3466,10 +3951,10 @@
       display: none;
       width: 100%;
       flex-direction: column;
-      justify-content: space-between;
-      min-height: 148px;
-      gap: 14px;
-      padding: 6px 5px 3px;
+      justify-content: flex-end;
+      min-height: 54px;
+      gap: 10px;
+      padding: 4px 5px 3px;
       border-radius: 20px;
       background: transparent;
       animation: voiceMemoReveal 0.48s 0.05s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -3477,7 +3962,7 @@
     @keyframes voiceSurfaceExpand {
       0% { min-height: 54px; transform: scale(0.985) translateY(5px); border-radius: 23px; opacity: 0.92; }
       48% { transform: scale(1.012) translateY(-2px); }
-      100% { min-height: 176px; transform: scale(1) translateY(0); border-radius: 28px; opacity: 1; }
+      100% { min-height: 68px; transform: scale(1) translateY(0); border-radius: 28px; opacity: 1; }
     }
     @keyframes voiceMemoReveal {
       0% { opacity: 0; transform: translateY(18px) scale(0.96); filter: blur(5px); }
@@ -3516,16 +4001,17 @@
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
     .voice-memo-live-wrap {
+      order: -1;
       width: 100%;
-      min-height: 58px;
-      max-height: 180px;
+      min-height: 36px;
+      max-height: 190px;
       overflow-y: auto;
-      padding: 10px 12px 6px;
+      padding: 4px 8px 6px;
       scroll-behavior: smooth;
-      border-radius: 16px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.075);
-      transform-origin: center bottom;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transform-origin: center top;
     }
     /* Hide the empty box & 0:02 timer completely until real spoken words arrive! */
     .voice-memo-live-wrap.is-empty {
@@ -3945,6 +4431,56 @@
       display: flex;
       flex-direction: column;
       gap: 11px;
+    }
+
+    .trace-touched-files {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(16, 16, 19, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .trace-file-row,
+    .trace-check-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: #d4d4d8;
+      min-width: 0;
+    }
+
+    .trace-file-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+
+    .trace-file-name {
+      color: #e4e4e7;
+      font-family: 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .trace-file-lines {
+      color: #a1a1aa;
+      font-family: 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
+      font-size: 11.5px;
+      flex: 0 0 auto;
+    }
+
+    .trace-check-row {
+      color: #a1a1aa;
+      font-size: 12px;
+      padding-top: 2px;
     }
 
     .trace-node {
@@ -8158,6 +8694,7 @@
   </style>
 </head>
 <body>
+  <div id="provider-morph-overlay" aria-hidden="true"></div>
   <div id="app-shell">
     <!-- =================================================================
          LEFT NARROW ICON RAIL
@@ -8436,7 +8973,7 @@
             <span id="header-update-label">Update</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.1.8-beta">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.1.9-beta">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -8644,10 +9181,55 @@
           </div>
         </section>
 
-        <!-- 3. ACTIVE CHAT / WORK THREAD -->
+        <!-- 3. ACTIVE CHAT / WORK THREAD + 50% SPLIT DOCUMENT STUDIO -->
         <section class="workspace-view" id="view-chat" aria-label="Conversation">
-          <div id="messages-scroll">
-            <div id="messages-list"></div>
+          <div class="chat-split-layout" id="chat-split-layout">
+            <div class="chat-main-col" id="chat-main-col">
+              <div id="messages-scroll">
+                <div id="messages-list"></div>
+              </div>
+            </div>
+            <div class="doc-split-resizer" id="doc-split-resizer" title="Drag to resize Document panel"></div>
+            <aside class="doc-split-pane" id="doc-split-pane" aria-label="Document Studio">
+              <div class="doc-pane-top">
+                <div class="doc-tab-strip" id="doc-tab-strip"></div>
+                <button class="icon-btn" id="doc-close-btn" type="button" title="Close document split view" aria-label="Close document">✕</button>
+              </div>
+              <div class="doc-pane-toolbar">
+                <div class="doc-pane-brand-wrap">
+                  <span class="doc-provider-pill" id="doc-pane-provider-pill">Brief Docs</span>
+                  <span class="doc-pane-stats" id="doc-pane-stats">0 words</span>
+                </div>
+                <div class="doc-pane-actions">
+                  <div class="doc-mode-seg">
+                    <button class="doc-mode-btn active" id="doc-mode-preview-btn" type="button">Preview</button>
+                    <button class="doc-mode-btn" id="doc-mode-edit-btn" type="button">Edit</button>
+                  </div>
+                  <button class="doc-act-btn primary-pdf" id="doc-export-pdf-btn" type="button" title="Convert &amp; save as PDF">PDF</button>
+                  <div class="doc-dl-wrap">
+                    <button class="doc-act-btn" id="doc-download-btn" type="button" title="Download document">Download ▾</button>
+                    <div class="doc-dl-menu" id="doc-download-menu">
+                      <button type="button" data-doc-dl="md">Markdown (.md)</button>
+                      <button type="button" data-doc-dl="doc">Word Doc (.doc)</button>
+                      <button type="button" data-doc-dl="html">Web Page (.html)</button>
+                      <button type="button" data-doc-dl="txt">Plain Text (.txt)</button>
+                    </div>
+                  </div>
+                  <button class="doc-act-btn" id="doc-share-btn" type="button" title="Share document">Share</button>
+                  <button class="doc-act-btn" id="doc-copy-btn" type="button" title="Copy document">Copy</button>
+                </div>
+              </div>
+              <div class="doc-pane-content">
+                <div class="doc-preview-scroll" id="doc-preview-scroll">
+                  <h1 class="doc-preview-h1" id="doc-preview-title"></h1>
+                  <div class="doc-preview-body msg-prose" id="doc-preview-body"></div>
+                </div>
+                <div class="doc-editor-wrap" id="doc-editor-wrap" style="display:none;">
+                  <input class="text-input doc-title-input" id="doc-title-input" type="text" placeholder="Document title…">
+                  <textarea class="doc-editor-textarea" id="doc-editor-textarea" dir="auto" spellcheck="true" placeholder="Edit your document inline…"></textarea>
+                </div>
+              </div>
+            </aside>
           </div>
         </section>
       </div>
@@ -8665,21 +9247,21 @@
             <div class="pop-section-label">Add Content &amp; Files</div>
             <div class="attach-menu-list">
               <button class="attach-menu-btn" id="attach-opt-files" type="button">
-                <span class="attach-menu-icon">📄</span>
+                <span class="attach-menu-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 2h8l5 5v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="#1e293b" stroke="#60a5fa" stroke-width="1.8"/><path d="M14 2v5h5" stroke="#60a5fa" stroke-width="1.8"/><path d="M8 12h8M8 16h6" stroke="#93c5fd" stroke-width="1.6" stroke-linecap="round"/></svg></span>
                 <span class="attach-menu-meta">
                   <span class="attach-menu-title">Select Files or Photos</span>
                   <span class="attach-menu-sub">Images, PDFs, code, documents, videos…</span>
                 </span>
               </button>
               <button class="attach-menu-btn" id="attach-opt-folder" type="button">
-                <span class="attach-menu-icon">📁</span>
+                <span class="attach-menu-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z" fill="#3b82f6" fill-opacity="0.22" stroke="#60a5fa" stroke-width="1.8"/></svg></span>
                 <span class="attach-menu-meta">
                   <span class="attach-menu-title">Select Folder / Project</span>
                   <span class="attach-menu-sub">Attach a folder path and file list from anywhere</span>
                 </span>
               </button>
               <button class="attach-menu-btn" id="attach-opt-screenshot" type="button">
-                <span class="attach-menu-icon">📷</span>
+                <span class="attach-menu-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="3.5" fill="#1e1530" stroke="#c084fc" stroke-width="1.9"/><circle cx="8.5" cy="9" r="1.9" fill="#d8b4fe"/><path d="M4.5 17.5l4.8-5.1 3.2 3.3 2.7-2.9 4.3 4.7" stroke="#c084fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                 <span class="attach-menu-meta">
                   <span class="attach-menu-title">Capture Desktop Screenshot</span>
                   <span class="attach-menu-sub">Snap your current screen and attach it</span>
@@ -8854,7 +9436,7 @@
 
                 <!-- Brief Code Inline Background vs Live Photos Quick Switch -->
                 <button class="selector-pill" id="brief-code-inline-toggle" type="button" title="Switch Brief Work between Background execution and Live Photos">
-                  <span id="brief-code-inline-label">📸 Live Photos</span>
+                  <span id="brief-code-inline-label" style="display:inline-flex;align-items:center;gap:6px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="3.5" fill="#1e1530" stroke="#c084fc" stroke-width="2"/><circle cx="8.5" cy="9" r="1.9" fill="#d8b4fe"/><path d="M4.5 17.5l4.8-5.1 3.2 3.3 2.7-2.9 4.3 4.7" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Live Photos</span></span>
                 </button>
               </div>
 
@@ -9550,7 +10132,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">News · v2.1.8-beta</span>
+          <span class="news-version-pill" id="news-live-version-pill">News · v2.1.9-beta</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -9558,10 +10140,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.1.8-beta — Serif Math, Photo Previews, Deep Ultra &amp; Spring Live Voice
+              Brief v2.1.9-beta — Document Studio, OpenRouter Morphing, 125+ SVG Logos &amp; Instant Live Voice
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              You are on <strong>v2.1.8-beta</strong> · Crisp serif math equations, real photo previews with Ctrl+V screenshot paste, deep Ultra reasoning, and spring word-by-word voice dictation.
+              You are on <strong>v2.1.9-beta</strong> · Chat Document Studio with 50% split tab &amp; PDF export, OpenRouter dynamic UI morphing with custom Bezier stars, 125+ real SVG logos &amp; #L1-N file trace, faster voice dictation, and precision shape clicking.
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -9600,7 +10182,7 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.1.8-beta</span>
+              <span id="news-col-ver-label">What’s New in v2.1.9-beta</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
               <li><strong>Ultra Thinking:</strong> Uses bounded provider reasoning and response caps where supported, without artificial waiting.</li>
@@ -9772,6 +10354,7 @@
           captureSharePreview: async () => ({ base64: '' }),
           runChat: (payload) => callAndroidAsync('runChatAsync', payload),
           runWork: (payload) => callAndroidAsync('runWorkAsync', payload),
+          exportDocumentPdf: (payload) => callAndroidAsync('exportDocumentPdfAsync', payload),
           transcribeVoice: (payload) => callAndroidAsync('transcribeVoiceAsync', payload),
           startNativeVoiceMemo: async (languageTag) => JSON.parse(window.BriefAndroidBridge.startNativeVoiceMemoJson(String(languageTag || 'en-US'))),
           stopNativeVoiceMemo: async (cancel) => JSON.parse(window.BriefAndroidBridge.stopNativeVoiceMemoJson(!!cancel)),
@@ -9801,6 +10384,7 @@
           onMcpUpdated: (fn) => subAndroid('mcp:updated', fn),
           onCursorEvent: (fn) => subAndroid('cursor:event', fn),
           onWebSources: (fn) => subAndroid('agent:web-sources', fn),
+          onDocProgress: (fn) => subAndroid('agent:doc-progress', fn),
           onVoiceRms: (fn) => subAndroid('voice:rms', fn),
           onVoiceState: (fn) => subAndroid('voice:state', fn),
           onVoicePartial: (fn) => subAndroid('voice:partial', fn),
@@ -10222,45 +10806,295 @@
         return lines.map((line) => highlightLineTokens(line, lang)).join('\n');
       }
 
+      const _badgeLogo = (bg, txt, fg, fs, rx) =>
+        '<rect x="2" y="2" width="20" height="20" rx="' + (rx || 4) + '" fill="' + bg + '"/>' +
+        '<text x="12" y="15.4" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-weight="800" font-size="' + (fs || 9.2) + '" fill="' + (fg || '#fff') + '">' + txt + '</text>';
+
+      const TECH_LOGO_DEFS = {
+        html: '<path d="M8.5 6.5L3 12l5.5 5.5" stroke="#f97316" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M15.5 6.5L21 12l-5.5 5.5" stroke="#ea580c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M13.5 5l-3 14" stroke="#fb923c" stroke-width="2" stroke-linecap="round"/>',
+        css: '<path d="M3 2l1.6 18L12 22l7.4-2L21 2H3z" fill="#264de4"/><path d="M12 4v16.3l6-1.6L19.3 4H12z" fill="#2965f1"/><path d="M7.8 8.2h8.4l-.3 2.4h-3.6l3.3 1.4-.5 5-3.1 1-3.1-1-.2-2h2l.1.9 1.2.4 1.2-.4.2-2H8.4l.2-2.2h3.5l.2-1.2H7.6l.2-2.3z" fill="#fff"/>',
+        scss: _badgeLogo('#cd6799', 'SCSS', '#fff', 7.2),
+        sass: _badgeLogo('#c6538c', 'SASS', '#fff', 7.2),
+        less: _badgeLogo('#1d365d', 'LESS', '#fff', 7.2),
+        js: '<rect x="2" y="2" width="20" height="20" rx="4" fill="#f7df1e"/><path d="M11 16.6c0 1.7-.9 2.6-2.5 2.6-1 0-1.9-.5-2.3-1.2l1.3-.8c.2.4.5.6.9.6.5 0 .8-.2.8-1V11H11v5.6zm3.3 2.6c-1.4 0-2.5-.7-3-1.7l1.3-.8c.3.6.8 1 1.6 1 .7 0 1.2-.3 1.2-.8 0-.5-.4-.7-1.3-1.1l-.5-.2c-1.4-.6-2.2-1.3-2.2-2.7 0-1.3 1-2.3 2.6-2.3 1.1 0 1.9.4 2.5 1.4l-1.3.8c-.3-.5-.6-.7-1.2-.7-.5 0-.9.3-.9.7 0 .5.3.7 1.1 1l.5.2c1.6.7 2.4 1.4 2.4 2.9 0 1.6-1.2 2.5-2.8 2.5z" fill="#111"/>',
+        ts: _badgeLogo('#3178c6', 'TS', '#fff', 10.5),
+        tsx: _badgeLogo('#2563eb', 'TSX', '#fff', 8.2),
+        jsx: _badgeLogo('#0891b2', 'JSX', '#fff', 8.2),
+        py: '<path d="M12 2c-3.3 0-3.1 1.4-3.1 1.4v1.5h3.2v.5H7.6S5.5 5.1 5.5 8.6s1.8 3.4 1.8 3.4h1.1V10.3s-.1-1.8 1.8-1.8h3.1s1.7 0 1.7-1.7V4s.3-2-3-2zm-1.7 1.2a.6.6 0 1 1 0 1.2.6.6 0 0 1 0-1.2z" fill="#3776ab"/><path d="M12 22c3.3 0 3.1-1.4 3.1-1.4v-1.5h-3.2v-.5h4.5s2.1.3 2.1-3.2-1.8-3.4-1.8-3.4h-1.1v1.7s.1 1.8-1.8 1.8h-3.1s-1.7 0-1.7 1.7V20s-.3 2 3 2zm1.7-1.2a.6.6 0 1 1 0-1.2.6.6 0 0 1 0 1.2z" fill="#ffd343"/>',
+        java: '<path d="M8 17s-2 .6.8 1c3.4.4 5.2.3 9-.4 0 0 .9.5 2.1.9-7.5 3.2-17-.2-11.9-1.5z" fill="#5382a1"/><path d="M7 14s-2.4 1.2.8 1.5c3.8.4 6.8.4 12-.6 0 0 .8.6 1.9.9-10.2 3-21.5.2-14.7-1.8z" fill="#5382a1"/><path d="M13.5 9.8c1.4-1.6-.4-3.1-.4-3.1s3.6-1.9 1.9-4.2C13.4.3 12 4.1 12 4.1S9.6 5.5 11.4 8.2c.6.9-.3 1.7-.3 1.7s1.4-.7 2.4-.1z" fill="#f89820"/>',
+        csharp: '<text x="12" y="16.2" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-weight="900" font-size="11.5" fill="#2dd4bf">C#</text>',
+        cpp: _badgeLogo('#00599c', 'C++', '#fff', 8.4),
+        c: _badgeLogo('#555599', 'C', '#fff', 11.5),
+        h: _badgeLogo('#4338ca', '.H', '#fff', 10),
+        go: _badgeLogo('#00add8', 'GO', '#fff', 9.6),
+        rust: _badgeLogo('#ce422b', 'RS', '#fff', 9.6),
+        rb: '<polygon points="12,3 20,9 12,21 4,9" fill="#cc342d"/><polygon points="12,3 17,9 12,13 7,9" fill="#f87171" opacity="0.45"/>',
+        php: _badgeLogo('#777bb4', 'PHP', '#fff', 8.2, 6),
+        swift: _badgeLogo('#f05138', 'SW', '#fff', 9.2),
+        kt: '<path d="M3 3h18L12 12l9 9H3V3z" fill="#7f52ff"/><path d="M3 3h9l-9 9V3z" fill="#c711e1"/>',
+        kts: _badgeLogo('#7f52ff', 'KTS', '#fff', 8),
+        dart: '<polygon points="5,7 13,3 21,11 17,19 9,19" fill="#0175c2"/><polygon points="5,7 13,3 13,13 5,15" fill="#13b9fd"/>',
+        luau: _badgeLogo('#00a2ff', 'LUAU', '#fff', 6.8),
+        lua: '<circle cx="12" cy="13" r="8" fill="#000080"/><circle cx="15" cy="9" r="2.2" fill="#fff"/><circle cx="19" cy="5.5" r="2" fill="#000080"/>',
+        sql: _badgeLogo('#0284c7', 'SQL', '#fff', 8.4),
+        graphql: '<polygon points="12,2 20.5,7 20.5,17 12,22 3.5,17 3.5,7" fill="none" stroke="#e535ab" stroke-width="1.9"/><circle cx="12" cy="12" r="2" fill="#e535ab"/>',
+        wasm: _badgeLogo('#654ff0', 'WASM', '#fff', 6.5),
+        r: _badgeLogo('#276dc3', 'R', '#fff', 11.5),
+        scala: _badgeLogo('#dc322f', 'SC', '#fff', 9.5),
+        perl: _badgeLogo('#39457e', 'PL', '#fff', 9.5),
+        hs: _badgeLogo('#5e5086', 'HS', '#fff', 9.5),
+        ex: _badgeLogo('#6e4a7e', 'EX', '#fff', 9.5),
+        clj: _badgeLogo('#5881d8', 'CLJ', '#fff', 8.2),
+        zig: _badgeLogo('#f7a41d', 'ZIG', '#111', 8.4),
+        nim: _badgeLogo('#ffe953', 'NIM', '#111', 8.2),
+        groovy: _badgeLogo('#4298b8', 'GRV', '#fff', 8),
+        matlab: _badgeLogo('#e16737', 'MAT', '#fff', 8),
+        powershell: _badgeLogo('#012456', 'PS>', '#60a5fa', 8.8),
+        bash: _badgeLogo('#293138', '$_', '#4ade80', 9.8),
+        sh: _badgeLogo('#1f2937', 'SH', '#86efac', 9.6),
+        bat: _badgeLogo('#334155', 'BAT', '#cbd5e1', 8.2),
+        cmd: _badgeLogo('#0f172a', 'CMD', '#94a3b8', 7.8),
+        asm: _badgeLogo('#475569', 'ASM', '#f8fafc', 7.8),
+        react: '<circle cx="12" cy="12" r="2.2" fill="#61dafb"/><ellipse cx="12" cy="12" rx="9" ry="3.5" fill="none" stroke="#61dafb" stroke-width="1.4"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(60 12 12)" fill="none" stroke="#61dafb" stroke-width="1.4"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(-60 12 12)" fill="none" stroke="#61dafb" stroke-width="1.4"/>',
+        vue: '<polygon points="2,4 7,4 12,13 17,4 22,4 12,21" fill="#41b883"/><polygon points="6.5,4 12,13.5 17.5,4 14.5,4 12,8.4 9.5,4" fill="#35495e"/>',
+        svelte: _badgeLogo('#ff3e00', 'SV', '#fff', 9.5),
+        angular: '<polygon points="12,2 21,5.5 19.5,17 12,22 4.5,17 3,5.5" fill="#dd0031"/><path d="M12 5.5l-4.5 10h1.9l.9-2.2h3.4l.9 2.2h1.9L12 5.5zm0 3.3l1.1 2.9h-2.2L12 8.8z" fill="#fff"/>',
+        nextjs: '<circle cx="12" cy="12" r="9.5" fill="#09090b" stroke="#e4e4e7" stroke-width="1.5"/><path d="M8.5 16V8l8.5 10.5M15.5 8v4.5" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/>',
+        nuxt: _badgeLogo('#00dc82', 'NUXT', '#042f2e', 6.8),
+        astro: _badgeLogo('#ff5d01', 'AST', '#fff', 8),
+        solid: _badgeLogo('#2c4f7c', 'SOL', '#fff', 8),
+        remix: _badgeLogo('#18181b', 'RMX', '#f4f4f5', 8),
+        vite: '<polygon points="4,4 12,21 20,4 12,8" fill="#646cff"/><polygon points="10.5,4 14.5,4 12,13 14.8,13 10.2,19.5 11.4,14 9,14" fill="#ffd21e"/>',
+        webpack: _badgeLogo('#1c78c0', 'WP', '#fff', 9.5),
+        babel: _badgeLogo('#f9dc3e', 'BBL', '#111', 8),
+        eslint: _badgeLogo('#4b32c3', 'ESL', '#fff', 8),
+        prettier: _badgeLogo('#1a2b34', 'PRT', '#f7b93e', 8),
+        tailwind: '<path d="M7.5 10.5c1-2.5 2.7-3.5 5-3 1.7.4 2.6 1.5 3.6 2.1.9.5 1.9.4 2.9-.6-1 2.5-2.7 3.5-5 3-1.7-.4-2.6-1.5-3.6-2.1-.9-.5-1.9-.4-2.9.6zM4.5 16c1-2.5 2.7-3.5 5-3 1.7.4 2.6 1.5 3.6 2.1.9.5 1.9.4 2.9-.6-1 2.5-2.7 3.5-5 3-1.7-.4-2.6-1.5-3.6-2.1-.9-.5-1.9-.4-2.9.6z" fill="#38bdf8"/>',
+        bootstrap: _badgeLogo('#7952b3', 'B', '#fff', 12),
+        node: '<polygon points="12,2 20.5,7 20.5,17 12,22 3.5,17 3.5,7" fill="#539e43"/><text x="12" y="14.5" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="7" fill="#fff">JS</text>',
+        deno: _badgeLogo('#09090b', 'DENO', '#fff', 6.8),
+        bun: _badgeLogo('#fbf0df', 'BUN', '#14110f', 8.2),
+        npm: _badgeLogo('#cb3837', 'npm', '#fff', 8.2),
+        pnpm: _badgeLogo('#f69220', 'pnpm', '#111', 6.8),
+        yarn: _badgeLogo('#2c8ebb', 'YRN', '#fff', 8),
+        electron: '<circle cx="12" cy="12" r="9.5" fill="#1b1c26" stroke="#9feaf9" stroke-width="1.5"/><circle cx="12" cy="12" r="2.2" fill="#9feaf9"/>',
+        tauri: _badgeLogo('#24c8db', 'TAU', '#083344', 8),
+        express: _badgeLogo('#27272a', 'EX', '#fafafa', 9.5),
+        nestjs: _badgeLogo('#e0234e', 'NEST', '#fff', 6.8),
+        django: _badgeLogo('#092e20', 'dj', '#44b78b', 10),
+        flask: _badgeLogo('#18181b', 'FLK', '#e4e4e7', 8),
+        fastapi: _badgeLogo('#009688', 'FAPI', '#fff', 6.8),
+        spring: _badgeLogo('#6db33f', 'SPR', '#fff', 8),
+        rails: _badgeLogo('#cc0000', 'ROR', '#fff', 8),
+        laravel: _badgeLogo('#ff2d20', 'LRV', '#fff', 8),
+        unity: '<path d="M12 2l8 4.6v9.2L12 20.5 4 15.8V6.6L12 2zm0 3.2L7 8.1l5 2.9 5-2.9-5-2.9zm-5.6 5.2v4.6l4.6 2.7v-4.6L6.4 10.4zm11.2 0L13 13.1v4.6l4.6-2.7v-4.6z" fill="#e4e4e7"/>',
+        unreal: '<circle cx="12" cy="12" r="9.5" fill="#18181b" stroke="#e4e4e7" stroke-width="1.6"/><path d="M8.5 7.5v6.2c0 1.8 1.5 3.1 3.5 3.1s3.5-1.3 3.5-3.1V7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+        godot: _badgeLogo('#478cbf', 'GDT', '#fff', 8),
+        roblox: '<g transform="rotate(-14 12 12)"><rect x="3" y="3" width="18" height="18" rx="2.5" fill="#0ea5e9"/><rect x="9.5" y="9.5" width="5" height="5" rx="0.8" fill="#161618"/></g>',
+        blender: '<circle cx="13" cy="13" r="7" fill="#ea7600"/><circle cx="13" cy="13" r="3" fill="#ffffff"/><circle cx="13" cy="13" r="1.6" fill="#265787"/><path d="M12 6l-5-3M7 10H2.5M8.5 14.5L5 18" stroke="#ea7600" stroke-width="2" stroke-linecap="round"/>',
+        maya: _badgeLogo('#0696d7', 'MYA', '#fff', 8),
+        houdini: _badgeLogo('#ff4713', 'HOU', '#fff', 8),
+        zbrush: _badgeLogo('#2a2a2e', 'ZB', '#f59e0b', 9.5),
+        figma: '<circle cx="15" cy="12" r="3" fill="#1abcfe"/><path d="M9 3h3v6H9a3 3 0 0 1 0-6z" fill="#f24e1e"/><path d="M12 3h3a3 3 0 0 1 0 6h-3V3z" fill="#ff7262"/><path d="M9 9h3v6H9a3 3 0 0 1 0-6z" fill="#a259ff"/><path d="M9 15h3v3a3 3 0 1 1-3-3z" fill="#0acf83"/>',
+        photoshop: _badgeLogo('#001e36', 'Ps', '#31a8ff', 10.5),
+        illustrator: _badgeLogo('#330000', 'Ai', '#ff9a00', 10.5),
+        premiere: _badgeLogo('#00005b', 'Pr', '#9999ff', 10.5),
+        aftereffects: _badgeLogo('#00005b', 'Ae', '#cf96fd', 10.5),
+        davinci: _badgeLogo('#1e293b', 'DR', '#38bdf8', 9.5),
+        capcut: '<rect x="2" y="2" width="20" height="20" rx="4.5" fill="#18181b"/><path d="M6 8l12 8M18 8L6 16" stroke="#f4f4f5" stroke-width="2.1" stroke-linecap="round"/>',
+        mspaint: _badgeLogo('#0284c7', 'PNT', '#fef08a', 8),
+        audacity: _badgeLogo('#0000cc', 'AUD', '#facc15', 7.8),
+        obs: _badgeLogo('#18181b', 'OBS', '#e4e4e7', 7.8),
+        vscode: '<path d="M17.5 2L22 4.2v15.6L17.5 22 9 14.2 4.5 17.5 2 16V8l2.5-1.5L9 9.8 17.5 2zm0 5.3L12.1 12l5.4 4.7V7.3z" fill="#007acc"/>',
+        visualstudio: '<path d="M17.2 2.4L21.6 4.5v15L17.2 21.6 8.5 14 4.4 17.2 2.4 16V8l2-1.2L8.5 10 17.2 2.4zm.3 5.2L12.3 12l5.2 4.4V7.6z" fill="#a855f7"/>',
+        csproj: '<path d="M17.2 2.4L21.6 4.5v15L17.2 21.6 8.5 14 4.4 17.2 2.4 16V8l2-1.2L8.5 10 17.2 2.4zm.3 5.2L12.3 12l5.2 4.4V7.6z" fill="#9333ea"/>',
+        sln: _badgeLogo('#7e22ce', 'SLN', '#fff', 8),
+        intellij: _badgeLogo('#18181b', 'IJ', '#fe315d', 10),
+        pycharm: _badgeLogo('#18181b', 'PC', '#21d789', 10),
+        webstorm: _badgeLogo('#18181b', 'WS', '#00cdd7', 10),
+        androidstudio: _badgeLogo('#3ddc84', 'AS', '#073042', 9.5),
+        xcode: _badgeLogo('#147efb', 'XC', '#fff', 9.5),
+        neovim: _badgeLogo('#57a143', 'NV', '#fff', 9.5),
+        vim: _badgeLogo('#019733', 'VIM', '#fff', 8.2),
+        sublime: _badgeLogo('#ff9800', 'ST', '#18181b', 9.5),
+        cursor: '<polygon points="5,3 19,12 12,13.5 15,20 12,21 9,14.5 5,18" fill="#e4e4e7"/>',
+        windsurf: _badgeLogo('#09b6a2', 'WSF', '#fff', 7.8),
+        json: '<rect x="2" y="2" width="20" height="20" rx="4" fill="#27272a"/><text x="12" y="15.5" text-anchor="middle" font-family="monospace" font-weight="800" font-size="11" fill="#facc15">{}</text>',
+        yaml: _badgeLogo('#cb171e', 'YML', '#fff', 8),
+        toml: _badgeLogo('#9c4221', 'TML', '#fff', 8),
+        xml: _badgeLogo('#ea580c', 'XML', '#fff', 8),
+        ini: _badgeLogo('#475569', 'INI', '#e2e8f0', 8.2),
+        env: _badgeLogo('#ca8a04', 'ENV', '#fff', 8),
+        csv: _badgeLogo('#16a34a', 'CSV', '#fff', 8.2),
+        md: '<rect x="2" y="4" width="20" height="16" rx="3" fill="#27272a" stroke="#a1a1aa" stroke-width="1.3"/><path d="M5.5 15.5v-7h2l2 2.8 2-2.8h2v7h-2v-4l-2 2.7-2-2.7v4h-2zm10.5 0v-4.2h-1.8L16.8 8l2.6 3.3h-1.8v4.2h-1.6z" fill="#e4e4e7"/>',
+        txt: '<path d="M6 2h8l5 5v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="none" stroke="#94a3b8" stroke-width="1.9"/><path d="M14 2v5h5M8 12h8M8 16h5" stroke="#94a3b8" stroke-width="1.7" stroke-linecap="round"/>',
+        textfile: '<path d="M6 2h8l5 5v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="none" stroke="#94a3b8" stroke-width="1.9"/><path d="M14 2v5h5M8 12h8M8 16h5" stroke="#94a3b8" stroke-width="1.7" stroke-linecap="round"/>',
+        pdf: _badgeLogo('#dc2626', 'PDF', '#fff', 8.2),
+        doc: _badgeLogo('#2563eb', 'DOC', '#fff', 8),
+        docx: _badgeLogo('#1d4ed8', 'DOC', '#fff', 8),
+        xlsx: _badgeLogo('#15803d', 'XLS', '#fff', 8.2),
+        pptx: _badgeLogo('#d24726', 'PPT', '#fff', 8.2),
+        rtf: _badgeLogo('#3b82f6', 'RTF', '#fff', 8.2),
+        log: _badgeLogo('#52525b', 'LOG', '#d4d4d8', 8),
+        license: _badgeLogo('#854d0e', 'LIC', '#fef08a', 8.2),
+        lock: _badgeLogo('#3f3f46', 'LCK', '#d4d4d8', 8),
+        git: '<rect x="5" y="5" width="14" height="14" rx="2.5" transform="rotate(45 12 12)" fill="#f05032"/><circle cx="12" cy="9" r="1.4" fill="#fff"/><circle cx="12" cy="15" r="1.4" fill="#fff"/><path d="M12 9v6" stroke="#fff" stroke-width="1.6"/>',
+        github: '<circle cx="12" cy="12" r="9.5" fill="#18181b"/><path d="M9 17.5c-3 .9-3-1.5-4.2-1.8m8.4 3.3v-2.4c0-.7.2-1.1.5-1.4 1.8-.2 3.7-.9 3.7-4 0-.9-.3-1.6-.9-2.2.1-.2.4-1.1-.1-2.2 0 0-.7-.2-2.3.9a7.8 7.8 0 0 0-4.2 0c-1.6-1.1-2.3-.9-2.3-.9-.5 1.1-.2 2-.1 2.2-.6.6-.9 1.3-.9 2.2 0 3.1 1.9 3.8 3.7 4 .3.3.5.8.5 1.5V19" fill="none" stroke="#f4f4f5" stroke-width="1.5" stroke-linecap="round"/>',
+        gitlab: _badgeLogo('#fc6d26', 'GLB', '#fff', 8),
+        docker: _badgeLogo('#2496ed', 'DCK', '#fff', 8),
+        kubernetes: _badgeLogo('#326ce5', 'K8S', '#fff', 8),
+        terraform: _badgeLogo('#7b42bc', 'TF', '#fff', 10),
+        ansible: _badgeLogo('#1a1918', 'ANS', '#fff', 8),
+        nginx: _badgeLogo('#009639', 'NGX', '#fff', 8),
+        apache: _badgeLogo('#d22128', 'APC', '#fff', 8),
+        caddy: _badgeLogo('#1f88c0', 'CDY', '#fff', 8),
+        postgres: _badgeLogo('#336791', 'PG', '#fff', 10),
+        mysql: _badgeLogo('#00758f', 'SQL', '#f29111', 8.2),
+        sqlite: _badgeLogo('#0f80cc', 'LITE', '#fff', 7),
+        mongodb: _badgeLogo('#47a248', 'MDB', '#fff', 8),
+        redis: _badgeLogo('#dc382d', 'RDS', '#fff', 8),
+        firebase: _badgeLogo('#f57c00', 'FB', '#fff', 10),
+        supabase: _badgeLogo('#3ecf8e', 'SUP', '#042f2e', 8),
+        prisma: _badgeLogo('#0c344b', 'PRS', '#fff', 8),
+        photo: '<rect x="2.5" y="3.5" width="19" height="17" rx="3.5" fill="#1e1530" stroke="#c084fc" stroke-width="2"/><circle cx="8.5" cy="9" r="1.9" fill="#d8b4fe"/><path d="M4.5 17.5l4.8-5.1 3.2 3.3 2.7-2.9 4.3 4.7" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+        video: _badgeLogo('#9333ea', 'VID', '#fff', 8.2),
+        audio: _badgeLogo('#db2777', 'AUD', '#fff', 8),
+        svg: _badgeLogo('#f59e0b', 'SVG', '#111', 8.2),
+        font: _badgeLogo('#6366f1', 'FNT', '#fff', 8),
+        archive: _badgeLogo('#a16207', 'ZIP', '#fff', 8.5),
+        binary: _badgeLogo('#334155', 'BIN', '#94a3b8', 8.2),
+        folder: '<path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z" fill="#3b82f6" fill-opacity="0.24" stroke="#60a5fa" stroke-width="1.8"/>',
+        shield: '<path d="M12 2.8l7.5 3.1v5.6c0 4.9-3.2 9.1-7.5 10.5-4.3-1.4-7.5-5.6-7.5-10.5V5.9L12 2.8z" fill="none" stroke="#a1a1aa" stroke-width="1.8" stroke-linejoin="round"/>',
+        mcp: '<path d="M12 2v6" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round"/><path d="M7 8h10l-1 6a4 4 0 0 1-8 0L7 8z" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round"/><path d="M12 18v4" stroke="#60a5fa" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="2" r="1.5" fill="#60a5fa"/>',
+        terminal: '<rect x="2" y="3" width="20" height="18" rx="3.5" fill="#334155"/><path d="M7 9l3.5 3L7 15m5.5 0H17" stroke="#38bdf8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+        browser: '<circle cx="12" cy="12" r="9.5" fill="none" stroke="#60a5fa" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5" fill="none" stroke="#60a5fa" stroke-width="1.5"/><path d="M2.8 12h18.4" stroke="#60a5fa" stroke-width="1.5"/>',
+        youtube: '<rect x="2" y="4.5" width="20" height="15" rx="4" fill="#ef4444"/><polygon points="10,8.5 16.5,12 10,15.5" fill="#fff"/>',
+        chrome: '<circle cx="12" cy="12" r="9.5" fill="#16a34a"/><circle cx="12" cy="12" r="4.2" fill="#2563eb" stroke="#fff" stroke-width="1.4"/>',
+        edge: _badgeLogo('#0284c7', 'EDG', '#fff', 8),
+        firefox: _badgeLogo('#ea580c', 'FFX', '#fff', 8),
+        android: '<rect x="5" y="9" width="14" height="10" rx="2" fill="#3ddc84"/><path d="M6.5 9a5.5 5.5 0 0 1 11 0H6.5z" fill="#3ddc84"/><circle cx="9.5" cy="6.6" r="0.8" fill="#073042"/><circle cx="14.5" cy="6.6" r="0.8" fill="#073042"/>',
+        windows: '<rect x="3" y="3" width="8" height="8" fill="#38bdf8"/><rect x="13" y="3" width="8" height="8" fill="#38bdf8"/><rect x="3" y="13" width="8" height="8" fill="#38bdf8"/><rect x="13" y="13" width="8" height="8" fill="#38bdf8"/>',
+        linux: _badgeLogo('#f59e0b', 'LNX', '#111', 8.2),
+        apple: _badgeLogo('#27272a', 'MAC', '#f4f4f5', 8),
+        control: '<path d="M5 3l13 9-6 1.5 2.5 5.5-2.4 1.1L9.6 14.5 5 18V3z" fill="#0a0a0c" stroke="#60a5fa" stroke-width="1.6"/>'
+      };
+
       function techLogoSvg(kind, size) {
         const s = size || 14;
-        if (kind === 'html') {
-          return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.5 6.5L3 12l5.5 5.5" stroke="#f97316" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 6.5L21 12l-5.5 5.5" stroke="#ea580c" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 5l-3 14" stroke="#fb923c" stroke-width="2.1" stroke-linecap="round"/></svg>';
+        const inner = TECH_LOGO_DEFS[String(kind || '').toLowerCase()] || TECH_LOGO_DEFS.control;
+        return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true">' + inner + '</svg>';
+      }
+
+      function fileLogoForPath(filePath) {
+        const raw = String(filePath || '').trim();
+        const base = raw.split(/[\\/]/).pop() || raw;
+        const lower = base.toLowerCase();
+        const ext = lower.includes('.') ? lower.split('.').pop() : '';
+        const extMap = {
+          cs: ['csharp', 'C#'],
+          csproj: ['visualstudio', 'VS Project'],
+          sln: ['sln', 'Solution'],
+          html: ['html', 'HTML'],
+          htm: ['html', 'HTML'],
+          css: ['css', 'CSS'],
+          scss: ['scss', 'SCSS'],
+          sass: ['sass', 'Sass'],
+          less: ['less', 'Less'],
+          js: ['js', 'JS'],
+          mjs: ['js', 'JS'],
+          cjs: ['js', 'JS'],
+          jsx: ['jsx', 'JSX'],
+          ts: ['ts', 'TS'],
+          tsx: ['tsx', 'TSX'],
+          py: ['py', 'Python'],
+          java: ['java', 'Java'],
+          kt: ['kt', 'Kotlin'],
+          kts: ['kts', 'Gradle'],
+          rb: ['rb', 'Ruby'],
+          rs: ['rust', 'Rust'],
+          go: ['go', 'Go'],
+          cpp: ['cpp', 'C++'],
+          cc: ['cpp', 'C++'],
+          cxx: ['cpp', 'C++'],
+          c: ['c', 'C'],
+          h: ['h', 'Header'],
+          hpp: ['h', 'Header'],
+          php: ['php', 'PHP'],
+          swift: ['swift', 'Swift'],
+          dart: ['dart', 'Dart'],
+          luau: ['luau', 'Luau'],
+          lua: ['lua', 'Lua'],
+          rbxl: ['roblox', 'Roblox'],
+          rbxlx: ['roblox', 'Roblox'],
+          unity: ['unity', 'Unity'],
+          blend: ['blender', 'Blender'],
+          vue: ['vue', 'Vue'],
+          svelte: ['svelte', 'Svelte'],
+          sql: ['sql', 'SQL'],
+          ps1: ['powershell', 'PowerShell'],
+          sh: ['sh', 'Shell'],
+          bat: ['bat', 'Batch'],
+          cmd: ['cmd', 'CMD'],
+          json: ['json', 'JSON'],
+          yaml: ['yaml', 'YAML'],
+          yml: ['yaml', 'YAML'],
+          toml: ['toml', 'TOML'],
+          xml: ['xml', 'XML'],
+          md: ['md', 'Markdown'],
+          txt: ['textfile', 'Text'],
+          pdf: ['pdf', 'PDF'],
+          doc: ['doc', 'Word'],
+          docx: ['docx', 'Word'],
+          xlsx: ['xlsx', 'Excel'],
+          pptx: ['pptx', 'Slides'],
+          png: ['photo', 'Image'],
+          jpg: ['photo', 'Image'],
+          jpeg: ['photo', 'Image'],
+          webp: ['photo', 'Image'],
+          gif: ['photo', 'Image'],
+          bmp: ['photo', 'Image'],
+          svg: ['svg', 'SVG'],
+          mp4: ['video', 'Video'],
+          mov: ['video', 'Video'],
+          mp3: ['audio', 'Audio'],
+          wav: ['audio', 'Audio'],
+          zip: ['archive', 'ZIP']
+        };
+        if (extMap[ext]) return { kind: extMap[ext][0], label: extMap[ext][1] };
+        if (lower === 'dockerfile') return { kind: 'docker', label: 'Docker' };
+        if (lower.startsWith('.env')) return { kind: 'env', label: 'Env' };
+        return { kind: 'textfile', label: 'File' };
+      }
+
+      function collectTouchedFilesFromSteps(steps) {
+        const list = Array.isArray(steps) ? steps : [];
+        const seen = new Map();
+        for (const s of list) {
+          if (!s) continue;
+          const args = s.args || {};
+          const p = String(args.path || args.filePath || args.targetPath || '').trim();
+          if (!p) continue;
+          const base = p.split(/[\\/]/).pop() || p;
+          if (!/\.[a-z0-9]{1,8}$/i.test(base)) continue;
+          const logo = fileLogoForPath(base);
+          let lineLabel = '';
+          const start = Number(args.startLine || args.StartLine || 1);
+          const end = Number(args.endLine || args.EndLine || 0);
+          const textBody = typeof args.content === 'string'
+            ? args.content
+            : (s.result && typeof s.result.content === 'string' ? s.result.content : '');
+          const lineCount = Number((s.result && (s.result.lineCount || s.result.totalLines)) || 0) ||
+            (textBody ? textBody.split(/\r?\n/).length : 0);
+          if (logo.kind !== 'photo' && logo.kind !== 'video' && logo.kind !== 'audio') {
+            if (end > 0) lineLabel = '#L' + Math.max(1, start) + '-' + end;
+            else if (lineCount > 0) lineLabel = '#L1-' + lineCount;
+          }
+          const prev = seen.get(base);
+          if (!prev || (!prev.lineLabel && lineLabel)) {
+            seen.set(base, { name: base, path: p, kind: logo.kind, lineLabel });
+          }
         }
-        if (kind === 'js') {
-          return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4" fill="#f7df1e"/><path d="M11 16.6c0 1.7-.9 2.6-2.5 2.6-1 0-1.9-.5-2.3-1.2l1.3-.8c.2.4.5.6.9.6.5 0 .8-.2.8-1V11H11v5.6zm3.3 2.6c-1.4 0-2.5-.7-3-1.7l1.3-.8c.3.6.8 1 1.6 1 .7 0 1.2-.3 1.2-.8 0-.5-.4-.7-1.3-1.1l-.5-.2c-1.4-.6-2.2-1.3-2.2-2.7 0-1.3 1-2.3 2.6-2.3 1.1 0 1.9.4 2.5 1.4l-1.3.8c-.3-.5-.6-.7-1.2-.7-.5 0-.9.3-.9.7 0 .5.3.7 1.1 1l.5.2c1.6.7 2.4 1.4 2.4 2.9 0 1.6-1.2 2.5-2.8 2.5z" fill="#111"/></svg>';
-        }
-        if (kind === 'java') {
-          return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 17s-2 .6.8 1c3.4.4 5.2.3 9-.4 0 0 .9.5 2.1.9-7.5 3.2-17-.2-11.9-1.5z" fill="#5382a1"/><path d="M7 14s-2.4 1.2.8 1.5c3.8.4 6.8.4 12-.6 0 0 .8.6 1.9.9-10.2 3-21.5.2-14.7-1.8z" fill="#5382a1"/><path d="M13.5 9.8c1.4-1.6-.4-3.1-.4-3.1s3.6-1.9 1.9-4.2C13.4.3 12 4.1 12 4.1S9.6 5.5 11.4 8.2c.6.9-.3 1.7-.3 1.7s1.4-.7 2.4-.1z" fill="#f89820"/><rect x="6" y="10.5" width="11" height="4.5" rx="2" fill="#f89820" opacity="0.22"/></svg>';
-        }
-        if (kind === 'css') {
-          return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2l1.6 18L12 22l7.4-2L21 2H3z" fill="#264de4"/><path d="M12 4v16.3l6-1.6L19.3 4H12z" fill="#2965f1"/><path d="M7.8 8.2h8.4l-.3 2.4h-3.6l3.3 1.4-.5 5-3.1 1-3.1-1-.2-2h2l.1.9 1.2.4 1.2-.4.2-2H8.4l.2-2.2h3.5l.2-1.2H7.6l.2-2.3z" fill="#fff"/></svg>';
-        }
-        if (kind === 'photo') {
-          return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3.5" fill="#0ea5e9"/><circle cx="8" cy="9" r="2.1" fill="#fef08a"/><path d="M4 18l5-5.5 3.6 3.8 2.9-3.2L20 18H4z" fill="#e0f2fe"/></svg>';
-        }
-        if (kind === 'vscode') {
-          return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 2L22 4.2v15.6L17.5 22 9 14.2 4.5 17.5 2 16V8l2.5-1.5L9 9.8 17.5 2zm0 5.3L12.1 12l5.4 4.7V7.3z" fill="#007acc"/></svg>';
-        }
-        if (kind === 'roblox') {
-          return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-14 12 12)"><rect x="3" y="3" width="18" height="18" rx="2.5" fill="#0ea5e9"/><rect x="9.5" y="9.5" width="5" height="5" rx="0.8" fill="#161618"/></g></svg>';
-        }
-        if (kind === 'blender') {
-          return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="13" r="7" fill="#ea7600"/><circle cx="13" cy="13" r="3" fill="#ffffff"/><circle cx="13" cy="13" r="1.6" fill="#265787"/><path d="M12 6l-5-3M7 10H2.5M8.5 14.5L5 18" stroke="#ea7600" stroke-width="2" stroke-linecap="round"/></svg>';
-        }
-        if (kind === 'unity') {
-          return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 4.6v9.2L12 20.5 4 15.8V6.6L12 2zm0 3.2L7 8.1l5 2.9 5-2.9-5-2.9zm-5.6 5.2v4.6l4.6 2.7v-4.6L6.4 10.4zm11.2 0L13 13.1v4.6l4.6-2.7v-4.6z" fill="#e4e4e7"/></svg>';
-        }
-        if (kind === 'figma') {
-          return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="12" r="3" fill="#1abcfe"/><path d="M9 3h3v6H9a3 3 0 0 1 0-6z" fill="#f24e1e"/><path d="M12 3h3a3 3 0 0 1 0 6h-3V3z" fill="#ff7262"/><path d="M9 9h3v6H9a3 3 0 0 1 0-6z" fill="#a259ff"/><path d="M9 15h3v3a3 3 0 1 1-3-3z" fill="#0acf83"/></svg>';
-        }
-        if (kind === 'mcp') {
-          return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v6"/><path d="M7 8h10l-1 6a4 4 0 0 1-8 0L7 8z"/><path d="M12 18v4"/><circle cx="12" cy="2" r="1.5" fill="#60a5fa"/></svg>';
-        }
-        if (kind === 'terminal') {
-          return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3.5" fill="#334155"/><path d="M7 9l3.5 3L7 15m5.5 0H17" stroke="#38bdf8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-        }
-        return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l13 9-6 1.5 2.5 5.5-2.4 1.1L9.6 14.5 5 18V3z" fill="#0a0a0c" stroke="#60a5fa" stroke-width="1.6"/></svg>';
+        return Array.from(seen.values()).slice(0, 14);
       }
 
       function detectTechKinds(text, tool) {
@@ -10269,13 +11103,23 @@
         const add = (k, label) => { if (!found.some((x) => x.kind === k)) found.push({ kind: k, label }); };
         if (/(\.html?\b|\bhtml5?\b)/i.test(s)) add('html', 'HTML');
         if (/(\.(?:js|mjs|cjs|jsx)\b|\bjavascript\b)/i.test(s)) add('js', 'JS');
+        if (/(\.(?:ts|tsx)\b|\btypescript\b)/i.test(s)) add('ts', 'TS');
+        if (/(\.py\b|\bpython\b)/i.test(s)) add('py', 'Python');
+        if (/(\.cs\b|\bcsharp\b|\bc#\b)/i.test(s)) add('csharp', 'C#');
+        if (/(\.csproj\b|\bsln\b|\bvisual ?studio\b)/i.test(s)) add('visualstudio', 'Visual Studio');
         if (/(\.java\b|\bjava\b(?!script))/i.test(s)) add('java', 'Java');
+        if (/(\.kt\b|\bkotlin\b)/i.test(s)) add('kt', 'Kotlin');
         if (/(\.css\b|\bcss3?\b)/i.test(s)) add('css', 'CSS');
         if (/(\bvs ?code\b|\bvisual studio code\b|\.vscode\b|\bcode\.exe\b)/i.test(s)) add('vscode', 'VS Code');
-        if (/(\broblox(?: studio)?\b|\.rbxlx?\b|\broblox-studio\b)/i.test(s)) add('roblox', 'Roblox Studio');
+        if (/(\broblox(?: studio)?\b|\.rbxlx?\b|\blua[u]?\b)/i.test(s)) add('roblox', 'Roblox Studio');
         if (/(\bblender\b|\.blend\b)/i.test(s)) add('blender', 'Blender');
         if (/(\bunity(?: editor)?\b|\.unity\b)/i.test(s)) add('unity', 'Unity');
+        if (/(\bunreal(?: engine)?\b)/i.test(s)) add('unreal', 'Unreal');
+        if (/(\bgodot\b)/i.test(s)) add('godot', 'Godot');
+        if (/(\bfigma\b)/i.test(s)) add('figma', 'Figma');
+        if (/(\bcapcut\b)/i.test(s)) add('capcut', 'CapCut');
         if (/(\.(?:png|jpe?g|webp|gif|svg|bmp)\b|\b(?:screenshot|photo|image)s?\b)/i.test(s)) add('photo', 'Photo');
+        if (/(\.txt\b)/i.test(s)) add('textfile', 'Text');
         if (tool === 'run_command') add('terminal', 'Terminal');
         if (['click', 'double_click', 'move_mouse', 'drag', 'scroll', 'type_text', 'press_keys', 'open_app', 'open_path', 'focus_window', 'window_control'].includes(tool)) {
           add('control', 'Control');
@@ -11088,6 +11932,8 @@
           return;
         }
         State.activeChatId = null;
+        State.activeDocId = null;
+        State.docEditMode = false;
         State.attachments = [];
         if (!silent) {
           State.greetingIdx = ((State.greetingIdx || 0) + 1 + Math.floor(Math.random() * 45)) % 48;
@@ -11111,6 +11957,8 @@
         if (!chat) return;
         const slideDir = prevIdx >= 0 && nextIdx !== prevIdx ? (nextIdx > prevIdx ? 'right' : 'left') : 'right';
         State.activeChatId = chat.id;
+        State.activeDocId = null;
+        State.docEditMode = false;
         State.activeProjectId = chat.projectId || null;
         if (chat.mode === 'chat' && State.workspaceTab !== 'chat') {
           setWorkspaceTab('chat', true);
@@ -11184,7 +12032,7 @@
       }
 
       function renderSidebar() {
-        const isClaude = State.provider === 'anthropic';
+        const isClaude = getActiveUiProvider() === 'anthropic';
         const recTitle = $('sb-recents-title');
         if (recTitle) recTitle.textContent = isClaude ? 'Chats' : 'Recents';
         const plugBadge = $('claude-plugins-count');
@@ -11726,9 +12574,91 @@
         return !(perm === 'chat' || State.workspaceTab === 'chat');
       }
 
+      function resolveEffectiveUiProvider(rawProv, modelId) {
+        const p = String(rawProv || State.provider || 'gemini').toLowerCase();
+        const keyNorm = (p === 'claude' || p === 'anthropic') ? 'anthropic'
+          : (p === 'openai' || p === 'gpt' || p === 'codex') ? 'openai'
+          : (p === 'openrouter' ? 'openrouter' : 'gemini');
+        if (keyNorm !== 'openrouter') return keyNorm;
+        const m = String(modelId || (State.settings && State.settings.activeModel) || '').toLowerCase();
+        if (!m) return 'openrouter';
+        if (/^(?:openai\/|gpt-|o[1345](?:-|$))|luna|terra|\bsol\b|astra/.test(m)) return 'openai';
+        if (/^(?:anthropic\/|claude)|haiku|sonnet|opus|fable|mythos/.test(m)) return 'anthropic';
+        if (/^(?:google\/|gemini)|flash|hydrogen|neon|carbon/.test(m)) return 'gemini';
+        return 'openrouter';
+      }
+
+      function buildCraftedStarSvg(size, primary, accent) {
+        const sz = Math.max(12, Math.min(48, Number(size) || 24));
+        const uid = 'st_' + Math.random().toString(36).slice(2, 8);
+        return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 32 32" fill="none" aria-hidden="true">' +
+          '<defs><linearGradient id="' + uid + '" x1="0%" y1="0%" x2="100%" y2="100%">' +
+          '<stop offset="0%" stop-color="' + primary + '"/>' +
+          '<stop offset="100%" stop-color="' + accent + '"/>' +
+          '</linearGradient></defs>' +
+          '<path d="M16 1 C17.4 11.4 20.6 14.6 31 16 C20.6 17.4 17.4 20.6 16 31 C14.6 20.6 11.4 17.4 1 16 C11.4 14.6 14.6 11.4 16 1 Z" fill="url(#' + uid + ')"/>' +
+          '<circle cx="16" cy="16" r="2.1" fill="#ffffff" opacity="0.9"/>' +
+          '</svg>';
+      }
+
+      let _morphOverlayTimer = null;
+      function playProviderMorphStarTransition(targetUiProv) {
+        if (typeof document === 'undefined') return;
+        const overlay = $('provider-morph-overlay');
+        if (!overlay) return;
+        const p = String(targetUiProv || 'gemini').toLowerCase();
+        const pal = p === 'openai'
+          ? { primary: '#ffffff', accent: '#34d399', sheen: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.16), rgba(52,211,153,0.12), transparent)', glow: 'rgba(255, 255, 255, 0.34)' }
+          : p === 'anthropic'
+            ? { primary: '#f59e0b', accent: '#d97757', sheen: 'linear-gradient(90deg, transparent, rgba(217,119,87,0.22), rgba(251,191,36,0.16), transparent)', glow: 'rgba(217, 119, 87, 0.42)' }
+            : p === 'openrouter'
+              ? { primary: '#c4b5fd', accent: '#8b5cf6', sheen: 'linear-gradient(90deg, transparent, rgba(139,92,246,0.22), rgba(56,189,248,0.16), transparent)', glow: 'rgba(139, 92, 246, 0.42)' }
+              : { primary: '#93c5fd', accent: '#a855f7', sheen: 'linear-gradient(90deg, transparent, rgba(96,165,250,0.22), rgba(168,85,247,0.16), transparent)', glow: 'rgba(96, 165, 250, 0.42)' };
+
+        overlay.innerHTML = '';
+        const sheen = document.createElement('div');
+        sheen.className = 'provider-morph-sheen';
+        sheen.style.background = pal.sheen;
+        overlay.appendChild(sheen);
+
+        const spots = [
+          [18, 22, 26, -16, -24, 0], [32, 16, 18, 12, -28, 70], [48, 26, 32, -8, -22, 110],
+          [66, 18, 22, 18, -26, 40], [82, 28, 28, 22, -18, 140], [26, 52, 24, -22, -12, 90],
+          [50, 48, 36, 6, -30, 30], [74, 54, 24, 24, -16, 160], [34, 78, 28, -14, -34, 60],
+          [46, 82, 20, 8, -36, 130], [58, 76, 30, 14, -28, 85], [70, 82, 22, 20, -30, 180],
+          [22, 74, 18, -24, -24, 150], [62, 38, 16, 12, -20, 200]
+        ];
+        for (const [xPct, yPct, sz, dx, dy, delay] of spots) {
+          const star = document.createElement('div');
+          star.className = 'provider-morph-star';
+          star.style.left = xPct + '%';
+          star.style.top = yPct + '%';
+          star.style.setProperty('--star-dx', dx + 'px');
+          star.style.setProperty('--star-dy', dy + 'px');
+          star.style.setProperty('--star-delay', delay + 'ms');
+          star.style.setProperty('--star-dur', (820 + (delay % 220)) + 'ms');
+          star.innerHTML = buildCraftedStarSvg(sz, pal.primary, pal.accent);
+          overlay.appendChild(star);
+        }
+        overlay.classList.add('active');
+        const cap = DOM && DOM.composerCapsule;
+        if (cap) {
+          cap.style.setProperty('--morph-glow', pal.glow);
+          cap.classList.remove('provider-morph-glow');
+          void cap.offsetWidth;
+          cap.classList.add('provider-morph-glow');
+          setTimeout(() => cap.classList.remove('provider-morph-glow'), 950);
+        }
+        if (_morphOverlayTimer) clearTimeout(_morphOverlayTimer);
+        _morphOverlayTimer = setTimeout(() => {
+          overlay.classList.remove('active');
+          overlay.innerHTML = '';
+        }, 1150);
+      }
+
       function buildWelcomeGreeting(rawName) {
         const name = String(rawName || '').trim();
-        const p = String(State.provider || 'gemini').toLowerCase();
+        const p = getActiveUiProvider();
         const work = isCurrentModeWork();
         const now = new Date();
         const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][now.getDay()];
@@ -11898,7 +12828,12 @@
         if (bgBtn) bgBtn.classList.toggle('active', mode === 'background');
         if (phBtn) phBtn.classList.toggle('active', mode === 'photos');
         if (inlineLbl) {
-          inlineLbl.textContent = mode === 'background' ? '⚡ Background' : '📸 Live Photos';
+          inlineLbl.style.display = 'inline-flex';
+          inlineLbl.style.alignItems = 'center';
+          inlineLbl.style.gap = '6px';
+          inlineLbl.innerHTML = mode === 'background'
+            ? (techLogoSvg('terminal', 13) + '<span>Background</span>')
+            : (techLogoSvg('photo', 13) + '<span>Live Photos</span>');
         }
       }
 
@@ -11920,7 +12855,8 @@
       function renderClaudeTopicPills() {
         const el = $('claude-topic-pills');
         if (!el) return;
-        const isClaudeWelcomeChat = State.provider === 'anthropic' && !isCurrentModeWork() && (!State.ui || State.ui.activeView !== 'chat');
+        const uiProv = getActiveUiProvider();
+        const isClaudeWelcomeChat = uiProv === 'anthropic' && !isCurrentModeWork() && (!State.ui || State.ui.activeView !== 'chat');
         if (!isClaudeWelcomeChat) {
           el.style.display = 'none';
           el.innerHTML = '';
@@ -11982,22 +12918,27 @@
         }
       }
 
-      function applyProviderTheme(rawProv) {
+      function applyProviderTheme(rawProv, opts) {
+        const options = opts || {};
         const p = String(rawProv || State.provider || 'gemini').toLowerCase();
-        const norm = (p === 'claude' || p === 'anthropic') ? 'anthropic'
+        const keyNorm = (p === 'claude' || p === 'anthropic') ? 'anthropic'
           : (p === 'openai' || p === 'gpt' || p === 'codex') ? 'openai'
           : (p === 'openrouter' ? 'openrouter' : 'gemini');
-        State.provider = norm;
-        document.body.dataset.provider = norm;
+        State.provider = keyNorm;
+        const activeModel = (State.settings && State.settings.activeModel) || '';
+        const prevUi = (document.body && document.body.dataset && document.body.dataset.provider) || '';
+        const uiNorm = resolveEffectiveUiProvider(keyNorm, activeModel);
+        document.body.dataset.keyProvider = keyNorm;
+        document.body.dataset.provider = uiNorm;
         document.body.dataset.mode = isCurrentModeWork() ? 'work' : 'chat';
-        updateProviderPlaceholder(norm);
-        const vis = providerVisual(norm);
+        updateProviderPlaceholder(uiNorm);
+        const vis = providerVisual(uiNorm);
         const logo = $('welcome-provider-logo');
         if (logo && vis.logo) logo.src = vis.logo;
         const railLogo = $('rail-brand-logo');
-        if (railLogo) railLogo.src = (norm === 'openrouter') ? 'assets/openrouter-logo.png' : 'assets/logo.png';
+        if (railLogo) railLogo.src = (keyNorm === 'openrouter' && uiNorm === 'openrouter') ? 'assets/openrouter-logo.png' : (uiNorm === 'anthropic' ? 'assets/claude-logo.png' : (uiNorm === 'openai' ? 'assets/openai-logo.png' : 'assets/logo.png'));
         const railBtn = $('rail-brand-btn');
-        if (railBtn) railBtn.title = (norm === 'openrouter') ? 'OpenRouter · Brief Home' : 'Brief Home';
+        if (railBtn) railBtn.title = keyNorm === 'openrouter' ? ('OpenRouter · ' + vis.name) : 'Brief Home';
         const heading = $('welcome-heading');
         const userName = String((State.settings && State.settings.userName) || '').trim();
         if (heading) heading.textContent = buildWelcomeGreeting(userName);
@@ -12005,7 +12946,11 @@
         renderBriefWorkVisualModeUI();
         renderBriefCodeClawd();
         renderClaudeTopicPills();
+        if (DOM && DOM.pinnedList && DOM.pinnedList.children) { try { renderSidebar(); } catch (_) {} }
         if (typeof renderUsageRing === 'function') { try { renderUsageRing(); } catch (_) { /* not ready yet */ } }
+        if ((options.animateStars || (prevUi && prevUi !== uiNorm)) && State.hasKey) {
+          playProviderMorphStarTransition(uiNorm);
+        }
       }
 
       let activeOnboardingStep = 0;
@@ -12419,6 +13364,8 @@
           clearStaleMessageStreaming();
           renderThread();
         }
+        applyProviderTheme(State.provider, { animateStars: State.provider === 'openrouter' });
+        renderPermissionAndModeUI();
         renderModelSelector();
         // Smoothly return from expanded Select model list back to Select effort analog view!
         if (DOM.modelPopover && DOM.modelPopover.classList.contains('open') && DOM.modelPopover.classList.contains('is-models-view')) {
@@ -12541,19 +13488,20 @@
           btn.classList.toggle('active', btn.dataset.perm === perm);
         });
 
-        if (State.provider === 'anthropic' && !isChat) {
+        const uiProvNow = getActiveUiProvider();
+        if (uiProvNow === 'anthropic' && !isChat) {
           DOM.welcomeModeSub.textContent = 'Brief Code (Brief Work) is active — choose whether Brief works silently behind the background or sends live photos of what it is doing right now.';
-        } else if (State.provider === 'gemini' && !isChat) {
+        } else if (uiProvNow === 'gemini' && !isChat) {
           DOM.welcomeModeSub.textContent = 'Task mode is active: describe your task below and Brief will plan, execute, and verify it step by step.';
         } else if (isChat) {
-          DOM.welcomeModeSub.textContent = 'Chat mode is active: talk, brainstorm, or write snippets without touching your files, mouse, or terminal.';
+          DOM.welcomeModeSub.textContent = 'Chat mode is active: talk, brainstorm, create Docs & PDFs, or write snippets without touching your files, mouse, or terminal.';
         } else if (perm === 'full') {
           DOM.welcomeModeSub.textContent = 'Full Access Work mode is active: Brief observes your real screen and acts immediately. Permanent deletion always asks for confirmation.';
         } else {
           DOM.welcomeModeSub.textContent = 'Work mode is active: Brief observes your screen, controls mouse/keyboard, manages files, and runs terminal commands — asking your permission before every action.';
         }
 
-        updateProviderPlaceholder(State.provider);
+        updateProviderPlaceholder(uiProvNow);
         const heading = $('welcome-heading');
         const userName = String((State.settings && State.settings.userName) || '').trim();
         if (heading) heading.textContent = buildWelcomeGreeting(userName);
@@ -12690,10 +13638,259 @@
         }
       }
 
+      function docBrandLabel(prov) {
+        const p = String(prov || getActiveUiProvider() || 'gemini').toLowerCase();
+        if (p === 'anthropic' || p === 'claude') return 'Claude Docs';
+        if (p === 'openai') return 'OpenAI Docs';
+        if (p === 'gemini') return 'Gemini Docs';
+        return 'Brief Docs';
+      }
+
+      // Extracts complete and in-progress <brief_doc title="..." action="create|update">...</brief_doc> blocks from chat replies.
+      function extractBriefDocsFromText(rawText) {
+        const raw = String(rawText || '');
+        if (!raw.includes('<brief_doc')) {
+          return { cleanChatText: raw, docs: [] };
+        }
+        const docs = [];
+        let clean = '';
+        let last = 0;
+        const completeRe = /<brief_doc(?:\s+([^>]*))?>([\s\S]*?)<\/brief_doc>/gi;
+        let m;
+        let guard = 0;
+        while ((m = completeRe.exec(raw)) && guard++ < 25) {
+          clean += raw.slice(last, m.index);
+          const attrs = m[1] || '';
+          const tM = /title=["']([^"']+)["']/i.exec(attrs);
+          const aM = /action=["']([^"']+)["']/i.exec(attrs);
+          docs.push({
+            title: (tM && tM[1]) ? tM[1].trim() : 'Brief Document',
+            action: (aM && aM[1]) ? aM[1].trim().toLowerCase() : 'create',
+            content: String(m[2] || '').trim(),
+            complete: true
+          });
+          last = m.index + m[0].length;
+        }
+        let tail = raw.slice(last);
+        const openIdx = tail.search(/<brief_doc\b/i);
+        if (openIdx >= 0) {
+          clean += tail.slice(0, openIdx);
+          const afterOpen = tail.slice(openIdx);
+          const gtIdx = afterOpen.indexOf('>');
+          if (gtIdx >= 0) {
+            const attrs = afterOpen.slice(0, gtIdx);
+            const tM = /title=["']([^"']+)["']/i.exec(attrs);
+            const aM = /action=["']([^"']+)["']/i.exec(attrs);
+            docs.push({
+              title: (tM && tM[1]) ? tM[1].trim() : 'Drafting Document…',
+              action: (aM && aM[1]) ? aM[1].trim().toLowerCase() : 'create',
+              content: afterOpen.slice(gtIdx + 1).trim(),
+              complete: false
+            });
+          }
+          tail = '';
+        }
+        clean += tail;
+        return { cleanChatText: clean.replace(/^\s*\n+|\n+\s*$/g, '').trim(), docs };
+      }
+
+      function countDocStats(text) {
+        const clean = String(text || '').trim();
+        const words = clean ? clean.split(/\s+/).filter(Boolean).length : 0;
+        const sentences = clean ? clean.split(/[.!?؟]+/).filter((s) => s.trim().length > 2).length : 0;
+        return { words, sentences };
+      }
+
+      function syncChatDocumentFromMessage(chat, msg, openIfNew) {
+        if (!chat || !msg || !msg.text) return null;
+        const parsed = extractBriefDocsFromText(msg.text);
+        if (!parsed.docs.length) return null;
+        if (!Array.isArray(chat.documents)) chat.documents = [];
+        const docInfo = parsed.docs[parsed.docs.length - 1];
+        let targetDoc = msg.docId ? chat.documents.find((d) => d.id === msg.docId) : null;
+        if (!targetDoc && docInfo.action === 'update' && chat.documents.length) {
+          targetDoc = chat.documents[chat.documents.length - 1];
+        }
+        if (!targetDoc) {
+          targetDoc = {
+            id: msg.docId || uid('doc'),
+            title: docInfo.title || 'Brief Document',
+            content: docInfo.content || '',
+            provider: getActiveUiProvider(),
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          };
+          chat.documents.push(targetDoc);
+        } else {
+          if (docInfo.title && docInfo.title !== 'Drafting Document…') targetDoc.title = docInfo.title;
+          targetDoc.content = docInfo.content || targetDoc.content;
+          targetDoc.updatedAt = new Date().toISOString();
+          targetDoc.provider = getActiveUiProvider();
+        }
+        msg.docId = targetDoc.id;
+        if (openIfNew && State.activeDocId !== targetDoc.id) {
+          State.activeDocId = targetDoc.id;
+          State.docEditMode = false;
+        }
+        renderDocumentSplitPane();
+        return targetDoc;
+      }
+
+      function createDocumentFromMessage(chat, msg) {
+        if (!chat || !msg) return null;
+        if (!Array.isArray(chat.documents)) chat.documents = [];
+        const existing = msg.docId ? chat.documents.find((d) => d.id === msg.docId) : null;
+        if (existing) {
+          openDocumentTab(existing.id);
+          return existing;
+        }
+        const raw = extractBriefDocsFromText(msg.text || '').cleanChatText || String(msg.text || '').trim();
+        const headingM = /^\s*#{1,3}\s+(.+)$/m.exec(raw);
+        const fallbackTitle = clipWorkLabel((headingM && headingM[1]) || msg.taskPrompt || 'Brief Document', 52);
+        const doc = {
+          id: uid('doc'),
+          title: fallbackTitle || 'Brief Document',
+          content: raw,
+          provider: getActiveUiProvider(),
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        chat.documents.push(doc);
+        msg.docId = doc.id;
+        saveChatsNow();
+        openDocumentTab(doc.id);
+        renderThread();
+        return doc;
+      }
+
+      function getActiveDocument() {
+        const chat = getActiveChat();
+        if (!chat || !Array.isArray(chat.documents) || !chat.documents.length || !State.activeDocId) return null;
+        return chat.documents.find((d) => d.id === State.activeDocId) || null;
+      }
+
+      function openDocumentTab(docId) {
+        State.activeDocId = docId;
+        State.docEditMode = false;
+        renderDocumentSplitPane();
+      }
+
+      function closeDocumentTab() {
+        State.activeDocId = null;
+        State.docEditMode = false;
+        renderDocumentSplitPane();
+      }
+
+      function renderDocumentSplitPane() {
+        const vc = $('view-chat');
+        const strip = $('doc-tab-strip');
+        const pill = $('doc-pane-provider-pill');
+        const stats = $('doc-pane-stats');
+        const prevScroll = $('doc-preview-scroll');
+        const prevTitle = $('doc-preview-title');
+        const prevBody = $('doc-preview-body');
+        const editWrap = $('doc-editor-wrap');
+        const titleInp = $('doc-title-input');
+        const area = $('doc-editor-textarea');
+        const prevBtn = $('doc-mode-preview-btn');
+        const editBtn = $('doc-mode-edit-btn');
+        const chat = getActiveChat();
+        const doc = getActiveDocument();
+        if (vc) vc.classList.toggle('has-open-doc', !!doc);
+        if (!doc) return;
+        if (pill) pill.textContent = docBrandLabel(doc.provider);
+        const st = countDocStats(doc.content);
+        if (stats) stats.textContent = formatNumber(st.words) + ' words · ' + formatNumber(st.sentences) + ' sentences';
+        if (strip && chat && Array.isArray(chat.documents)) {
+          strip.innerHTML = '';
+          for (const d of chat.documents) {
+            strip.appendChild(createElement('button', {
+              className: 'doc-tab-btn' + (d.id === doc.id ? ' active' : ''),
+              type: 'button',
+              title: d.title,
+              text: d.title,
+              onClick: () => openDocumentTab(d.id)
+            }));
+          }
+        }
+        const isEdit = !!State.docEditMode;
+        if (prevBtn) prevBtn.classList.toggle('active', !isEdit);
+        if (editBtn) editBtn.classList.toggle('active', isEdit);
+        if (prevScroll) prevScroll.style.display = isEdit ? 'none' : 'block';
+        if (editWrap) editWrap.style.display = isEdit ? 'flex' : 'none';
+        if (prevTitle) prevTitle.textContent = doc.title || 'Untitled Document';
+        if (prevBody && !isEdit) renderMarkdownInto(prevBody, doc.content || '');
+        if (titleInp && document.activeElement !== titleInp) titleInp.value = doc.title || '';
+        if (area && document.activeElement !== area) area.value = doc.content || '';
+      }
+
+      async function exportCurrentDocAsPdf() {
+        const doc = getActiveDocument();
+        if (!doc) return;
+        const bodyEl = $('doc-preview-body');
+        if (bodyEl) renderMarkdownInto(bodyEl, doc.content || '');
+        const htmlBody = bodyEl ? bodyEl.innerHTML : ('<pre>' + escapeHtml(doc.content || '') + '</pre>');
+        const provLabel = docBrandLabel(doc.provider);
+        if (api && api.exportDocumentPdf) {
+          const res = await api.exportDocumentPdf({ title: doc.title || 'Brief Document', htmlBody, providerLabel: provLabel }).catch((e) => ({ ok: false, error: e.message }));
+          if (res && res.canceled) return;
+          if (res && res.ok) {
+            showToast(res.path ? ('Saved PDF: ' + res.path.split(/[\\/]/).pop()) : 'Opened PDF / Print sheet.', 'ok');
+            return;
+          }
+          if (res && res.error) showToast('PDF error: ' + res.error, 'error');
+          return;
+        }
+        window.print();
+      }
+
+      function downloadCurrentDoc(ext) {
+        const doc = getActiveDocument();
+        if (!doc) return;
+        const safeName = String(doc.title || 'Brief-Document').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 64) || 'Brief-Document';
+        const bodyEl = $('doc-preview-body');
+        if (bodyEl) renderMarkdownInto(bodyEl, doc.content || '');
+        let mime = 'text/markdown;charset=utf-8';
+        let content = doc.content || '';
+        if (ext === 'txt') {
+          mime = 'text/plain;charset=utf-8';
+        } else if (ext === 'html' || ext === 'doc') {
+          mime = ext === 'doc' ? 'application/msword;charset=utf-8' : 'text/html;charset=utf-8';
+          const inner = bodyEl ? bodyEl.innerHTML : ('<pre>' + escapeHtml(content) + '</pre>');
+          content = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + escapeHtml(doc.title || '') + '</title><style>body{font-family:Calibri,Segoe UI,sans-serif;max-width:780px;margin:32px auto;line-height:1.65;color:#111;}pre{background:#f4f4f5;padding:12px;border-radius:6px;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #ccc;padding:6px;}</style></head><body><h1>' + escapeHtml(doc.title || '') + '</h1>' + inner + '</body></html>';
+        }
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = safeName + '.' + (ext || 'md');
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        const menu = $('doc-download-menu');
+        if (menu) menu.classList.remove('open');
+        showToast('Downloaded ' + safeName + '.' + (ext || 'md'), 'ok');
+      }
+
+      async function shareCurrentDoc() {
+        const doc = getActiveDocument();
+        if (!doc) return;
+        const payloadText = (doc.title ? (doc.title + '\n\n') : '') + (doc.content || '');
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: doc.title || 'Brief Document', text: payloadText });
+            return;
+          } catch (_) { /* cancelled -> clipboard fallback */ }
+        }
+        copyToClipboard(payloadText, 'Document copied — ready to share anywhere!');
+      }
+
       function renderThread() {
         DOM.messagesList.innerHTML = '';
         const chat = getActiveChat();
         if (!chat || !chat.messages.length) {
+          renderDocumentSplitPane();
           return;
         }
         for (let i = 0; i < chat.messages.length; i++) {
@@ -12704,6 +13901,7 @@
             DOM.messagesList.appendChild(buildAssistantMessageEl(msg, i));
           }
         }
+        renderDocumentSplitPane();
         scrollThreadToBottom();
       }
 
@@ -12915,9 +14113,10 @@
           if (otherAtts.length) {
             const list = createElement('div', { className: 'msg-user-attachments' });
             for (const att of otherAtts) {
+              const iconKind = att.kind === 'folder' ? 'folder' : fileLogoForPath(att.name).kind;
               list.appendChild(createElement('span', {
                 className: 'msg-attach-chip',
-                text: (att.kind === 'folder' ? '📁 ' : '📄 ') + att.name
+                html: '<span style="display:inline-flex;vertical-align:middle;margin-right:5px;">' + techLogoSvg(iconKind, 13) + '</span><span>' + escapeHtml(att.name) + '</span>'
               }));
             }
             bubble.appendChild(list);
@@ -12999,6 +14198,36 @@
           col.appendChild(webSourcesEl);
         }
 
+        const docParsed = extractBriefDocsFromText(msg.text || '');
+        const activeChatObj = getActiveChat();
+        const linkedDoc = (activeChatObj && Array.isArray(activeChatObj.documents) && msg.docId)
+          ? activeChatObj.documents.find((d) => d.id === msg.docId)
+          : null;
+
+        if (msg.docBatch && Array.isArray(msg.docBatch.steps) && msg.docBatch.steps.length) {
+          const bPanel = createElement('div', { className: 'doc-batch-panel' + (msg.docBatch.collapsed ? ' collapsed' : '') });
+          const bHead = createElement('div', {
+            className: 'doc-batch-head',
+            onClick: () => {
+              msg.docBatch.collapsed = !msg.docBatch.collapsed;
+              bPanel.classList.toggle('collapsed', !!msg.docBatch.collapsed);
+            }
+          });
+          bHead.appendChild(createElement('span', {
+            text: (msg.docBatch.heading || 'Make changes (batch)') + (msg.docBatch.elapsed ? (' · ' + msg.docBatch.elapsed) : '')
+          }));
+          bHead.appendChild(createElement('span', { text: msg.docBatch.collapsed ? '▸' : '▾' }));
+          bPanel.appendChild(bHead);
+          const bSteps = createElement('div', { className: 'doc-batch-steps' });
+          for (const bs of msg.docBatch.steps) {
+            bSteps.appendChild(createElement('div', {
+              text: (bs.status === 'done' ? '✓ ' : (bs.status === 'running' ? '● ' : '○ ')) + (bs.label || '')
+            }));
+          }
+          bPanel.appendChild(bSteps);
+          col.appendChild(bPanel);
+        }
+
         const prose = createElement('div', { className: 'msg-prose' });
         if (msg.streaming && !msg.text) {
           if (msg.mode !== 'work') {
@@ -13039,7 +14268,34 @@
             prose.innerHTML = '<div class="validation-card visible error" style="margin-top:0;"><div class="validation-head"><span>❌</span><span>Task / Request Error</span></div><div class="validation-msg">' + escapeHtml(msg.error) + '</div></div>';
           }
         } else {
-          renderMarkdownInto(prose, msg.text || '');
+          if (linkedDoc) {
+            const upLine = createElement('div', { className: 'brief-doc-up-line' });
+            upLine.appendChild(document.createTextNode('Your doc is up: '));
+            upLine.appendChild(createElement('button', {
+              className: 'brief-doc-inline-link',
+              type: 'button',
+              text: linkedDoc.title || 'Brief Document',
+              onClick: () => openDocumentTab(linkedDoc.id)
+            }));
+            col.appendChild(upLine);
+
+            const dCard = createElement('button', {
+              className: 'brief-doc-card',
+              type: 'button',
+              onClick: () => openDocumentTab(linkedDoc.id)
+            });
+            dCard.appendChild(createElement('span', {
+              className: 'brief-doc-card-icon',
+              html: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>'
+            }));
+            const dMeta = createElement('div', { className: 'brief-doc-card-meta' });
+            const st = countDocStats(linkedDoc.content || '');
+            dMeta.appendChild(createElement('div', { className: 'brief-doc-card-title', text: linkedDoc.title || 'Brief Document' }));
+            dMeta.appendChild(createElement('div', { className: 'brief-doc-card-sub', text: docBrandLabel(linkedDoc.provider) + ' · Only you · ' + formatNumber(st.words) + ' words' }));
+            dCard.appendChild(dMeta);
+            col.appendChild(dCard);
+          }
+          renderMarkdownInto(prose, docParsed.cleanChatText || '');
           if (msg.streaming) {
             prose.appendChild(createElement('span', { className: 'typing-caret' }));
           }
@@ -13156,6 +14412,17 @@
           });
           acts.appendChild(copyBtn);
 
+          if (msg.mode !== 'work' && String(msg.text || '').trim()) {
+            acts.appendChild(createElement('button', {
+              className: 'msg-icon-btn',
+              type: 'button',
+              title: linkedDoc ? 'Open Document Split View' : 'Turn into Document (PDF / Download / Share)',
+              ariaLabel: 'Open as Document',
+              html: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>',
+              onClick: () => createDocumentFromMessage(getActiveChat(), msg)
+            }));
+          }
+
           if (isLiked) {
             acts.appendChild(createElement('span', { className: 'msg-saved-pill', text: 'Saved' }));
           }
@@ -13196,22 +14463,73 @@
 
         const known = [
           [/\b(roblox\s*studio|obby|elevator|luau)\b/i, 'Roblox Studio'],
+          [/\bblender\b/i, 'Blender'],
+          [/\b(unity\s*editor|unity|csproj)\b/i, 'Unity'],
+          [/\b(unreal\s*engine|ue5|ue4)\b/i, 'Unreal Engine'],
+          [/\bgodot\b/i, 'Godot'],
+          [/\b(photoshop|ps\b)\b/i, 'Photoshop'],
+          [/\b(premiere\s*pro|premiere)\b/i, 'Premiere Pro'],
+          [/\b(after\s*effects)\b/i, 'After Effects'],
+          [/\bfigma\b/i, 'Figma'],
+          [/\b(visual\s*studio\s*code|vscode|cursor)\b/i, 'VS Code'],
+          [/\b(visual\s*studio)\b/i, 'Visual Studio'],
           [/\bcapcut\b/i, 'CapCut'],
           [/\b(ms\s*paint|mspaint|paint)\b/i, 'MS Paint'],
           [/\byoutube\b/i, 'YouTube'],
           [/\b(chrome|edge|firefox|browser)\b/i, 'Browser'],
-          [/\b(vscode|visual\s*studio\s*code|cursor)\b/i, 'VS Code'],
           [/\b(powershell|terminal|cmd)\b/i, 'Terminal'],
-          [/\b(notepad)\b/i, 'Notepad'],
+          [/\bnotepad\b/i, 'Notepad'],
           [/\b(file\s*explorer|explorer|desktop|folder)\b/i, 'Desktop & Files']
         ];
         for (const [re, label] of known) {
           if (re.test(blob)) return label;
         }
-        const stripped = String(taskText || '')
-          .replace(/^(please|can you|could you|brief|open|go to|make|create|draw|search|find|help me)\s+/i, '')
+        const cleaned = String(taskText || '')
+          .replace(/^(please|can you|could you|brief|open|go to|make|create|draw|search|find|help me|fix|build)\s+/i, '')
+          .replace(/\s+/g, ' ')
           .trim();
-        return clipWorkLabel(stripped, 24) || 'Desktop';
+        const words = cleaned.split(' ').filter(Boolean);
+        const phrase = words.length > 1 ? words.slice(0, 4).join(' ') : (words[0] ? ('your ' + words[0]) : 'your task');
+        return clipWorkLabel(phrase, 28) || 'Desktop';
+      }
+
+      function deriveNaturalTopicPlan(taskPrompt, target) {
+        const clean = String(taskPrompt || '').replace(/\s+/g, ' ').trim();
+        const tgt = target || extractWorkTarget(clean, [], [], '');
+        if (/\b(roblox|obby|script|code|c#|html|css|js|python|file|bug|fix|build|project|refactor|implement)\b/i.test(clean)) {
+          return [
+            'Check ' + tgt + ' files and current project structure',
+            'Identify what needs to be created or changed in ' + tgt,
+            'Write the updates cleanly across the matching files',
+            'Review the finished files and confirm everything works'
+          ];
+        }
+        if (/\b(youtube|video|short|shorts|channel|watch|play|music|spotify)\b/i.test(clean)) {
+          return [
+            'Open ' + tgt + ' and inspect what is currently on screen',
+            'Search for the exact video or channel requested',
+            'Open the best matching result and start playback',
+            'Confirm playback is active cleanly on ' + tgt
+          ];
+        }
+        if (/\b(draw|paint|sketch|art|blender|model|3d|design|figma|capcut|edit)\b/i.test(clean)) {
+          return [
+            'Look at ' + tgt + ' canvas and active toolbars',
+            'Prepare the layout, colors, and shapes needed for the piece',
+            'Build out the visual work step by step in ' + tgt,
+            'Double-check the finished look inside ' + tgt
+          ];
+        }
+        const topic = clipWorkLabel(
+          clean.replace(/^(please|can you|could you|help me)\s+/i, '') || ('the request in ' + tgt),
+          46
+        );
+        return [
+          'Inspect what is currently open in ' + tgt,
+          'Locate the right controls and setup for ' + topic,
+          'Carry out the changes cleanly inside ' + tgt,
+          'Double-check the result and summarize what changed'
+        ];
       }
 
       function formatStepActionLabel(st, target) {
@@ -13286,24 +14604,24 @@
         }
 
         const p1 = stage > 1
-          ? ('In ' + target)
+          ? ('Checking ' + target)
           : (cur && /^(open_app|open_url|browser_tab)/.test(String(cur.tool || ''))
               ? formatStepActionLabel(cur, target)
               : ('Opening ' + target));
 
         const latestSearch = searchSteps[searchSteps.length - 1];
-        let p2 = 'Inspecting ' + target;
+        let p2 = 'Reading ' + target + ' context';
         if (stage === 2 && cur && (cur.tool === 'web_search' || cur.tool === 'fetch_url')) {
           p2 = formatStepActionLabel(cur, target);
         } else if (/Searching the web/i.test(liveStatus) && stage <= 2) {
-          p2 = goalSnippet ? ('Searching: ' + goalSnippet) : 'Searching the web…';
+          p2 = goalSnippet ? ('Searching: ' + goalSnippet) : 'Searching for details…';
         } else if (latestSearch && latestSearch.args && latestSearch.args.query) {
-          p2 = 'Searched: "' + clipWorkLabel(latestSearch.args.query, 20) + '"';
+          p2 = 'Found info for "' + clipWorkLabel(latestSearch.args.query, 20) + '"';
         } else if (stage > 2) {
-          p2 = 'Inspected ' + target;
+          p2 = 'Reviewed ' + target;
         }
 
-        let p3 = goalSnippet ? ('Working: ' + goalSnippet) : ('Working on ' + target);
+        let p3 = goalSnippet ? ('Applying changes: ' + goalSnippet) : ('Updating ' + target);
         if (stage === 3) {
           if (cur) {
             p3 = formatStepActionLabel(cur, target);
@@ -13312,18 +14630,18 @@
           } else if (thoughtSentence) {
             p3 = thoughtSentence;
           } else if (lastDone) {
-            p3 = formatStepActionLabel(lastDone, target) + ' · next…';
+            p3 = formatStepActionLabel(lastDone, target) + ' · continuing…';
           }
         } else if (stage > 3 && lastDone) {
           p3 = formatStepActionLabel(lastDone, target);
         }
 
         const anyErr = actionSteps.some((s) => s.ok === false);
-        let p4 = 'Verify on ' + target;
+        let p4 = 'Wrapping up in ' + target;
         if (stage === 4) {
-          p4 = clipWorkLabel(liveStatus || ('Checking ' + target), 34);
+          p4 = clipWorkLabel(liveStatus || ('Checking result in ' + target), 34);
         } else if (stage > 4) {
-          p4 = anyErr ? ('Finished on ' + target) : ('Verified on ' + target);
+          p4 = anyErr ? ('Completed in ' + target) : ('Finished in ' + target);
         }
 
         return { target, stage, isLive, labels: [p1, p2, p3, p4] };
@@ -14099,7 +15417,7 @@
           const lines = String(planText)
             .split(/\r?\n/)
             .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
-            .filter((l) => l.length >= 5 && !/^\[Specialist/i.test(l));
+            .filter((l) => l.length >= 8 && !/^\[Specialist/i.test(l));
           if (lines.length >= 3) {
             return lines.slice(0, 5).map((t, i) => ({
               id: 'idea-' + (i + 1),
@@ -14113,37 +15431,14 @@
         const clauses = clean
           .split(/\b(?:and\s+then|then|after\s+that|next|finally)\b|[;]+/i)
           .map((s) => s.replace(/^[\s,]+|[\s,.]+$/g, '').trim())
-          .filter((s) => s.length >= 4);
+          .filter((s) => s.length >= 6);
         let titles = [];
         if (clauses.length >= 3) {
           titles = clauses.slice(0, 4).map((c) => c.charAt(0).toUpperCase() + c.slice(1, 84));
-          titles.push('Verify result & finish cleanly');
-        } else if (/\b(write|create|edit|code|html|css|js|python|script|file|refactor|build|implement)\b/i.test(clean)) {
-          titles = [
-            'Check workspace & locate target files',
-            'Plan structure & implementation details',
-            'Create & update required files',
-            'Run verification check',
-            'Confirm clean output & summarize'
-          ];
-        } else if (/\b(youtube|video|short|shorts|channel|watch|play|music|spotify)\b/i.test(clean)) {
-          titles = [
-            'Check screen & open target app',
-            'Search for requested channel or topic',
-            'Open matching channel or result',
-            'Select & launch requested video or Short',
-            'Verify playback on screen'
-          ];
         } else {
-          const shortGoal = clean.length > 52 ? (clean.slice(0, 49) + '…') : (clean || 'requested task');
-          titles = [
-            'Inspect screen & active context',
-            'Prepare target for: ' + shortGoal,
-            'Execute actions step by step',
-            'Validate result & finish cleanly'
-          ];
+          titles = deriveNaturalTopicPlan(clean, extractWorkTarget(clean, [], [], ''));
         }
-        return titles.slice(0, 5).map((t, i) => ({
+        return titles.slice(0, 4).map((t, i) => ({
           id: 'idea-' + (i + 1),
           title: t,
           status: i === 0 ? 'running' : 'pending',
@@ -14340,6 +15635,29 @@
         const pNode = createElement('div', { className: 'trace-node ' + (!isLive && !msg.error ? 'ok' : (isLive ? 'running' : '')) });
         pNode.appendChild(buildIdeaChecklistCardEl(msg));
         timeline.appendChild(pNode);
+
+        // Touched Files Trace (real SVG tech logos + #L1-N line ranges + workspace check shield row)
+        const touchedFiles = collectTouchedFilesFromSteps(steps);
+        if (touchedFiles.length) {
+          const fNode = createElement('div', { className: 'trace-node ' + (!isLive && !msg.error ? 'ok' : (isLive ? 'running' : '')) });
+          const fWrap = createElement('div', { className: 'trace-touched-files' });
+          for (const tf of touchedFiles) {
+            const fRow = createElement('div', { className: 'trace-file-row', title: tf.path });
+            fRow.appendChild(createElement('span', { className: 'trace-file-icon', html: techLogoSvg(tf.kind, 15) }));
+            fRow.appendChild(createElement('span', { className: 'trace-file-name', text: tf.name }));
+            if (tf.lineLabel) {
+              fRow.appendChild(createElement('span', { className: 'trace-file-lines', text: tf.lineLabel }));
+            }
+            fWrap.appendChild(fRow);
+          }
+          const chkRow = createElement('div', { className: 'trace-check-row' });
+          chkRow.appendChild(createElement('span', { text: 'workspace check' }));
+          chkRow.appendChild(createElement('span', { className: 'trace-file-icon', html: techLogoSvg('shield', 13) }));
+          chkRow.appendChild(createElement('span', { text: '›' }));
+          fWrap.appendChild(chkRow);
+          fNode.appendChild(fWrap);
+          timeline.appendChild(fNode);
+        }
 
         // Pair thoughts and steps cleanly along the connected vertical line
         for (const th of thoughts.slice(-1)) {
@@ -14763,10 +16081,11 @@
             return;
           }
           const chip = createElement('span', { className: 'attach-chip' });
-          const icon = att.kind === 'folder' ? '📁 ' : '📄 ';
+          const iconKind = att.kind === 'folder' ? 'folder' : fileLogoForPath(att.name).kind;
           const meta = att.kind === 'folder' ? (att.size + ' items') : formatBytes(att.size);
           chip.appendChild(createElement('span', {
-            text: icon + att.name + ' (' + meta + ')'
+            style: 'display:inline-flex;align-items:center;gap:5px;',
+            html: techLogoSvg(iconKind, 13) + '<span>' + escapeHtml(att.name + ' (' + meta + ')') + '</span>'
           }));
           chip.appendChild(createElement('button', {
             type: 'button',
@@ -15140,28 +16459,33 @@
               assistantMsg.webSearches = res.webSearches;
             }
             if (typeof State._cancelStreamTyping === 'function') State._cancelStreamTyping();
-            // Smoothly finish typing any remaining characters so it never dumps all at once or cuts off!
-            // Isolated try/catch so a UI rendering hiccup can NEVER replace a valid answer with Task / Request Error!
-            try {
-              let curLen = assistantMsg.text ? assistantMsg.text.length : 0;
-              if (finalChatTxt && curLen < finalChatTxt.length) {
-                renderThread();
-                while (curLen < finalChatTxt.length && !State.stopped) {
-                  const rem = finalChatTxt.length - curLen;
-                  const stepChars = Math.max(1, Math.min(5, Math.ceil(rem / 14)));
-                  curLen = Math.min(finalChatTxt.length, curLen + stepChars);
-                  assistantMsg.text = finalChatTxt.slice(0, curLen);
-                  const prose = document.querySelector('[data-msg-id="' + assistantMsg.id + '"] .msg-prose');
-                  if (prose) {
-                    renderMarkdownInto(prose, assistantMsg.text);
-                    prose.appendChild(createElement('span', { className: 'typing-caret' }));
-                    scrollThreadToBottom();
+            if (finalChatTxt && finalChatTxt.includes('<brief_doc')) {
+              assistantMsg.text = finalChatTxt;
+              try { syncChatDocumentFromMessage(chat, assistantMsg, true); } catch (_) {}
+            } else {
+              // Smoothly finish typing any remaining characters so it never dumps all at once or cuts off!
+              // Isolated try/catch so a UI rendering hiccup can NEVER replace a valid answer with Task / Request Error!
+              try {
+                let curLen = assistantMsg.text ? assistantMsg.text.length : 0;
+                if (finalChatTxt && curLen < finalChatTxt.length) {
+                  renderThread();
+                  while (curLen < finalChatTxt.length && !State.stopped) {
+                    const rem = finalChatTxt.length - curLen;
+                    const stepChars = Math.max(1, Math.min(5, Math.ceil(rem / 14)));
+                    curLen = Math.min(finalChatTxt.length, curLen + stepChars);
+                    assistantMsg.text = finalChatTxt.slice(0, curLen);
+                    const prose = document.querySelector('[data-msg-id="' + assistantMsg.id + '"] .msg-prose');
+                    if (prose) {
+                      renderMarkdownInto(prose, extractBriefDocsFromText(assistantMsg.text).cleanChatText);
+                      prose.appendChild(createElement('span', { className: 'typing-caret' }));
+                      scrollThreadToBottom();
+                    }
+                    await new Promise((r) => setTimeout(r, 34));
                   }
-                  await new Promise((r) => setTimeout(r, 34));
                 }
-              }
-            } catch (_) {}
-            assistantMsg.text = finalChatTxt;
+              } catch (_) {}
+              assistantMsg.text = finalChatTxt;
+            }
           } else {
             const res = await api.runWork({
               chatId: chat.id,
@@ -16584,8 +17908,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.1.8-beta';
-      const BRIEF_BUILD_NUMBER = 234;
+      const BRIEF_NEWS_VERSION = '2.1.9-beta';
+      const BRIEF_BUILD_NUMBER = 235;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -16751,7 +18075,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.8-beta', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.9-beta', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -17851,6 +19175,82 @@
           }
         });
 
+        // Document Studio Split View Controls
+        $('doc-close-btn').addEventListener('click', () => closeDocumentTab());
+        $('doc-mode-preview-btn').addEventListener('click', () => {
+          State.docEditMode = false;
+          renderDocumentSplitPane();
+        });
+        $('doc-mode-edit-btn').addEventListener('click', () => {
+          State.docEditMode = true;
+          renderDocumentSplitPane();
+          const area = $('doc-editor-textarea');
+          if (area) area.focus();
+        });
+        $('doc-title-input').addEventListener('input', (e) => {
+          const doc = getActiveDocument();
+          if (!doc) return;
+          doc.title = String(e.target.value || '').trim() || 'Untitled Document';
+          doc.updatedAt = new Date().toISOString();
+          saveChatsNow();
+          renderDocumentSplitPane();
+        });
+        $('doc-editor-textarea').addEventListener('input', (e) => {
+          const doc = getActiveDocument();
+          if (!doc) return;
+          doc.content = String(e.target.value || '');
+          doc.updatedAt = new Date().toISOString();
+          const st = countDocStats(doc.content);
+          const statsEl = $('doc-pane-stats');
+          if (statsEl) statsEl.textContent = formatNumber(st.words) + ' words · ' + formatNumber(st.sentences) + ' sentences';
+          saveChatsNow();
+        });
+        $('doc-export-pdf-btn').addEventListener('click', () => exportCurrentDocAsPdf());
+        $('doc-share-btn').addEventListener('click', () => shareCurrentDoc());
+        $('doc-copy-btn').addEventListener('click', () => {
+          const doc = getActiveDocument();
+          if (doc) copyToClipboard(doc.content || '', 'Document copied.');
+        });
+        $('doc-download-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const menu = $('doc-download-menu');
+          if (menu) menu.classList.toggle('open');
+        });
+        document.querySelectorAll('#doc-download-menu [data-doc-dl]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            downloadCurrentDoc(btn.getAttribute('data-doc-dl') || 'md');
+          });
+        });
+        document.addEventListener('click', () => {
+          const menu = $('doc-download-menu');
+          if (menu) menu.classList.remove('open');
+        });
+        const splitResizer = $('doc-split-resizer');
+        if (splitResizer) {
+          let draggingSplit = false;
+          splitResizer.addEventListener('pointerdown', (ev) => {
+            draggingSplit = true;
+            splitResizer.classList.add('dragging');
+            try { splitResizer.setPointerCapture(ev.pointerId); } catch (_) {}
+          });
+          splitResizer.addEventListener('pointermove', (ev) => {
+            if (!draggingSplit) return;
+            const layout = $('chat-split-layout');
+            const vc = $('view-chat');
+            if (!layout || !vc) return;
+            const rect = layout.getBoundingClientRect();
+            const pct = Math.max(28, Math.min(72, ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 100));
+            vc.style.setProperty('--doc-left-pct', pct.toFixed(1) + '%');
+          });
+          const endSplitDrag = () => {
+            draggingSplit = false;
+            splitResizer.classList.remove('dragging');
+          };
+          splitResizer.addEventListener('pointerup', endSplitDrag);
+          splitResizer.addEventListener('pointercancel', endSplitDrag);
+        }
+
         // Settings Tabs & Controls
         document.querySelectorAll('.settings-tab-btn').forEach((btn) => {
           btn.addEventListener('click', () => switchSettingsTab(btn.dataset.settingsTab));
@@ -18239,7 +19639,7 @@
           const a = Math.abs(chunk[i]);
           if (a > peak) peak = a;
         }
-        if (peak >= 0.011) {
+        if (peak >= 0.0055) {
           VoiceMemoState.lastSpeechVoiceMs = Date.now();
         }
         VoiceMemoState.pcmChunks.push(chunk);
@@ -18315,6 +19715,16 @@
         const targetRate = 16000;
         const ratio = inputSampleRate > targetRate ? (inputSampleRate / targetRate) : 1;
         const outLen = Math.max(1, Math.floor(merged.length / ratio));
+        // DC-offset removal + peak/RMS auto-gain + soft-knee limiter (keeps screaming/close-mic speech crystal clear!)
+        let sumDc = 0;
+        for (let i = 0; i < merged.length; i += 8) sumDc += merged[i];
+        const dcMean = sumDc / Math.max(1, Math.ceil(merged.length / 8));
+        let absPeak = 0;
+        for (let i = 0; i < merged.length; i += 4) {
+          const d = Math.abs(merged[i] - dcMean);
+          if (d > absPeak) absPeak = d;
+        }
+        const normGain = absPeak > 0.85 ? (0.82 / absPeak) : (absPeak > 0.008 && absPeak < 0.28 ? Math.min(3.4, 0.55 / absPeak) : 1);
         const pcm16 = new Int16Array(outLen);
         for (let i = 0; i < outLen; i++) {
           const start = Math.floor(i * ratio);
@@ -18322,10 +19732,11 @@
           let sum = 0;
           let count = 0;
           for (let j = start; j < end; j++) {
-            sum += merged[j];
+            sum += (merged[j] - dcMean);
             count++;
           }
-          const sample = count > 0 ? (sum / count) : merged[start] || 0;
+          let sample = (count > 0 ? (sum / count) : ((merged[start] || 0) - dcMean)) * normGain;
+          if (Math.abs(sample) > 0.82) sample = Math.tanh(sample);
           const clamped = Math.max(-1, Math.min(1, sample));
           pcm16[i] = clamped < 0 ? Math.round(clamped * 0x8000) : Math.round(clamped * 0x7FFF);
         }
@@ -18786,8 +20197,8 @@
           ? String(State.settings.selectedMicDeviceId)
           : '';
         const makeAudioConstraints = (useExactId) => Object.assign({
-          echoCancellation: true,
-          noiseSuppression: true,
+          echoCancellation: false,
+          noiseSuppression: false,
           autoGainControl: true,
           channelCount: 1
         }, useExactId ? { deviceId: { exact: useExactId } } : {});
@@ -18816,6 +20227,14 @@
               const analyser = ctx.createAnalyser();
               analyser.fftSize = 256;
               analyser.smoothingTimeConstant = 0.65;
+              const comp = typeof ctx.createDynamicsCompressor === 'function' ? ctx.createDynamicsCompressor() : null;
+              if (comp) {
+                comp.threshold.value = -16;
+                comp.knee.value = 20;
+                comp.ratio.value = 8;
+                comp.attack.value = 0.002;
+                comp.release.value = 0.12;
+              }
               const proc = ctx.createScriptProcessor(4096, 1, 1);
               proc.onaudioprocess = (e) => {
                 if (!VoiceMemoState.active || VoiceMemoState.converting) return;
@@ -18823,7 +20242,12 @@
                 appendVoicePcmChunk(chan);
               };
               src.connect(analyser);
-              analyser.connect(proc);
+              if (comp) {
+                analyser.connect(comp);
+                comp.connect(proc);
+              } else {
+                analyser.connect(proc);
+              }
               proc.connect(ctx.destination);
 
               VoiceMemoState.mediaStream = stream;
@@ -18873,7 +20297,7 @@
           VoiceMemoState.liveChunkTimerId = setInterval(async () => {
             if (!VoiceMemoState.active || VoiceMemoState.converting || (VoiceMemoState.liveInFlightCount || 0) >= 2) return;
             const nowMs = Date.now();
-            if (VoiceMemoState.lastNativeSpeechMs && (nowMs - VoiceMemoState.lastNativeSpeechMs) < 800) return;
+            if (VoiceMemoState.lastNativeSpeechMs && (nowMs - VoiceMemoState.lastNativeSpeechMs) < 450) return;
 
             if (VoiceMemoState.liveCurrentSegmentText && VoiceMemoState.lastSpeechVoiceMs && (nowMs - VoiceMemoState.lastSpeechVoiceMs) >= 520) {
               VoiceMemoState.liveServerText = mergeVoiceTranscript(VoiceMemoState.liveServerText, VoiceMemoState.liveCurrentSegmentText);
@@ -18887,7 +20311,7 @@
 
             const sr = Math.max(1, Number(VoiceMemoState.sampleRate) || 48000);
             const curSamples = VoiceMemoState.pcmTotalSamples;
-            const minimumNewSamples = Math.max(1, Math.floor(sr * 0.30));
+            const minimumNewSamples = Math.max(1, Math.floor(sr * 0.18));
             if (curSamples - VoiceMemoState.lastChunkLen < minimumNewSamples) return;
             if (!VoiceMemoState.lastSpeechVoiceMs || (nowMs - VoiceMemoState.lastSpeechVoiceMs) > 950) {
               if (!VoiceMemoState.liveCurrentSegmentText) {
@@ -18971,6 +20395,12 @@
         }
 
         if (VoiceMemoState.webSpeechRec) await waitForDesktopVoiceFinal(700);
+        if (VoiceMemoState.liveInFlightCount > 0) {
+          const waitEnd = Date.now() + 750;
+          while (VoiceMemoState.liveInFlightCount > 0 && Date.now() < waitEnd) {
+            await new Promise((r) => setTimeout(r, 75));
+          }
+        }
         const chunks = getRecentVoicePcmSnapshot(MAX_VOICE_BUFFER_SECONDS);
         const sr = VoiceMemoState.sampleRate || 48000;
         const liveFallback = getCombinedLiveMemoText();
@@ -19266,6 +20696,24 @@
       function bindIpcSubscriptions() {
         if (!api) return;
 
+        if (api.onDocProgress) {
+          api.onDocProgress((dp) => {
+            if (!dp) return;
+            const chat = dp.chatId ? State.chats.find((c) => c.id === dp.chatId) : getActiveChat();
+            if (!chat || !chat.messages.length) return;
+            const msg = chat.messages[chat.messages.length - 1];
+            if (!msg || msg.role !== 'assistant') return;
+            msg.docBatch = {
+              heading: dp.heading || 'Make changes (batch)',
+              title: dp.title || 'Brief Document',
+              elapsed: dp.elapsed || '',
+              steps: Array.isArray(dp.steps) ? dp.steps : [],
+              collapsed: dp.phase === 'done'
+            };
+            if (chat.id === State.activeChatId) renderThread();
+          });
+        }
+
         if (api.onWebSources) {
           api.onWebSources((ws) => {
             if (!ws) return;
@@ -19387,9 +20835,12 @@
             streamShown = streamTarget.slice(0, streamShown.length + take);
             msg.text = streamShown;
             if (chat.id === State.activeChatId) {
+              if (msg.text && msg.text.includes('<brief_doc')) {
+                try { syncChatDocumentFromMessage(chat, msg, true); } catch (_) {}
+              }
               const prose = document.querySelector('[data-msg-id="' + msg.id + '"] .msg-prose');
               if (prose) {
-                renderMarkdownInto(prose, msg.text);
+                renderMarkdownInto(prose, extractBriefDocsFromText(msg.text).cleanChatText);
                 if (msg.streaming) prose.appendChild(createElement('span', { className: 'typing-caret' }));
                 scrollThreadToBottom();
               }

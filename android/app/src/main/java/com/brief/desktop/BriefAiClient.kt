@@ -121,6 +121,9 @@ class BriefAiClient {
         history: List<ConversationTurn>,
         toolDefs: JSONArray
     ): AiTurnResult {
+        if (provider == ProviderId.GEMINI && discoveredGeminiModels.isEmpty()) {
+            runCatching { validateGemini(apiKey) }
+        }
         val candidates = ProviderModels.resolveRuntimeCandidates(
             provider,
             modelId,

@@ -400,6 +400,7 @@ agent.on('approval-required', (req) => {
 });
 agent.on('approval-resolved', (p) => broadcast('agent:approval-resolved', p));
 agent.on('web-sources', (p) => broadcast('agent:web-sources', p));
+agent.on('doc-progress', (p) => broadcast('agent:doc-progress', p));
 agent.on('set-watch-live', (watch) => {
   const next = settingsStore.set({ showOverlay: !!watch });
   if (!watch) {
@@ -693,7 +694,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 234,
+      buildNumber: 235,
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
@@ -855,7 +856,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.8-beta', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.9-beta', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -1419,10 +1420,12 @@ function setupIpc() {
 
   let warmLiveSpeechProc = null;
   let warmLiveSpeechListening = false;
+  let warmLiveSpeechReady = false;
 
   function ensureWarmWindowsLiveSpeech() {
     if (process.platform !== 'win32') return null;
     if (warmLiveSpeechProc && !warmLiveSpeechProc.killed) return warmLiveSpeechProc;
+    warmLiveSpeechReady = false;
     try {
       const { spawn } = require('child_process');
       // Compiled native C# SAPI host: events fire directly on SAPI's native audio thread (~80-150ms)
@@ -1449,8 +1452,8 @@ function setupIpc() {
         '    rec.LoadGrammar(new DictationGrammar());',
         '    rec.InitialSilenceTimeout = TimeSpan.Zero;',
         '    rec.BabbleTimeout = TimeSpan.Zero;',
-        '    rec.EndSilenceTimeout = TimeSpan.FromMilliseconds(340);',
-        '    rec.EndSilenceTimeoutAmbiguous = TimeSpan.FromMilliseconds(190);',
+        '    rec.EndSilenceTimeout = TimeSpan.FromMilliseconds(260);',
+        '    rec.EndSilenceTimeoutAmbiguous = TimeSpan.FromMilliseconds(160);',
         '    rec.SpeechHypothesized += (s, e) => {',
         '      if (active && e != null && e.Result != null && !string.IsNullOrWhiteSpace(e.Result.Text)) {',
         '        Console.Out.WriteLine("H:" + e.Result.Text.Trim());',
@@ -1503,7 +1506,10 @@ function setupIpc() {
         lineBuf = lines.pop() || '';
         for (const rawLine of lines) {
           const line = rawLine.trim();
-          if (!line || !warmLiveSpeechListening) continue;
+          if (!line) continue;
+          if (line === 'READY') { warmLiveSpeechReady = true; continue; }
+          if (line.startsWith('ERR:')) { warmLiveSpeechReady = false; continue; }
+          if (!warmLiveSpeechListening) continue;
           if (line.startsWith('H:') || line.startsWith('F:')) {
             const isFinal = line.startsWith('F:');
             const text = line.slice(2).trim();
@@ -1522,6 +1528,7 @@ function setupIpc() {
         if (warmLiveSpeechProc === child) {
           warmLiveSpeechProc = null;
           warmLiveSpeechListening = false;
+          warmLiveSpeechReady = false;
         }
       });
       warmLiveSpeechProc = child;
@@ -1567,7 +1574,7 @@ function setupIpc() {
     })();
     if (process.platform !== 'win32') return { ok: false, unsupported: true };
     const proc = ensureWarmWindowsLiveSpeech();
-    if (!proc || !proc.stdin) return { ok: false };
+    if (!proc || !proc.stdin || !warmLiveSpeechReady) return { ok: false, ready: warmLiveSpeechReady };
     warmLiveSpeechListening = true;
     try {
       proc.stdin.write('START\n');
@@ -1588,7 +1595,7 @@ function setupIpc() {
   ipcMain.handle('voice:transcribe', async (_e, payload) => {
     await keyStore.init();
     const isLivePreview = !!(payload && payload.isLivePreview);
-    const liveTimeoutMs = isLivePreview ? 2200 : 14000;
+    const liveTimeoutMs = isLivePreview ? 6000 : 15000;
     const fetchWithLimit = async (url, opts) => {
       const ctrl = new AbortController();
       const tId = setTimeout(() => ctrl.abort(), liveTimeoutMs);
@@ -1636,8 +1643,8 @@ function setupIpc() {
       } else if (prov === 'gemini') {
         const isVertexExpress = /^AQ\./i.test(apiKey.trim());
         const gModels = isLivePreview
-          ? ['gemini-2.5-flash-lite', 'gemini-2.5-flash']
-          : ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+          ? ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-2.5-flash-lite', 'gemini-2.5-flash']
+          : ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.8-flash'];
         for (const gModel of gModels) {
           try {
             const gUrl = isVertexExpress
@@ -1671,7 +1678,7 @@ function setupIpc() {
         }
       } else if (prov === 'openrouter') {
         const orModels = isLivePreview
-          ? ['google/gemini-2.5-flash-lite', 'google/gemini-2.5-flash']
+          ? ['google/gemini-2.5-flash-lite', 'google/gemini-2.5-flash', 'openai/gpt-4o-mini-audio-preview']
           : ['google/gemini-2.5-flash-lite', 'google/gemini-2.5-flash', 'openai/gpt-4o-audio-preview'];
         for (const orModel of orModels) {
           try {
@@ -1707,11 +1714,7 @@ function setupIpc() {
       }
     }
 
-    if (isLivePreview) {
-      return { ok: false, error: 'Live preview skipped offline disk pass.' };
-    }
-
-    // Native Windows offline speech recognition fallback (works even with Claude-only API key!)
+    // Native Windows offline speech recognition fallback (runs for both live preview and final so Claude-only keys also show live words!)
     if (process.platform === 'win32') {
       const tmpWav = path.join(os.tmpdir(), 'brief-memo-' + Date.now() + '.wav');
       try {
@@ -1719,7 +1722,7 @@ function setupIpc() {
         const { execFile } = require('child_process');
         const psText = await new Promise((resolve) => {
           const psCmd = `[Console]::OutputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Speech; $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine; $rec.LoadGrammar((New-Object System.Speech.Recognition.DictationGrammar)); $rec.SetInputToWaveFile('${tmpWav.replace(/'/g, "''")}'); $out = @(); while ($true) { $r = $rec.Recognize(); if (-not $r) { break }; if ($r.Text) { $out += $r.Text } }; $rec.Dispose(); ($out -join ' ')`;
-          execFile('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', psCmd], { windowsHide: true, timeout: 14000 }, (err, stdout) => {
+          execFile('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', psCmd], { windowsHide: true, timeout: isLivePreview ? 3800 : 14000 }, (err, stdout) => {
             resolve(err ? '' : String(stdout || '').trim());
           });
         });
@@ -1733,6 +1736,75 @@ function setupIpc() {
     }
 
     return { ok: false, error: 'Could not hear clear speech in the memo. Speak clearly near your microphone and try again.' };
+  });
+
+  ipcMain.handle('doc:export-pdf', async (_e, payload) => {
+    const rawTitle = String((payload && payload.title) || 'Brief Document').trim() || 'Brief Document';
+    const htmlBody = String((payload && payload.htmlBody) || '');
+    const providerLabel = String((payload && payload.providerLabel) || 'Brief Docs');
+    const safeName = rawTitle.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 72) || 'Brief-Document';
+    let win = null;
+    try {
+      const saveRes = await dialog.showSaveDialog(mainWindow, {
+        title: 'Convert & Save Document as PDF',
+        defaultPath: path.join(app.getPath('downloads') || os.homedir(), safeName + '.pdf'),
+        filters: [{ name: 'PDF Document', extensions: ['pdf'] }]
+      });
+      if (!saveRes || saveRes.canceled || !saveRes.filePath) {
+        return { ok: false, canceled: true };
+      }
+      const printHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${safeName.replace(/</g, '&lt;')}</title><style>
+        @page { size: A4; margin: 18mm 17mm; }
+        body { font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif; color: #111827; background: #ffffff; line-height: 1.66; font-size: 11.2pt; margin: 0; padding: 0; }
+        .doc-pdf-header { border-bottom: 1.5px solid #e5e7eb; padding-bottom: 10px; margin-bottom: 18px; }
+        .doc-pdf-title { font-size: 20pt; font-weight: 700; color: #0f172a; margin: 0 0 4px 0; line-height: 1.25; }
+        .doc-pdf-meta { font-size: 9pt; color: #64748b; }
+        h1 { font-size: 16pt; margin: 18px 0 8px; color: #0f172a; }
+        h2 { font-size: 13.5pt; margin: 16px 0 6px; color: #1e293b; border-bottom: 1px solid #f1f5f9; padding-bottom: 3px; }
+        h3 { font-size: 11.8pt; margin: 13px 0 5px; color: #1e293b; }
+        p { margin: 8px 0; }
+        ul, ol { margin: 8px 0 10px 22px; padding: 0; }
+        li { margin: 4px 0; }
+        pre { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; font-family: Consolas, monospace; font-size: 9.5pt; white-space: pre-wrap; word-break: break-word; }
+        code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; font-family: Consolas, monospace; font-size: 9.8pt; }
+        blockquote { border-left: 3px solid #cbd5e1; margin: 10px 0; padding: 4px 12px; color: #475569; }
+        table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 10pt; }
+        th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+        th { background: #f8fafc; font-weight: 700; }
+        .math-display { text-align: center; margin: 10px 0; font-family: Cambria, "Times New Roman", serif; font-size: 12pt; }
+        .math-inline { font-family: Cambria, "Times New Roman", serif; }
+        .math-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 2px; font-size: 0.9em; }
+        .math-frac-num { border-bottom: 1px solid #111827; padding: 0 3px 1px; }
+        .math-frac-den { padding: 1px 3px 0; }
+      </style></head><body>
+        <div class="doc-pdf-header">
+          <div class="doc-pdf-title">${rawTitle.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>
+          <div class="doc-pdf-meta">${providerLabel.replace(/&/g, '&amp;').replace(/</g, '&lt;')} · Exported ${new Date().toLocaleString()}</div>
+        </div>
+        <div class="doc-pdf-body">${htmlBody}</div>
+      </body></html>`;
+      win = new BrowserWindow({
+        show: false,
+        width: 900,
+        height: 1200,
+        webPreferences: { sandbox: true, contextIsolation: true }
+      });
+      await win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(printHtml));
+      await new Promise((r) => setTimeout(r, 140));
+      const pdfBuf = await win.webContents.printToPDF({
+        printBackground: true,
+        pageSize: 'A4',
+        margins: { top: 0.45, bottom: 0.45, left: 0.45, right: 0.45 }
+      });
+      await fsp.writeFile(saveRes.filePath, pdfBuf);
+      return { ok: true, path: saveRes.filePath };
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : 'PDF conversion failed' };
+    } finally {
+      if (win && !win.isDestroyed()) {
+        try { win.destroy(); } catch (_) {}
+      }
+    }
   });
 
   ipcMain.handle('mcp:list', () => mcpManager.list());

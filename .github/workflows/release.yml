@@ -45,6 +45,9 @@ jobs:
       - name: Run Ultra and Power Saving provider tests
         run: npm run test:ultra-power
 
+      - name: Run Document Studio, SVG Logos, OpenRouter Morphing & Precision tests
+        run: npm run test:docs-logos
+
       - name: Run API key and browser navigation safety tests
         run: npm run test:security
 
@@ -53,7 +56,7 @@ jobs:
 
       - name: Build Brief Windows Setup & Archive
         env:
-          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.8-beta/brief-package.zip
+          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.9-beta/brief-package.zip
           BRIEF_CERT_PFX_BASE64: ${{ secrets.BRIEF_CERT_PFX_BASE64 }}
           BRIEF_CERT_PASSWORD: ${{ secrets.BRIEF_CERT_PASSWORD }}
         run: node scripts/build-installer.js
@@ -183,7 +186,7 @@ jobs:
           gradle -p android assembleRelease --no-daemon
           mkdir -p download-site/public/downloads
           cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android.apk
-          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.1.8-beta.apk
+          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.1.9-beta.apk
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
@@ -207,17 +210,17 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Publish to GitHub Release v2.1.8-beta
+      - name: Publish to GitHub Release v2.1.9-beta
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v2.1.8-beta"
-          NOTES="Brief v2.1.8-beta build 234 for Windows, Linux and Android. Fixes Invalid array length math crash, adds clean serif math/aligned/matrix rendering with zero raw $ or # on paste/type/send, real photo previews with Ctrl+V paste, multi-stage Ultra deep reasoning (Think -> Analyze/Search -> Check & Plan -> Deliver), and spring word-by-word live voice dictation."
+          TAG="v2.1.9-beta"
+          NOTES="Brief v2.1.9-beta build 235 (Latest Release) for Windows, Linux and Android. Fixes Gemini 4 Carbon 404 model resolution, adds precision circle/shape centroid snapping & global zoom grid coordinates, live voice word speed on loud mics + top word placement, OpenRouter universal dynamic UI morphing with custom Bezier star animations, Chat Document Studio (Claude/OpenAI/Gemini/Brief Docs) with 50% split tab + PDF/Download/Share, and 125+ crisp SVG tech logos with #L1-N file traces and natural 4-step checklists."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --latest=false
+            gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --prerelease=false --latest
           fi
           for attempt in 1 2 3; do
             gh release upload "$TAG" release-dist/* --repo "${{ github.repository }}" --clobber && break
             sleep 5
           done
-          gh release edit "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --prerelease --latest=false
+          gh release edit "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --prerelease=false --latest

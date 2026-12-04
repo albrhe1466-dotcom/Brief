@@ -175,7 +175,14 @@ class ScreenService {
     if (this.hooks.before) await this.hooks.before();
     try {
       if (process.platform === 'win32' && this.automation && typeof this.automation.captureNative === 'function') {
-        const nat = await this.automation.captureNative(rx, ry, rw, rh, { png: true, grid });
+        const nat = await this.automation.captureNative(rx, ry, rw, rh, {
+          png: true,
+          grid,
+          nx1: p1.normalized.x,
+          ny1: p1.normalized.y,
+          nx2: p2.normalized.x,
+          ny2: p2.normalized.y
+        });
         if (nat && nat.base64) {
           return { base64: nat.base64, mime: nat.mime || 'image/png', width: rw, height: rh, regionNorm: { x1: p1.normalized.x, y1: p1.normalized.y, x2: p2.normalized.x, y2: p2.normalized.y } };
         }
@@ -263,16 +270,19 @@ class ScreenService {
     const cx = clamp(Number(nx), 0, scale - 1);
     const cy = clamp(Number(ny), 0, scale - 1);
     if (!isFinite(cx) || !isFinite(cy)) throw new Error('Coordinates must be numbers between 0 and ' + scale + '.');
-    const dip = {
-      x: d.bounds.x + (cx / scale) * d.bounds.width,
-      y: d.bounds.y + (cy / scale) * d.bounds.height
-    };
+    const fx = d.bounds.x + (cx / scale) * d.bounds.width;
+    const fy = d.bounds.y + (cy / scale) * d.bounds.height;
+    const dip = { x: fx, y: fy };
     let native;
     if (process.platform === 'darwin') {
-      native = { x: Math.round(dip.x), y: Math.round(dip.y) };
+      native = { x: Math.round(fx), y: Math.round(fy) };
     } else {
-      const p = screen.dipToScreenPoint({ x: Math.round(dip.x), y: Math.round(dip.y) });
-      native = { x: Math.round(p.x), y: Math.round(p.y) };
+      const originPhys = screen.dipToScreenPoint({ x: d.bounds.x, y: d.bounds.y });
+      const sf = d.scaleFactor || 1;
+      native = {
+        x: originPhys.x + Math.round((cx / scale) * d.bounds.width * sf),
+        y: originPhys.y + Math.round((cy / scale) * d.bounds.height * sf)
+      };
     }
     return { dip: { x: Math.round(dip.x), y: Math.round(dip.y) }, native, display: d, normalized: { x: cx, y: cy, scale } };
   }
