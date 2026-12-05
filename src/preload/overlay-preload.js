@@ -4,6 +4,13 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('overlayAPI', {
   stop: () => ipcRenderer.invoke('agent:stop', 'Stopped from floating widget'),
   showMain: () => ipcRenderer.invoke('app:show-main'),
+  sendLiveOrbAction: (action) => ipcRenderer.invoke('live:orb-action', { action }),
+  setLiveOrbExpanded: (expanded) => ipcRenderer.invoke('live:orb-expand', { expanded }),
+  onLiveOrbState: (fn) => {
+    const h = (_e, p) => fn(p);
+    ipcRenderer.on('live:orb-state', h);
+    return () => ipcRenderer.removeListener('live:orb-state', h);
+  },
   onStatus: (fn) => {
     const h = (_e, p) => fn(p);
     ipcRenderer.on('agent:status', h);

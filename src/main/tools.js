@@ -3076,61 +3076,202 @@ function extractDomainFromUrl(rawUrl) {
   }
 }
 
-async function runLiveWebSearch(query, maxResults = 6) {
+function decodeHtmlEntities(s) {
+  return String(s || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#x27;|&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function faviconForDomain(domain) {
+  const d = String(domain || '').trim();
+  return d ? ('https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(d)) : '';
+}
+
+function normalizeSearchTargetUrl(rawUrl) {
+  let u = String(rawUrl || '').trim();
+  const ddg = /[?&]uddg=([^&]+)/.exec(u);
+  if (ddg) {
+    try { u = decodeURIComponent(ddg[1]); } catch (_) {}
+  }
+  const bingNewsUrl = /[?&]url=([^&]+)/.exec(u);
+  if (/bing\.com\/news\/apiclick/i.test(u) && bingNewsUrl) {
+    try { u = decodeURIComponent(bingNewsUrl[1]); } catch (_) {}
+  }
+  return u;
+}
+
+async function runLiveWebSearch(query, maxResults = 6, opts = {}) {
   const q = String(query || '').trim();
   if (!q) return [];
-  const out = [];
-  // 1. DuckDuckGo HTML search
-  try {
-    const res = await fetch('https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q), {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept-Language': 'en-US,en;q=0.9'
+  const limit = Math.max(1, Math.min(12, Number(maxResults) || 6));
+  const includeImages = opts.includeImages !== false;
+  const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+  const fetchWithTimeout = (url, init = {}) => {
+    const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(4500) : undefined;
+    return fetch(url, Object.assign({ headers: { 'User-Agent': ua, 'Accept-Language': 'en-US,en;q=0.9' }, signal }, init));
+  };
+
+  const bingWebTask = (async () => {
+    const items = [];
+    try {
+      const res = await fetchWithTimeout('https://www.bing.com/search?q=' + encodeURIComponent(q) + '&count=6');
+      if (!res.ok) return items;
+      const html = await res.text();
+      const liRe = /<li class="b_algo"[^>]*>([\s\S]*?)<\/li>/gi;
+      let li;
+      while ((li = liRe.exec(html)) !== null && items.length < 5) {
+        const block = li[1] || '';
+        const aM = /<h2[^>]*>[\s\S]*?<a[^>]+href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/i.exec(block);
+        if (!aM) continue;
+        const url = normalizeSearchTargetUrl(aM[1]);
+        const title = decodeHtmlEntities(aM[2]);
+        const snipM = /<p[^>]*>([\s\S]*?)<\/p>/i.exec(block) || /class="b_caption"[^>]*>([\s\S]*?)<\/div>/i.exec(block);
+        const snippet = decodeHtmlEntities(snipM ? snipM[1] : '');
+        const domain = extractDomainFromUrl(url);
+        if (title && domain && !/bing\.com$/i.test(domain)) {
+          items.push({ title, url, snippet, domain, engine: 'bing.com', favicon: faviconForDomain(domain), image: '' });
+        }
       }
-    });
-    if (res.ok) {
+    } catch (_) {}
+    return items;
+  })();
+
+  const bingNewsTask = (async () => {
+    const items = [];
+    try {
+      const res = await fetchWithTimeout('https://www.bing.com/news/search?q=' + encodeURIComponent(q) + '&format=rss');
+      if (!res.ok) return items;
+      const xml = await res.text();
+      const itemRe = /<item>([\s\S]*?)<\/item>/gi;
+      let m;
+      while ((m = itemRe.exec(xml)) !== null && items.length < 4) {
+        const blk = m[1] || '';
+        const title = decodeHtmlEntities((/<title>([\s\S]*?)<\/title>/i.exec(blk) || [])[1]);
+        const rawLink = decodeHtmlEntities((/<link>([\s\S]*?)<\/link>/i.exec(blk) || [])[1]);
+        const url = normalizeSearchTargetUrl(rawLink);
+        const snippet = decodeHtmlEntities((/<description>([\s\S]*?)<\/description>/i.exec(blk) || [])[1]);
+        const imgM = /<News:Image[^>]*>([\s\S]*?)<\/News:Image>/i.exec(blk);
+        const image = imgM ? decodeHtmlEntities(imgM[1]) : '';
+        const domain = extractDomainFromUrl(url);
+        if (title && /^https?:/i.test(url) && domain) {
+          items.push({ title, url, snippet, domain, engine: 'bing.com/news', favicon: faviconForDomain(domain), image: /^https?:/i.test(image) ? image : '' });
+        }
+      }
+    } catch (_) {}
+    return items;
+  })();
+
+  const wikiTask = (async () => {
+    const items = [];
+    try {
+      const wUrl = 'https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
+        encodeURIComponent(q) + '&gsrlimit=4&prop=extracts|pageimages|info&exintro=1&explaintext=1&exchars=260&piprop=thumbnail&pithumbsize=320&inprop=url&format=json';
+      const wRes = await fetchWithTimeout(wUrl);
+      if (!wRes.ok) return items;
+      const wJson = await wRes.json();
+      const pages = Object.values((wJson && wJson.query && wJson.query.pages) || {});
+      pages.sort((a, b) => (a.index || 99) - (b.index || 99));
+      for (const p of pages) {
+        const url = p.fullurl || ('https://en.wikipedia.org/wiki/' + encodeURIComponent(String(p.title || '').replace(/ /g, '_')));
+        items.push({
+          title: String(p.title || 'Wikipedia'),
+          url,
+          snippet: String(p.extract || '').replace(/\s+/g, ' ').trim(),
+          domain: 'en.wikipedia.org',
+          engine: 'wikipedia.org',
+          favicon: faviconForDomain('en.wikipedia.org'),
+          image: (p.thumbnail && p.thumbnail.source) || ''
+        });
+      }
+    } catch (_) {}
+    return items;
+  })();
+
+  const commonsTask = includeImages ? (async () => {
+    const imgs = [];
+    try {
+      const cUrl = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=' +
+        encodeURIComponent(q) + '&gsrlimit=4&prop=imageinfo&iiprop=url&iiurlwidth=320&format=json';
+      const cRes = await fetchWithTimeout(cUrl);
+      if (!cRes.ok) return imgs;
+      const cJson = await cRes.json();
+      const pages = Object.values((cJson && cJson.query && cJson.query.pages) || {});
+      for (const p of pages) {
+        const info = Array.isArray(p.imageinfo) ? p.imageinfo[0] : null;
+        const thumb = info && (info.thumburl || info.url);
+        if (thumb && /\.(?:jpe?g|png|webp)/i.test(thumb)) imgs.push(thumb);
+      }
+    } catch (_) {}
+    return imgs;
+  })() : Promise.resolve([]);
+
+  const ddgTask = (async () => {
+    const items = [];
+    try {
+      const res = await fetchWithTimeout('https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q));
+      if (!res.ok) return items;
       const html = await res.text();
       const blockRe = /<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?(?:<a[^>]+class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>|<div[^>]+class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/div>)/gi;
       let m;
-      while ((m = blockRe.exec(html)) !== null && out.length < maxResults) {
-        let href = m[1] || '';
-        const uddg = /[?&]uddg=([^&]+)/.exec(href);
-        if (uddg) {
-          try { href = decodeURIComponent(uddg[1]); } catch (_) {}
+      while ((m = blockRe.exec(html)) !== null && items.length < 4) {
+        const href = normalizeSearchTargetUrl(m[1] || '');
+        const title = decodeHtmlEntities(m[2]);
+        const snippet = decodeHtmlEntities(m[3] || m[4] || '');
+        const domain = extractDomainFromUrl(href);
+        if (title && /^https?:/i.test(href) && domain) {
+          items.push({ title, url: href, snippet, domain, engine: 'duckduckgo.com', favicon: faviconForDomain(domain), image: '' });
         }
-        const strip = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
-        const title = strip(m[2]);
-        const snippet = strip(m[3] || m[4] || '');
-        if (title && /^https?:/i.test(href)) {
-          out.push({ title, url: href, snippet, domain: extractDomainFromUrl(href), engine: 'duckduckgo.com' });
-        }
+      }
+    } catch (_) {}
+    return items;
+  })();
+
+  const [bingRes, newsRes, wikiRes, commonsImgs, ddgRes] = await Promise.all([
+    bingWebTask, bingNewsTask, wikiTask, commonsTask, ddgTask
+  ]);
+
+  const seenUrls = new Set();
+  const merged = [];
+  const pushUnique = (item) => {
+    if (!item || !item.url) return;
+    const norm = item.url.replace(/#.*$/, '').replace(/\/$/, '').toLowerCase();
+    if (seenUrls.has(norm)) return;
+    seenUrls.add(norm);
+    merged.push(item);
+  };
+
+  // Interleave diverse real sources (Bing Web, Bing News, Wikipedia, DDG) instead of defaulting to one engine
+  const buckets = [bingRes, wikiRes, newsRes, ddgRes];
+  for (let round = 0; round < limit && merged.length < limit; round += 1) {
+    let added = false;
+    for (const b of buckets) {
+      if (round < b.length && merged.length < limit) {
+        pushUnique(b[round]);
+        added = true;
       }
     }
-  } catch (_) { /* fall through to Wikipedia */ }
-
-  // 2. Wikipedia OpenSearch / Query API supplement for factual accuracy
-  if (out.length < maxResults) {
-    try {
-      const wRes = await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=' + encodeURIComponent(q) + '&utf8=&format=json&srlimit=' + Math.max(3, maxResults - out.length));
-      if (wRes.ok) {
-        const wJson = await wRes.json();
-        const list = (wJson && wJson.query && wJson.query.search) || [];
-        for (const item of list) {
-          if (out.length >= maxResults) break;
-          const snippet = String(item.snippet || '').replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-          const wikiUrl = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(String(item.title || '').replace(/ /g, '_'));
-          out.push({
-            title: item.title + ' (Wikipedia)',
-            url: wikiUrl,
-            snippet,
-            domain: 'en.wikipedia.org',
-            engine: 'wikipedia.org'
-          });
-        }
-      }
-    } catch (_) { /* ignore */ }
+    if (!added) break;
   }
-  return out;
+
+  // Attach spare Wikimedia Commons visual thumbnails if any slots don't have images yet
+  let imgIdx = 0;
+  for (const item of merged) {
+    if (!item.image && imgIdx < commonsImgs.length) {
+      item.image = commonsImgs[imgIdx++];
+    }
+  }
+  if (includeImages && commonsImgs.length && merged.length) {
+    merged[0].extraImages = commonsImgs.slice(0, 4);
+  }
+  return merged;
 }
 
 async function fetchWebPageText(rawUrl, maxChars = 12000) {

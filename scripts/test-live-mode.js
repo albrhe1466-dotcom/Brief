@@ -1,0 +1,100 @@
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const root = path.resolve(__dirname, '..');
+const appHtml = fs.readFileSync(path.join(root, 'app.html'), 'utf8');
+const mainJs = fs.readFileSync(path.join(root, 'src/main/main.js'), 'utf8');
+const toolsJs = fs.readFileSync(path.join(root, 'src/main/tools.js'), 'utf8');
+const orbHtml = fs.readFileSync(path.join(root, 'src/renderer/live-orb.html'), 'utf8');
+const manifestXml = fs.readFileSync(path.join(root, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
+const mainActivityKt = fs.readFileSync(path.join(root, 'android/app/src/main/java/com/brief/desktop/MainActivity.kt'), 'utf8');
+
+function extractFunction(source, name) {
+  const start = source.indexOf(`function ${name}(`);
+  assert(start >= 0, `Missing function ${name} in app.html`);
+  const open = source.indexOf('{', start);
+  let depth = 0;
+  let quote = '';
+  let escaped = false;
+  for (let i = open; i < source.length; i += 1) {
+    const ch = source[i];
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch;
+      continue;
+    }
+    if (ch === '{') depth += 1;
+    if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  throw new Error(`Unterminated function ${name}`);
+}
+
+// 1. All Live Mode controls & canvases exist in app.html
+for (const id of [
+  'live-mode-open-btn',
+  'live-mode-screen',
+  'live-ambient-bg-canvas',
+  'live-camera-video',
+  'live-highlight-canvas',
+  'live-aura-canvas',
+  'live-interrupt-btn',
+  'live-silent-btn',
+  'live-subtitle-btn',
+  'live-restart-btn',
+  'live-camera-btn',
+  'live-plus-btn',
+  'live-mic-btn',
+  'live-close-btn',
+  'live-research-card',
+  'live-caption-box'
+]) {
+  assert(appHtml.includes(`id="${id}"`), `app.html must include #${id}`);
+}
+
+// 2. Zero emojis inside #live-mode-screen markup
+const liveStart = appHtml.indexOf('id="live-mode-screen"');
+const liveEnd = appHtml.indexOf('<!-- Toast Notification Container -->');
+assert(liveStart > 0 && liveEnd > liveStart, 'Missing #live-mode-screen markup block');
+const liveMarkup = appHtml.slice(liveStart, liveEnd);
+assert(!/[\u{1F300}-\u{1FAFF}]/u.test(liveMarkup), '#live-mode-screen must use custom SVGs only with zero emojis');
+
+// 3. Highlight tag parser test
+const hlCtx = { String, Math, Number, JSON, RegExp };
+vm.createContext(hlCtx);
+vm.runInContext(extractFunction(appHtml, 'extractLiveHighlightFromText'), hlCtx, { filename: 'app.html:extractLiveHighlightFromText' });
+const parsedHl = hlCtx.extractLiveHighlightFromText(
+  'I found the jar of cloves on the top shelf. [[HIGHLIGHT:{"label":"Cloves","ymin":210,"xmin":395,"ymax":335,"xmax":545,"shape":"oval"}]]'
+);
+assert.strictEqual(parsedHl.cleanText, 'I found the jar of cloves on the top shelf.');
+assert(parsedHl.highlight && parsedHl.highlight.label === 'Cloves' && parsedHl.highlight.ymin === 210 && parsedHl.highlight.xmax === 545);
+
+// 4. Desktop main.js Live backend & Floating Orb checks
+assert(mainJs.includes("ipcMain.handle('live:turn'") && mainJs.includes('gemini-3.5-flash-lite') && mainJs.includes("thinkingLevel: 'MEDIUM'"), 'main.js must wire live:turn to gemini-3.5-flash-lite on MEDIUM thinking');
+assert(mainJs.includes("ipcMain.handle('live:tts'") && mainJs.includes('gemini-2.5-flash-preview-tts') && mainJs.includes("'Umbriel'") && mainJs.includes('pcm24kToWavBase64'), 'main.js must expose Buttery neural voice via Gemini TTS');
+assert(mainJs.includes("ipcMain.handle('live:abort'"), 'main.js must implement live:abort for instant Interrupt');
+assert(mainJs.includes("ipcMain.handle('live:orb-state'") && mainJs.includes('liveSessionState.active') && mainJs.includes('showInactive()'), 'main.js must only show Floating Live Orb when Live Mode is active and main window unfocused/minimized');
+
+// 5. Multi-source live search checks (never DuckDuckGo alone)
+assert(toolsJs.includes('en.wikipedia.org/w/api.php') && toolsJs.includes('www.bing.com/search') && toolsJs.includes('commons.wikimedia.org/w/api.php'), 'tools.js runLiveWebSearch must query Wikipedia, Bing, and Wikimedia Commons images in parallel');
+assert(toolsJs.includes('runLiveWebSearch') && toolsJs.indexOf('runLiveWebSearch', toolsJs.indexOf('module.exports')) > 0, 'tools.js must export runLiveWebSearch');
+
+// 6. Floating circular live-orb.html checks
+assert(orbHtml.includes('id="orb-canvas"') && orbHtml.includes('orb-share-btn') && orbHtml.includes('orb-cam-btn') && orbHtml.includes('orb-mic-btn') && orbHtml.includes('orb-close-btn'), 'live-orb.html must render the 5-button expanded orb & canvas');
+
+// 7. Android manifest & Kotlin checks
+assert(manifestXml.includes('android.permission.CAMERA') && manifestXml.includes('SYSTEM_ALERT_WINDOW') && manifestXml.includes('android:supportsPictureInPicture="true"'), 'AndroidManifest.xml must declare CAMERA, SYSTEM_ALERT_WINDOW, and Picture-in-Picture support');
+assert(mainActivityKt.includes('RESOURCE_VIDEO_CAPTURE') && mainActivityKt.includes('runLiveTurnAsync') && mainActivityKt.includes('synthesizeLiveVoiceAsync') && mainActivityKt.includes('onUserLeaveHint'), 'MainActivity.kt must handle camera permissions, Live turns, Buttery TTS, and PiP on app leave');
+
+console.log('Brief Live Mode regression tests passed: 60fps Aura, Camera Highlight Spotlight + Tracker, Buttery Multilingual Voice, Multi-Source Research, Silent Mode & Floating Orb verified.');

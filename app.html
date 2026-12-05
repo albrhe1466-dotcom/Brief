@@ -8691,6 +8691,445 @@
         max-width: 100%;
       }
     }
+
+    /* ==================== BRIEF LIVE MODE (v2.2.0) ==================== */
+    .live-entry-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(96, 165, 250, 0.42);
+      background: radial-gradient(circle at 35% 30%, rgba(56, 189, 248, 0.28), rgba(37, 99, 235, 0.14) 65%, rgba(15, 23, 42, 0.9));
+      color: #e0f2fe;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex: 0 0 auto;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .live-entry-btn:hover {
+      transform: scale(1.08);
+      border-color: rgba(125, 211, 252, 0.85);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+    }
+    .live-entry-btn:active { transform: scale(0.93); }
+
+    @keyframes livePortalOpen {
+      0% { opacity: 0; transform: scale(0.92) translateY(22px); filter: blur(10px); }
+      65% { opacity: 1; transform: scale(1.008) translateY(-2px); filter: blur(0px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0px); }
+    }
+    @keyframes livePortalClose {
+      0% { opacity: 1; transform: scale(1); filter: blur(0px); }
+      100% { opacity: 0; transform: scale(0.94) translateY(18px); filter: blur(8px); }
+    }
+    @keyframes liveDockFloat {
+      0% { opacity: 0; transform: translateY(24px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes livePulseSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    #live-mode-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9400;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      background: radial-gradient(circle at 50% 95%, rgba(29, 78, 216, 0.26), rgba(8, 11, 22, 0.96) 55%, #030408 100%);
+      color: #f8fafc;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+    #live-mode-screen.open {
+      display: flex;
+      animation: livePortalOpen 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    #live-mode-screen.closing {
+      display: flex;
+      animation: livePortalClose 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
+      pointer-events: none;
+    }
+    #live-ambient-bg-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.9;
+    }
+    #live-camera-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: none;
+      background: #000;
+    }
+    #live-mode-screen.has-video #live-camera-stage { display: block; }
+    #live-mode-screen.has-video #live-ambient-bg-canvas { opacity: 0; }
+    #live-camera-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    #live-highlight-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+    #live-top-bar {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(16px, env(safe-area-inset-top, 16px)) 18px 8px;
+      pointer-events: none;
+    }
+    #live-top-bar > * { pointer-events: auto; }
+    .live-top-right-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .live-top-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+      border-radius: 999px;
+      background: rgba(20, 22, 28, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .live-round-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      background: rgba(20, 22, 28, 0.72);
+      color: #f1f5f9;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, border-color 0.18s ease;
+    }
+    .live-round-btn:hover { background: rgba(255, 255, 255, 0.16); transform: scale(1.06); }
+    .live-round-btn:active { transform: scale(0.93); }
+    .live-top-pill .live-round-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      backdrop-filter: none;
+    }
+    .live-round-btn.is-active {
+      background: rgba(59, 130, 246, 0.28);
+      border-color: rgba(96, 165, 250, 0.65);
+      color: #93c5fd;
+    }
+    .live-round-btn.is-silent {
+      background: rgba(245, 158, 11, 0.24);
+      color: #fde68a;
+    }
+    .live-round-btn.spinning svg { animation: livePulseSpin 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    #live-center-stage {
+      position: relative;
+      z-index: 4;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+      min-height: 0;
+      padding: 8px 18px 6px;
+      overflow: hidden;
+    }
+    #live-mode-screen.has-video #live-idle-hero,
+    #live-mode-screen.has-video #live-transcript-feed {
+      display: none !important;
+    }
+    #live-idle-hero {
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 18px;
+      max-width: 340px;
+      animation: liveDockFloat 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .live-idle-title {
+      font-size: 27px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.24;
+      color: #f8fafc;
+    }
+    #live-transcript-feed {
+      width: 100%;
+      max-width: 520px;
+      flex: 1 1 auto;
+      overflow-y: auto;
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      padding: 8px 4px 14px;
+      scrollbar-width: none;
+    }
+    #live-transcript-feed::-webkit-scrollbar { display: none; }
+    #live-transcript-feed.visible { display: flex; }
+    .live-turn-user {
+      align-self: flex-end;
+      max-width: 82%;
+      padding: 13px 17px;
+      border-radius: 20px;
+      background: rgba(34, 34, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f4f4f5;
+      font-size: 16px;
+      line-height: 1.48;
+      backdrop-filter: blur(14px);
+    }
+    .live-turn-assistant {
+      align-self: flex-start;
+      max-width: 96%;
+      padding: 4px 4px;
+      color: #ffffff;
+      font-size: 18px;
+      line-height: 1.56;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+
+    #live-aura-top-slot {
+      position: relative;
+      z-index: 6;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto 10px;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    #live-research-card {
+      width: 100%;
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      padding: 12px 14px;
+      border-radius: 20px;
+      background: rgba(15, 19, 32, 0.88);
+      border: 1px solid rgba(96, 165, 250, 0.36);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), 0 0 24px rgba(59, 130, 246, 0.18);
+      animation: liveDockFloat 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #live-research-card.visible { display: flex; }
+    .live-research-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #93c5fd;
+    }
+    .live-research-domains {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .live-research-domain-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 11px;
+      color: #e2e8f0;
+      text-decoration: none;
+    }
+    .live-research-domain-pill img {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+    }
+    .live-research-thumbs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+    }
+    .live-research-thumbs img {
+      height: 54px;
+      width: 78px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    #live-interrupt-btn {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(96, 165, 250, 0.65);
+      background: rgba(15, 23, 42, 0.86);
+      color: #e0f2fe;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+    #live-interrupt-btn.visible {
+      display: inline-flex;
+      animation: liveDockFloat 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #live-interrupt-btn:hover { background: rgba(37, 99, 235, 0.45); transform: scale(1.04); }
+    #live-interrupt-btn:active { transform: scale(0.95); }
+
+    #live-caption-box {
+      width: 100%;
+      display: none;
+      padding: 13px 16px;
+      border-radius: 20px;
+      background: rgba(18, 20, 26, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      color: #f8fafc;
+      font-size: 15px;
+      line-height: 1.48;
+      max-height: 120px;
+      overflow-y: auto;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    #live-caption-box.visible {
+      display: block;
+      animation: liveDockFloat 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #live-caption-box.is-user-interim { font-style: italic; color: #cbd5e1; }
+
+    #live-bottom-dock {
+      position: relative;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 6px 14px max(22px, env(safe-area-inset-bottom, 22px));
+      animation: liveDockFloat 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .live-dock-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(28, 30, 38, 0.86);
+      color: #f1f5f9;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .live-dock-btn:hover { background: rgba(45, 48, 60, 0.94); transform: translateY(-2px) scale(1.05); }
+    .live-dock-btn:active { transform: scale(0.92); }
+    .live-dock-btn.cam-active {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #ffffff;
+      box-shadow: 0 0 22px rgba(37, 99, 235, 0.62);
+    }
+    .live-dock-btn.mic-muted {
+      background: rgba(220, 38, 38, 0.25);
+      border-color: rgba(248, 113, 113, 0.65);
+      color: #fca5a5;
+    }
+    #live-aura-pill {
+      position: relative;
+      width: 122px;
+      height: 62px;
+      border-radius: 999px;
+      background: #04060b;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.12);
+      transition: border-color 0.24s ease, box-shadow 0.24s ease, transform 0.18s ease;
+    }
+    #live-aura-pill.speaking {
+      border-color: rgba(59, 130, 246, 0.55);
+      box-shadow: 0 8px 34px rgba(37, 99, 235, 0.45);
+    }
+    #live-aura-pill.researching {
+      border-color: rgba(139, 92, 246, 0.55);
+      box-shadow: 0 8px 34px rgba(139, 92, 246, 0.4);
+    }
+    #live-aura-pill:active { transform: scale(0.95); }
+    #live-aura-canvas { width: 100%; height: 100%; display: block; }
+
+    #live-plus-tray {
+      position: absolute;
+      bottom: 88px;
+      left: 50%;
+      transform: translateX(-140px);
+      z-index: 9;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px;
+      min-width: 196px;
+      border-radius: 18px;
+      background: rgba(18, 20, 28, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(22px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68);
+    }
+    #live-plus-tray.open {
+      display: flex;
+      animation: liveDockFloat 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .live-tray-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: #f1f5f9;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.14s ease;
+    }
+    .live-tray-item:hover { background: rgba(255, 255, 255, 0.1); }
+    .live-tray-item.active { background: rgba(37, 99, 235, 0.24); color: #93c5fd; }
   </style>
 </head>
 <body>
@@ -8973,7 +9412,7 @@
             <span id="header-update-label">Update</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.1.9-beta">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.2.0-beta">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -9470,6 +9909,16 @@
                     </svg>
                   </button>
                 </div>
+
+                <button class="live-entry-btn" id="live-mode-open-btn" type="button" title="Brief Live Mode — Real-time Voice, Camera Highlight &amp; Screen Share" aria-label="Open Brief Live Mode">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+                    <line x1="5" y1="10" x2="5" y2="14"></line>
+                    <line x1="9" y1="6" x2="9" y2="18"></line>
+                    <line x1="13" y1="4" x2="13" y2="20"></line>
+                    <line x1="17" y1="7" x2="17" y2="17"></line>
+                    <line x1="20.5" y1="10.5" x2="20.5" y2="13.5"></line>
+                  </svg>
+                </button>
 
                 <button class="send-btn" id="send-btn" type="button" title="Send (Enter)">
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -10132,7 +10581,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">News · v2.1.9-beta</span>
+          <span class="news-version-pill" id="news-live-version-pill">News · v2.2.0-beta</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -10140,10 +10589,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.1.9-beta — Document Studio, OpenRouter Morphing, 125+ SVG Logos &amp; Instant Live Voice
+              Brief v2.2.0-beta — Brief Live Mode, Camera Highlight Spotlight &amp; Buttery Multilingual Voice
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              You are on <strong>v2.1.9-beta</strong> · Chat Document Studio with 50% split tab &amp; PDF export, OpenRouter dynamic UI morphing with custom Bezier stars, 125+ real SVG logos &amp; #L1-N file trace, faster voice dictation, and precision shape clicking.
+              You are on <strong>v2.2.0-beta</strong> · Futuristic Live Voice &amp; Camera mode with real-time spotlight highlighting, Claude-style Buttery voice across English/Arabic/Hindi, multi-source live research with photos, screen share, silent caption mode &amp; Floating Live Orb.
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -10182,7 +10631,7 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.1.9-beta</span>
+              <span id="news-col-ver-label">What’s New in v2.2.0-beta</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
               <li><strong>Ultra Thinking:</strong> Uses bounded provider reasoning and response caps where supported, without artificial waiting.</li>
@@ -10260,6 +10709,168 @@
   </div>
 
   <div id="ultra-activation-flash" aria-live="polite" aria-atomic="true"><span>Ultra mode has been activated ✦</span></div>
+
+  <!-- Brief Live Mode Screen (Voice, Camera Highlight Mode, Screen Share, Silent Captions & Floating Orb) -->
+  <div id="live-mode-screen" role="dialog" aria-modal="true" aria-label="Brief Live Mode">
+    <canvas id="live-ambient-bg-canvas" aria-hidden="true"></canvas>
+
+    <div id="live-camera-stage">
+      <video id="live-camera-video" autoplay playsinline muted></video>
+      <canvas id="live-highlight-canvas"></canvas>
+    </div>
+
+    <div id="live-top-bar">
+      <button class="live-round-btn" id="live-minimize-btn" type="button" title="Minimize to Floating Live Orb" aria-label="Minimize to Floating Orb">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="5" y1="9" x2="19" y2="9"></line>
+          <line x1="5" y1="15" x2="19" y2="15"></line>
+        </svg>
+      </button>
+
+      <div class="live-top-right-group">
+        <button class="live-round-btn" id="live-restart-btn" type="button" title="Regenerate / Refresh Answer" aria-label="Restart Answer">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+            <path d="M16 16h5v5"></path>
+          </svg>
+        </button>
+
+        <div class="live-top-pill">
+          <button class="live-round-btn" id="live-subtitle-btn" type="button" title="Toggle Subtitle Box &amp; Transcript" aria-label="Toggle Subtitles">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4.5" width="18" height="15" rx="3"></rect>
+              <line x1="7" y1="12" x2="11" y2="12"></line>
+              <line x1="7" y1="15.5" x2="17" y2="15.5"></line>
+            </svg>
+          </button>
+
+          <button class="live-round-btn" id="live-silent-btn" type="button" title="Toggle Silent Text Mode (Mute Brief Voice)" aria-label="Toggle Silent Mode">
+            <svg id="live-speaker-on-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"></path>
+            </svg>
+            <svg id="live-speaker-off-svg" style="display:none;" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="22" y1="9" x2="16" y2="15"></line>
+              <line x1="16" y1="9" x2="22" y2="15"></line>
+            </svg>
+          </button>
+
+          <button class="live-round-btn" id="live-more-btn" type="button" title="Live Options" aria-label="More Options">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <circle cx="6" cy="12" r="1.7"></circle>
+              <circle cx="12" cy="12" r="1.7"></circle>
+              <circle cx="18" cy="12" r="1.7"></circle>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="live-center-stage">
+      <div id="live-idle-hero">
+        <div id="live-idle-star-slot" aria-hidden="true"></div>
+        <div class="live-idle-title" id="live-idle-greeting">The mic is yours</div>
+      </div>
+      <div id="live-transcript-feed" aria-live="polite"></div>
+    </div>
+
+    <div id="live-aura-top-slot">
+      <div id="live-research-card">
+        <div class="live-research-head">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7.5"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span id="live-research-query">Searching sources…</span>
+        </div>
+        <div class="live-research-domains" id="live-research-domains"></div>
+        <div class="live-research-thumbs" id="live-research-thumbs"></div>
+      </div>
+
+      <button id="live-interrupt-btn" type="button" title="Stop Brief speaking &amp; take over immediately">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <rect x="6" y="6" width="12" height="12" rx="2.5"></rect>
+        </svg>
+        <span>Interrupt</span>
+      </button>
+
+      <div id="live-caption-box" dir="auto"></div>
+    </div>
+
+    <div id="live-plus-tray" role="menu">
+      <button class="live-tray-item" id="live-tray-screenshare" type="button">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3.5" width="20" height="14" rx="2.2"></rect>
+          <path d="M8 21h8M12 17.5V21"></path>
+        </svg>
+        <span id="live-tray-screenshare-label">Share Screen</span>
+      </button>
+      <button class="live-tray-item" id="live-tray-flipcam" type="button">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 2l4 4-4 4"></path>
+          <path d="M3 11v-1a4 4 0 0 1 4-4h14"></path>
+          <path d="M7 22l-4-4 4-4"></path>
+          <path d="M21 13v1a4 4 0 0 1-4 4H3"></path>
+        </svg>
+        <span>Flip Camera</span>
+      </button>
+      <button class="live-tray-item" id="live-tray-clearhl" type="button">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8"></circle>
+          <line x1="9" y1="9" x2="15" y2="15"></line>
+          <line x1="15" y1="9" x2="9" y2="15"></line>
+        </svg>
+        <span>Clear Highlight</span>
+      </button>
+    </div>
+
+    <div id="live-bottom-dock">
+      <button class="live-dock-btn" id="live-plus-btn" type="button" title="Screen Share &amp; More" aria-label="More live features">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+
+      <button class="live-dock-btn" id="live-camera-btn" type="button" title="Camera Highlight Mode" aria-label="Toggle Camera Highlight Mode">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2.5" y="6.5" width="14" height="11" rx="2.6"></rect>
+          <path d="M16.5 10l5-3v10l-5-3z"></path>
+        </svg>
+      </button>
+
+      <div id="live-aura-pill" role="button" tabindex="0" title="Tap to speak or interrupt" aria-label="Brief Live Audio Aura">
+        <canvas id="live-aura-canvas" width="244" height="124"></canvas>
+      </div>
+
+      <button class="live-dock-btn" id="live-mic-btn" type="button" title="Mute / Unmute Microphone" aria-label="Microphone">
+        <svg id="live-mic-on-svg" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2.5" width="6" height="11" rx="3"></rect>
+          <path d="M5 10a7 7 0 0 0 14 0"></path>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+          <line x1="8" y1="21" x2="16" y2="21"></line>
+        </svg>
+        <svg id="live-mic-off-svg" style="display:none;" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="3" x2="21" y2="21"></line>
+          <path d="M9 9v1a3 3 0 0 0 5.12 2.12"></path>
+          <path d="M15 9.3V5.5a3 3 0 0 0-5.94-.6"></path>
+          <path d="M17 16.9A7 7 0 0 1 5 10"></path>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+        </svg>
+      </button>
+
+      <button class="live-dock-btn" id="live-close-btn" type="button" title="End Live Mode" aria-label="Close Live Mode">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
 
   <!-- Toast Notification Container -->
   <div id="toast-stack" aria-live="polite"></div>
@@ -10354,6 +10965,13 @@
           captureSharePreview: async () => ({ base64: '' }),
           runChat: (payload) => callAndroidAsync('runChatAsync', payload),
           runWork: (payload) => callAndroidAsync('runWorkAsync', payload),
+          runLiveTurn: (payload) => callAndroidAsync('runLiveTurnAsync', payload),
+          synthesizeLiveVoice: (payload) => callAndroidAsync('synthesizeLiveVoiceAsync', payload),
+          abortLiveMode: async () => JSON.parse(window.BriefAndroidBridge.abortLiveMode()),
+          syncLiveOrbState: async (st) => {
+            try { window.BriefAndroidBridge.setLiveModeActive(!!(st && st.active)); } catch (_) {}
+            return { ok: true };
+          },
           exportDocumentPdf: (payload) => callAndroidAsync('exportDocumentPdfAsync', payload),
           transcribeVoice: (payload) => callAndroidAsync('transcribeVoiceAsync', payload),
           startNativeVoiceMemo: async (languageTag) => JSON.parse(window.BriefAndroidBridge.startNativeVoiceMemoJson(String(languageTag || 'en-US'))),
@@ -10385,6 +11003,8 @@
           onCursorEvent: (fn) => subAndroid('cursor:event', fn),
           onWebSources: (fn) => subAndroid('agent:web-sources', fn),
           onDocProgress: (fn) => subAndroid('agent:doc-progress', fn),
+          onLiveResearch: (fn) => subAndroid('live:research', fn),
+          onLiveOrbAction: (fn) => subAndroid('live:orb-action', fn),
           onVoiceRms: (fn) => subAndroid('voice:rms', fn),
           onVoiceState: (fn) => subAndroid('voice:state', fn),
           onVoicePartial: (fn) => subAndroid('voice:partial', fn),
@@ -17908,8 +18528,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.1.9-beta';
-      const BRIEF_BUILD_NUMBER = 235;
+      const BRIEF_NEWS_VERSION = '2.2.0-beta';
+      const BRIEF_BUILD_NUMBER = 236;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -18075,7 +18695,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.9-beta', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -21164,6 +21784,939 @@
           showToast('Startup error: ' + err.message, 'error');
         }
       }
+
+      /* ===================================================================
+         12. BRIEF LIVE MODE (60fps Aura, Buttery Voice, Camera Highlight Spotlight & Tracker)
+      ==================================================================== */
+
+      function extractLiveHighlightFromText(rawText) {
+        const raw = String(rawText || '');
+        const re = /\[\[HIGHLIGHT:\s*(\{[\s\S]*?\})\s*\]\]/gi;
+        let highlight = null;
+        let m;
+        while ((m = re.exec(raw)) !== null) {
+          try {
+            const o = JSON.parse(m[1]);
+            const ymin = Math.max(0, Math.min(990, Number(o.ymin)));
+            const xmin = Math.max(0, Math.min(990, Number(o.xmin)));
+            const ymax = Math.max(ymin + 15, Math.min(1000, Number(o.ymax)));
+            const xmax = Math.max(xmin + 15, Math.min(1000, Number(o.xmax)));
+            if (Number.isFinite(ymin) && Number.isFinite(xmin) && Number.isFinite(ymax) && Number.isFinite(xmax)) {
+              highlight = {
+                label: String(o.label || 'Target').trim().slice(0, 60),
+                ymin, xmin, ymax, xmax,
+                shape: o.shape === 'rect' ? 'rect' : 'oval'
+              };
+            }
+          } catch (_) { /* ignore malformed tag */ }
+        }
+        return { cleanText: raw.replace(re, '').trim(), highlight };
+      }
+
+      const LiveState = {
+        active: false,
+        phase: 'idle', // idle | listening | thinking | researching | speaking
+        micMuted: false,
+        silentMode: false,
+        subtitlesOn: true,
+        cameraOn: false,
+        screenShareOn: false,
+        facingMode: 'environment',
+        mediaStream: null,
+        micStream: null,
+        audioCtx: null,
+        micAnalyser: null,
+        ttsAnalyser: null,
+        ttsSource: null,
+        speechRec: null,
+        rafId: 0,
+        trackerTimer: 0,
+        turns: [],
+        lastUserPrompt: '',
+        lastResponseText: '',
+        highlight: null,
+        hlScaleFrom: 1,
+        hlScaleStart: 0,
+        hlTemplate: null,
+        hlPrevCenter: null,
+        micChunks: [],
+        micSampleRate: 48000,
+        lastSpeechAt: 0,
+        hadSpeechInUtterance: false,
+        sendingTurn: false,
+        wavePhase: 0,
+        smoothLevel: 0.14
+      };
+
+      const _hlSnapCanvas = document.createElement('canvas');
+      const _hlSnapCtx = _hlSnapCanvas.getContext('2d', { willReadFrequently: true });
+      const _liveFrameCanvas = document.createElement('canvas');
+      const _liveFrameCtx = _liveFrameCanvas.getContext('2d');
+
+      function pushLiveOrbSync() {
+        if (!api || !api.syncLiveOrbState) return;
+        api.syncLiveOrbState({
+          active: LiveState.active,
+          phase: LiveState.phase,
+          micMuted: LiveState.micMuted,
+          cameraOn: LiveState.cameraOn,
+          screenShareOn: LiveState.screenShareOn,
+          level: LiveState.smoothLevel
+        }).catch(() => {});
+      }
+
+      function setLivePhase(nextPhase) {
+        LiveState.phase = nextPhase;
+        const pill = $('live-aura-pill');
+        const intBtn = $('live-interrupt-btn');
+        if (pill) {
+          pill.classList.toggle('speaking', nextPhase === 'speaking');
+          pill.classList.toggle('researching', nextPhase === 'researching' || nextPhase === 'thinking');
+        }
+        if (intBtn) {
+          intBtn.classList.toggle('visible', nextPhase === 'speaking');
+        }
+        pushLiveOrbSync();
+      }
+
+      function showLiveCaption(text, isInterimUser) {
+        const box = $('live-caption-box');
+        if (!box) return;
+        const clean = String(text || '').trim();
+        const shouldShow = !!clean && (LiveState.silentMode || LiveState.subtitlesOn || isInterimUser || LiveState.cameraOn || LiveState.screenShareOn);
+        box.classList.toggle('is-user-interim', !!isInterimUser);
+        box.textContent = clean;
+        box.classList.toggle('visible', shouldShow);
+      }
+
+      function renderLiveTranscriptFeed() {
+        const feed = $('live-transcript-feed');
+        const hero = $('live-idle-hero');
+        if (!feed || !hero) return;
+        const hasVideo = LiveState.cameraOn || LiveState.screenShareOn;
+        if (hasVideo || !LiveState.turns.length) {
+          feed.classList.remove('visible');
+          hero.style.display = hasVideo ? 'none' : 'flex';
+          return;
+        }
+        hero.style.display = 'none';
+        feed.classList.add('visible');
+        feed.innerHTML = '';
+        for (const t of LiveState.turns) {
+          const d = createElement('div', {
+            className: t.role === 'user' ? 'live-turn-user' : 'live-turn-assistant',
+            text: t.text
+          });
+          d.setAttribute('dir', 'auto');
+          feed.appendChild(d);
+        }
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      function captureCurrentVideoFrame(maxDim) {
+        const video = $('live-camera-video');
+        if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return null;
+        const limit = maxDim || 960;
+        const scale = Math.min(1, limit / Math.max(video.videoWidth, video.videoHeight));
+        const w = Math.max(64, Math.round(video.videoWidth * scale));
+        const h = Math.max(64, Math.round(video.videoHeight * scale));
+        _liveFrameCanvas.width = w;
+        _liveFrameCanvas.height = h;
+        _liveFrameCtx.drawImage(video, 0, 0, w, h);
+        const dataUrl = _liveFrameCanvas.toDataURL('image/jpeg', 0.82);
+        return { base64: dataUrl.split(',')[1] || '', mime: 'image/jpeg', width: w, height: h };
+      }
+
+      function captureHighlightTemplate(hl) {
+        const video = $('live-camera-video');
+        if (!video || video.readyState < 2 || !video.videoWidth || !hl) return;
+        const sw = 160;
+        const sh = Math.max(90, Math.round(sw * (video.videoHeight / video.videoWidth)));
+        _hlSnapCanvas.width = sw;
+        _hlSnapCanvas.height = sh;
+        _hlSnapCtx.drawImage(video, 0, 0, sw, sh);
+        const img = _hlSnapCtx.getImageData(0, 0, sw, sh).data;
+        const cx = ((hl.xmin + hl.xmax) * 0.5 / 1000) * sw;
+        const cy = ((hl.ymin + hl.ymax) * 0.5 / 1000) * sh;
+        const tw = 24;
+        const th = 24;
+        const sx0 = Math.max(0, Math.min(sw - tw, Math.round(cx - tw / 2)));
+        const sy0 = Math.max(0, Math.min(sh - th, Math.round(cy - th / 2)));
+        const tpl = new Uint8Array(tw * th);
+        for (let y = 0; y < th; y += 1) {
+          for (let x = 0; x < tw; x += 1) {
+            const p = ((sy0 + y) * sw + (sx0 + x)) * 4;
+            tpl[y * tw + x] = (img[p] * 77 + img[p + 1] * 150 + img[p + 2] * 29) >> 8;
+          }
+        }
+        LiveState.hlTemplate = { tpl, tw, th, sw, sh };
+        LiveState.hlPrevCenter = { x: cx / sw, y: cy / sh };
+      }
+
+      function stepHighlightLockOnTracker() {
+        if (!LiveState.active || !LiveState.highlight || !LiveState.hlTemplate || !LiveState.hlPrevCenter) return;
+        const video = $('live-camera-video');
+        if (!video || video.readyState < 2 || !video.videoWidth) return;
+        const { tpl, tw, th, sw, sh } = LiveState.hlTemplate;
+        _hlSnapCanvas.width = sw;
+        _hlSnapCanvas.height = sh;
+        _hlSnapCtx.drawImage(video, 0, 0, sw, sh);
+        const img = _hlSnapCtx.getImageData(0, 0, sw, sh).data;
+        const prevPx = Math.round(LiveState.hlPrevCenter.x * sw - tw / 2);
+        const prevPy = Math.round(LiveState.hlPrevCenter.y * sh - th / 2);
+        const winR = 22;
+        const xStart = Math.max(0, prevPx - winR);
+        const xEnd = Math.min(sw - tw, prevPx + winR);
+        const yStart = Math.max(0, prevPy - winR);
+        const yEnd = Math.min(sh - th, prevPy + winR);
+        let bestSad = Infinity;
+        let bestX = prevPx;
+        let bestY = prevPy;
+        for (let cy = yStart; cy <= yEnd; cy += 2) {
+          for (let cx = xStart; cx <= xEnd; cx += 2) {
+            let sad = 0;
+            for (let y = 0; y < th; y += 2) {
+              const rowOff = (cy + y) * sw + cx;
+              for (let x = 0; x < tw; x += 2) {
+                const p = (rowOff + x) * 4;
+                const luma = (img[p] * 77 + img[p + 1] * 150 + img[p + 2] * 29) >> 8;
+                sad += Math.abs(luma - tpl[y * tw + x]);
+              }
+            }
+            if (sad < bestSad) { bestSad = sad; bestX = cx; bestY = cy; }
+          }
+        }
+        const ncx = (bestX + tw / 2) / sw;
+        const ncy = (bestY + th / 2) / sh;
+        const dx = (ncx - LiveState.hlPrevCenter.x) * 1000;
+        const dy = (ncy - LiveState.hlPrevCenter.y) * 1000;
+        if (Math.abs(dx) < 160 && Math.abs(dy) < 160) {
+          const hl = LiveState.highlight;
+          const bw = hl.xmax - hl.xmin;
+          const bh = hl.ymax - hl.ymin;
+          const sdx = dx * 0.45;
+          const sdy = dy * 0.45;
+          hl.xmin = Math.max(0, Math.min(1000 - bw, hl.xmin + sdx));
+          hl.xmax = hl.xmin + bw;
+          hl.ymin = Math.max(0, Math.min(1000 - bh, hl.ymin + sdy));
+          hl.ymax = hl.ymin + bh;
+          LiveState.hlPrevCenter = {
+            x: ((hl.xmin + hl.xmax) * 0.5) / 1000,
+            y: ((hl.ymin + hl.ymax) * 0.5) / 1000
+          };
+        }
+      }
+
+      function setLiveHighlight(hl) {
+        if (!hl) {
+          LiveState.highlight = null;
+          LiveState.hlTemplate = null;
+          return;
+        }
+        LiveState.highlight = Object.assign({}, hl);
+        LiveState.hlScaleFrom = 2.45;
+        LiveState.hlScaleStart = performance.now();
+        captureHighlightTemplate(LiveState.highlight);
+      }
+
+      function renderLiveHighlightFrame(now) {
+        const cvs = $('live-highlight-canvas');
+        if (!cvs) return;
+        const rect = cvs.getBoundingClientRect();
+        const cw = Math.max(1, Math.round(rect.width));
+        const ch = Math.max(1, Math.round(rect.height));
+        if (cvs.width !== cw || cvs.height !== ch) { cvs.width = cw; cvs.height = ch; }
+        const ctx = cvs.getContext('2d');
+        ctx.clearRect(0, 0, cw, ch);
+        const hl = LiveState.highlight;
+        if (!hl || (!LiveState.cameraOn && !LiveState.screenShareOn)) return;
+
+        const video = $('live-camera-video');
+        let ox = 0; let oy = 0; let rw = cw; let rh = ch;
+        if (video && video.videoWidth && video.videoHeight && LiveState.cameraOn) {
+          const va = video.videoWidth / video.videoHeight;
+          const ca = cw / ch;
+          if (va > ca) { rh = ch; rw = ch * va; ox = (cw - rw) * 0.5; }
+          else { rw = cw; rh = cw / va; oy = (ch - rh) * 0.5; }
+        }
+        const elapsed = Math.min(1, Math.max(0, (now - LiveState.hlScaleStart) / 420));
+        const ease = 1 - Math.pow(1 - elapsed, 3);
+        const scale = LiveState.hlScaleFrom + (1 - LiveState.hlScaleFrom) * ease;
+
+        const cx = ox + ((hl.xmin + hl.xmax) * 0.5 / 1000) * rw;
+        const cy = oy + ((hl.ymin + hl.ymax) * 0.5 / 1000) * rh;
+        const baseW = Math.max(46, ((hl.xmax - hl.xmin) / 1000) * rw * 1.12);
+        const baseH = Math.max(46, ((hl.ymax - hl.ymin) / 1000) * rh * 1.12);
+        const w = baseW * scale;
+        const h = baseH * scale;
+        const rad = Math.min(w, h) * (hl.shape === 'rect' ? 0.24 : 0.48);
+
+        const traceCutout = () => {
+          ctx.moveTo(cx - w / 2 + rad, cy - h / 2);
+          ctx.lineTo(cx + w / 2 - rad, cy - h / 2);
+          ctx.quadraticCurveTo(cx + w / 2, cy - h / 2, cx + w / 2, cy - h / 2 + rad);
+          ctx.lineTo(cx + w / 2, cy + h / 2 - rad);
+          ctx.quadraticCurveTo(cx + w / 2, cy + h / 2, cx + w / 2 - rad, cy + h / 2);
+          ctx.lineTo(cx - w / 2 + rad, cy + h / 2);
+          ctx.quadraticCurveTo(cx - w / 2, cy + h / 2, cx - w / 2, cy + h / 2 - rad);
+          ctx.lineTo(cx - w / 2, cy - h / 2 + rad);
+          ctx.quadraticCurveTo(cx - w / 2, cy - h / 2, cx - w / 2 + rad, cy - h / 2);
+          ctx.closePath();
+        };
+
+        // Dim background spotlight around highlighted object
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, cw, ch);
+        traceCutout();
+        ctx.fillStyle = 'rgba(4, 6, 12, 0.54)';
+        ctx.fill('evenodd');
+
+        // Crisp luminous outline ring
+        ctx.beginPath();
+        traceCutout();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+        ctx.lineWidth = 4;
+        ctx.shadowColor = 'rgba(255, 255, 255, 0.72)';
+        ctx.shadowBlur = 18;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function renderLiveAuraFrame(now) {
+        if (!LiveState.active) { LiveState.rafId = 0; return; }
+        LiveState.wavePhase += 0.055;
+
+        let targetLvl = 0.14;
+        const activeAnalyser = LiveState.phase === 'speaking' ? LiveState.ttsAnalyser : LiveState.micAnalyser;
+        if (activeAnalyser) {
+          const bins = new Uint8Array(activeAnalyser.frequencyBinCount);
+          activeAnalyser.getByteFrequencyData(bins);
+          let sum = 0;
+          const n = Math.min(48, bins.length);
+          for (let i = 0; i < n; i += 1) sum += bins[i];
+          targetLvl = Math.max(0.14, Math.min(1, (sum / Math.max(1, n)) / 110));
+        } else if (LiveState.phase === 'speaking') {
+          targetLvl = 0.45 + 0.25 * Math.sin(LiveState.wavePhase * 1.9);
+        } else if (LiveState.micMuted) {
+          targetLvl = 0.08;
+        }
+        LiveState.smoothLevel += (targetLvl - LiveState.smoothLevel) * 0.22;
+
+        const cvs = $('live-aura-canvas');
+        if (cvs) {
+          const ctx = cvs.getContext('2d');
+          const w = cvs.width;
+          const h = cvs.height;
+          ctx.clearRect(0, 0, w, h);
+          const p = LiveState.phase;
+          const isSpeak = p === 'speaking';
+          const isSearch = p === 'researching' || p === 'thinking';
+          const amp = LiveState.smoothLevel;
+
+          const cPrimary = isSpeak ? 'rgba(59, 130, 246, 0.96)' : (isSearch ? 'rgba(139, 92, 246, 0.94)' : 'rgba(248, 250, 252, 0.95)');
+          const cSec = isSpeak ? 'rgba(56, 189, 248, 0.72)' : (isSearch ? 'rgba(56, 189, 248, 0.68)' : 'rgba(203, 213, 225, 0.62)');
+
+          const rg = ctx.createRadialGradient(w * 0.5, h * 0.98, 6, w * 0.5, h * 0.72, w * 0.62);
+          rg.addColorStop(0, cPrimary);
+          rg.addColorStop(0.55, cSec);
+          rg.addColorStop(1, 'rgba(2, 4, 10, 0)');
+          ctx.fillStyle = rg;
+          ctx.fillRect(0, 0, w, h);
+
+          for (let layer = 0; layer < 3; layer += 1) {
+            ctx.beginPath();
+            ctx.moveTo(0, h);
+            const base = h * (0.76 - layer * 0.04);
+            for (let x = 0; x <= w; x += 4) {
+              const s = Math.sin(x * 0.032 + LiveState.wavePhase * (1.4 + layer * 0.42) + layer * 1.4);
+              const s2 = Math.cos(x * 0.018 - LiveState.wavePhase * 1.1);
+              const env = Math.sin((x / w) * Math.PI);
+              const y = base - Math.abs(s + s2 * 0.45) * (10 + amp * 26) * env;
+              ctx.lineTo(x, y);
+            }
+            ctx.lineTo(w, h);
+            ctx.closePath();
+            ctx.fillStyle = layer === 2 ? cPrimary : cSec;
+            ctx.globalAlpha = layer === 0 ? 0.32 : (layer === 1 ? 0.48 : 0.78);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // Subtle ambient aurora glow on full-screen canvas when camera is off
+        const bgCvs = $('live-ambient-bg-canvas');
+        if (bgCvs && !LiveState.cameraOn && !LiveState.screenShareOn) {
+          const rect = bgCvs.getBoundingClientRect();
+          const bw = Math.max(1, Math.round(rect.width));
+          const bh = Math.max(1, Math.round(rect.height));
+          if (bgCvs.width !== bw || bgCvs.height !== bh) { bgCvs.width = bw; bgCvs.height = bh; }
+          const bctx = bgCvs.getContext('2d');
+          bctx.clearRect(0, 0, bw, bh);
+          const bgG = bctx.createRadialGradient(
+            bw * (0.5 + 0.08 * Math.sin(LiveState.wavePhase * 0.4)),
+            bh * 0.96,
+            20,
+            bw * 0.5,
+            bh * 0.78,
+            Math.max(bw, bh) * 0.72
+          );
+          if (LiveState.phase === 'speaking') {
+            bgG.addColorStop(0, 'rgba(37, 99, 235, 0.34)');
+            bgG.addColorStop(0.55, 'rgba(56, 189, 248, 0.12)');
+          } else {
+            bgG.addColorStop(0, 'rgba(226, 232, 240, 0.14)');
+            bgG.addColorStop(0.55, 'rgba(59, 130, 246, 0.12)');
+          }
+          bgG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          bctx.fillStyle = bgG;
+          bctx.fillRect(0, 0, bw, bh);
+        }
+
+        renderLiveHighlightFrame(now);
+        LiveState.rafId = requestAnimationFrame(renderLiveAuraFrame);
+      }
+
+      function stopLiveSpeechOutput() {
+        try {
+          if (LiveState.ttsSource) { LiveState.ttsSource.stop(); LiveState.ttsSource.disconnect(); }
+        } catch (_) {}
+        LiveState.ttsSource = null;
+        LiveState.ttsAnalyser = null;
+        try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (_) {}
+      }
+
+      async function speakBriefButteryVoice(text) {
+        const clean = String(text || '').trim();
+        if (!clean || !LiveState.active || LiveState.silentMode) return;
+        setLivePhase('speaking');
+        const langHint = /[\u0600-\u06FF]/.test(clean) ? 'ar-SA' : (/[\u0900-\u097F]/.test(clean) ? 'hi-IN' : 'en-GB');
+
+        try {
+          if (api && api.synthesizeLiveVoice) {
+            const tts = await api.synthesizeLiveVoice({ text: clean, langHint });
+            if (!LiveState.active || LiveState.silentMode) return;
+            if (tts && tts.ok && tts.audioBase64) {
+              const ctx = LiveState.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+              LiveState.audioCtx = ctx;
+              if (ctx.state === 'suspended') await ctx.resume();
+              const bin = atob(tts.audioBase64);
+              const bytes = new Uint8Array(bin.length);
+              for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+              const decoded = await ctx.decodeAudioData(bytes.buffer.slice(0));
+              if (!LiveState.active || LiveState.silentMode) return;
+              const src = ctx.createBufferSource();
+              const analyser = ctx.createAnalyser();
+              analyser.fftSize = 256;
+              src.buffer = decoded;
+              src.connect(analyser);
+              analyser.connect(ctx.destination);
+              LiveState.ttsSource = src;
+              LiveState.ttsAnalyser = analyser;
+              await new Promise((resolve) => {
+                src.onended = resolve;
+                try { src.start(0); } catch (_) { resolve(); }
+              });
+              LiveState.ttsSource = null;
+              LiveState.ttsAnalyser = null;
+              return;
+            }
+          }
+        } catch (_) { /* fall back to tuned browser synthesis */ }
+
+        if (!LiveState.active || LiveState.silentMode || !window.speechSynthesis) return;
+        await new Promise((resolve) => {
+          const u = new SpeechSynthesisUtterance(clean);
+          u.lang = langHint;
+          u.pitch = 0.90;
+          u.rate = 0.96;
+          const voices = window.speechSynthesis.getVoices() || [];
+          const pick = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(langHint.slice(0, 2))) || voices[0];
+          if (pick) u.voice = pick;
+          u.onend = resolve;
+          u.onerror = resolve;
+          try { window.speechSynthesis.speak(u); } catch (_) { resolve(); }
+        });
+      }
+
+      async function sendLiveUserTurn(promptText) {
+        const text = String(promptText || '').trim();
+        if (!LiveState.active || LiveState.sendingTurn || (!text && !LiveState.cameraOn && !LiveState.screenShareOn)) return;
+        LiveState.sendingTurn = true;
+        LiveState.lastUserPrompt = text;
+        if (text) {
+          LiveState.turns.push({ role: 'user', text });
+          renderLiveTranscriptFeed();
+        }
+        setLivePhase('thinking');
+        showLiveCaption(text || 'Looking at frame…', true);
+
+        try {
+          const frame = (LiveState.cameraOn || LiveState.screenShareOn) ? captureCurrentVideoFrame(960) : null;
+          const res = await api.runLiveTurn({
+            transcript: text,
+            history: LiveState.turns.slice(-10),
+            frameBase64: frame ? frame.base64 : '',
+            frameMime: frame ? frame.mime : 'image/jpeg'
+          });
+          if (!LiveState.active || (res && res.aborted)) return;
+          if (!res || !res.ok) {
+            showToast((res && res.error) || 'Live turn failed', 'error');
+            return;
+          }
+          const rawOut = String(res.text || '').trim();
+          const parsed = extractLiveHighlightFromText(rawOut);
+          const hl = res.highlight || parsed.highlight;
+          if (hl) setLiveHighlight(hl);
+
+          const spoken = String(res.spokenText || parsed.cleanText || '').trim();
+          LiveState.lastResponseText = spoken;
+          if (spoken) {
+            LiveState.turns.push({ role: 'assistant', text: spoken });
+            renderLiveTranscriptFeed();
+            showLiveCaption(spoken, false);
+            await speakBriefButteryVoice(spoken);
+          }
+        } catch (err) {
+          showToast('Live error: ' + err.message, 'error');
+        } finally {
+          LiveState.sendingTurn = false;
+          if (LiveState.active) {
+            setLivePhase(LiveState.micMuted ? 'idle' : 'listening');
+          }
+        }
+      }
+
+      async function startLiveMicrophoneLoop() {
+        stopLiveMicrophoneLoop();
+        if (LiveState.micMuted || !LiveState.active) return;
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          });
+          if (!LiveState.active || LiveState.micMuted) {
+            stream.getTracks().forEach((t) => t.stop());
+            return;
+          }
+          LiveState.micStream = stream;
+          const ctx = LiveState.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          LiveState.audioCtx = ctx;
+          if (ctx.state === 'suspended') await ctx.resume();
+          const src = ctx.createMediaStreamSource(stream);
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 256;
+          src.connect(analyser);
+          LiveState.micAnalyser = analyser;
+          LiveState.micSampleRate = ctx.sampleRate || 48000;
+
+          // WebSpeech interim captions + audio-VAD chunking for reliable turn detection across Electron & Android
+          const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (SR) {
+            try {
+              const rec = new SR();
+              rec.continuous = true;
+              rec.interimResults = true;
+              rec.onresult = (ev) => {
+                if (!LiveState.active || LiveState.micMuted) return;
+                let interim = '';
+                let finalTxt = '';
+                for (let i = ev.resultIndex; i < ev.results.length; i += 1) {
+                  const tr = (ev.results[i][0] && ev.results[i][0].transcript) || '';
+                  if (ev.results[i].isFinal) finalTxt += ' ' + tr;
+                  else interim += ' ' + tr;
+                }
+                if (interim.trim()) showLiveCaption(interim.trim(), true);
+                if (finalTxt.trim() && LiveState.phase !== 'speaking') {
+                  sendLiveUserTurn(finalTxt.trim());
+                }
+              };
+              rec.onerror = () => {};
+              rec.onend = () => {
+                if (LiveState.active && !LiveState.micMuted && LiveState.speechRec === rec) {
+                  try { rec.start(); } catch (_) {}
+                }
+              };
+              LiveState.speechRec = rec;
+              rec.start();
+            } catch (_) {}
+          }
+
+          // Backup RMS VAD -> transcribeVoice when SpeechRecognition is unavailable (Electron desktop!)
+          const proc = ctx.createScriptProcessor(4096, 1, 1);
+          src.connect(proc);
+          proc.connect(ctx.destination);
+          LiveState._micProc = proc;
+          LiveState._micSrc = src;
+          proc.onaudioprocess = (ev) => {
+            if (!LiveState.active || LiveState.micMuted || LiveState.phase === 'speaking' || LiveState.sendingTurn) return;
+            const ch = ev.inputBuffer.getChannelData(0);
+            let peak = 0;
+            for (let i = 0; i < ch.length; i += 4) {
+              const a = Math.abs(ch[i]);
+              if (a > peak) peak = a;
+            }
+            const now = Date.now();
+            if (peak > 0.022) {
+              LiveState.hadSpeechInUtterance = true;
+              LiveState.lastSpeechAt = now;
+            }
+            if (LiveState.hadSpeechInUtterance) {
+              LiveState.micChunks.push(new Float32Array(ch));
+              if (LiveState.micChunks.length > 160 || (now - LiveState.lastSpeechAt > 920 && LiveState.micChunks.length >= 6)) {
+                const chunksToSend = LiveState.micChunks.splice(0);
+                LiveState.hadSpeechInUtterance = false;
+                if (!LiveState.speechRec && api && api.transcribeVoice) {
+                  const wavB64 = encodeFloat32ToWavBase64(chunksToSend, LiveState.micSampleRate);
+                  api.transcribeVoice({ audioBase64: wavB64, mimeType: 'audio/wav', livePreview: false })
+                    .then((r) => {
+                      if (r && r.ok && r.text && r.text.trim() && LiveState.active) {
+                        sendLiveUserTurn(r.text.trim());
+                      }
+                    }).catch(() => {});
+                }
+              }
+            }
+          };
+        } catch (err) {
+          showToast('Microphone unavailable: ' + err.message, 'error');
+        }
+      }
+
+      function stopLiveMicrophoneLoop() {
+        try { if (LiveState.speechRec) LiveState.speechRec.stop(); } catch (_) {}
+        LiveState.speechRec = null;
+        try { if (LiveState._micProc) LiveState._micProc.disconnect(); } catch (_) {}
+        try { if (LiveState._micSrc) LiveState._micSrc.disconnect(); } catch (_) {}
+        LiveState._micProc = null;
+        LiveState._micSrc = null;
+        if (LiveState.micStream) {
+          LiveState.micStream.getTracks().forEach((t) => t.stop());
+          LiveState.micStream = null;
+        }
+        LiveState.micAnalyser = null;
+        LiveState.micChunks = [];
+        LiveState.hadSpeechInUtterance = false;
+      }
+
+      function stopLiveVideoStream() {
+        if (LiveState.trackerTimer) { clearInterval(LiveState.trackerTimer); LiveState.trackerTimer = 0; }
+        if (LiveState.mediaStream) {
+          LiveState.mediaStream.getTracks().forEach((t) => t.stop());
+          LiveState.mediaStream = null;
+        }
+        const vid = $('live-camera-video');
+        if (vid) vid.srcObject = null;
+        LiveState.cameraOn = false;
+        LiveState.screenShareOn = false;
+        setLiveHighlight(null);
+        const scr = $('live-mode-screen');
+        const camBtn = $('live-camera-btn');
+        const trayLbl = $('live-tray-screenshare-label');
+        if (scr) scr.classList.remove('has-video');
+        if (camBtn) camBtn.classList.remove('cam-active');
+        if (trayLbl) trayLbl.textContent = 'Share Screen';
+        renderLiveTranscriptFeed();
+        pushLiveOrbSync();
+      }
+
+      async function toggleLiveCamera() {
+        if (LiveState.cameraOn) {
+          stopLiveVideoStream();
+          return;
+        }
+        stopLiveVideoStream();
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: LiveState.facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+          });
+          if (!LiveState.active) { stream.getTracks().forEach((t) => t.stop()); return; }
+          LiveState.mediaStream = stream;
+          LiveState.cameraOn = true;
+          const vid = $('live-camera-video');
+          if (vid) vid.srcObject = stream;
+          const scr = $('live-mode-screen');
+          const camBtn = $('live-camera-btn');
+          if (scr) scr.classList.add('has-video');
+          if (camBtn) camBtn.classList.add('cam-active');
+          LiveState.trackerTimer = setInterval(stepHighlightLockOnTracker, 55);
+          renderLiveTranscriptFeed();
+          pushLiveOrbSync();
+        } catch (err) {
+          showToast('Camera unavailable: ' + err.message, 'error');
+        }
+      }
+
+      async function toggleLiveScreenShare() {
+        if (LiveState.screenShareOn) {
+          stopLiveVideoStream();
+          return;
+        }
+        stopLiveVideoStream();
+        try {
+          let stream = null;
+          if (api && api.listShareSources) {
+            const listed = await api.listShareSources().catch(() => ({ sources: [] }));
+            const src = (listed && listed.sources && listed.sources[0]) || null;
+            if (src && src.id) {
+              stream = await navigator.mediaDevices.getUserMedia({
+                audio: false,
+                video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: src.id, maxWidth: 1600, maxHeight: 1000 } }
+              });
+            }
+          }
+          if (!stream && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+            stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+          }
+          if (!stream) throw new Error('Screen capture unavailable on this device.');
+          if (!LiveState.active) { stream.getTracks().forEach((t) => t.stop()); return; }
+          LiveState.mediaStream = stream;
+          LiveState.screenShareOn = true;
+          stream.getVideoTracks()[0].addEventListener('ended', () => {
+            if (LiveState.screenShareOn) stopLiveVideoStream();
+          });
+          const vid = $('live-camera-video');
+          if (vid) vid.srcObject = stream;
+          const scr = $('live-mode-screen');
+          const trayLbl = $('live-tray-screenshare-label');
+          if (scr) scr.classList.add('has-video');
+          if (trayLbl) trayLbl.textContent = 'Stop Screen Share';
+          LiveState.trackerTimer = setInterval(stepHighlightLockOnTracker, 55);
+          renderLiveTranscriptFeed();
+          pushLiveOrbSync();
+        } catch (err) {
+          showToast('Screen share canceled: ' + err.message, 'warn');
+        }
+      }
+
+      function toggleLiveMicMute() {
+        LiveState.micMuted = !LiveState.micMuted;
+        const micBtn = $('live-mic-btn');
+        const onSvg = $('live-mic-on-svg');
+        const offSvg = $('live-mic-off-svg');
+        if (micBtn) micBtn.classList.toggle('mic-muted', LiveState.micMuted);
+        if (onSvg) onSvg.style.display = LiveState.micMuted ? 'none' : '';
+        if (offSvg) offSvg.style.display = LiveState.micMuted ? '' : 'none';
+        if (LiveState.micMuted) {
+          stopLiveMicrophoneLoop();
+          if (LiveState.phase === 'listening') setLivePhase('idle');
+        } else {
+          setLivePhase('listening');
+          startLiveMicrophoneLoop();
+        }
+        pushLiveOrbSync();
+      }
+
+      function toggleLiveSilentMode() {
+        LiveState.silentMode = !LiveState.silentMode;
+        const btn = $('live-silent-btn');
+        const onSvg = $('live-speaker-on-svg');
+        const offSvg = $('live-speaker-off-svg');
+        if (btn) btn.classList.toggle('is-silent', LiveState.silentMode);
+        if (onSvg) onSvg.style.display = LiveState.silentMode ? 'none' : '';
+        if (offSvg) offSvg.style.display = LiveState.silentMode ? '' : 'none';
+        if (LiveState.silentMode) {
+          stopLiveSpeechOutput();
+          if (LiveState.lastResponseText) showLiveCaption(LiveState.lastResponseText, false);
+          if (LiveState.phase === 'speaking') setLivePhase(LiveState.micMuted ? 'idle' : 'listening');
+        }
+      }
+
+      function interruptLiveSpeaking() {
+        stopLiveSpeechOutput();
+        if (api && api.abortLiveMode) api.abortLiveMode().catch(() => {});
+        setLivePhase(LiveState.micMuted ? 'idle' : 'listening');
+      }
+
+      async function restartLiveTurn() {
+        const btn = $('live-restart-btn');
+        if (btn) {
+          btn.classList.remove('spinning');
+          void btn.offsetWidth;
+          btn.classList.add('spinning');
+        }
+        interruptLiveSpeaking();
+        if (LiveState.lastUserPrompt) {
+          await sendLiveUserTurn(LiveState.lastUserPrompt);
+        } else if (LiveState.cameraOn || LiveState.screenShareOn) {
+          await sendLiveUserTurn('Look again and tell me what you see.');
+        }
+      }
+
+      function openBriefLiveMode() {
+        if (LiveState.active) return;
+        LiveState.active = true;
+        LiveState.turns = [];
+        LiveState.lastResponseText = '';
+        LiveState.lastUserPrompt = '';
+        LiveState.highlight = null;
+        const starSlot = $('live-idle-star-slot');
+        if (starSlot && !starSlot.hasChildNodes()) {
+          starSlot.innerHTML = buildCraftedStarSvg(44, '#38bdf8', '#22c55e');
+        }
+        const userName = (State.settings && State.settings.userName) ? String(State.settings.userName).trim() : '';
+        const greet = $('live-idle-greeting');
+        if (greet) greet.textContent = userName ? ('The mic is yours,\n' + userName.toUpperCase()) : 'The mic is yours';
+        const subBtn = $('live-subtitle-btn');
+        if (subBtn) subBtn.classList.toggle('is-active', !!LiveState.subtitlesOn);
+        const rc = $('live-research-card');
+        if (rc) rc.classList.remove('visible');
+        showLiveCaption('', false);
+        renderLiveTranscriptFeed();
+
+        const scr = $('live-mode-screen');
+        if (scr) {
+          scr.classList.remove('closing');
+          scr.classList.add('open');
+        }
+        setLivePhase(LiveState.micMuted ? 'idle' : 'listening');
+        if (!LiveState.rafId) LiveState.rafId = requestAnimationFrame(renderLiveAuraFrame);
+        startLiveMicrophoneLoop();
+      }
+
+      function closeBriefLiveMode() {
+        if (!LiveState.active) return;
+        LiveState.active = false;
+        stopLiveSpeechOutput();
+        stopLiveMicrophoneLoop();
+        stopLiveVideoStream();
+        if (api && api.abortLiveMode) api.abortLiveMode().catch(() => {});
+        setLivePhase('idle');
+
+        // Persist Live Mode turns cleanly into the active chat
+        if (LiveState.turns.length) {
+          const chat = activeChat();
+          if (chat) {
+            for (const t of LiveState.turns) {
+              chat.messages.push({ role: t.role, text: t.text, mode: 'chat', ts: Date.now() });
+            }
+            saveChats();
+            renderMessages();
+          }
+        }
+        const scr = $('live-mode-screen');
+        if (scr) {
+          scr.classList.remove('open');
+          scr.classList.add('closing');
+          setTimeout(() => {
+            scr.classList.remove('closing');
+            const rc = $('live-research-card');
+            if (rc) rc.classList.remove('visible');
+          }, 290);
+        }
+      }
+
+      function bindLiveModeEvents() {
+        const openBtn = $('live-mode-open-btn');
+        if (openBtn) openBtn.addEventListener('click', openBriefLiveMode);
+        const closeBtn = $('live-close-btn');
+        if (closeBtn) closeBtn.addEventListener('click', closeBriefLiveMode);
+        const camBtn = $('live-camera-btn');
+        if (camBtn) camBtn.addEventListener('click', toggleLiveCamera);
+        const micBtn = $('live-mic-btn');
+        if (micBtn) micBtn.addEventListener('click', toggleLiveMicMute);
+        const silentBtn = $('live-silent-btn');
+        if (silentBtn) silentBtn.addEventListener('click', toggleLiveSilentMode);
+        const intBtn = $('live-interrupt-btn');
+        if (intBtn) intBtn.addEventListener('click', interruptLiveSpeaking);
+        const restBtn = $('live-restart-btn');
+        if (restBtn) restBtn.addEventListener('click', restartLiveTurn);
+        const auraPill = $('live-aura-pill');
+        if (auraPill) auraPill.addEventListener('click', () => {
+          if (LiveState.phase === 'speaking') interruptLiveSpeaking();
+          else if (LiveState.micMuted) toggleLiveMicMute();
+        });
+        const subBtn = $('live-subtitle-btn');
+        if (subBtn) subBtn.addEventListener('click', () => {
+          LiveState.subtitlesOn = !LiveState.subtitlesOn;
+          subBtn.classList.toggle('is-active', LiveState.subtitlesOn);
+          if (!LiveState.subtitlesOn && !LiveState.silentMode && !LiveState.cameraOn) showLiveCaption('', false);
+          else if (LiveState.lastResponseText) showLiveCaption(LiveState.lastResponseText, false);
+        });
+        const plusBtn = $('live-plus-btn');
+        const tray = $('live-plus-tray');
+        const moreBtn = $('live-more-btn');
+        if (plusBtn && tray) {
+          plusBtn.addEventListener('click', (e) => { e.stopPropagation(); tray.classList.toggle('open'); });
+        }
+        if (moreBtn && tray) {
+          moreBtn.addEventListener('click', (e) => { e.stopPropagation(); tray.classList.toggle('open'); });
+        }
+        document.addEventListener('click', (e) => {
+          if (tray && tray.classList.contains('open') && !tray.contains(e.target) && e.target !== plusBtn && e.target !== moreBtn) {
+            tray.classList.remove('open');
+          }
+        });
+        const ssItem = $('live-tray-screenshare');
+        if (ssItem) ssItem.addEventListener('click', () => { if (tray) tray.classList.remove('open'); toggleLiveScreenShare(); });
+        const flipItem = $('live-tray-flipcam');
+        if (flipItem) flipItem.addEventListener('click', () => {
+          if (tray) tray.classList.remove('open');
+          LiveState.facingMode = LiveState.facingMode === 'environment' ? 'user' : 'environment';
+          if (LiveState.cameraOn) { stopLiveVideoStream(); toggleLiveCamera(); }
+        });
+        const clrItem = $('live-tray-clearhl');
+        if (clrItem) clrItem.addEventListener('click', () => { if (tray) tray.classList.remove('open'); setLiveHighlight(null); });
+        const minBtn = $('live-minimize-btn');
+        if (minBtn) minBtn.addEventListener('click', () => {
+          if (api && api.syncLiveOrbState) pushLiveOrbSync();
+          if (window.BriefAndroidBridge && window.BriefAndroidBridge.setLiveModeActive) {
+            showToast('Live Orb stays active when you leave Brief.', 'ok');
+          } else if (api && api.minimizeToLiveOrb) {
+            api.minimizeToLiveOrb().catch(() => {});
+          }
+        });
+        if (api && api.onLiveResearch) {
+          api.onLiveResearch((info) => {
+            if (!LiveState.active || !info) return;
+            const rc = $('live-research-card');
+            const rq = $('live-research-query');
+            const rd = $('live-research-domains');
+            const rt = $('live-research-thumbs');
+            if (info.status === 'searching' || info.status === 'results') {
+              setLivePhase('researching');
+              if (rc) rc.classList.add('visible');
+              if (rq) rq.textContent = info.query ? ('Researching: ' + info.query) : 'Searching web sources…';
+              if (rd) {
+                rd.innerHTML = '';
+                for (const s of (info.sources || []).slice(0, 4)) {
+                  const chip = createElement('span', { className: 'live-research-domain-pill' });
+                  if (s.favicon) {
+                    const img = document.createElement('img');
+                    img.src = s.favicon;
+                    img.alt = '';
+                    chip.appendChild(img);
+                  }
+                  chip.appendChild(document.createTextNode(s.domain || s.engine || 'web'));
+                  rd.appendChild(chip);
+                }
+              }
+              if (rt) {
+                rt.innerHTML = '';
+                for (const imgUri of (info.images || []).slice(0, 3)) {
+                  const im = document.createElement('img');
+                  im.src = imgUri;
+                  im.alt = '';
+                  rt.appendChild(im);
+                }
+              }
+            } else if (info.status === 'done') {
+              setTimeout(() => { if (rc) rc.classList.remove('visible'); }, 1600);
+            }
+          });
+        }
+        if (api && api.onLiveOrbAction) {
+          api.onLiveOrbAction((p) => {
+            const act = p && p.action;
+            if (act === 'toggle-camera') toggleLiveCamera();
+            else if (act === 'toggle-screenshare') toggleLiveScreenShare();
+            else if (act === 'toggle-mic') toggleLiveMicMute();
+            else if (act === 'interrupt') interruptLiveSpeaking();
+            else if (act === 'close') closeBriefLiveMode();
+          });
+        }
+      }
+      bindLiveModeEvents();
 
       // Menu callbacks triggered from Electron main menu
       window.__locallyMenuAction = function (action) {

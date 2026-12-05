@@ -60,6 +60,11 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   // Chat / Work agent execution & Voice Memo Speech-to-Text
   runChat: (payload) => ipcRenderer.invoke('agent:chat', payload),
   runWork: (payload) => ipcRenderer.invoke('agent:work', payload),
+  runLiveTurn: (payload) => ipcRenderer.invoke('live:turn', payload),
+  synthesizeLiveVoice: (payload) => ipcRenderer.invoke('live:tts', payload),
+  abortLiveMode: () => ipcRenderer.invoke('live:abort'),
+  syncLiveOrbState: (state) => ipcRenderer.invoke('live:orb-state', state),
+  minimizeToLiveOrb: () => ipcRenderer.invoke('live:orb-action', { action: 'minimize-to-orb' }),
   exportDocumentPdf: (payload) => ipcRenderer.invoke('doc:export-pdf', payload),
   stopAgent: (reason) => ipcRenderer.invoke('agent:stop', reason),
   resolveApproval: (decision) => ipcRenderer.invoke('agent:approval', decision),
@@ -97,5 +102,7 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   onCursorEvent: (fn) => subscribe('cursor:event', fn),
   onWebSources: (fn) => subscribe('agent:web-sources', fn),
   onDocProgress: (fn) => subscribe('agent:doc-progress', fn),
-  onVoicePartial: (fn) => subscribe('voice:partial', fn)
+  onVoicePartial: (fn) => subscribe('voice:partial', fn),
+  onLiveResearch: (fn) => subscribe('live:research', fn),
+  onLiveOrbAction: (fn) => subscribe('live:orb-action', fn)
 });

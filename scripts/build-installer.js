@@ -923,8 +923,8 @@ async function main() {
   const icoPath = path.join(ROOT, 'assets', 'icon.ico');
   await rcedit(briefExe, {
     icon: icoPath,
-    'file-version': '2.1.9.0',
-    'product-version': '2.1.9.0',
+    'file-version': '2.2.0.0',
+    'product-version': '2.2.0.0',
     'version-string': {
       ProductName: 'Brief AI Assistant',
       FileDescription: 'Brief AI Assistant — Official Local AI Client for Google Gemini, OpenAI ChatGPT, Anthropic Claude & OpenRouter',
@@ -952,7 +952,7 @@ async function main() {
   const fallbackUrl = process.env.BRIEF_FALLBACK_DOWNLOAD_URL ||
     (primaryUrl.indexOf('127.0.0.1') !== -1 ? 'http://localhost:4173/download/brief-package.zip' : '');
   const cloudFallbackUrl = process.env.BRIEF_CLOUD_FALLBACK_URL ||
-    'https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.9-beta/brief-package.zip';
+    'https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.0-beta/brief-package.zip';
   fs.writeFileSync(csPath, getSetupWizardCSharpSource(primaryUrl, fallbackUrl, cloudFallbackUrl), 'utf8');
   fs.writeFileSync(manifestPath, getSetupManifestXml(), 'utf8');
 
@@ -976,8 +976,8 @@ async function main() {
   console.log('4/4 Embedding Brief Setup v2.1.7 metadata, SHA-256 checksums & optional Authenticode signature...');
   await rcedit(SETUP_EXE_OUT, {
     icon: icoPath,
-    'file-version': '2.1.9.0',
-    'product-version': '2.1.9.0',
+    'file-version': '2.2.0.0',
+    'product-version': '2.2.0.0',
     'version-string': {
       ProductName: 'Brief AI Assistant Setup',
       FileDescription: 'Brief AI Assistant Setup — Official Local AI Client for Gemini, ChatGPT, Claude & OpenRouter',

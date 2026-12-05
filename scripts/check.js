@@ -45,6 +45,7 @@ const jsFiles = [
   'scripts/test-functional.js',
   'scripts/test-math-render.js',
   'scripts/test-docs-logos.js',
+  'scripts/test-live-mode.js',
   'scripts/test-voice-memo.js',
   'scripts/test-ultra-power.js',
   'scripts/test-security.js',
@@ -69,7 +70,8 @@ const htmlFiles = [
   'docs/index.html',
   'download-site/public/index.html',
   'src/renderer/overlay-widget.html',
-  'src/renderer/cursor-overlay.html'
+  'src/renderer/cursor-overlay.html',
+  'src/renderer/live-orb.html'
 ];
 
 for (const rel of htmlFiles) {

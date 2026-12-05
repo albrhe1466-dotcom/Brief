@@ -1,39 +1,39 @@
 {
-  "version": "2.1.9-beta",
-  "build": 235,
-  "releasedAt": "2026-12-04",
+  "version": "2.2.0-beta",
+  "build": 236,
+  "releasedAt": "2026-12-05",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.9-beta/Brief-Android-v2.1.9-beta.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.9-beta/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.1.9-beta/Brief-Linux-x64.deb",
-  "headline": "Brief v2.1.9-beta — Document Studio, OpenRouter Morphing, 125+ SVG Logos & Precision Control",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.0-beta/Brief-Android-v2.2.0-beta.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.0-beta/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.0-beta/Brief-Linux-x64.deb",
+  "headline": "Brief v2.2.0-beta — Brief Live Mode, Camera Highlight Spotlight & Buttery Multilingual Voice",
   "bullets": [
-    "Chat Document Studio & 50% Split Pane: Create long structured documents directly in Chat (Claude Docs, OpenAI Docs, Gemini Docs & Brief Docs), expand a 50% split viewer/editor tab, convert directly to PDF, download, or share.",
-    "OpenRouter Universal UI Morphing: Choosing any OpenAI, Claude, or Gemini model on OpenRouter morphs the entire theme with a custom shiny sweep & SVG Bezier star animation.",
-    "125+ Crisp SVG Tech Logos & #L1-N File Trace: Replaced all photo/file emojis with vector SVGs (custom purple photo frame icon + C#/VS/Roblox/Unity/HTML/JS/Python badges) plus line ranges and workspace check rows.",
-    "Precision Circle Clicks & Fixed Gemini 4 Carbon: Added physical DIP mapping, global zoomed grid coordinates, UIA bounding-box safety, shape centroid snapping, and live Gemini model auto-discovery.",
-    "Faster Live Voice on Close Mics: Added compressor + soft limiter so close/loud microphones never clip, keeping live words pinned cleanly above the waveform bar.",
-    "Synced v2.1.9-beta (build 235) Official Latest Release across Windows, Linux & Android."
+    "Brief Live Mode Button Next to Mic: Tap to morph into full-screen futuristic Live Mode with 60fps fluid WebAudio Aura (white wave when it's your turn, blue wave when Brief speaks, plus top Interrupt button).",
+    "Camera Highlight Mode & Live Lock-On Tracker: Ask Brief where items are (cloves, saffron, tools) — dims the room softly while shrinking & locking a luminous spotlight tightly onto objects using Gemini 3.5 Flash-Lite (Medium thinking).",
+    "Buttery Multilingual Neural Voice: Warm, smooth, Claude Buttery-style conversational voice powered by Gemini 2.5 Flash Preview TTS (Umbriel) across English, Arabic, Hindi, and more.",
+    "Fast Multi-Source Live Research & Silent Caption Mode: Searches Wikipedia, Bing Web/News, Wikimedia Commons & DDG in parallel and slides an image + domain card above the aura; mute Brief anytime with the custom speaker icon for crisp Silent Mode text.",
+    "Screen Share & Floating Circular Live Orb: Leave Brief with camera or Live Mode active and keep the animated circular Orb floating (expands into camera/mic/share controls; never shown idle).",
+    "Synced v2.2.0-beta (build 236) Official Latest Release across Windows, Linux & Android."
   ],
   "photos": [
     {
       "src": "assets/news-v107-themes.png",
-      "tag": "Document Studio & Morphing · v2.1.9-beta",
-      "title": "50% Split Docs, PDF Export & OpenRouter Morph",
-      "caption": "Generate and revise rich documents in a 50% split pane with PDF export, plus automatic OpenAI/Claude/Gemini UI morphing on OpenRouter."
+      "tag": "Brief Live Mode · v2.2.0-beta",
+      "title": "60fps Aura, Buttery Voice & Floating Orb",
+      "caption": "Reactive white/blue aura waves, Interrupt pill, Silent text captions, Screen Share, and the Floating Circular Live Orb when leaving the app."
+    },
+    {
+      "src": "assets/news-v213-web-search.svg",
+      "tag": "Camera Highlight & Research · Build 236",
+      "title": "Spotlight Lock-On & Visual Multi-Source Search",
+      "caption": "Ask where objects are to lock a glowing spotlight onto them in real time, or see live multi-source research cards with photos."
     },
     {
       "src": "assets/news-v213-voice-memo.svg",
-      "tag": "Live Voice & Logos · Build 235",
-      "title": "125+ Vector Logos & Clear Live Speech",
-      "caption": "Every file and tool trace renders crisp vector SVG badges (#L1-N), and close-mic voice compression captures every spoken word cleanly."
-    },
-    {
-      "src": "assets/news-v214-stay-watch.svg",
-      "tag": "Precision Click & Carbon Fix · v2.1.9-beta",
-      "title": "Accurate Shape Clicks & Auto-Discovered Models",
-      "caption": "Zero DIP coordinate drift, visual circle centroid snapping, and resilient Gemini key model auto-discovery."
+      "tag": "Buttery Multilingual · v2.2.0-beta",
+      "title": "English, Arabic, Hindi & More",
+      "caption": "Warm, smooth neural voice responds naturally in your spoken language with instant hands-free turn detection."
     }
   ]
 }

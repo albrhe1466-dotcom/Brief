@@ -32,7 +32,7 @@ const { ScreenService } = require('./screen');
 const { createBackend, getOsPermissionsInfo } = require('./automation');
 const { AgentRunner } = require('./agent');
 const { McpManager } = require('./mcp');
-const { TOOLS, resolvePath } = require('./tools');
+const { TOOLS, resolvePath, runLiveWebSearch } = require('./tools');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const IS_SELFTEST = process.argv.includes('--selftest');
@@ -50,6 +50,18 @@ if (process.platform === 'win32') {
 let mainWindow = null;
 let widgetWindow = null;
 let cursorWindow = null;
+let liveOrbWindow = null;
+let liveAbortController = null;
+let liveSessionState = {
+  active: false,
+  expanded: false,
+  phase: 'idle',
+  micMuted: false,
+  cameraOn: false,
+  screenShareOn: false,
+  level: 0,
+  controlling: false
+};
 let cursorDisplayBounds = null;
 let nativeBlackCursorActive = false;
 let blackCursorDesired = false;
@@ -465,7 +477,7 @@ function createMainWindow() {
   });
 
   try {
-    const allowedMediaPerms = new Set(['media', 'audioCapture', 'microphone']);
+    const allowedMediaPerms = new Set(['media', 'audioCapture', 'videoCapture', 'microphone', 'camera', 'display-capture']);
     session.defaultSession.setPermissionCheckHandler((wc, permission) => {
       if (wc === mainWindow.webContents && allowedMediaPerms.has(permission)) return true;
       return false;
@@ -483,10 +495,15 @@ function createMainWindow() {
   });
 
   mainWindow.loadFile(path.join(ROOT, 'app.html'));
+  mainWindow.on('blur', () => syncLiveOrbVisibility());
+  mainWindow.on('minimize', () => syncLiveOrbVisibility());
+  mainWindow.on('focus', () => syncLiveOrbVisibility());
+  mainWindow.on('restore', () => syncLiveOrbVisibility());
   mainWindow.on('closed', () => {
     mainWindow = null;
     if (widgetWindow && !widgetWindow.isDestroyed()) widgetWindow.close();
     if (cursorWindow && !cursorWindow.isDestroyed()) cursorWindow.close();
+    if (liveOrbWindow && !liveOrbWindow.isDestroyed()) liveOrbWindow.close();
   });
 }
 
@@ -548,6 +565,129 @@ function createCursorWindow() {
   cursorWindow.setAlwaysOnTop(true, 'screen-saver');
   cursorWindow.setIgnoreMouseEvents(true, { forward: true });
   cursorWindow.loadFile(path.join(ROOT, 'src', 'renderer', 'cursor-overlay.html'));
+}
+
+function createLiveOrbWindow() {
+  if (liveOrbWindow && !liveOrbWindow.isDestroyed()) return liveOrbWindow;
+  const primary = screen.getPrimaryDisplay().workArea;
+  const w = 84;
+  const h = 84;
+  liveOrbWindow = new BrowserWindow({
+    x: primary.x + Math.round((primary.width - w) / 2),
+    y: primary.y + primary.height - h - 28,
+    width: w,
+    height: h,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    focusable: false,
+    hasShadow: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    show: false,
+    webPreferences: {
+      preload: path.join(ROOT, 'src', 'preload', 'overlay-preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+  liveOrbWindow.setAlwaysOnTop(true, 'screen-saver');
+  liveOrbWindow.loadFile(path.join(ROOT, 'src', 'renderer', 'live-orb.html'));
+  liveOrbWindow.webContents.once('did-finish-load', () => {
+    if (liveOrbWindow && !liveOrbWindow.isDestroyed()) {
+      liveOrbWindow.webContents.send('live:orb-state', liveSessionState);
+    }
+  });
+  liveOrbWindow.on('closed', () => { liveOrbWindow = null; });
+  return liveOrbWindow;
+}
+
+function syncLiveOrbVisibility() {
+  if (IS_SELFTEST || IS_FUNCTEST) return;
+  const mainHiddenOrUnfocused = !mainWindow || mainWindow.isDestroyed() || mainWindow.isMinimized() || !mainWindow.isFocused();
+  const shouldShow = !!liveSessionState.active && mainHiddenOrUnfocused;
+  try {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.setBackgroundThrottling(!liveSessionState.active);
+    }
+  } catch (_) { /* ignore */ }
+  if (shouldShow) {
+    const win = createLiveOrbWindow();
+    if (win && !win.isDestroyed()) {
+      if (!win.isVisible()) win.showInactive();
+      win.setAlwaysOnTop(true, 'screen-saver');
+      win.webContents.send('live:orb-state', liveSessionState);
+    }
+  } else if (liveOrbWindow && !liveOrbWindow.isDestroyed()) {
+    liveSessionState.expanded = false;
+    try {
+      const b = liveOrbWindow.getBounds();
+      if (b.width !== 84 || b.height !== 84) {
+        const cx = b.x + Math.round(b.width / 2);
+        const cy = b.y + Math.round(b.height / 2);
+        liveOrbWindow.setBounds({ x: cx - 42, y: cy - 42, width: 84, height: 84 });
+      }
+      liveOrbWindow.hide();
+    } catch (_) { /* ignore */ }
+  }
+}
+
+function pcm24kToWavBase64(pcmBuf, sampleRate = 24000) {
+  const dataLen = pcmBuf.length;
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + dataLen, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(dataLen, 40);
+  return Buffer.concat([header, pcmBuf]).toString('base64');
+}
+
+function extractLiveHighlightFromText(raw) {
+  let text = String(raw || '');
+  let highlight = null;
+  const re = /\[\[HIGHLIGHT:\s*(\{[\s\S]*?\})\s*\]\]/gi;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    try {
+      const obj = JSON.parse(m[1]);
+      const ymin = Math.max(0, Math.min(990, Number(obj.ymin)));
+      const xmin = Math.max(0, Math.min(990, Number(obj.xmin)));
+      const ymax = Math.max(ymin + 15, Math.min(1000, Number(obj.ymax)));
+      const xmax = Math.max(xmin + 15, Math.min(1000, Number(obj.xmax)));
+      if (Number.isFinite(ymin) && Number.isFinite(xmin) && Number.isFinite(ymax) && Number.isFinite(xmax)) {
+        highlight = {
+          label: String(obj.label || 'Target').trim().slice(0, 60),
+          ymin,
+          xmin,
+          ymax,
+          xmax,
+          shape: obj.shape === 'rect' ? 'rect' : 'oval'
+        };
+      }
+    } catch (_) { /* ignore malformed tag */ }
+  }
+  text = text.replace(re, '').replace(/\n{3,}/g, '\n\n').trim();
+  return { text, highlight };
+}
+
+function cleanLiveSpokenText(raw) {
+  return String(raw || '')
+    .replace(/\[\[SEARCH:[\s\S]*?\]\]/gi, '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/[*_`#>~]+/g, '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function registerStopHotkey(accelerator) {
@@ -694,7 +834,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 235,
+      buildNumber: 236,
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
@@ -856,7 +996,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.9-beta', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -1815,6 +1955,342 @@ function setupIpc() {
   ipcMain.handle('mcp:connect', (_e, { id, config }) => mcpManager.connectServer(id, config));
   ipcMain.handle('mcp:disconnect', (_e, id) => mcpManager.disconnectServer(id));
   ipcMain.handle('mcp:remove', (_e, id) => mcpManager.removeServer(id));
+
+  ipcMain.handle('live:orb-state', (_e, patch) => {
+    liveSessionState = Object.assign({}, liveSessionState, patch || {});
+    if (liveOrbWindow && !liveOrbWindow.isDestroyed()) {
+      liveOrbWindow.webContents.send('live:orb-state', liveSessionState);
+    }
+    syncLiveOrbVisibility();
+    return { ok: true };
+  });
+
+  ipcMain.handle('live:orb-expand', (_e, { expanded }) => {
+    liveSessionState.expanded = !!expanded;
+    if (liveOrbWindow && !liveOrbWindow.isDestroyed()) {
+      const b = liveOrbWindow.getBounds();
+      const cx = b.x + Math.round(b.width / 2);
+      const cy = b.y + Math.round(b.height / 2);
+      const nw = liveSessionState.expanded ? 332 : 84;
+      const nh = liveSessionState.expanded ? 86 : 84;
+      const primary = screen.getDisplayNearestPoint({ x: cx, y: cy }).workArea;
+      const nx = Math.max(primary.x + 8, Math.min(primary.x + primary.width - nw - 8, cx - Math.round(nw / 2)));
+      const ny = Math.max(primary.y + 8, Math.min(primary.y + primary.height - nh - 8, cy - Math.round(nh / 2)));
+      liveOrbWindow.setBounds({ x: nx, y: ny, width: nw, height: nh });
+      liveOrbWindow.webContents.send('live:orb-state', liveSessionState);
+    }
+    return { ok: true, expanded: liveSessionState.expanded };
+  });
+
+  ipcMain.handle('live:orb-action', (_e, payload) => {
+    const action = String((payload && payload.action) || '').trim();
+    if (action === 'focus-main' || action === 'close') {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        mainWindow.show();
+        mainWindow.focus();
+      }
+    }
+    if (action === 'minimize-to-orb') {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.minimize();
+      syncLiveOrbVisibility();
+      return { ok: true };
+    }
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('live:orb-action', payload || {});
+    }
+    return { ok: true };
+  });
+
+  ipcMain.handle('live:abort', () => {
+    if (liveAbortController) {
+      try { liveAbortController.abort(); } catch (_) {}
+      liveAbortController = null;
+    }
+    return { ok: true };
+  });
+
+  ipcMain.handle('live:tts', async (_e, payload) => {
+    const rawText = cleanLiveSpokenText(payload && payload.text);
+    const langHint = String((payload && payload.langHint) || '').trim();
+    if (!rawText) return { ok: false, error: 'Nothing to speak.' };
+    const spokenText = rawText.slice(0, 1400);
+
+    const geminiKey = await keyStore.getAsync('gemini');
+    if (geminiKey) {
+      const stylePrompt =
+        "Speak in a warm, smooth, buttery, relaxed, mellow lower-middle baritone conversational voice (like Claude's Buttery voice) with gentle natural pacing, in the exact language of the text below (English, Arabic, Hindi, or any other language). Read only the text:\n\n" +
+        spokenText;
+      const isVertexExpress = /^AQ\./i.test(geminiKey.trim());
+      for (const voiceName of ['Umbriel', 'Enceladus']) {
+        for (const ttsModel of ['gemini-2.5-flash-preview-tts']) {
+          try {
+            const url = isVertexExpress
+              ? ('https://aiplatform.googleapis.com/v1/publishers/google/models/' + ttsModel + ':generateContent?key=' + encodeURIComponent(geminiKey))
+              : ('https://generativelanguage.googleapis.com/v1beta/models/' + ttsModel + ':generateContent?key=' + encodeURIComponent(geminiKey));
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined,
+              body: JSON.stringify({
+                contents: [{ role: 'user', parts: [{ text: stylePrompt }] }],
+                generationConfig: {
+                  responseModalities: ['AUDIO'],
+                  speechConfig: {
+                    voiceConfig: { prebuiltVoiceConfig: { voiceName } }
+                  }
+                }
+              })
+            });
+            if (!res.ok) continue;
+            const j = await res.json();
+            const parts = ((((j && j.candidates) || [])[0] || {}).content || {}).parts || [];
+            const aud = parts.find((p) => p && p.inlineData && p.inlineData.data);
+            if (aud && aud.inlineData && aud.inlineData.data) {
+              const mime = String(aud.inlineData.mimeType || 'audio/L16').toLowerCase();
+              const rawB64 = aud.inlineData.data;
+              if (mime.includes('l16') || mime.includes('pcm')) {
+                const rateM = /rate=(\d+)/.exec(mime);
+                const sampleRate = rateM ? Math.max(8000, parseInt(rateM[1], 10) || 24000) : 24000;
+                const wavB64 = pcm24kToWavBase64(Buffer.from(rawB64, 'base64'), sampleRate);
+                return { ok: true, audioBase64: wavB64, mimeType: 'audio/wav', engine: 'gemini-buttery-tts:' + voiceName };
+              }
+              return { ok: true, audioBase64: rawB64, mimeType: aud.inlineData.mimeType || 'audio/wav', engine: 'gemini-buttery-tts:' + voiceName };
+            }
+          } catch (_) { /* try next */ }
+        }
+      }
+    }
+
+    const openaiKey = await keyStore.getAsync('openai');
+    if (openaiKey) {
+      for (const ttsModel of ['gpt-4o-mini-tts', 'tts-1']) {
+        try {
+          const bodyObj = {
+            model: ttsModel,
+            voice: 'onyx',
+            input: spokenText,
+            response_format: 'mp3'
+          };
+          if (ttsModel === 'gpt-4o-mini-tts') {
+            bodyObj.instructions = "Warm, smooth, buttery, relaxed mellow lower-middle baritone conversational voice like Claude's Buttery persona; speak naturally in the language of the text.";
+          }
+          const res = await fetch('https://api.openai.com/v1/audio/speech', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + openaiKey
+            },
+            signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined,
+            body: JSON.stringify(bodyObj)
+          });
+          if (res.ok) {
+            const buf = Buffer.from(await res.arrayBuffer());
+            if (buf.length > 100) {
+              return { ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/mpeg', engine: 'openai-buttery-tts:' + ttsModel };
+            }
+          }
+        } catch (_) { /* try fallback */ }
+      }
+    }
+
+    return { ok: false, fallback: 'browser-buttery', langHint };
+  });
+
+  ipcMain.handle('live:turn', async (_e, payload) => {
+    const transcript = String((payload && payload.transcript) || '').trim();
+    const history = Array.isArray(payload && payload.history) ? payload.history.slice(-10) : [];
+    const frameBase64 = payload && payload.frameBase64 ? String(payload.frameBase64) : '';
+    const frameMime = String((payload && payload.frameMime) || 'image/jpeg');
+    if (!transcript && !frameBase64) {
+      return { ok: false, error: 'Nothing heard yet.' };
+    }
+
+    if (liveAbortController) {
+      try { liveAbortController.abort(); } catch (_) {}
+    }
+    const ac = new AbortController();
+    liveAbortController = ac;
+
+    const systemPrompt = [
+      'You are Brief — a warm, attentive, super-capable real-time Live Mode AI voice and vision companion.',
+      'Speak naturally, concisely (1 to 3 clear spoken sentences unless the user explicitly asks for deep detail), with ZERO markdown characters (*, #, $, backticks, bullet lists) so every sentence sounds smooth out loud.',
+      'Always reply in the EXACT language the user spoke (English, Arabic, Hindi, Spanish, French, etc.).',
+      frameBase64 ? [
+        'A live camera or shared screen frame is attached.',
+        'If the user asks where something is, asks to find/locate/point to/highlight an item, or asks about a specific visible object in the frame, ALWAYS append a single tag at the very end using normalized 0-1000 coordinates of that exact object:',
+        '[[HIGHLIGHT:{"label":"short item name","ymin":120,"xmin":220,"ymax":480,"xmax":540,"shape":"oval"}]]',
+        'Coordinates MUST accurately tightly bound only the requested item in the current frame (top=0..1000, left=0..1000). Never invent a highlight tag if the item is not clearly visible in the image.'
+      ].join(' ') : '',
+      'RESEARCH RULE: If the question asks for specific real-world facts you are not 100% certain about (hotline numbers, current prices, schedules, live events, local services, obscure product details, or facts you should double-check), respond ONLY with [[SEARCH:concise search query]] and nothing else so Brief can run live multi-source research immediately.'
+    ].filter(Boolean).join('\n\n');
+
+    const callLiveModel = async (turnUserText, includeFrame) => {
+      const geminiKey = await keyStore.getAsync('gemini');
+      const activeKey = geminiKey || await keyStore.getAsync();
+      if (!activeKey) throw new Error('Add an API key in Settings to use Live Mode.');
+      const useGemini = !!geminiKey || keyStore.detectProvider(activeKey) === 'gemini';
+
+      if (useGemini) {
+        const keyToUse = geminiKey || activeKey;
+        const isVertexExpress = /^AQ\./i.test(keyToUse.trim());
+        const contents = [];
+        for (const h of history) {
+          if (!h || !h.text) continue;
+          contents.push({
+            role: h.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: String(h.text).slice(0, 1200) }]
+          });
+        }
+        const userParts = [{ text: turnUserText || 'What do you see right now?' }];
+        if (includeFrame && frameBase64) {
+          userParts.push({ inlineData: { mimeType: frameMime, data: frameBase64 } });
+        }
+        contents.push({ role: 'user', parts: userParts });
+
+        // Locked Live Mode model: Gemini 3.5 Flash-Lite on Medium thinking
+        const liveModelOrder = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+        let lastErr = null;
+        for (const mId of liveModelOrder) {
+          const url = isVertexExpress
+            ? ('https://aiplatform.googleapis.com/v1/publishers/google/models/' + mId + ':generateContent?key=' + encodeURIComponent(keyToUse))
+            : ('https://generativelanguage.googleapis.com/v1beta/models/' + mId + ':generateContent?key=' + encodeURIComponent(keyToUse));
+          const genCfg = { temperature: 0.55, maxOutputTokens: 1024 };
+          if (mId.includes('3.5') || mId.includes('3.')) {
+            genCfg.thinkingConfig = { thinkingLevel: 'MEDIUM' };
+          } else if (mId.includes('2.5')) {
+            genCfg.thinkingConfig = { thinkingBudget: 2048 };
+          }
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: ac.signal,
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents,
+              generationConfig: genCfg
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data && Array.isArray(data.candidates) && data.candidates.length) {
+            const parts = (data.candidates[0].content && data.candidates[0].content.parts) || [];
+            const txt = parts.filter((p) => !p.thought && p.text).map((p) => p.text).join('');
+            return { text: txt, model: mId };
+          }
+          const errMsg = (data && data.error && data.error.message) || ('HTTP ' + res.status);
+          lastErr = new Error(errMsg);
+          if (res.status === 404 || /not found|not supported|deprecated/i.test(errMsg)) continue;
+          break;
+        }
+        throw lastErr || new Error('Gemini Live call failed');
+      }
+
+      // Non-Gemini fallback when only OpenAI / Anthropic / OpenRouter is configured
+      const messages = [{ role: 'system', content: systemPrompt }];
+      for (const h of history) {
+        if (!h || !h.text) continue;
+        messages.push({ role: h.role === 'assistant' ? 'assistant' : 'user', content: String(h.text).slice(0, 1200) });
+      }
+      if (includeFrame && frameBase64) {
+        messages.push({
+          role: 'user',
+          content: [
+            { type: 'text', text: turnUserText || 'Describe what is visible.' },
+            { type: 'image_url', image_url: { url: 'data:' + frameMime + ';base64,' + frameBase64 } }
+          ]
+        });
+      } else {
+        messages.push({ role: 'user', content: turnUserText });
+      }
+      const provResp = await gemini.generate({
+        messages,
+        thinkingLevel: 'medium',
+        maxTokens: 1024,
+        signal: ac.signal
+      });
+      return { text: (provResp && provResp.text) || '', model: settingsStore.get().model || 'active-provider' };
+    };
+
+    try {
+      let researched = false;
+      let searchQuery = '';
+      let sources = [];
+      let images = [];
+
+      let turnOut = await callLiveModel(transcript, true);
+      let rawReply = String((turnOut && turnOut.text) || '').trim();
+
+      const searchMatch = /\[\[SEARCH:\s*([^\]]+)\s*\]\]/i.exec(rawReply);
+      if (searchMatch) {
+        researched = true;
+        searchQuery = String(searchMatch[1] || transcript).trim();
+        broadcast('live:research', { status: 'searching', query: searchQuery, sources: [], images: [] });
+
+        const rawResults = await runLiveWebSearch(searchQuery, 6, { includeImages: true }).catch(() => []);
+        const imageUrls = [...new Set([
+          ...rawResults.map((r) => r && r.image).filter(Boolean),
+          ...(rawResults[0] && Array.isArray(rawResults[0].extraImages) ? rawResults[0].extraImages : [])
+        ])].slice(0, 3);
+
+        const thumbDataUris = [];
+        await Promise.all(imageUrls.map(async (imgUrl) => {
+          try {
+            const ir = await fetch(imgUrl, { signal: AbortSignal.timeout ? AbortSignal.timeout(2200) : undefined });
+            if (!ir.ok) return;
+            const ct = String(ir.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
+            if (!ct.startsWith('image/')) return;
+            const ab = Buffer.from(await ir.arrayBuffer());
+            if (ab.length > 200 && ab.length <= 260000) {
+              thumbDataUris.push('data:' + ct + ';base64,' + ab.toString('base64'));
+            }
+          } catch (_) {}
+        }));
+
+        sources = rawResults.slice(0, 5).map((r) => ({
+          title: r.title,
+          url: r.url,
+          domain: r.domain,
+          engine: r.engine,
+          snippet: r.snippet,
+          favicon: r.favicon
+        }));
+        images = thumbDataUris;
+
+        broadcast('live:research', { status: 'results', query: searchQuery, sources, images });
+
+        const searchDigest = sources.map((s, idx) => `[${idx + 1}] (${s.domain}) ${s.title}: ${s.snippet}`).join('\n');
+        const groundedPrompt = [
+          'Original user question: "' + transcript + '"',
+          'Live search query: "' + searchQuery + '"',
+          'Verified multi-source web results:\n' + (searchDigest || '(No live web hits available; answer honestly.)'),
+          'Now give a natural, accurate, conversational answer in the user\'s language without any markdown symbols. If highlighting something in the attached image helps, include the [[HIGHLIGHT:...]] tag at the end.'
+        ].join('\n\n');
+
+        turnOut = await callLiveModel(groundedPrompt, true);
+        rawReply = String((turnOut && turnOut.text) || '').trim();
+        broadcast('live:research', { status: 'done', query: searchQuery, sources, images });
+      }
+
+      const { text: strippedHl, highlight } = extractLiveHighlightFromText(rawReply);
+      const finalSpoken = cleanLiveSpokenText(strippedHl);
+      return {
+        ok: true,
+        text: strippedHl,
+        spokenText: finalSpoken,
+        highlight,
+        researched,
+        searchQuery,
+        sources,
+        images,
+        model: (turnOut && turnOut.model) || 'gemini-3.5-flash-lite'
+      };
+    } catch (err) {
+      if (ac.signal.aborted) return { ok: false, aborted: true };
+      return { ok: false, error: err && err.message ? err.message : 'Live turn failed' };
+    } finally {
+      if (liveAbortController === ac) liveAbortController = null;
+    }
+  });
 }
 
 /* ------------------------------------------------------------------ */

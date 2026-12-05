@@ -2,6 +2,7 @@ package com.brief.desktop
 
 import android.annotation.SuppressLint
 import android.app.AlertDialog
+import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -16,6 +17,9 @@ import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.util.Base64
+import android.util.Rational
 import android.view.LayoutInflater
 import android.view.View
 import android.webkit.JavascriptInterface
@@ -42,13 +46,17 @@ import androidx.webkit.WebViewFeature
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.ByteArrayInputStream
+import java.net.URLEncoder
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
@@ -71,7 +79,12 @@ class MainActivity : AppCompatActivity() {
     private var voiceMemoKeepListening: Boolean = false
     @Volatile
     private var voiceMemoCycle: Int = 0
-    private var pendingWebAudioRequest: PermissionRequest? = null
+    private var pendingWebMediaRequest: PermissionRequest? = null
+    @Volatile
+    private var liveModeActive: Boolean = false
+    @Volatile
+    private var liveActiveCall: okhttp3.Call? = null
+    private var androidTts: TextToSpeech? = null
     private val updateHttp: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(120, TimeUnit.SECONDS)
@@ -126,14 +139,26 @@ class MainActivity : AppCompatActivity() {
                 override fun onPermissionRequest(request: PermissionRequest) {
                     runOnUiThread {
                         val appOrigin = request.origin.scheme == "https" && request.origin.host == "appassets.androidplatform.net"
-                        if (appOrigin && request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
-                            if (ContextCompat.checkSelfPermission(this@MainActivity, android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                                request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                        val wantsAudio = request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+                        val wantsVideo = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                        if (appOrigin && (wantsAudio || wantsVideo)) {
+                            val missing = mutableListOf<String>()
+                            if (wantsAudio && ContextCompat.checkSelfPermission(this@MainActivity, android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                                missing.add(android.Manifest.permission.RECORD_AUDIO)
+                            }
+                            if (wantsVideo && ContextCompat.checkSelfPermission(this@MainActivity, android.Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                                missing.add(android.Manifest.permission.CAMERA)
+                            }
+                            if (missing.isEmpty()) {
+                                val grantList = mutableListOf<String>()
+                                if (wantsAudio) grantList.add(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+                                if (wantsVideo) grantList.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                                request.grant(grantList.toTypedArray())
                             } else {
-                                pendingWebAudioRequest = request
+                                pendingWebMediaRequest = request
                                 androidx.core.app.ActivityCompat.requestPermissions(
                                     this@MainActivity,
-                                    arrayOf(android.Manifest.permission.RECORD_AUDIO),
+                                    missing.toTypedArray(),
                                     1002
                                 )
                             }
@@ -165,7 +190,7 @@ class MainActivity : AppCompatActivity() {
                     val isApprovedAppResource = uri.scheme == "https" && when {
                         host == "raw.githubusercontent.com" -> path.startsWith("/albrhe1466-dotcom/Brief/main/")
                         host == "albrhe1466-dotcom.github.io" -> path.startsWith("/Brief/")
-                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.9-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
+                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
                         host == "fonts.googleapis.com" || host == "fonts.gstatic.com" -> true
                         host == "www.google.com" || host == "icons.duckduckgo.com" || host.endsWith(".gstatic.com") -> true
                         else -> false
@@ -205,7 +230,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=235")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=236")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -230,20 +255,46 @@ class MainActivity : AppCompatActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 1002) {
-            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
-            pendingWebAudioRequest?.let { req ->
-                pendingWebAudioRequest = null
-                if (granted) req.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else req.deny()
+            val audioOk = ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+            val camOk = ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+            pendingWebMediaRequest?.let { req ->
+                pendingWebMediaRequest = null
+                val grantList = mutableListOf<String>()
+                if (audioOk && req.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+                    grantList.add(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+                }
+                if (camOk && req.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
+                    grantList.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                }
+                if (grantList.isNotEmpty()) req.grant(grantList.toTypedArray()) else req.deny()
             }
-            emitJsEvent("voice:permission", JSONObject().put("granted", granted))
+            emitJsEvent("voice:permission", JSONObject().put("granted", audioOk).put("cameraGranted", camOk))
         }
         refreshSetupDialogUi()
         emitJsEvent("models:updated", buildBundleObject())
     }
 
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (liveModeActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            runCatching {
+                val params = PictureInPictureParams.Builder()
+                    .setAspectRatio(Rational(1, 1))
+                    .build()
+                enterPictureInPictureMode(params)
+            }
+        }
+    }
+
     override fun onDestroy() {
         runCatching { speechRecognizer?.destroy() }
         speechRecognizer = null
+        runCatching {
+            androidTts?.stop()
+            androidTts?.shutdown()
+        }
+        androidTts = null
+        runCatching { liveActiveCall?.cancel() }
         super.onDestroy()
     }
 
@@ -437,12 +488,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.1.9-beta"
+        val actualVersionName = pkgInfo?.versionName ?: "2.2.0-beta"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 235
+            pkgInfo?.versionCode ?: 236
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -615,7 +666,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.1.9-beta")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()
@@ -669,7 +720,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun startAndroidApkUpdateJson(apkUrl: String, versionTag: String): String {
-            val safeVer = versionTag.replace(Regex("[^a-zA-Z0-9._-]"), "").removePrefix("v").ifEmpty { "2.1.9-beta" }
+            val safeVer = versionTag.replace(Regex("[^a-zA-Z0-9._-]"), "").removePrefix("v").ifEmpty { "2.2.0-beta" }
             val cleanUrl = apkUrl.trim().ifEmpty {
                 "https://github.com/albrhe1466-dotcom/Brief/releases/download/v$safeVer/Brief-Android-v$safeVer.apk"
             }
@@ -1121,6 +1172,481 @@ class MainActivity : AppCompatActivity() {
                         put("webSearches", webSearches)
                     }
                 )
+            }
+        }
+
+        @JavascriptInterface
+        fun setLiveModeActive(active: Boolean) {
+            liveModeActive = active
+            if (!active) {
+                runCatching { liveActiveCall?.cancel() }
+                runCatching { androidTts?.stop() }
+            }
+        }
+
+        @JavascriptInterface
+        fun abortLiveMode(): String {
+            runCatching { liveActiveCall?.cancel() }
+            liveActiveCall = null
+            runCatching { androidTts?.stop() }
+            return JSONObject().put("ok", true).toString()
+        }
+
+        @JavascriptInterface
+        fun synthesizeLiveVoiceAsync(callId: String, payloadJson: String) {
+            val payload = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
+            val text = cleanLiveSpokenText(payload.optString("text")).take(1400)
+            val langHint = payload.optString("langHint")
+            if (text.isBlank()) {
+                resolveJsCall(callId, JSONObject().put("ok", false).put("error", "Nothing to speak"))
+                return
+            }
+            lifecycleScope.launch {
+                val resObj = withContext(Dispatchers.IO) {
+                    val geminiKey = vault.getKey(ProviderId.GEMINI)
+                    if (!geminiKey.isNullOrBlank()) {
+                        val stylePrompt = "Speak in a warm, smooth, buttery, relaxed, mellow lower-middle baritone conversational voice (like Claude's Buttery voice) with gentle natural pacing, in the exact language of the text below (English, Arabic, Hindi, or any other language). Read only the text:\n\n$text"
+                        val isVertex = geminiKey.trim().startsWith("AQ.", ignoreCase = true)
+                        for (voiceName in listOf("Umbriel", "Enceladus")) {
+                            val url = if (isVertex) {
+                                "https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash-preview-tts:generateContent?key=${URLEncoder.encode(geminiKey, "UTF-8")}"
+                            } else {
+                                "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${URLEncoder.encode(geminiKey, "UTF-8")}"
+                            }
+                            val bodyJson = JSONObject().apply {
+                                put("contents", JSONArray().put(JSONObject().apply {
+                                    put("role", "user")
+                                    put("parts", JSONArray().put(JSONObject().put("text", stylePrompt)))
+                                }))
+                                put("generationConfig", JSONObject().apply {
+                                    put("responseModalities", JSONArray().put("AUDIO"))
+                                    put("speechConfig", JSONObject().put("voiceConfig", JSONObject().put("prebuiltVoiceConfig", JSONObject().put("voiceName", voiceName))))
+                                })
+                            }
+                            val req = Request.Builder()
+                                .url(url)
+                                .post(bodyJson.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                                .build()
+                            val call = updateHttp.newCall(req)
+                            liveActiveCall = call
+                            val r = runCatching { call.execute() }.getOrNull()
+                            if (r != null) {
+                                r.use { resp ->
+                                    if (resp.isSuccessful) {
+                                        val j = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
+                                        val parts = j?.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+                                        if (parts != null) {
+                                            for (i in 0 until parts.length()) {
+                                                val inlineData = parts.optJSONObject(i)?.optJSONObject("inlineData")
+                                                val rawB64 = inlineData?.optString("data").orEmpty()
+                                                if (rawB64.isNotBlank()) {
+                                                    val mime = inlineData?.optString("mimeType", "audio/L16").orEmpty().lowercase()
+                                                    return@withContext if (mime.contains("l16") || mime.contains("pcm")) {
+                                                        val rateM = Regex("rate=(\\d+)").find(mime)
+                                                        val sr = rateM?.groupValues?.get(1)?.toIntOrNull()?.coerceAtLeast(8000) ?: 24000
+                                                        val wavBytes = pcm24kToWavBytes(Base64.decode(rawB64, Base64.DEFAULT), sr)
+                                                        JSONObject()
+                                                            .put("ok", true)
+                                                            .put("audioBase64", Base64.encodeToString(wavBytes, Base64.NO_WRAP))
+                                                            .put("mimeType", "audio/wav")
+                                                            .put("engine", "gemini-buttery-tts:$voiceName")
+                                                    } else {
+                                                        JSONObject()
+                                                            .put("ok", true)
+                                                            .put("audioBase64", rawB64)
+                                                            .put("mimeType", inlineData?.optString("mimeType") ?: "audio/wav")
+                                                            .put("engine", "gemini-buttery-tts:$voiceName")
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    val openaiKey = vault.getKey(ProviderId.OPENAI)
+                    if (!openaiKey.isNullOrBlank()) {
+                        for (ttsModel in listOf("gpt-4o-mini-tts", "tts-1")) {
+                            val bodyObj = JSONObject().apply {
+                                put("model", ttsModel)
+                                put("voice", "onyx")
+                                put("input", text)
+                                put("response_format", "mp3")
+                                if (ttsModel == "gpt-4o-mini-tts") {
+                                    put("instructions", "Warm, smooth, buttery, relaxed mellow conversational voice like Claude's Buttery persona; speak naturally in the text's language.")
+                                }
+                            }
+                            val req = Request.Builder()
+                                .url("https://api.openai.com/v1/audio/speech")
+                                .header("Authorization", "Bearer $openaiKey")
+                                .post(bodyObj.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                                .build()
+                            val call = updateHttp.newCall(req)
+                            liveActiveCall = call
+                            val r = runCatching { call.execute() }.getOrNull()
+                            if (r != null) {
+                                r.use { resp ->
+                                    if (resp.isSuccessful) {
+                                        val bytes = resp.body?.bytes()
+                                        if (bytes != null && bytes.size > 100) {
+                                            return@withContext JSONObject()
+                                                .put("ok", true)
+                                                .put("audioBase64", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                                                .put("mimeType", "audio/mpeg")
+                                                .put("engine", "openai-buttery-tts:$ttsModel")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    speakAndroidButteryTts(text, langHint)
+                    JSONObject().put("ok", false).put("fallback", "android-native-tts").put("langHint", langHint)
+                }
+                resolveJsCall(callId, resObj)
+            }
+        }
+
+        @JavascriptInterface
+        fun runLiveTurnAsync(callId: String, payloadJson: String) {
+            val payload = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
+            val transcript = payload.optString("transcript").trim()
+            val historyArr = payload.optJSONArray("history") ?: JSONArray()
+            val frameBase64 = payload.optString("frameBase64")
+            val frameMime = payload.optString("frameMime", "image/jpeg")
+            if (transcript.isBlank() && frameBase64.isBlank()) {
+                resolveJsCall(callId, JSONObject().put("ok", false).put("error", "Nothing heard yet."))
+                return
+            }
+
+            lifecycleScope.launch {
+                val resObj = withContext(Dispatchers.IO) {
+                    val sysPrompt = buildString {
+                        append("You are Brief — a warm, attentive, super-capable real-time Live Mode AI voice and vision companion.\n")
+                        append("Speak naturally and concisely (1 to 3 clear spoken sentences unless more detail is asked), with ZERO markdown characters (*, #, $, backticks) so text sounds smooth out loud.\n")
+                        append("Always reply in the EXACT language the user spoke (English, Arabic, Hindi, etc.).\n")
+                        if (frameBase64.isNotBlank()) {
+                            append("A live camera or shared screen frame is attached. If the user asks where something is, asks to find/locate/point/highlight an object, or asks about a visible item, append at the very end:\n")
+                            append("[[HIGHLIGHT:{\"label\":\"item name\",\"ymin\":120,\"xmin\":220,\"ymax\":480,\"xmax\":540,\"shape\":\"oval\"}]]\n")
+                            append("Coordinates are 0-1000 normalized to the frame.\n")
+                        }
+                        append("RESEARCH RULE: If the question asks for specific facts you are not 100% certain about (hotline numbers, prices, live events, unknown terms), reply ONLY with [[SEARCH:concise query]] so Brief can research live immediately.")
+                    }
+
+                    fun executeLiveCall(promptTxt: String): Pair<String, String> {
+                        val gemKey = vault.getKey(ProviderId.GEMINI)
+                        val activeProv = vault.getActiveProvider()
+                        val activeKey = vault.getKey(activeProv)
+                        if (!gemKey.isNullOrBlank()) {
+                            val isVertex = gemKey.trim().startsWith("AQ.", ignoreCase = true)
+                            val contents = JSONArray()
+                            val startIdx = maxOf(0, historyArr.length() - 10)
+                            for (i in startIdx until historyArr.length()) {
+                                val h = historyArr.optJSONObject(i) ?: continue
+                                val txt = h.optString("text")
+                                if (txt.isBlank()) continue
+                                val role = if (h.optString("role") == "assistant") "model" else "user"
+                                contents.put(JSONObject().put("role", role).put("parts", JSONArray().put(JSONObject().put("text", txt.take(1200)))))
+                            }
+                            val userParts = JSONArray().put(JSONObject().put("text", promptTxt.ifBlank { "What do you see right now?" }))
+                            if (frameBase64.isNotBlank()) {
+                                userParts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", frameMime).put("data", frameBase64)))
+                            }
+                            contents.put(JSONObject().put("role", "user").put("parts", userParts))
+
+                            for (mId in listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-2.5-flash-lite", "gemini-2.5-flash")) {
+                                val url = if (isVertex) {
+                                    "https://aiplatform.googleapis.com/v1/publishers/google/models/$mId:generateContent?key=${URLEncoder.encode(gemKey, "UTF-8")}"
+                                } else {
+                                    "https://generativelanguage.googleapis.com/v1beta/models/$mId:generateContent?key=${URLEncoder.encode(gemKey, "UTF-8")}"
+                                }
+                                val genCfg = JSONObject().put("temperature", 0.55).put("maxOutputTokens", 1024)
+                                if (mId.contains("3.")) {
+                                    genCfg.put("thinkingConfig", JSONObject().put("thinkingLevel", "MEDIUM"))
+                                } else if (mId.contains("2.5")) {
+                                    genCfg.put("thinkingConfig", JSONObject().put("thinkingBudget", 2048))
+                                }
+                                val body = JSONObject()
+                                    .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", sysPrompt))))
+                                    .put("contents", contents)
+                                    .put("generationConfig", genCfg)
+                                val req = Request.Builder()
+                                    .url(url)
+                                    .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                                    .build()
+                                val c = updateHttp.newCall(req)
+                                liveActiveCall = c
+                                runCatching {
+                                    c.execute().use { resp ->
+                                        val txtBody = resp.body?.string().orEmpty()
+                                        if (resp.isSuccessful) {
+                                            val j = runCatching { JSONObject(txtBody) }.getOrNull()
+                                            val parts = j?.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+                                            if (parts != null) {
+                                                val out = StringBuilder()
+                                                for (pi in 0 until parts.length()) {
+                                                    val po = parts.optJSONObject(pi) ?: continue
+                                                    if (!po.optBoolean("thought", false)) {
+                                                        out.append(po.optString("text"))
+                                                    }
+                                                }
+                                                return out.toString() to mId
+                                            }
+                                        }
+                                        if (resp.code != 404) throw RuntimeException("HTTP ${resp.code}")
+                                    }
+                                }.onFailure { if (it.message?.startsWith("HTTP ") == true) throw it }
+                            }
+                        }
+
+                        if (!activeKey.isNullOrBlank()) {
+                            val turns = mutableListOf<ConversationTurn>()
+                            val startIdx = maxOf(0, historyArr.length() - 10)
+                            for (i in startIdx until historyArr.length()) {
+                                val h = historyArr.optJSONObject(i) ?: continue
+                                val txt = h.optString("text")
+                                if (txt.isBlank()) continue
+                                turns.add(ConversationTurn(role = if (h.optString("role") == "assistant") "model" else "user", text = txt))
+                            }
+                            turns.add(ConversationTurn(role = "user", text = promptTxt, imageBase64 = frameBase64.ifBlank { null }))
+                            val r = aiClient.generate(activeProv, activeKey, vault.getActiveModel(activeProv), ThinkingLevel.MEDIUM, sysPrompt, turns, JSONArray())
+                            return r.text to vault.getActiveModel(activeProv)
+                        }
+                        throw RuntimeException("Add an API key in Settings to use Live Mode.")
+                    }
+
+                    runCatching {
+                        var researched = false
+                        var searchQuery = ""
+                        val sourcesArr = JSONArray()
+                        val imagesArr = JSONArray()
+
+                        var (rawReply, usedModel) = executeLiveCall(transcript)
+                        val searchM = Regex("\\[\\[SEARCH:\\s*([^\\]]+)\\s*\\]\\]", RegexOption.IGNORE_CASE).find(rawReply)
+                        if (searchM != null) {
+                            researched = true
+                            searchQuery = searchM.groupValues[1].trim().ifEmpty { transcript }
+                            emitJsEvent("live:research", JSONObject().put("status", "searching").put("query", searchQuery).put("sources", JSONArray()).put("images", JSONArray()))
+
+                            val searchBundle = runMultiSourceLiveSearch(searchQuery)
+                            val foundSources = searchBundle.optJSONArray("sources") ?: JSONArray()
+                            val foundImgs = searchBundle.optJSONArray("images") ?: JSONArray()
+                            for (i in 0 until foundSources.length()) sourcesArr.put(foundSources.getJSONObject(i))
+                            for (i in 0 until foundImgs.length()) imagesArr.put(foundImgs.getString(i))
+
+                            emitJsEvent("live:research", JSONObject().put("status", "results").put("query", searchQuery).put("sources", sourcesArr).put("images", imagesArr))
+
+                            val digest = StringBuilder()
+                            for (i in 0 until sourcesArr.length()) {
+                                val s = sourcesArr.getJSONObject(i)
+                                digest.append("[${i + 1}] (${s.optString("domain")}) ${s.optString("title")}: ${s.optString("snippet")}\n")
+                            }
+                            val grounded = "Original user question: \"$transcript\"\nLive search query: \"$searchQuery\"\nVerified multi-source web results:\n$digest\nGive a natural, accurate, concise spoken answer in the user's language with zero markdown."
+                            val pair = executeLiveCall(grounded)
+                            rawReply = pair.first
+                            usedModel = pair.second
+                            emitJsEvent("live:research", JSONObject().put("status", "done").put("query", searchQuery).put("sources", sourcesArr).put("images", imagesArr))
+                        }
+
+                        val (cleanTxt, hlObj) = extractLiveHighlight(rawReply)
+                        val spoken = cleanLiveSpokenText(cleanTxt)
+                        JSONObject().apply {
+                            put("ok", true)
+                            put("text", cleanTxt)
+                            put("spokenText", spoken)
+                            if (hlObj != null) put("highlight", hlObj)
+                            put("researched", researched)
+                            put("searchQuery", searchQuery)
+                            put("sources", sourcesArr)
+                            put("images", imagesArr)
+                            put("model", usedModel)
+                        }
+                    }.getOrElse { err ->
+                        JSONObject().put("ok", false).put("error", err.message ?: "Live turn failed")
+                    }
+                }
+                resolveJsCall(callId, resObj)
+            }
+        }
+    }
+
+    private fun pcm24kToWavBytes(pcm: ByteArray, sampleRate: Int): ByteArray {
+        val totalAudioLen = pcm.size
+        val totalDataLen = totalAudioLen + 36
+        val byteRate = sampleRate * 2
+        val header = ByteArray(44)
+        header[0] = 'R'.code.toByte(); header[1] = 'I'.code.toByte(); header[2] = 'F'.code.toByte(); header[3] = 'F'.code.toByte()
+        header[4] = (totalDataLen and 0xff).toByte(); header[5] = ((totalDataLen shr 8) and 0xff).toByte(); header[6] = ((totalDataLen shr 16) and 0xff).toByte(); header[7] = ((totalDataLen shr 24) and 0xff).toByte()
+        header[8] = 'W'.code.toByte(); header[9] = 'A'.code.toByte(); header[10] = 'V'.code.toByte(); header[11] = 'E'.code.toByte()
+        header[12] = 'f'.code.toByte(); header[13] = 'm'.code.toByte(); header[14] = 't'.code.toByte(); header[15] = ' '.code.toByte()
+        header[16] = 16; header[17] = 0; header[18] = 0; header[19] = 0
+        header[20] = 1; header[21] = 0; header[22] = 1; header[23] = 0
+        header[24] = (sampleRate and 0xff).toByte(); header[25] = ((sampleRate shr 8) and 0xff).toByte(); header[26] = ((sampleRate shr 16) and 0xff).toByte(); header[27] = ((sampleRate shr 24) and 0xff).toByte()
+        header[28] = (byteRate and 0xff).toByte(); header[29] = ((byteRate shr 8) and 0xff).toByte(); header[30] = ((byteRate shr 16) and 0xff).toByte(); header[31] = ((byteRate shr 24) and 0xff).toByte()
+        header[32] = 2; header[33] = 0; header[34] = 16; header[35] = 0
+        header[36] = 'd'.code.toByte(); header[37] = 'a'.code.toByte(); header[38] = 't'.code.toByte(); header[39] = 'a'.code.toByte()
+        header[40] = (totalAudioLen and 0xff).toByte(); header[41] = ((totalAudioLen shr 8) and 0xff).toByte(); header[42] = ((totalAudioLen shr 16) and 0xff).toByte(); header[43] = ((totalAudioLen shr 24) and 0xff).toByte()
+        return header + pcm
+    }
+
+    private fun extractLiveHighlight(raw: String): Pair<String, JSONObject?> {
+        val re = Regex("\\[\\[HIGHLIGHT:\\s*(\\{[\\s\\S]*?\\})\\s*\\]\\]", RegexOption.IGNORE_CASE)
+        var hl: JSONObject? = null
+        for (m in re.findAll(raw)) {
+            runCatching {
+                val o = JSONObject(m.groupValues[1])
+                val ymin = o.optInt("ymin", -1).coerceIn(0, 990)
+                val xmin = o.optInt("xmin", -1).coerceIn(0, 990)
+                val ymax = o.optInt("ymax", ymin + 60).coerceIn(ymin + 15, 1000)
+                val xmax = o.optInt("xmax", xmin + 60).coerceIn(xmin + 15, 1000)
+                hl = JSONObject()
+                    .put("label", o.optString("label", "Target").take(60))
+                    .put("ymin", ymin).put("xmin", xmin).put("ymax", ymax).put("xmax", xmax)
+                    .put("shape", if (o.optString("shape") == "rect") "rect" else "oval")
+            }
+        }
+        return re.replace(raw, "").trim() to hl
+    }
+
+    private fun cleanLiveSpokenText(raw: String): String {
+        return raw
+            .replace(Regex("\\[\\[SEARCH:[\\s\\S]*?\\]\\]", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("```[\\s\\S]*?```"), " ")
+            .replace(Regex("[*_`#>~]+"), "")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+
+    private fun runMultiSourceLiveSearch(query: String): JSONObject {
+        val sources = JSONArray()
+        val imgUrls = mutableListOf<String>()
+        val enc = URLEncoder.encode(query, "UTF-8")
+
+        // Wikipedia + thumbnail
+        runCatching {
+            val wReq = Request.Builder()
+                .url("https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=$enc&gsrlimit=3&prop=extracts|pageimages|info&exintro=1&explaintext=1&exchars=240&piprop=thumbnail&pithumbsize=320&inprop=url&format=json")
+                .build()
+            updateHttp.newCall(wReq).execute().use { r ->
+                if (r.isSuccessful) {
+                    val pages = JSONObject(r.body?.string().orEmpty()).optJSONObject("query")?.optJSONObject("pages")
+                    if (pages != null) {
+                        for (k in pages.keys()) {
+                            val p = pages.optJSONObject(k) ?: continue
+                            val url = p.optString("fullurl")
+                            val thumb = p.optJSONObject("thumbnail")?.optString("source").orEmpty()
+                            if (thumb.startsWith("http")) imgUrls.add(thumb)
+                            sources.put(
+                                JSONObject()
+                                    .put("title", p.optString("title"))
+                                    .put("url", url)
+                                    .put("domain", "en.wikipedia.org")
+                                    .put("engine", "wikipedia.org")
+                                    .put("snippet", p.optString("extract"))
+                                    .put("favicon", "https://www.google.com/s2/favicons?sz=32&domain=en.wikipedia.org")
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bing News RSS multi-domain fallback
+        runCatching {
+            val bReq = Request.Builder()
+                .url("https://www.bing.com/news/search?q=$enc&format=rss")
+                .header("User-Agent", "Mozilla/5.0")
+                .build()
+            updateHttp.newCall(bReq).execute().use { r ->
+                if (r.isSuccessful) {
+                    val xml = r.body?.string().orEmpty()
+                    val itemRe = Regex("<item>([\\s\\S]*?)</item>")
+                    for (m in itemRe.findAll(xml).take(3)) {
+                        val blk = m.groupValues[1]
+                        val title = Regex("<title>([\\s\\S]*?)</title>").find(blk)?.groupValues?.get(1)?.replace(Regex("<[^>]+>"), "")?.trim().orEmpty()
+                        val rawUrl = Regex("<link>([\\s\\S]*?)</link>").find(blk)?.groupValues?.get(1)?.trim().orEmpty()
+                        val snip = Regex("<description>([\\s\\S]*?)</description>").find(blk)?.groupValues?.get(1)?.replace(Regex("<[^>]+>"), "")?.trim().orEmpty()
+                        val dom = runCatching { Uri.parse(rawUrl).host?.removePrefix("www.").orEmpty() }.getOrDefault("bing.com")
+                        if (title.isNotBlank() && rawUrl.startsWith("http")) {
+                            sources.put(
+                                JSONObject()
+                                    .put("title", title)
+                                    .put("url", rawUrl)
+                                    .put("domain", dom)
+                                    .put("engine", "bing.com")
+                                    .put("snippet", snip)
+                                    .put("favicon", "https://www.google.com/s2/favicons?sz=32&domain=$dom")
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Wikimedia Commons image search
+        if (imgUrls.size < 3) {
+            runCatching {
+                val cReq = Request.Builder()
+                    .url("https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=$enc&gsrlimit=3&prop=imageinfo&iiprop=url&iiurlwidth=320&format=json")
+                    .build()
+                updateHttp.newCall(cReq).execute().use { r ->
+                    if (r.isSuccessful) {
+                        val pages = JSONObject(r.body?.string().orEmpty()).optJSONObject("query")?.optJSONObject("pages")
+                        if (pages != null) {
+                            for (k in pages.keys()) {
+                                val info = pages.optJSONObject(k)?.optJSONArray("imageinfo")?.optJSONObject(0)
+                                val u = info?.optString("thumburl")?.ifBlank { info.optString("url") }.orEmpty()
+                                if (u.startsWith("http") && imgUrls.size < 3) imgUrls.add(u)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        val dataUris = JSONArray()
+        for (iu in imgUrls.distinct().take(3)) {
+            runCatching {
+                updateHttp.newCall(Request.Builder().url(iu).build()).execute().use { r ->
+                    val ct = r.header("Content-Type").orEmpty().substringBefore(";").trim()
+                    val b = r.body?.bytes()
+                    if (r.isSuccessful && ct.startsWith("image/") && b != null && b.size in 200..260000) {
+                        dataUris.put("data:$ct;base64,${Base64.encodeToString(b, Base64.NO_WRAP)}")
+                    }
+                }
+            }
+        }
+        return JSONObject().put("sources", sources).put("images", dataUris)
+    }
+
+    private fun speakAndroidButteryTts(text: String, langHint: String) {
+        val loc = when {
+            Regex("[\\u0600-\\u06FF]").containsMatchIn(text) || langHint.startsWith("ar", true) -> Locale("ar")
+            Regex("[\\u0900-\\u097F]").containsMatchIn(text) || langHint.startsWith("hi", true) -> Locale("hi", "IN")
+            else -> Locale.UK
+        }
+        runOnUiThread {
+            if (androidTts == null) {
+                androidTts = TextToSpeech(this@MainActivity) { status ->
+                    if (status == TextToSpeech.SUCCESS) {
+                        runCatching {
+                            androidTts?.language = loc
+                            androidTts?.setPitch(0.92f)
+                            androidTts?.setSpeechRate(0.96f)
+                            androidTts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "brief_live_tts")
+                        }
+                    }
+                }
+            } else {
+                runCatching {
+                    androidTts?.language = loc
+                    androidTts?.setPitch(0.92f)
+                    androidTts?.setSpeechRate(0.96f)
+                    androidTts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "brief_live_tts")
+                }
             }
         }
     }
