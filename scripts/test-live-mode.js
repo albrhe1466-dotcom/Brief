@@ -73,6 +73,9 @@ assert(liveStart > 0 && liveEnd > liveStart, 'Missing #live-mode-screen markup b
 const liveMarkup = appHtml.slice(liveStart, liveEnd);
 assert(!/[\u{1F300}-\u{1FAFF}]/u.test(liveMarkup), '#live-mode-screen must use custom SVGs only with zero emojis');
 assert(!appHtml.includes('id="live-more-btn"'), '#live-mode-screen must NOT show the redundant top-right three-dots button');
+assert(!appHtml.includes('activeChat(') && !appHtml.includes('saveChats(') && !appHtml.includes('renderMessages('), 'app.html must not contain the 3 undefined closeBriefLiveMode calls');
+assert(appHtml.includes("ensureActiveChat('chat')") && appHtml.includes('livePortalToChat'), 'closeBriefLiveMode must persist cleanly via ensureActiveChat and morph back into chat');
+assert(mainJs.includes('normX') && mainJs.includes('normY'), 'main.js forwardCursorEvent must compute normalized 0-1000 target coordinates for live screen highlights');
 assert(appHtml.includes('id="live-control-perm-card"') && appHtml.includes('Elevated Risk'), 'Live Mode must show an interactive Elevated-Risk Control Permission prompt above the aura');
 assert(appHtml.includes('LiveState.morph') && appHtml.includes("globalCompositeOperation = 'destination-in'"), 'Live Aura must smoothly animate Mute/Unmute and phase changes with an expanding radial circle-fade morph');
 assert(appHtml.includes('playLiveUiSound') && appHtml.includes('live-word-span') && appHtml.includes('renderLiveWordsAnimated'), 'Live Mode must play harmonic start/work sounds and fade in spoken words one by one');
@@ -125,7 +128,7 @@ assert(toolsJs.includes('en.wikipedia.org/w/api.php') && toolsJs.includes('www.b
 assert(toolsJs.includes('runLiveWebSearch') && toolsJs.indexOf('runLiveWebSearch', toolsJs.indexOf('module.exports')) > 0, 'tools.js must export runLiveWebSearch');
 
 // 6. Floating circular live-orb.html checks
-assert(orbHtml.includes('id="orb-canvas"') && orbHtml.includes('orb-share-btn') && orbHtml.includes('orb-cam-btn') && orbHtml.includes('orb-mic-btn') && orbHtml.includes('orb-close-btn'), 'live-orb.html must render the 5-button expanded orb & canvas');
+assert(orbHtml.includes('id="orb-canvas"') && orbHtml.includes('id="orb-caption-box"') && orbHtml.includes('orb-share-btn') && orbHtml.includes('orb-cam-btn') && orbHtml.includes('orb-mic-btn') && orbHtml.includes('orb-close-btn'), 'live-orb.html must render the top subtitle box, 5-button expanded orb & canvas');
 assert(orbHtml.includes('moveLiveOrb') && orbHtml.includes('devicePixelRatio') && orbHtml.includes("globalCompositeOperation = 'lighter'") && orbHtml.includes('orbMorph'), 'live-orb.html must support pointer dragging, radial circle-fade morphing, and HiDPI 4K optical glass rendering');
 
 // 7. Android manifest & Kotlin checks

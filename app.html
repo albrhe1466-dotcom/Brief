@@ -8721,8 +8721,23 @@
       100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0px); }
     }
     @keyframes livePortalClose {
-      0% { opacity: 1; transform: scale(1); filter: blur(0px); }
-      100% { opacity: 0; transform: scale(0.94) translateY(18px); filter: blur(8px); }
+      0% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0px); border-radius: 0px; }
+      45% { opacity: 0.9; transform: scale(0.955) translateY(8px); filter: blur(2px); border-radius: 26px; }
+      100% { opacity: 0; transform: scale(0.84) translateY(34px); filter: blur(14px); border-radius: 42px; }
+    }
+    @keyframes livePortalToChat {
+      0% { opacity: 0.25; transform: scale(0.965) translateY(-10px); filter: blur(6px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0px); }
+    }
+    @keyframes liveEntryPulse {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.72), 0 0 22px rgba(56, 189, 248, 0.55); transform: scale(1.18); }
+      100% { box-shadow: 0 0 0 18px rgba(56, 189, 248, 0), 0 0 14px rgba(56, 189, 248, 0.22); transform: scale(1); }
+    }
+    #view-chat.live-to-chat-reveal {
+      animation: livePortalToChat 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .live-entry-btn.portal-pulse {
+      animation: liveEntryPulse 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
     @keyframes liveDockFloat {
       0% { opacity: 0; transform: translateY(24px) scale(0.96); }
@@ -8751,7 +8766,7 @@
     }
     #live-mode-screen.closing {
       display: flex;
-      animation: livePortalClose 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
+      animation: livePortalClose 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       pointer-events: none;
     }
     #live-ambient-bg-canvas {
@@ -18891,7 +18906,7 @@
       ==================================================================== */
 
       const BRIEF_NEWS_VERSION = '2.2.0-beta';
-      const BRIEF_BUILD_NUMBER = 242;
+      const BRIEF_BUILD_NUMBER = 243;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -22214,6 +22229,8 @@
         turns: [],
         lastUserPrompt: '',
         lastResponseText: '',
+        lastCaptionText: '',
+        lastCaptionIsUser: false,
         highlight: null,
         hlScaleFrom: 1,
         hlScaleStart: 0,
@@ -22253,6 +22270,11 @@
           micMuted: LiveState.micMuted,
           cameraOn: LiveState.cameraOn,
           screenShareOn: LiveState.screenShareOn,
+          controlling: LiveState.controlling,
+          subtitlesOn: LiveState.subtitlesOn,
+          silentMode: LiveState.silentMode,
+          caption: LiveState.lastCaptionText || '',
+          captionIsUser: !!LiveState.lastCaptionIsUser,
           level: LiveState.smoothLevel
         }).catch(() => {});
       }
@@ -22411,17 +22433,25 @@
 
       function showLiveCaption(text, isInterimUser) {
         const box = $('live-caption-box');
-        if (!box) return;
         const clean = String(text || '').trim();
         const shouldShow = !!clean && (LiveState.silentMode || LiveState.subtitlesOn || isInterimUser || LiveState.cameraOn || LiveState.screenShareOn || LiveState.controlling || LiveState.phase === 'speaking');
-        box.classList.toggle('is-user-interim', !!isInterimUser);
-        if (!clean) {
-          box.innerHTML = '';
-          box._lastFullAnimText = '';
-        } else {
-          renderLiveWordsAnimated(box, clean, { incremental: !!isInterimUser, staggerMs: isInterimUser ? 42 : 62 });
+        LiveState.lastCaptionText = shouldShow ? clean : '';
+        LiveState.lastCaptionIsUser = !!isInterimUser;
+        if (box) {
+          box.classList.toggle('is-user-interim', !!isInterimUser);
+          if (!clean) {
+            box.innerHTML = '';
+            box._lastFullAnimText = '';
+          } else {
+            renderLiveWordsAnimated(box, clean, { incremental: !!isInterimUser, staggerMs: isInterimUser ? 34 : 46 });
+          }
+          box.classList.toggle('visible', shouldShow);
         }
-        box.classList.toggle('visible', shouldShow);
+        const sig = LiveState.lastCaptionText + '|' + (LiveState.lastCaptionIsUser ? '1' : '0') + '|' + (LiveState.subtitlesOn ? '1' : '0') + '|' + (LiveState.silentMode ? '1' : '0');
+        if (LiveState._lastOrbCapSig !== sig) {
+          LiveState._lastOrbCapSig = sig;
+          pushLiveOrbSync();
+        }
       }
 
       function renderLiveTranscriptFeed() {
@@ -22465,14 +22495,14 @@
       function captureCurrentVideoFrame(maxDim) {
         const src = getLiveVisualSource();
         if (!src) return null;
-        const limit = maxDim || 960;
+        const limit = maxDim || 720;
         const scale = Math.min(1, limit / Math.max(src.w, src.h));
         const w = Math.max(64, Math.round(src.w * scale));
         const h = Math.max(64, Math.round(src.h * scale));
         _liveFrameCanvas.width = w;
         _liveFrameCanvas.height = h;
         _liveFrameCtx.drawImage(src.el, 0, 0, w, h);
-        const dataUrl = _liveFrameCanvas.toDataURL('image/jpeg', 0.82);
+        const dataUrl = _liveFrameCanvas.toDataURL('image/jpeg', 0.74);
         return { base64: dataUrl.split(',')[1] || '', mime: 'image/jpeg', width: w, height: h };
       }
 
@@ -23097,7 +23127,7 @@
         showLiveCaption(text || 'Looking at frame…', true);
 
         try {
-          const frame = (LiveState.cameraOn || LiveState.screenShareOn) ? captureCurrentVideoFrame(960) : null;
+          const frame = (LiveState.cameraOn || LiveState.screenShareOn) ? captureCurrentVideoFrame(720) : null;
           const res = await api.runLiveTurn({
             transcript: text,
             history: LiveState.turns.slice(-10),
@@ -23151,6 +23181,7 @@
 
               let unsubStep = null;
               let unsubNote = null;
+              let unsubCursor = null;
               let lastWorkSpeakAt = 0;
               const announceWorkText = (rawMsg, canSpeak) => {
                 const cleaned = String(rawMsg || '').replace(/[\u{1F300}-\u{1FAFF}]/gu, '').replace(/\s+/g, ' ').trim();
@@ -23175,10 +23206,25 @@
                   if (ev && ev.text) announceWorkText(ev.text, true);
                 });
               }
+              if (api.onCursorEvent) {
+                unsubCursor = api.onCursorEvent((ev) => {
+                  if (!LiveState.active || !LiveState.controlling || !LiveState.screenShareOn || !ev || ev.kind === 'hide') return;
+                  if (typeof ev.normX === 'number' && typeof ev.normY === 'number') {
+                    setLiveHighlight({
+                      label: String(ev.label || 'Brief').slice(0, 48),
+                      ymin: Math.max(0, ev.normY - 36),
+                      xmin: Math.max(0, ev.normX - 36),
+                      ymax: Math.min(1000, ev.normY + 36),
+                      xmax: Math.min(1000, ev.normX + 36),
+                      shape: 'rect'
+                    });
+                  }
+                });
+              }
 
               try {
-                const activeChat = (typeof getActiveChat === 'function' ? getActiveChat() : null);
-                const chatId = (activeChat && activeChat.id) || ('live_' + Date.now());
+                const curChat = (typeof getActiveChat === 'function' ? getActiveChat() : null);
+                const chatId = (curChat && curChat.id) || ('live_' + Date.now());
                 const workRes = await api.runWork({
                   chatId,
                   messages: LiveState.turns.slice(-10).map((t) => ({ role: t.role, text: t.text })),
@@ -23204,6 +23250,7 @@
               } finally {
                 if (typeof unsubStep === 'function') unsubStep();
                 if (typeof unsubNote === 'function') unsubNote();
+                if (typeof unsubCursor === 'function') unsubCursor();
               }
             }
           }
@@ -23428,10 +23475,10 @@
             }
             if (LiveState.hadSpeechInUtterance) {
               LiveState.micChunks.push(new Float32Array(ch));
-              if (!LiveState._previewInFlight && now - (LiveState._lastInterimAt || 0) > 600 && LiveState.micChunks.length >= 3 && api && api.transcribeVoice) {
+              if (!LiveState._previewInFlight && now - (LiveState._lastInterimAt || 0) > 420 && LiveState.micChunks.length >= 2 && api && api.transcribeVoice) {
                 LiveState._previewInFlight = true;
                 LiveState._lastInterimAt = now;
-                const wavPreview = encodeFloat32ToWavBase64(LiveState.micChunks.slice(-18), LiveState.micSampleRate);
+                const wavPreview = encodeFloat32ToWavBase64(LiveState.micChunks.slice(-10), LiveState.micSampleRate);
                 api.transcribeVoice({ wavBase64: wavPreview, mimeType: 'audio/wav', isLivePreview: true })
                   .then((r) => {
                     if (r && r.ok && r.text && r.text.trim() && LiveState.active && LiveState.hadSpeechInUtterance) {
@@ -23442,7 +23489,7 @@
                   .catch(() => {})
                   .finally(() => { LiveState._previewInFlight = false; });
               }
-              if (LiveState.micChunks.length >= 68 || (now - LiveState.lastSpeechAt > 620 && LiveState.micChunks.length >= 4)) {
+              if (LiveState.micChunks.length >= 48 || (now - LiveState.lastSpeechAt > 480 && LiveState.micChunks.length >= 3)) {
                 const chunksToSend = LiveState.micChunks.splice(0);
                 const interimFallback = LiveState.liveInterimText;
                 LiveState.hadSpeechInUtterance = false;
@@ -23796,30 +23843,71 @@
       }
 
       function closeBriefLiveMode() {
-        if (!LiveState.active) return;
         LiveState.active = false;
+        LiveState.controlling = false;
+        LiveState.lastCaptionText = '';
+        LiveState.lastCaptionIsUser = false;
+        LiveState._lastOrbCapSig = '';
         playLiveUiSound('close');
         if (LiveState.pendingControlResolver) {
-          LiveState.pendingControlResolver(false);
+          try { LiveState.pendingControlResolver(false); } catch (_) {}
         }
         const permCard = $('live-control-perm-card');
         if (permCard) permCard.classList.remove('visible');
-        stopLiveSpeechOutput();
-        stopLiveMicrophoneLoop();
-        stopLiveVideoStream();
+        try { stopLiveSpeechOutput(); } catch (_) {}
+        try { stopLiveMicrophoneLoop(); } catch (_) {}
+        try { stopLiveVideoStream(); } catch (_) {}
         if (api && api.abortLiveMode) api.abortLiveMode().catch(() => {});
         setLivePhase('idle');
 
-        // Persist Live Mode turns cleanly into the active chat
-        if (LiveState.turns.length) {
-          const chat = activeChat();
-          if (chat) {
-            for (const t of LiveState.turns) {
-              chat.messages.push({ role: t.role, text: t.text, mode: 'chat', ts: Date.now() });
+        // Persist Live Mode turns cleanly into the regular chat thread without blocking exit
+        try {
+          const turns = Array.isArray(LiveState.turns) ? LiveState.turns.slice() : [];
+          LiveState.turns = [];
+          if (turns.length) {
+            const chat = ensureActiveChat('chat');
+            if (chat) {
+              const liveModel = (State.settings && State.settings.activeModel) || 'gemini-3.5-flash-lite';
+              for (const t of turns) {
+                if (!t || !t.text) continue;
+                chat.messages.push({
+                  id: uid('m'),
+                  role: t.role === 'assistant' ? 'assistant' : 'user',
+                  text: String(t.text),
+                  mode: 'chat',
+                  model: t.role === 'assistant' ? liveModel : undefined,
+                  createdAt: new Date().toISOString()
+                });
+              }
+              if (!chat.title || chat.title === 'New chat') {
+                const firstUser = turns.find((x) => x && x.role === 'user' && x.text);
+                if (firstUser) chat.title = String(firstUser.text).trim().slice(0, 48);
+              }
+              saveChatsNow();
+              renderSidebar();
+              renderThread();
+              updateHeaderTitle();
+              setView('chat', 'left');
+              scrollThreadToBottom();
+              const thr = $('view-chat');
+              if (thr) {
+                thr.classList.remove('live-to-chat-reveal');
+                void thr.offsetWidth;
+                thr.classList.add('live-to-chat-reveal');
+                setTimeout(() => thr.classList.remove('live-to-chat-reveal'), 480);
+              }
             }
-            saveChats();
-            renderMessages();
           }
+        } catch (persistErr) {
+          console.warn('Live persistence warning:', persistErr);
+        }
+
+        const openBtn = $('live-mode-open-btn');
+        if (openBtn) {
+          openBtn.classList.remove('portal-pulse');
+          void openBtn.offsetWidth;
+          openBtn.classList.add('portal-pulse');
+          setTimeout(() => openBtn.classList.remove('portal-pulse'), 600);
         }
         const scr = $('live-mode-screen');
         if (scr) {
@@ -23829,7 +23917,7 @@
             scr.classList.remove('closing');
             const rc = $('live-research-card');
             if (rc) rc.classList.remove('visible');
-          }, 290);
+          }, 440);
         }
       }
 
@@ -23857,8 +23945,9 @@
         if (subBtn) subBtn.addEventListener('click', () => {
           LiveState.subtitlesOn = !LiveState.subtitlesOn;
           subBtn.classList.toggle('is-active', LiveState.subtitlesOn);
-          if (!LiveState.subtitlesOn && !LiveState.silentMode && !LiveState.cameraOn) showLiveCaption('', false);
+          if (!LiveState.subtitlesOn && !LiveState.silentMode && !LiveState.cameraOn && !LiveState.screenShareOn && !LiveState.controlling) showLiveCaption('', false);
           else if (LiveState.lastResponseText) showLiveCaption(LiveState.lastResponseText, false);
+          else pushLiveOrbSync();
         });
         const plusBtn = $('live-plus-btn');
         const tray = $('live-plus-tray');

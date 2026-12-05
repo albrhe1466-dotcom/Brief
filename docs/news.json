@@ -1,6 +1,6 @@
 {
   "version": "2.2.0-beta",
-  "build": 242,
+  "build": 243,
   "releasedAt": "2026-12-05",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
@@ -12,7 +12,7 @@
     "Brief Live Mode Button Next to Mic: Tap to morph into full-screen opaque Live Mode with slow oceanic audio waves (blue when idle or speaking, white & silver-gray when listening for your voice, plus top Interrupt pill and live mic selector arrow).",
     "Camera Highlight Mode & Lock-On Tracker: Ask Brief where items are (cloves, saffron, tools) — dims the room softly while shrinking & locking a luminous spotlight tightly onto objects using Gemini 3.5 Flash-Lite (Medium thinking).",
     "Buttery Neural Voice (Zero Legacy Engines): Optional official ElevenLabs engine (the exact voice powering Claude Buttery) alongside warm Orus / Umbriel / Enceladus Gemini 2.5 Flash TTS, OpenAI gpt-4o-mini-tts (ballad), OpenRouter gpt-4o-audio-preview, and Windows WinRT OneCore voices with analog warmth EQ.",
-    "4K Draggable Liquid-Glass Orb, Studio Warmth & Word Fade-In Subtitles: Fixed AQ. key routing via generativelanguage.googleapis.com, studio harmonic UI sounds for conversation and live work start, word-by-word fade-in subtitles for both user and Brief, and clean pre-compressor adaptive VAD (build 242)."
+    "Fixed Live Exit Morph, Orb Top Subtitles, Speed & Exact Highlights (Build 243): Fixed all 3 undefined-function errors when ending Live Mode, added a reverse-portal morph back into chat, placed Gemini-style word subtitles above the floating Orb during screen share and work, cut voice turn latency, and added live cursor spotlight highlights."
   ],
   "photos": [
     {

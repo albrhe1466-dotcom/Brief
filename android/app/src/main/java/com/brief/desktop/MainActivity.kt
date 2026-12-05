@@ -235,7 +235,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=242")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=243")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -498,7 +498,7 @@ class MainActivity : AppCompatActivity() {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 242
+            pkgInfo?.versionCode ?: 243
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -1432,9 +1432,9 @@ class MainActivity : AppCompatActivity() {
                         append("Speak naturally and concisely (1 to 3 clear spoken sentences unless more detail is asked), with ZERO markdown characters (*, #, $, backticks) so text sounds smooth out loud.\n")
                         append("Always reply in the EXACT language the user spoke (English, Arabic, Hindi, etc.).\n")
                         if (frameBase64.isNotBlank()) {
-                            append("A live camera or shared screen frame is attached. If the user asks where something is, asks to find/locate/point/highlight an object, or asks about a visible item, append at the very end:\n")
-                            append("[[HIGHLIGHT:{\"label\":\"item name\",\"ymin\":120,\"xmin\":220,\"ymax\":480,\"xmax\":540,\"shape\":\"oval\"}]]\n")
-                            append("Coordinates are 0-1000 normalized to the frame.\n")
+                            append("A live camera or shared screen frame is attached. If the user asks where something is, asks to find/locate/point/highlight an object or UI element, or asks where to click visually, append at the very end using precise 0-1000 grid coordinates (0=top/left, 500=center, 1000=bottom/right):\n")
+                            append("[[HIGHLIGHT:{\"label\":\"item name\",\"ymin\":120,\"xmin\":220,\"ymax\":480,\"xmax\":540,\"shape\":\"rect\"}]]\n")
+                            append("Use \"shape\":\"rect\" for on-screen buttons, menus, icons, or windows, and \"shape\":\"oval\" for physical objects. Center tightly on the exact target.\n")
                         }
                         append("RESEARCH RULE: If the question asks for specific facts you are not 100% certain about (hotline numbers, prices, live events, unknown terms), reply ONLY with [[SEARCH:concise query]] so Brief can research live immediately.\n")
                         append("CONTROL RULE: If the user asks you to control their PC/phone, do work for them, take the lead, navigate/open apps or websites, click/type, or complete a real task (e.g. 'please work', 'can you please take the lead', 'take the lead', 'can you do the work', 'can you control it', 'take over', 'show me where do I go' when asking you to act rather than just visually pointing on screen), give a short warm spoken reply letting them know you are ready once they approve the permission prompt, and append [[CONTROL:concise actionable task description]] at the very end.")
@@ -1462,14 +1462,15 @@ class MainActivity : AppCompatActivity() {
                             }
                             contents.put(JSONObject().put("role", "user").put("parts", userParts))
 
+                            val needsDeepVision = frameBase64.isNotBlank()
                             for (mId in listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-2.5-flash-lite", "gemini-2.5-flash")) {
                                 fun postOnce(withThinking: Boolean): Pair<Int, String> {
-                                    val genCfg = JSONObject().put("temperature", 0.55).put("maxOutputTokens", 1024)
+                                    val genCfg = JSONObject().put("temperature", 0.52).put("maxOutputTokens", 512)
                                     if (withThinking) {
                                         if (mId.contains("3.")) {
-                                            genCfg.put("thinkingConfig", JSONObject().put("thinkingLevel", "MEDIUM"))
+                                            genCfg.put("thinkingConfig", JSONObject().put("thinkingLevel", if (needsDeepVision) "MEDIUM" else "LOW"))
                                         } else if (mId.contains("2.5")) {
-                                            genCfg.put("thinkingConfig", JSONObject().put("thinkingBudget", 2048))
+                                            genCfg.put("thinkingConfig", JSONObject().put("thinkingBudget", if (needsDeepVision) 1024 else 0))
                                         }
                                     }
                                     val bodyStr = JSONObject()

@@ -236,33 +236,39 @@ async function setNativeBlackCursor(enabled) {
 function forwardCursorEvent(evt) {
   const s = settingsStore.get();
   const prov = getConfirmedProvider();
-  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
-    try { mainWindow.webContents.send('cursor:event', evt); } catch (_) { /* ignore */ }
-  }
-  if (!s.showOverlay && evt.kind !== 'hide') return;
-  if (!cursorWindow || cursorWindow.isDestroyed()) return;
-  if (evt.kind === 'hide') {
-    cursorWindow.webContents.send('cursor:event', { kind: 'hide', nativeCursor: false, provider: prov });
-    if (cursorWindow.isVisible()) cursorWindow.hide();
-    return;
-  }
   const enriched = Object.assign({}, evt, { nativeCursor: nativeBlackCursorActive, provider: prov });
   const hasXY = typeof enriched.x === 'number' && typeof enriched.y === 'number';
+  let mainEvt = evt;
   if (hasXY) {
     const targetDisplay = screen.getDisplayNearestPoint({ x: Math.round(enriched.x), y: Math.round(enriched.y) });
     const b = targetDisplay.bounds;
-    if (!cursorDisplayBounds || cursorDisplayBounds.x !== b.x || cursorDisplayBounds.y !== b.y || cursorDisplayBounds.width !== b.width || cursorDisplayBounds.height !== b.height) {
-      cursorDisplayBounds = b;
-      cursorWindow.setBounds(b);
+    const normX = Math.max(0, Math.min(1000, Math.round(((enriched.x - b.x) / Math.max(1, b.width)) * 1000)));
+    const normY = Math.max(0, Math.min(1000, Math.round(((enriched.y - b.y) / Math.max(1, b.height)) * 1000)));
+    mainEvt = Object.assign({}, evt, { normX, normY });
+    if (s.showOverlay && cursorWindow && !cursorWindow.isDestroyed()) {
+      if (!cursorDisplayBounds || cursorDisplayBounds.x !== b.x || cursorDisplayBounds.y !== b.y || cursorDisplayBounds.width !== b.width || cursorDisplayBounds.height !== b.height) {
+        cursorDisplayBounds = b;
+        cursorWindow.setBounds(b);
+      }
+      showCursorOverlayAboveAll();
+      cursorWindow.webContents.send('cursor:event', Object.assign({}, enriched, {
+        x: enriched.x - b.x,
+        y: enriched.y - b.y,
+        normX,
+        normY
+      }));
     }
-    showCursorOverlayAboveAll();
-    cursorWindow.webContents.send('cursor:event', Object.assign({}, enriched, {
-      x: enriched.x - b.x,
-      y: enriched.y - b.y
-    }));
-  } else {
+  } else if (evt.kind === 'hide') {
+    if (cursorWindow && !cursorWindow.isDestroyed()) {
+      cursorWindow.webContents.send('cursor:event', { kind: 'hide', nativeCursor: false, provider: prov });
+      if (cursorWindow.isVisible()) cursorWindow.hide();
+    }
+  } else if (s.showOverlay && cursorWindow && !cursorWindow.isDestroyed()) {
     showCursorOverlayAboveAll();
     cursorWindow.webContents.send('cursor:event', enriched);
+  }
+  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
+    try { mainWindow.webContents.send('cursor:event', mainEvt); } catch (_) { /* ignore */ }
   }
 }
 
@@ -603,6 +609,29 @@ function createLiveOrbWindow() {
   return liveOrbWindow;
 }
 
+function computeLiveOrbTargetSize() {
+  const cap = String(liveSessionState.caption || '').trim();
+  const hasSub = !!(cap && (liveSessionState.subtitlesOn !== false || liveSessionState.silentMode || liveSessionState.screenShareOn || liveSessionState.controlling || liveSessionState.phase === 'speaking' || liveSessionState.captionIsUser));
+  const width = liveSessionState.expanded ? 356 : (hasSub ? 344 : 108);
+  const height = hasSub ? 228 : 108;
+  return { width, height, hasSub };
+}
+
+function updateLiveOrbBounds() {
+  if (!liveOrbWindow || liveOrbWindow.isDestroyed()) return;
+  try {
+    const b = liveOrbWindow.getBounds();
+    const { width: nw, height: nh } = computeLiveOrbTargetSize();
+    if (b.width === nw && b.height === nh) return;
+    const cx = b.x + Math.round(b.width / 2);
+    const bottomY = b.y + b.height;
+    const area = screen.getDisplayNearestPoint({ x: cx, y: bottomY - 54 }).workArea;
+    const nx = Math.max(area.x + 8, Math.min(area.x + area.width - nw - 8, cx - Math.round(nw / 2)));
+    const ny = Math.max(area.y + 8, Math.min(area.y + area.height - nh - 8, bottomY - nh));
+    liveOrbWindow.setBounds({ x: nx, y: ny, width: nw, height: nh });
+  } catch (_) { /* ignore */ }
+}
+
 function syncLiveOrbVisibility() {
   if (IS_SELFTEST || IS_FUNCTEST) return;
   const mainHiddenOrUnfocused = !mainWindow || mainWindow.isDestroyed() || mainWindow.isMinimized() || !mainWindow.isFocused();
@@ -615,6 +644,7 @@ function syncLiveOrbVisibility() {
   if (shouldShow) {
     const win = createLiveOrbWindow();
     if (win && !win.isDestroyed()) {
+      updateLiveOrbBounds();
       if (!win.isVisible()) win.showInactive();
       win.setAlwaysOnTop(true, 'screen-saver');
       win.webContents.send('live:orb-state', liveSessionState);
@@ -625,8 +655,8 @@ function syncLiveOrbVisibility() {
       const b = liveOrbWindow.getBounds();
       if (b.width !== 108 || b.height !== 108) {
         const cx = b.x + Math.round(b.width / 2);
-        const cy = b.y + Math.round(b.height / 2);
-        liveOrbWindow.setBounds({ x: cx - 54, y: cy - 54, width: 108, height: 108 });
+        const bottomY = b.y + b.height;
+        liveOrbWindow.setBounds({ x: cx - 54, y: bottomY - 108, width: 108, height: 108 });
       }
       liveOrbWindow.hide();
     } catch (_) { /* ignore */ }
@@ -941,7 +971,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 242,
+      buildNumber: 243,
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
@@ -2124,6 +2154,7 @@ function setupIpc() {
 
   ipcMain.handle('live:orb-state', (_e, patch) => {
     liveSessionState = Object.assign({}, liveSessionState, patch || {});
+    updateLiveOrbBounds();
     if (liveOrbWindow && !liveOrbWindow.isDestroyed()) {
       liveOrbWindow.webContents.send('live:orb-state', liveSessionState);
     }
@@ -2134,15 +2165,7 @@ function setupIpc() {
   ipcMain.handle('live:orb-expand', (_e, { expanded }) => {
     liveSessionState.expanded = !!expanded;
     if (liveOrbWindow && !liveOrbWindow.isDestroyed()) {
-      const b = liveOrbWindow.getBounds();
-      const cx = b.x + Math.round(b.width / 2);
-      const cy = b.y + Math.round(b.height / 2);
-      const nw = liveSessionState.expanded ? 356 : 108;
-      const nh = 108;
-      const primary = screen.getDisplayNearestPoint({ x: cx, y: cy }).workArea;
-      const nx = Math.max(primary.x + 8, Math.min(primary.x + primary.width - nw - 8, cx - Math.round(nw / 2)));
-      const ny = Math.max(primary.y + 8, Math.min(primary.y + primary.height - nh - 8, cy - Math.round(nh / 2)));
-      liveOrbWindow.setBounds({ x: nx, y: ny, width: nw, height: nh });
+      updateLiveOrbBounds();
       liveOrbWindow.webContents.send('live:orb-state', liveSessionState);
     }
     return { ok: true, expanded: liveSessionState.expanded };
@@ -2404,9 +2427,9 @@ function setupIpc() {
       'Always reply in the EXACT language the user spoke (English, Arabic, Hindi, Spanish, French, etc.).',
       frameBase64 ? [
         'A live camera or shared screen frame is attached.',
-        'If the user asks where something is, asks to find/locate/point to/highlight an item, or asks about a specific visible object in the frame, ALWAYS append a single tag at the very end using normalized 0-1000 coordinates of that exact object:',
-        '[[HIGHLIGHT:{"label":"short item name","ymin":120,"xmin":220,"ymax":480,"xmax":540,"shape":"oval"}]]',
-        'Coordinates MUST accurately tightly bound only the requested item in the current frame (top=0..1000, left=0..1000). Never invent a highlight tag if the item is not clearly visible in the image.'
+        'If the user asks where something is, asks to find/locate/point to/highlight an item or UI control, or asks where to click/go visually without asking you to take over, ALWAYS append a single tag at the very end using precise 0-1000 normalized grid coordinates (0=top/left edge, 500=center, 1000=bottom/right edge):',
+        '[[HIGHLIGHT:{"label":"short item name","ymin":120,"xmin":220,"ymax":480,"xmax":540,"shape":"rect"}]]',
+        'Use "shape":"rect" for on-screen buttons, tabs, menus, links, windows, or icons, and "shape":"oval" for physical items. Carefully center the box directly on the exact button/object pixels with tight margins (top bar controls are usually ymin 0-70, bottom dock is ymax 920-1000). Never guess a highlight if the target is not visible.'
       ].join(' ') : '',
       'RESEARCH RULE: If the question asks for specific real-world facts you are not 100% certain about (hotline numbers, current prices, schedules, live events, local services, obscure product details, or facts you should double-check), respond ONLY with [[SEARCH:concise search query]] and nothing else so Brief can run live multi-source research immediately.',
       "CONTROL RULE: If the user asks you to control their PC/phone, do work for them, take the lead, navigate/open apps or websites, type/click/edit files, or run any task (e.g. 'please work', 'can you please take the lead', 'take the lead', 'can you do the work', 'can you control it', 'take over', 'show me where do I go' when asking you to act rather than just visually pointing on screen), give a short warm spoken reply letting them know you are ready once they approve the permission prompt, and append [[CONTROL:concise actionable task description]] at the very end. (If they only ask to visually point out something in the attached camera/screen frame, use [[HIGHLIGHT:...]] instead.)"
@@ -2488,7 +2511,8 @@ function setupIpc() {
         }
         contents.push({ role: 'user', parts: userParts });
 
-        // Locked Live Mode model: Gemini 3.5 Flash-Lite on Medium thinking
+        // Locked Live Mode model: Gemini 3.5 Flash-Lite (FAST LOW thinking on quick voice turns, MEDIUM when vision frame is attached)
+        const needsDeepVision = !!(includeFrame && frameBase64);
         const baseLiveOrder = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
         const liveModelOrder = cachedLiveTurnModel
           ? [cachedLiveTurnModel, ...baseLiveOrder.filter((m) => m !== cachedLiveTurnModel)]
@@ -2496,12 +2520,12 @@ function setupIpc() {
         let lastErr = null;
         for (const mId of liveModelOrder) {
           const tryGeminiOnce = async (withThinking) => {
-            const genCfg = { temperature: 0.55, maxOutputTokens: 1024 };
+            const genCfg = { temperature: 0.52, maxOutputTokens: 512 };
             if (withThinking) {
               if (mId.includes('3.5') || mId.includes('3.')) {
-                genCfg.thinkingConfig = { thinkingLevel: 'MEDIUM' };
+                genCfg.thinkingConfig = needsDeepVision ? { thinkingLevel: 'MEDIUM' } : { thinkingLevel: 'LOW' };
               } else if (mId.includes('2.5')) {
-                genCfg.thinkingConfig = { thinkingBudget: 2048 };
+                genCfg.thinkingConfig = { thinkingBudget: needsDeepVision ? 1024 : 0 };
               }
             }
             return await fetchGoogleGenAi(geminiKey, mId, {

@@ -18,9 +18,59 @@
     width: 100%;
     height: 100%;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
+    gap: 10px;
     padding: 8px;
+  }
+  .orb-caption-box {
+    display: none;
+    width: fit-content;
+    min-width: 110px;
+    max-width: 320px;
+    max-height: 104px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding: 10px 15px;
+    border-radius: 18px;
+    background: rgba(13, 17, 29, 0.90);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58), 0 0 18px rgba(56, 189, 248, 0.16);
+    color: #f8fafc;
+    font-size: 13.5px;
+    line-height: 1.44;
+    text-align: center;
+    pointer-events: none;
+    flex: 0 0 auto;
+  }
+  .orb-caption-box::-webkit-scrollbar { display: none; }
+  .orb-caption-box.visible {
+    display: block;
+    animation: orbCapIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .orb-caption-box.is-user-interim {
+    color: #cbd5e1;
+    border-color: rgba(148, 163, 184, 0.22);
+    background: rgba(15, 20, 34, 0.84);
+  }
+  .orb-word-span {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+    filter: blur(2px);
+    animation: orbWordFadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--orb-wd, 0ms);
+  }
+  @keyframes orbCapIn {
+    0% { opacity: 0; transform: translateY(8px) scale(0.95); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes orbWordFadeIn {
+    0% { opacity: 0; transform: translateY(4px) scale(0.97); filter: blur(2px); }
+    100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0px); }
   }
   .orb-shell {
     position: relative;
@@ -153,6 +203,7 @@
 </head>
 <body>
 <div class="orb-root">
+  <div class="orb-caption-box" id="orb-caption-box" dir="auto"></div>
   <div class="orb-shell" id="orb-shell" title="Drag anywhere to move · Click to expand">
     <button class="orb-btn" id="orb-share-btn" type="button" title="Toggle Screen Share" aria-label="Share Screen">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -193,6 +244,7 @@
 </div>
 <script>
   const shell = document.getElementById('orb-shell');
+  const orbCapBox = document.getElementById('orb-caption-box');
   const centerWrap = document.getElementById('orb-center-wrap');
   const shareBtn = document.getElementById('orb-share-btn');
   const camBtn = document.getElementById('orb-cam-btn');
@@ -203,11 +255,40 @@
   const canvas = document.getElementById('orb-canvas');
   const ctx = canvas.getContext('2d');
 
-  let orbState = { active: false, expanded: false, phase: 'listening', micMuted: false, cameraOn: false, screenShareOn: false, level: 0.18 };
+  let orbState = { active: false, expanded: false, phase: 'listening', micMuted: false, cameraOn: false, screenShareOn: false, controlling: false, subtitlesOn: true, silentMode: false, caption: '', captionIsUser: false, level: 0.18 };
+  let lastOrbCapRendered = '';
   let suppressClickUntil = 0;
   let orbMorph = { active: false, from: 'listening', to: 'listening', start: 0, dur: 520 };
   const morphCvs = document.createElement('canvas');
   const morphCtx = morphCvs.getContext('2d');
+
+  function renderOrbCaption(text, isUser) {
+    if (!orbCapBox) return;
+    const clean = String(text || '').trim();
+    const shouldShow = !!(clean && (orbState.subtitlesOn !== false || orbState.silentMode || orbState.screenShareOn || orbState.controlling || orbState.phase === 'speaking' || isUser));
+    orbCapBox.classList.toggle('is-user-interim', !!isUser);
+    if (!shouldShow) {
+      orbCapBox.classList.remove('visible');
+      orbCapBox.innerHTML = '';
+      lastOrbCapRendered = '';
+      return;
+    }
+    orbCapBox.classList.add('visible');
+    if (lastOrbCapRendered === clean) return;
+    const tokens = clean.split(/\s+/).filter(Boolean);
+    const stepMs = Math.min(48, Math.max(16, Math.round(520 / Math.max(1, tokens.length))));
+    orbCapBox.innerHTML = '';
+    for (let i = 0; i < tokens.length; i += 1) {
+      const sp = document.createElement('span');
+      sp.className = 'orb-word-span';
+      sp.style.setProperty('--orb-wd', Math.min(580, i * stepMs) + 'ms');
+      sp.textContent = tokens[i];
+      orbCapBox.appendChild(sp);
+      if (i < tokens.length - 1) orbCapBox.appendChild(document.createTextNode(' '));
+    }
+    lastOrbCapRendered = clean;
+    orbCapBox.scrollTop = orbCapBox.scrollHeight;
+  }
 
   function applyOrbState(s) {
     const prevPhase = orbState.phase || 'listening';
@@ -225,6 +306,7 @@
     micBtn.classList.toggle('muted-red', !!orbState.micMuted);
     micOnSvg.style.display = orbState.micMuted ? 'none' : '';
     micOffSvg.style.display = orbState.micMuted ? '' : 'none';
+    renderOrbCaption(orbState.caption, !!orbState.captionIsUser);
   }
 
   // Smooth 60fps pointer dragging anywhere on the orb or shell
