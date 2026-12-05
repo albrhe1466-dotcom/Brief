@@ -32,6 +32,7 @@ const { ScreenService } = require('./screen');
 const { createBackend, getOsPermissionsInfo } = require('./automation');
 const { AgentRunner } = require('./agent');
 const { McpManager } = require('./mcp');
+const { AuthManager } = require('./auth');
 const { TOOLS, resolvePath, runLiveWebSearch } = require('./tools');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -88,6 +89,13 @@ const userDataDir = app.getPath('userData');
 const settingsStore = new JsonStore(path.join(userDataDir, 'settings.json'), DEFAULT_SETTINGS);
 const chatsStore = new JsonStore(path.join(userDataDir, 'chats.json'), DEFAULT_CHATS);
 const keyStore = new KeyStore(userDataDir);
+const authManager = new AuthManager({
+  userDataDir,
+  keyStore,
+  chatsStore,
+  settingsStore,
+  logoPath: path.join(ROOT, 'assets', 'logo.png')
+});
 const gemini = new ProviderRouter(() => keyStore.get(), () => settingsStore.get().provider || 'gemini');
 const screenSvc = new ScreenService(() => settingsStore.get());
 const automation = createBackend((m) => console.log('[automation]', m));
@@ -689,7 +697,8 @@ function extractLiveHighlightFromText(raw) {
   let m;
   while ((m = re.exec(text)) !== null) {
     try {
-      const obj = JSON.parse(m[1]);
+      const normalized = m[1].replace(/'([^']*)'/g, '"$1"').replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":');
+      const obj = JSON.parse(normalized);
       const ymin = Math.max(0, Math.min(990, Number(obj.ymin)));
       const xmin = Math.max(0, Math.min(990, Number(obj.xmin)));
       const ymax = Math.max(ymin + 15, Math.min(1000, Number(obj.ymax)));
@@ -822,6 +831,44 @@ async function synthesizeWinRtNeuralTts(text, langHint) {
   } catch (_) {
     /* ignore */
   } finally {
+    fsp.unlink(tmpWav).catch(() => {});
+  }
+  return null;
+}
+
+async function synthesizeWindowsSapiFallbackWav(text, langHint) {
+  if (process.platform !== 'win32') return null;
+  if (/[\u0600-\u06FF]/.test(text) || /^ar/i.test(langHint)) return null;
+  const tmpWav = path.join(os.tmpdir(), 'brief-local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) + '.wav');
+  try {
+    const { execFile } = require('child_process');
+    const safeTextB64 = Buffer.from(String(text || '').slice(0, 1200), 'utf8').toString('base64');
+    const ps = [
+      '$voice = New-Object -ComObject SAPI.SpVoice',
+      '$voices = $voice.GetVoices()',
+      '$enVoice = $null',
+      'foreach ($v in $voices) { if ($v.GetDescription() -match "English") { $enVoice = $v; if ($v.GetDescription() -match "Great Britain|George|Ryan|Male|David|Mark") { break } } }',
+      'if (-not $enVoice) { exit 2 }',
+      '$voice.Voice = $enVoice',
+      '$voice.Rate = -1',
+      '$stream = New-Object -ComObject SAPI.SpFileStream',
+      `$stream.Open('${tmpWav.replace(/'/g, "''")}', 3, $false)`,
+      '$voice.AudioOutputStream = $stream',
+      `$txt = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("${safeTextB64}"))`,
+      '$null = $voice.Speak($txt)',
+      '$stream.Close()'
+    ].join('; ');
+    const encoded = Buffer.from(ps, 'utf16le').toString('base64');
+    const ok = await new Promise((resolve) => {
+      execFile('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], { windowsHide: true, timeout: 14000 }, (err) => resolve(!err));
+    });
+    if (ok && fs.existsSync(tmpWav)) {
+      const buf = await fsp.readFile(tmpWav);
+      if (buf.length > 200) {
+        return { ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/wav', engine: 'win-com-local-fallback' };
+      }
+    }
+  } catch (_) { /* ignore */ } finally {
     fsp.unlink(tmpWav).catch(() => {});
   }
   return null;
@@ -971,7 +1018,8 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 244,
+      buildNumber: 245,
+      auth: authManager.status(),
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
@@ -1133,7 +1181,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.1-beta', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.2-beta', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -1384,6 +1432,7 @@ function setupIpc() {
     agent.clearModelCooldowns();
     settingsStore.set({ provider: prov });
     if (cachedMatch) chooseDefaultModelIfNeeded(cachedMatch, cachedModels, prov);
+    await authManager.syncCurrentAccountVault().catch(() => {});
     settingsStore.set({
       lastValidation: { status: res.status, icon: res.icon, title: res.title, message: res.message, testModel: res.testModel, provider: prov, at: new Date().toISOString() }
     });
@@ -1417,6 +1466,7 @@ function setupIpc() {
       agent.clearModelCooldowns();
       settingsStore.set({ provider: prov });
       if (cachedMatch) chooseDefaultModelIfNeeded(cachedMatch, cachedModels, prov);
+      await authManager.syncCurrentAccountVault().catch(() => {});
     }
     settingsStore.set({
       lastValidation: { status: res.status, icon: res.icon, title: res.title, message: res.message, testModel: res.testModel, provider: prov, at: new Date().toISOString() }
@@ -1464,6 +1514,7 @@ function setupIpc() {
       cachedMatch = null;
       settingsStore.set({ lastValidation: null });
     }
+    authManager.syncCurrentAccountVault().catch(() => {});
     return { has: keyStore.has(), masked: keyStore.masked(), slots: keyStore.slots() };
   });
 
@@ -1518,8 +1569,36 @@ function setupIpc() {
 
   ipcMain.handle('chats:save', (_e, data) => {
     chatsStore.replace(data || { chats: [], projects: [] });
+    authManager.syncCurrentAccountVault().catch(() => {});
     return true;
   });
+
+  ipcMain.handle('auth:status', () => authManager.status());
+  ipcMain.handle('auth:signup', (_e, p) => authManager.signUp(p || {}));
+  ipcMain.handle('auth:signin-step1', (_e, p) => authManager.signInStep1(p || {}));
+  ipcMain.handle('auth:verify-2fa', async (_e, p) => {
+    const out = await authManager.verify2fa(p || {});
+    if (out && out.ok) {
+      agent.clearModelCooldowns();
+      const k = await keyStore.getAsync();
+      if (k) {
+        try {
+          const v = await gemini.validate(k, settingsStore.get().activeModel);
+          cachedModels = v.models || [];
+          cachedMatch = v.match || null;
+        } catch (_) {}
+      }
+    }
+    return out;
+  });
+  ipcMain.handle('auth:signout', () => {
+    agent.clearModelCooldowns();
+    cachedModels = [];
+    cachedMatch = null;
+    return authManager.signOut();
+  });
+  ipcMain.handle('auth:mailer-status', () => authManager.mailerStatus());
+  ipcMain.handle('auth:configure-mailer', (_e, p) => authManager.configureMailer(p || {}));
 
   ipcMain.handle('os:diagnostics', async () => ({
     displays: screenSvc.displays(),
@@ -2446,6 +2525,11 @@ function setupIpc() {
     const winRtOut = await synthesizeWinRtNeuralTts(spokenText, langHint).catch(() => null);
     if (winRtOut && winRtOut.ok) return winRtOut;
 
+    const comFallbackOut = await synthesizeWindowsSapiFallbackWav(spokenText, langHint).catch(() => null);
+    if (comFallbackOut && comFallbackOut.ok) {
+      return Object.assign({}, comFallbackOut, { cloudNotice: lastTtsReason || undefined });
+    }
+
     if (!lastTtsReason && primaryProv === 'anthropic') {
       lastTtsReason = 'Anthropic has no audio endpoint — add a Gemini or OpenAI key for the British Buttery neural voice.';
     }
@@ -2472,10 +2556,10 @@ function setupIpc() {
       'Speak naturally, concisely (1 to 3 clear spoken sentences unless the user explicitly asks for deep detail), with ZERO markdown characters (*, #, $, backticks, bullet lists) so every sentence sounds smooth out loud.',
       'Always reply in the EXACT language the user spoke (English, Arabic, Hindi, Spanish, French, etc.).',
       frameBase64 ? [
-        'A live camera or shared screen frame is attached.',
-        'If the user asks where something is, asks to find/locate/point to/highlight an item or UI control, or asks where to click/go visually without asking you to take over, ALWAYS append a single tag at the very end using precise 0-1000 normalized grid coordinates (0=top/left edge, 500=center, 1000=bottom/right edge):',
+        'A live camera or shared screen frame is attached (you have live eyes on it right now).',
+        'Whenever the user asks where something is, asks to find/locate/point/highlight/show an item or UI control, asks what you see, or asks where to look/click visually (without asking for full computer control), ALWAYS emit a single [[HIGHLIGHT:...]] tag at the very end using precise 0-1000 normalized grid coordinates (0=top/left edge, 500=center, 1000=bottom/right edge):',
         '[[HIGHLIGHT:{"label":"short item name","ymin":120,"xmin":220,"ymax":480,"xmax":540,"shape":"rect"}]]',
-        'Use "shape":"rect" for on-screen buttons, tabs, menus, links, windows, or icons, and "shape":"oval" for physical items. Carefully center the box directly on the exact button/object pixels with tight margins (top bar controls are usually ymin 0-70, bottom dock is ymax 920-1000). Never guess a highlight if the target is not visible.'
+        'Use "shape":"rect" for on-screen buttons, tabs, menus, links, windows, or icons, and "shape":"oval" for physical items in the camera. Carefully center the box directly on the exact pixels with tight margins so the white highlight cutout illuminates only that target against a faded gray surround.'
       ].join(' ') : '',
       'RESEARCH RULE: If the user asks you to search, look up, verify, or check online, OR asks for specific real-world facts you are not 100% certain about (hotline numbers, current prices, schedules, news, live events, local services, obscure product details, or recent updates), respond ONLY with [[SEARCH:concise search query]] and nothing else so Brief can run live multi-source web research with logos immediately.',
       "CONTROL RULE: If the user asks you to control their PC/phone, do work for them, take the lead, navigate/open apps or websites, type/click/edit files, or run any task (e.g. 'please work', 'can you please take the lead', 'take the lead', 'can you do the work', 'can you control it', 'take over', 'show me where do I go' when asking you to act rather than just visually pointing on screen), give a short warm spoken reply letting them know you are ready once they approve the permission prompt, and append [[CONTROL:concise actionable task description]] at the very end. (If they only ask to visually point out something in the attached camera/screen frame, use [[HIGHLIGHT:...]] instead.)"

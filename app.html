@@ -1391,7 +1391,9 @@
     }
     body.is-welcome .composer-disclaimer,
     body.is-key-gate #composer-dock,
-    body.is-key-gate #approval-dock {
+    body.is-key-gate #approval-dock,
+    body.is-auth #composer-dock,
+    body.is-auth #approval-dock {
       display: none !important;
     }
     .welcome-starburst,
@@ -9416,7 +9418,152 @@
     .live-mic-option-btn:hover { background: rgba(255, 255, 255, 0.08); }
     .live-mic-option-btn.selected { background: rgba(37, 99, 235, 0.25); border-color: rgba(96, 165, 250, 0.5); color: #bfdbfe; }
 
-    /* Portrait phone compact scaling (tablets keep desktop-identical proportions) */
+    #live-usage-ring-btn {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(20, 22, 28, 0.72);
+      color: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      padding: 0;
+      flex: 0 0 auto;
+    }
+    #live-usage-ring-btn svg { position: absolute; inset: 2px; width: 34px; height: 34px; }
+    #live-usage-ring-text {
+      position: relative;
+      z-index: 1;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: -0.02em;
+    }
+    .power-saving-off #live-usage-ring-btn { display: none !important; }
+
+    /* Encrypted Auth View (Sign In / Create Account / Real Gmail 2FA) */
+    #view-auth {
+      position: absolute;
+      inset: 0;
+      padding: 18px 14px calc(44px + env(safe-area-inset-bottom, 0px));
+      overflow-y: auto !important;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+    #view-auth.active { display: block !important; }
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      margin: 18px auto 32px;
+      background: #171b26;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 24px;
+      padding: 26px 24px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.56);
+      color: #f8fafc;
+    }
+    .auth-logo-head {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .auth-logo-head img {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .auth-title { font-size: 22px; font-weight: 700; color: #ffffff; margin: 0; }
+    .auth-sub { font-size: 13px; color: #94a3b8; margin: 0; line-height: 1.45; }
+    .auth-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 13px; }
+    .auth-field label { font-size: 12.5px; font-weight: 600; color: #cbd5e1; }
+    .auth-field input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #0d111a;
+      color: #ffffff;
+      font-size: 15px;
+      outline: none;
+    }
+    .auth-field input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22); }
+    .auth-error-msg {
+      display: none;
+      margin: -4px 0 12px;
+      color: #ef4444;
+      font-size: 12.8px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .auth-error-msg.visible { display: block; }
+    .auth-submit-btn {
+      width: 100%;
+      min-height: 44px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.15s ease;
+    }
+    .auth-submit-btn:hover { filter: brightness(1.08); }
+    .auth-submit-btn:active { transform: scale(0.985); }
+    .auth-switch-row {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 13.5px;
+      color: #ffffff;
+    }
+    .auth-link-blue {
+      background: none;
+      border: none;
+      padding: 0;
+      margin-left: 4px;
+      color: #3b82f6;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .auth-link-blue:hover { color: #60a5fa; text-decoration: underline; }
+    .auth-otp-input {
+      text-align: center !important;
+      font-family: ui-monospace, Consolas, monospace !important;
+      font-size: 26px !important;
+      font-weight: 800 !important;
+      letter-spacing: 8px !important;
+      padding: 12px 10px !important;
+    }
+    .auth-mailer-details {
+      margin-top: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 9px 12px;
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .auth-mailer-details summary { cursor: pointer; font-weight: 600; color: #93c5fd; }
+
+    /* Portrait phone compact scaling & tablet fit (v2.2.2-beta) */
+    @media (max-width: 900px), html[data-device="tablet"], html[data-device="phone"] {
+      .modal-card { width: min(94vw, 560px) !important; max-height: 90dvh !important; }
+      .gate-card, .auth-card { width: min(94vw, 480px) !important; max-width: calc(100vw - 20px) !important; padding: 20px 16px !important; }
+      #top-header { gap: 4px !important; padding: 0 8px !important; overflow-x: auto; scrollbar-width: none; }
+      #top-header::-webkit-scrollbar { display: none; }
+      .header-pill-btn { padding: 5px 8px !important; font-size: 11.5px !important; flex: 0 0 auto; }
+    }
     @media (max-width: 600px), html[data-device="phone"] {
       html[data-device="phone"] .composer-bottom-bar { gap: 4px !important; }
       html[data-device="phone"] .composer-controls-left { gap: 4px !important; }
@@ -9432,24 +9579,32 @@
         padding: 4px 7px !important;
         font-size: 11px !important;
       }
-      html[data-device="phone"] #live-top-bar { padding: max(12px, env(safe-area-inset-top, 12px)) 12px 6px; }
-      html[data-device="phone"] .live-round-btn { width: 36px; height: 36px; }
-      html[data-device="phone"] .live-top-pill .live-round-btn { width: 32px; height: 32px; }
+      html[data-device="phone"] #live-top-bar { padding: max(12px, env(safe-area-inset-top, 12px)) 10px 6px; }
+      html[data-device="phone"] .live-top-right-group { gap: 6px; }
+      html[data-device="phone"] .live-round-btn,
+      html[data-device="phone"] #live-usage-ring-btn { width: 34px; height: 34px; }
+      html[data-device="phone"] .live-top-pill .live-round-btn { width: 30px; height: 30px; }
+      html[data-device="phone"] #live-usage-ring-btn svg { inset: 1px; width: 32px; height: 32px; }
       html[data-device="phone"] .live-idle-title { font-size: 22px; }
+      html[data-device="phone"] #live-aura-top-slot { max-width: calc(100vw - 16px); padding: 0 8px; }
       html[data-device="phone"] #live-caption-box { font-size: 14px; padding: 10px 14px; }
-      html[data-device="phone"] #live-bottom-dock { gap: 8px; padding: 6px 10px max(18px, env(safe-area-inset-bottom, 18px)); }
+      html[data-device="phone"] #live-bottom-dock { gap: 6px; padding: 6px 8px max(16px, env(safe-area-inset-bottom, 16px)); }
       html[data-device="phone"] .live-dock-btn { width: 44px; height: 44px; }
       html[data-device="phone"] .live-mic-picker-btn { width: 20px; height: 38px; }
-      html[data-device="phone"] #live-aura-pill { width: 96px; height: 50px; }
-      html[data-device="phone"] #live-plus-tray { left: 12px; transform: none; }
-      html[data-device="phone"] #live-mic-popover { right: 12px; bottom: 78px; }
+      html[data-device="phone"] #live-aura-pill { width: 92px; height: 48px; }
+      html[data-device="phone"] #live-plus-tray { left: 10px; right: 10px; max-width: calc(100vw - 20px); transform: none; }
+      html[data-device="phone"] #live-mic-popover { right: 10px; max-width: calc(100vw - 20px); bottom: 76px; }
+      html[data-device="phone"] .auth-field input,
+      html[data-device="phone"] #composer-input,
+      html[data-device="phone"] #live-type-input { font-size: 16px !important; }
     }
     @media (max-width: 600px) {
       .composer-controls-right { gap: 4px !important; }
       .live-entry-btn { width: 30px; height: 30px; }
       .live-dock-btn { width: 44px; height: 44px; }
-      #live-aura-pill { width: 98px; height: 52px; }
-      #live-bottom-dock { gap: 8px; padding: 6px 10px max(18px, env(safe-area-inset-bottom, 18px)); }
+      #live-aura-pill { width: 92px; height: 48px; }
+      #live-bottom-dock { gap: 6px; padding: 6px 8px max(16px, env(safe-area-inset-bottom, 16px)); }
+      .auth-card { padding: 18px 14px !important; border-radius: 18px !important; }
     }
   </style>
 </head>
@@ -9733,9 +9888,13 @@
             <span id="header-update-label">Update</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.2.0-beta">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.2.2-beta">
             <span aria-hidden="true">✨</span>
             <span>News</span>
+          </button>
+
+          <button class="header-pill-btn" id="header-account-btn" type="button" title="Sign in or manage encrypted Brief account">
+            <span id="header-account-label">Sign in</span>
           </button>
 
           <button class="header-pill-btn" id="settings-open-btn" type="button" title="Settings &amp; API Key">
@@ -9764,6 +9923,90 @@
 
       <!-- Main Workspace Views -->
       <div id="workspace-body">
+        <!-- 0. SIGN IN / CREATE ACCOUNT / REAL GMAIL 2FA -->
+        <section class="workspace-view" id="view-auth" aria-label="Brief Account Sign In and Two-Factor Verification">
+          <div class="auth-card">
+            <div class="auth-logo-head">
+              <img src="assets/logo.png" alt="Brief Logo">
+              <h1 class="auth-title" id="auth-heading">Sign in to Brief</h1>
+              <p class="auth-sub" id="auth-sub">Your conversations, username, and encrypted API keys stay protected inside your local vault.</p>
+            </div>
+
+            <!-- Panel A: Sign In -->
+            <div id="auth-signin-panel">
+              <div class="auth-field">
+                <label for="auth-email-input">Email</label>
+                <input id="auth-email-input" type="email" placeholder="you@gmail.com" autocomplete="email" />
+              </div>
+              <div class="auth-field">
+                <label for="auth-password-input">Password</label>
+                <input id="auth-password-input" type="password" placeholder="Enter your password" autocomplete="current-password" />
+              </div>
+              <div class="auth-error-msg" id="auth-signin-error">Email or password is wrong</div>
+              <button class="auth-submit-btn" id="auth-signin-btn" type="button">Sign in</button>
+              <div class="auth-switch-row">
+                <span>New to this app?</span>
+                <button class="auth-link-blue" id="auth-to-signup-btn" type="button">Create a new account</button>
+              </div>
+              <div class="auth-switch-row" style="margin-top:10px;">
+                <button id="auth-continue-guest-btn" type="button" style="background:none;border:none;color:#94a3b8;font-size:12.5px;cursor:pointer;">Continue without account</button>
+              </div>
+            </div>
+
+            <!-- Panel B: Two-Factor Authentication (Gmail 6-digit code) -->
+            <div id="auth-2fa-panel" style="display:none;">
+              <div class="auth-field">
+                <label for="auth-2fa-code-input">6-Digit Gmail Verification Code</label>
+                <input class="auth-otp-input" id="auth-2fa-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code" />
+              </div>
+              <div class="auth-error-msg" id="auth-2fa-error"></div>
+              <button class="auth-submit-btn" id="auth-verify-2fa-btn" type="button">Verify &amp; Unlock Brief</button>
+              <div class="auth-switch-row" style="margin-top:12px;">
+                <button id="auth-resend-2fa-btn" type="button" style="background:none;border:none;color:#93c5fd;font-size:12.5px;cursor:pointer;">Resend Gmail code</button>
+                <span style="color:#64748b;margin:0 6px;">·</span>
+                <button id="auth-back-signin-btn" type="button" style="background:none;border:none;color:#cbd5e1;font-size:12.5px;cursor:pointer;">Back to sign in</button>
+              </div>
+            </div>
+
+            <!-- Panel C: Create New Account (No 2FA -> Onboarding Welcome) -->
+            <div id="auth-signup-panel" style="display:none;">
+              <div class="auth-field">
+                <label for="auth-signup-name">Your Name</label>
+                <input id="auth-signup-name" type="text" placeholder="Enter your name" maxlength="40" autocomplete="name" />
+              </div>
+              <div class="auth-field">
+                <label for="auth-signup-email">Email</label>
+                <input id="auth-signup-email" type="email" placeholder="you@gmail.com" autocomplete="email" />
+              </div>
+              <div class="auth-field">
+                <label for="auth-signup-password">Password</label>
+                <input id="auth-signup-password" type="password" placeholder="At least 6 characters" autocomplete="new-password" />
+              </div>
+              <div class="auth-error-msg" id="auth-signup-error"></div>
+              <button class="auth-submit-btn" id="auth-signup-btn" type="button">Create account &amp; Continue →</button>
+              <div class="auth-switch-row">
+                <span>Already have an account?</span>
+                <button class="auth-link-blue" id="auth-to-signin-btn" type="button">Sign in</button>
+              </div>
+            </div>
+
+            <!-- Optional Real Gmail Sender Setup (for real SMTP / Resend 2FA delivery) -->
+            <details class="auth-mailer-details" id="auth-mailer-details">
+              <summary id="auth-mailer-summary">Gmail 2FA Delivery Setup (Real SMTP / Resend)</summary>
+              <p style="margin:8px 0;color:#94a3b8;line-height:1.45;">
+                Enter the sender Gmail address &amp; 16-character Google App Password (stored encrypted locally) so Brief delivers real HTML 2FA emails to your Gmail inbox.
+              </p>
+              <div class="auth-field" style="margin-bottom:8px;">
+                <input id="auth-mailer-email" type="email" placeholder="Sender Gmail (e.g. yourapp@gmail.com)" style="padding:8px 10px;font-size:13px;" />
+              </div>
+              <div class="auth-field" style="margin-bottom:8px;">
+                <input id="auth-mailer-pass" type="password" placeholder="16-char Google App Password (or Resend re_...)" style="padding:8px 10px;font-size:13px;" />
+              </div>
+              <button class="btn-secondary" id="auth-mailer-save-btn" type="button" style="width:100%;font-size:12.5px;">Save Encrypted Mailer</button>
+            </details>
+          </div>
+        </section>
+
         <!-- 1. FIRST-LAUNCH 3-SLIDE ONBOARDING (WELCOME -> NAME -> AUTO-DETECT API KEY & LAUNCH) -->
         <section class="workspace-view" id="view-key-gate" aria-label="Brief Onboarding and API Key Setup">
           <div class="gate-card">
@@ -10902,7 +11145,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">News · v2.2.1-beta</span>
+          <span class="news-version-pill" id="news-live-version-pill">News · v2.2.2-beta</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -10910,10 +11153,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.2.1-beta — Instant Pipelined Voice, Orb Top Subtitles &amp; Clean Live Controls
+              Brief v2.2.2-beta — White/Gray Highlighter, Live Usage Meter, Account Sign-In &amp; Forced Voice
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              You are on <strong>v2.2.1-beta</strong> · Instant sentence-pipelined neural voice right after you reply, Floating Orb top subtitle square during screen share &amp; Live Work, cleaner + tray, reverse portal exit morph, and real-time spotlight highlights.
+              You are on <strong>v2.2.2-beta</strong> · Forced audible voice output, pure-white target spotlight against faded gray surround, Live top-right Usage Limit with 3-hour reset notice, encrypted Sign-In + Gmail 2FA vault, and mobile Phone/Tablet polish.
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -10952,7 +11195,7 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.2.1-beta</span>
+              <span id="news-col-ver-label">What’s New in v2.2.2-beta</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
               <li><strong>Ultra Thinking:</strong> Uses bounded provider reasoning and response caps where supported, without artificial waiting.</li>
@@ -11050,6 +11293,14 @@
       </button>
 
       <div class="live-top-right-group">
+        <button id="live-usage-ring-btn" type="button" title="Local usage limit: 0%" aria-label="Live Usage Limit">
+          <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+            <circle class="usage-ring-track" cx="18" cy="18" r="15" fill="none" stroke-width="3.5"></circle>
+            <circle id="live-usage-ring-fill" cx="18" cy="18" r="15" fill="none" stroke-width="3.5" stroke-linecap="round" transform="rotate(-90 18 18)" stroke-dasharray="94.25" stroke-dashoffset="94.25" stroke="#22c55e"></circle>
+          </svg>
+          <span id="live-usage-ring-text">0%</span>
+        </button>
+
         <button class="live-round-btn" id="live-restart-btn" type="button" title="Regenerate / Refresh Answer" aria-label="Restart Answer">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
@@ -11538,6 +11789,7 @@
         logCountBadge: $('log-count-badge'),
         headerKeyDot: $('header-key-dot'),
         settingsOpenBtn: $('settings-open-btn'),
+        viewAuth: $('view-auth'),
         viewKeyGate: $('view-key-gate'),
         viewWelcome: $('view-welcome'),
         viewChat: $('view-chat'),
@@ -13222,12 +13474,14 @@
         const prev = State.ui.activeView || 'welcome';
         const dir = forcedDir || ((VIEW_ORDER[name] ?? 1) >= (VIEW_ORDER[prev] ?? 1) ? 'right' : 'left');
         State.ui.activeView = name;
+        DOM.viewAuth.classList.toggle('active', name === 'auth');
         DOM.viewKeyGate.classList.toggle('active', name === 'key-gate');
         DOM.viewWelcome.classList.toggle('active', name === 'welcome');
         DOM.viewChat.classList.toggle('active', name === 'chat');
+        document.body.classList.toggle('is-auth', name === 'auth');
         document.body.classList.toggle('is-welcome', name === 'welcome');
         document.body.classList.toggle('is-key-gate', name === 'key-gate');
-        document.documentElement.classList.toggle('is-key-gate-root', name === 'key-gate');
+        document.documentElement.classList.toggle('is-key-gate-root', name === 'key-gate' || name === 'auth');
         if (name === 'welcome') {
           renderWelcomeView({ triggerLogoAnim: !noAnim && (prev !== 'welcome' || !!forcedDir) });
         } else {
@@ -13235,7 +13489,7 @@
           renderClaudeTopicPills();
         }
         if (!noAnim && (prev !== name || forcedDir)) {
-          const activeEl = name === 'key-gate' ? DOM.viewKeyGate : name === 'welcome' ? DOM.viewWelcome : DOM.viewChat;
+          const activeEl = name === 'auth' ? DOM.viewAuth : name === 'key-gate' ? DOM.viewKeyGate : name === 'welcome' ? DOM.viewWelcome : DOM.viewChat;
           triggerSlide(activeEl, dir);
         }
       }
@@ -17586,6 +17840,17 @@
         const risk = $('power-saving-risk');
         if (risk) risk.hidden = enabled;
         renderPowerSavingProviderUsage();
+        const liveFill = $('live-usage-ring-fill');
+        const liveTxt = $('live-usage-ring-text');
+        const liveBtn = $('live-usage-ring-btn');
+        if (liveFill && liveTxt) {
+          liveFill.setAttribute('stroke-dashoffset', String(circ * (1 - p / 100)));
+          liveFill.setAttribute('stroke', usageColor(p));
+          liveTxt.textContent = p + '%';
+        }
+        if (liveBtn) {
+          liveBtn.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' local usage: ' + p + '%' + waitInfo;
+        }
       }
 
       async function setPowerSavingMode(enabled, opts) {
@@ -17773,6 +18038,17 @@
           clockEl.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' local guard estimate: ' + p + '% used. The local estimate resets at ' + resetClockStr + (waitLeft > 0 ? (' (in ' + formatUsageWait(waitLeft) + ')') : '') + '. This is not your provider account balance.';
         }
         renderPowerSavingProviderUsage();
+        const liveFill = $('live-usage-ring-fill');
+        const liveTxt = $('live-usage-ring-text');
+        const liveBtn = $('live-usage-ring-btn');
+        if (liveFill && liveTxt) {
+          liveFill.setAttribute('stroke-dashoffset', String(circ * (1 - p / 100)));
+          liveFill.setAttribute('stroke', usageColor(p));
+          liveTxt.textContent = p + '%';
+        }
+        if (liveBtn) {
+          liveBtn.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' local usage: ' + p + '%' + waitInfo;
+        }
       }
 
       function usageLimitWaitLabel() {
@@ -18894,8 +19170,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.2.1-beta';
-      const BRIEF_BUILD_NUMBER = 244;
+      const BRIEF_NEWS_VERSION = '2.2.2-beta';
+      const BRIEF_BUILD_NUMBER = 245;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -19061,7 +19337,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.1-beta', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.2-beta', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -22139,9 +22415,16 @@
           renderActionLog();
           renderAndroidControlBanner();
 
+          State.auth = data.auth || { signedIn: false, hasAccounts: false, account: null };
+          renderAuthHeaderButton();
+          bindAuthUiEvents();
+
           const hasSavedName = !!String((State.settings && State.settings.userName) || '').trim();
           const showOnboarding = !!data.firstRunRequested || !State.hasKey;
-          if (showOnboarding) {
+          if (State.auth && State.auth.hasAccounts && !State.auth.signedIn && !data.firstRunRequested) {
+            setAuthPanel('signin');
+            setView('auth', '', { noAnim: true });
+          } else if (showOnboarding) {
             setOnboardingStep(data.firstRunRequested || !hasSavedName ? 0 : 2);
             setView('key-gate', '', { noAnim: true });
           } else {
@@ -22151,8 +22434,10 @@
               setTimeout(() => { try { $('welcome-name-input').focus(); } catch (_) {} }, 120);
             }
           }
-          if (!showOnboarding && !data.firstRunRequested && shouldShowWhatsNew()) {
-            setTimeout(() => openWhatsNewModal(), 320);
+          if (!(State.auth && State.auth.hasAccounts && !State.auth.signedIn)) {
+            if (!showOnboarding && !data.firstRunRequested && shouldShowWhatsNew()) {
+              setTimeout(() => openWhatsNewModal(), 320);
+            }
           }
         } catch (err) {
           showToast('Startup error: ' + err.message, 'error');
@@ -22171,7 +22456,8 @@
         let m;
         while ((m = re.exec(raw)) !== null) {
           try {
-            const o = JSON.parse(m[1]);
+            const norm = m[1].replace(new RegExp("'([^']*)'", "g"), '"$1"').replace(new RegExp("([{,]\\s*)([a-zA-Z0-9_]+)\\s*:", "g"), '$1"$2":');
+            const o = JSON.parse(norm);
             const ymin = Math.max(0, Math.min(990, Number(o.ymin)));
             const xmin = Math.max(0, Math.min(990, Number(o.xmin)));
             const ymax = Math.max(ymin + 15, Math.min(1000, Number(o.ymax)));
@@ -22186,6 +22472,208 @@
           } catch (_) { /* ignore malformed tag */ }
         }
         return { cleanText: raw.replace(re, '').replace(ctrlRe, '').trim(), highlight };
+      }
+
+      function renderAuthHeaderButton() {
+        const lbl = $('header-account-label');
+        const btn = $('header-account-btn');
+        if (!lbl || !btn) return;
+        const a = State.auth && State.auth.signedIn ? State.auth.account : null;
+        lbl.textContent = a ? (a.name || a.email || 'Account') : 'Sign in';
+        btn.title = a ? ('Signed in as ' + a.email + ' · Click to sign out or manage account') : 'Sign in or create an encrypted Brief account';
+      }
+
+      let _authPending2faEmail = '';
+      function setAuthPanel(mode) {
+        const sp = $('auth-signin-panel');
+        const fp = $('auth-2fa-panel');
+        const cp = $('auth-signup-panel');
+        const h = $('auth-heading');
+        const sub = $('auth-sub');
+        const se = $('auth-signin-error');
+        const fe = $('auth-2fa-error');
+        const ce = $('auth-signup-error');
+        if (se) se.classList.remove('visible');
+        if (fe) fe.classList.remove('visible');
+        if (ce) ce.classList.remove('visible');
+        if (sp) sp.style.display = mode === 'signin' ? '' : 'none';
+        if (fp) fp.style.display = mode === '2fa' ? '' : 'none';
+        if (cp) cp.style.display = mode === 'signup' ? '' : 'none';
+        if (h) h.textContent = mode === 'signup' ? 'Create a new account' : (mode === '2fa' ? 'Verify your Gmail' : 'Sign in to Brief');
+        if (sub) {
+          sub.textContent = mode === '2fa'
+            ? ('Enter the 6-digit security code we sent to ' + (_authPending2faEmail || 'your Gmail inbox') + '.')
+            : (mode === 'signup'
+              ? 'Set your name, email, and password — your API keys stay encrypted and isolated to your account.'
+              : 'Your conversations, username, and encrypted API keys stay protected inside your local vault.');
+        }
+      }
+
+      function bindAuthUiEvents() {
+        if (State._authBound) return;
+        State._authBound = true;
+        const hdrBtn = $('header-account-btn');
+        if (hdrBtn) {
+          hdrBtn.addEventListener('click', async () => {
+            if (State.auth && State.auth.signedIn && api && api.authSignOut) {
+              await api.authSignOut().catch(() => {});
+              const fresh = await api.bootstrap().catch(() => null);
+              if (fresh) {
+                State.auth = fresh.auth || { signedIn: false, hasAccounts: true, account: null };
+                State.hasKey = !!(fresh.key && fresh.key.has);
+                State.chats = [];
+                renderAuthHeaderButton();
+                renderSidebar();
+                renderKeyHeaderIndicator();
+              }
+              setAuthPanel('signin');
+              setView('auth');
+            } else {
+              setAuthPanel('signin');
+              setView('auth');
+            }
+          });
+        }
+        const toUp = $('auth-to-signup-btn');
+        const toIn = $('auth-to-signin-btn');
+        const backIn = $('auth-back-signin-btn');
+        const guestBtn = $('auth-continue-guest-btn');
+        if (toUp) toUp.addEventListener('click', () => setAuthPanel('signup'));
+        if (toIn) toIn.addEventListener('click', () => setAuthPanel('signin'));
+        if (backIn) backIn.addEventListener('click', () => setAuthPanel('signin'));
+        if (guestBtn) guestBtn.addEventListener('click', () => setView(State.hasKey ? 'welcome' : 'key-gate'));
+
+        const signInBtn = $('auth-signin-btn');
+        const emailIn = $('auth-email-input');
+        const passIn = $('auth-password-input');
+        const errIn = $('auth-signin-error');
+        const runSignInStep1 = async () => {
+          if (!api || !api.authSignInStep1) {
+            if (errIn) { errIn.textContent = 'Account authentication requires the desktop app.'; errIn.classList.add('visible'); }
+            return;
+          }
+          if (errIn) errIn.classList.remove('visible');
+          const res = await api.authSignInStep1({
+            email: emailIn ? emailIn.value : '',
+            password: passIn ? passIn.value : ''
+          }).catch((e) => ({ ok: false, error: e.message }));
+          if (!res || !res.ok) {
+            if (errIn) {
+              errIn.textContent = (res && res.invalidCredentials) ? 'Email or password is wrong' : ((res && res.error) || 'Email or password is wrong');
+              errIn.classList.add('visible');
+            }
+            if (res && res.needsMailerSetup) {
+              const md = $('auth-mailer-details');
+              if (md) md.open = true;
+            }
+            return;
+          }
+          _authPending2faEmail = res.email || (emailIn ? emailIn.value.trim() : '');
+          setAuthPanel('2fa');
+          const cIn = $('auth-2fa-code-input');
+          if (cIn) { cIn.value = ''; cIn.focus(); }
+          showToast('6-digit verification code sent to ' + _authPending2faEmail, 'ok');
+        };
+        if (signInBtn) signInBtn.addEventListener('click', runSignInStep1);
+        if (passIn) passIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') runSignInStep1(); });
+
+        const verifyBtn = $('auth-verify-2fa-btn');
+        const codeIn = $('auth-2fa-code-input');
+        const err2fa = $('auth-2fa-error');
+        const resendBtn = $('auth-resend-2fa-btn');
+        const runVerify2fa = async () => {
+          if (!api || !api.authVerify2fa) return;
+          if (err2fa) err2fa.classList.remove('visible');
+          const res = await api.authVerify2fa({
+            email: _authPending2faEmail,
+            code: codeIn ? codeIn.value : ''
+          }).catch((e) => ({ ok: false, error: e.message }));
+          if (!res || !res.ok) {
+            if (err2fa) {
+              err2fa.textContent = (res && res.error) || 'Invalid 6-digit verification code.';
+              err2fa.classList.add('visible');
+            }
+            return;
+          }
+          const fresh = await api.bootstrap().catch(() => null);
+          if (fresh) {
+            State.auth = fresh.auth || { signedIn: true, account: res.account };
+            State.settings = Object.assign(State.settings, fresh.settings || {});
+            State.hasKey = !!(fresh.key && fresh.key.has);
+            State.keyMasked = (fresh.key && fresh.key.masked) || '';
+            State.slots = fresh.slots || (fresh.key && fresh.key.slots) || {};
+            State.chats = Array.isArray(fresh.chatsData && fresh.chatsData.chats) ? fresh.chatsData.chats : [];
+            State.projects = Array.isArray(fresh.chatsData && fresh.chatsData.projects) ? fresh.chatsData.projects : [];
+            renderAuthHeaderButton();
+            renderKeyHeaderIndicator();
+            renderKeySlots();
+            renderSidebar();
+            renderModelSelector();
+          }
+          showToast('Welcome back, ' + (res.account && res.account.name ? res.account.name : 'signed in') + '!', 'ok');
+          if (!State.hasKey) {
+            setOnboardingStep(2);
+            setView('key-gate');
+          } else {
+            startNewChat({ silent: true });
+          }
+        };
+        if (verifyBtn) verifyBtn.addEventListener('click', runVerify2fa);
+        if (codeIn) codeIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') runVerify2fa(); });
+        if (resendBtn) resendBtn.addEventListener('click', runSignInStep1);
+
+        const signUpBtn = $('auth-signup-btn');
+        const upName = $('auth-signup-name');
+        const upEmail = $('auth-signup-email');
+        const upPass = $('auth-signup-password');
+        const upErr = $('auth-signup-error');
+        const runSignUp = async () => {
+          if (!api || !api.authSignUp) return;
+          if (upErr) upErr.classList.remove('visible');
+          const res = await api.authSignUp({
+            name: upName ? upName.value : '',
+            email: upEmail ? upEmail.value : '',
+            password: upPass ? upPass.value : ''
+          }).catch((e) => ({ ok: false, error: e.message }));
+          if (!res || !res.ok) {
+            if (upErr) {
+              upErr.textContent = (res && res.error) || 'Could not create account.';
+              upErr.classList.add('visible');
+            }
+            return;
+          }
+          State.auth = { signedIn: true, hasAccounts: true, account: res.account };
+          State.settings.userName = res.account.name;
+          State.hasKey = false;
+          State.chats = [];
+          renderAuthHeaderButton();
+          renderSidebar();
+          setOnboardingStep(0);
+          setView('key-gate');
+          showToast('Welcome to Brief, ' + res.account.name + '!', 'ok');
+        };
+        if (signUpBtn) signUpBtn.addEventListener('click', runSignUp);
+
+        const mailSaveBtn = $('auth-mailer-save-btn');
+        const mailEmail = $('auth-mailer-email');
+        const mailPass = $('auth-mailer-pass');
+        if (mailSaveBtn) {
+          mailSaveBtn.addEventListener('click', async () => {
+            if (!api || !api.authConfigureMailer) return;
+            const valPass = mailPass ? mailPass.value.trim() : '';
+            const isResend = /^re_/i.test(valPass);
+            const r = await api.authConfigureMailer({
+              senderEmail: mailEmail ? mailEmail.value.trim() : '',
+              appPassword: isResend ? '' : valPass,
+              resendKey: isResend ? valPass : ''
+            }).catch((e) => ({ ok: false, error: e.message }));
+            if (r && r.ok) {
+              showToast('Encrypted Gmail 2FA Mailer saved! Try Sign In now.', 'ok');
+            } else {
+              showToast((r && r.error) || 'Mailer config invalid.', 'error');
+            }
+          });
+        }
       }
 
       function extractLiveControlTask(rawText) {
@@ -22653,23 +23141,63 @@
           ctx.closePath();
         };
 
-        // Dim background spotlight around highlighted object
+        // Desaturated faded gray surround + full vibrant color inside the glowing pure-white cutout
         ctx.save();
+        if (src && src.el) {
+          ctx.save();
+          try {
+            ctx.filter = 'grayscale(100%) brightness(0.42) contrast(0.92)';
+            ctx.drawImage(src.el, ox, oy, rw, rh);
+          } catch (_) {}
+          ctx.restore();
+        }
         ctx.beginPath();
         ctx.rect(0, 0, cw, ch);
         traceCutout();
-        ctx.fillStyle = 'rgba(4, 6, 12, 0.54)';
+        ctx.fillStyle = 'rgba(20, 24, 32, 0.44)';
         ctx.fill('evenodd');
 
-        // Crisp luminous outline ring
+        if (src && src.el) {
+          ctx.save();
+          ctx.beginPath();
+          traceCutout();
+          ctx.clip();
+          ctx.filter = 'none';
+          try { ctx.drawImage(src.el, ox, oy, rw, rh); } catch (_) {}
+          ctx.restore();
+        }
+
+        // Pure crisp luminous WHITE outline frame
         ctx.beginPath();
         traceCutout();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+        ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 4;
-        ctx.shadowColor = 'rgba(255, 255, 255, 0.72)';
-        ctx.shadowBlur = 18;
+        ctx.shadowColor = 'rgba(255, 255, 255, 0.94)';
+        ctx.shadowBlur = 22;
         ctx.stroke();
         ctx.restore();
+
+        if (hl.label) {
+          ctx.save();
+          ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          const padX = 10;
+          const tw = Math.ceil(ctx.measureText(hl.label).width) + padX * 2;
+          const th = 24;
+          const lx = Math.max(10, Math.min(cw - tw - 10, cx - tw / 2));
+          const ly = Math.max(12, cy - h / 2 - th - 10);
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(lx, ly, tw, th, 999) : ctx.rect(lx, ly, tw, th);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#090d16';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(hl.label, lx + tw / 2, ly + th / 2 + 0.5);
+          ctx.restore();
+        }
       }
 
       function formatLiveGreeting(rawName) {
@@ -23116,9 +23644,16 @@
           u.onend = done;
           u.onerror = () => { triggerReveal(estSpeechMs); done(); };
           try {
-            window.speechSynthesis.cancel();
-            window.speechSynthesis.resume();
-            window.speechSynthesis.speak(u);
+            const needCancel = !!(window.speechSynthesis.speaking || window.speechSynthesis.pending);
+            if (needCancel) {
+              window.speechSynthesis.cancel();
+              setTimeout(() => {
+                try { window.speechSynthesis.resume(); window.speechSynthesis.speak(u); } catch (_) { triggerReveal(estSpeechMs); done(); }
+              }, 50);
+            } else {
+              window.speechSynthesis.resume();
+              window.speechSynthesis.speak(u);
+            }
           } catch (_) {
             triggerReveal(estSpeechMs);
             done();
@@ -23171,6 +23706,23 @@
       async function sendLiveUserTurn(promptText) {
         const text = String(promptText || '').trim();
         if (!LiveState.active || LiveState.sendingTurn || (!text && !LiveState.cameraOn && !LiveState.screenShareOn)) return;
+        const limitLine = "You've reached your usage limit. we can talk again in about 3 hours (depending on the time and the use)";
+        if (isUsageLimitReached()) {
+          LiveState.sendingTurn = true;
+          try {
+            LiveState.lastResponseText = limitLine;
+            await speakBriefButteryVoice(limitLine, {
+              onReveal: (syncMs) => {
+                LiveState.turns.push({ role: 'assistant', text: limitLine });
+                renderLiveTranscriptFeed(syncMs);
+              }
+            });
+          } finally {
+            LiveState.sendingTurn = false;
+            if (LiveState.active) setLivePhase(LiveState.micMuted ? 'idle' : 'listening');
+          }
+          return;
+        }
         LiveState.sendingTurn = true;
         LiveState.lastUserPrompt = text;
         if (text) {
@@ -23211,6 +23763,20 @@
                 renderLiveTranscriptFeed(syncMs);
               }
             });
+          }
+          registerUsageAfterTask({
+            model: res.model || 'gemini-3.5-flash-lite',
+            thinkingLevel: (LiveState.cameraOn || LiveState.screenShareOn || res.researched) ? 'medium' : 'low'
+          });
+          if (isUsageLimitReached() && LiveState.active) {
+            LiveState.lastResponseText = limitLine;
+            await speakBriefButteryVoice(limitLine, {
+              onReveal: (syncMs) => {
+                LiveState.turns.push({ role: 'assistant', text: limitLine });
+                renderLiveTranscriptFeed(syncMs);
+              }
+            });
+            return;
           }
 
           if (controlTask && LiveState.active) {
@@ -24006,6 +24572,17 @@
           if (!LiveState.subtitlesOn && !LiveState.silentMode && !LiveState.cameraOn && !LiveState.screenShareOn && !LiveState.controlling) showLiveCaption('', false);
           else if (LiveState.lastResponseText) showLiveCaption(LiveState.lastResponseText, false);
           else pushLiveOrbSync();
+        });
+        const liveUsageBtn = $('live-usage-ring-btn');
+        if (liveUsageBtn) liveUsageBtn.addEventListener('click', () => {
+          if (isUsageLimitReached()) {
+            const limitLine = "You've reached your usage limit. we can talk again in about 3 hours (depending on the time and the use)";
+            showLiveCaption(limitLine, false);
+            speakBriefButteryVoice(limitLine).catch(() => {});
+          } else {
+            const um = getUsageMeter();
+            showToast('Usage: ' + Math.round(um.percent || 0) + '% · resets at ' + formatLocalResetClock(um.resetAt), 'ok');
+          }
         });
         const plusBtn = $('live-plus-btn');
         const tray = $('live-plus-tray');

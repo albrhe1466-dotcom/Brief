@@ -28,6 +28,7 @@ function ok(msg) {
 const jsFiles = [
   'src/main/main.js',
   'src/main/agent.js',
+  'src/main/auth.js',
   'src/main/automation.js',
   'src/main/gemini.js',
   'src/main/keystore.js',

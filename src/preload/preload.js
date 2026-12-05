@@ -38,6 +38,15 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   testCustomModel: (modelId) => ipcRenderer.invoke('models:test', { modelId }),
   refreshModels: () => ipcRenderer.invoke('models:refresh'),
 
+  // Encrypted Accounts & Real Gmail 2FA
+  authStatus: () => ipcRenderer.invoke('auth:status'),
+  authSignUp: (payload) => ipcRenderer.invoke('auth:signup', payload),
+  authSignInStep1: (payload) => ipcRenderer.invoke('auth:signin-step1', payload),
+  authVerify2fa: (payload) => ipcRenderer.invoke('auth:verify-2fa', payload),
+  authSignOut: () => ipcRenderer.invoke('auth:signout'),
+  authMailerStatus: () => ipcRenderer.invoke('auth:mailer-status'),
+  authConfigureMailer: (payload) => ipcRenderer.invoke('auth:configure-mailer', payload),
+
   // Usage & settings
   getUsage: () => ipcRenderer.invoke('usage:get'),
   resetUsage: () => ipcRenderer.invoke('usage:reset'),

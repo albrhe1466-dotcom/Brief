@@ -59,6 +59,7 @@ for (const id of [
   'live-mic-btn',
   'live-mic-picker-btn',
   'live-mic-popover',
+  'live-usage-ring-btn',
   'live-close-btn',
   'live-research-card',
   'live-caption-box'
@@ -83,6 +84,10 @@ assert(!appHtml.includes('id="live-tray-voicekey"') && !appHtml.includes('id="li
 assert(appHtml.includes('isCleanSpokenTranscript') && !appHtml.includes('splitSpeechSentences'), 'Live Mode must filter noise transcripts cleanly and speak whole-utterance OG Buttery Voice without fragmenting TTS');
 assert(appHtml.includes('background: #04060c !important;'), '#live-mode-screen must stay opaque');
 assert(appHtml.includes('LiveState.wavePhase += 0.016;'), 'Live Aura must move smoothly like a slow ocean wave');
+assert(appHtml.includes('id="view-auth"') && appHtml.includes('Email or password is wrong') && appHtml.includes('Create a new account'), 'Brief must include Sign In / Create Account / 2FA view');
+assert(appHtml.includes('grayscale(100%)') && appHtml.includes("strokeStyle = '#ffffff'"), 'Live Mode highlighter must render pure white border over desaturated gray surround');
+assert(appHtml.includes("You've reached your usage limit. we can talk again in about 3 hours (depending on the time and the use)"), 'Live Mode must enforce and speak exact 3-hour usage limit notice');
+assert(mainJs.includes('synthesizeWindowsSapiFallbackWav') && fs.existsSync(path.join(root, 'src/main/auth.js')), 'main.js must provide guaranteed WAV fallback and encrypted AuthManager');
 assert(appHtml.includes('selectedMicDeviceId') && !appHtml.includes('State.settings.selectedMicId'), 'Live Mode must read/write State.settings.selectedMicDeviceId cleanly');
 assert(appHtml.includes('getByteTimeDomainData') && appHtml.includes('LiveState.liveMicLevel'), 'Live Aura spectrum must respond directly to microphone time-domain RMS and Android voice:rms');
 assert(appHtml.includes('bindLiveSpeechEvents') && appHtml.includes("p.isFinal === true"), 'Live Mode must subscribe to onVoiceRms and onVoicePartial (including isFinal)');
