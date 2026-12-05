@@ -1015,7 +1015,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 240,
+      buildNumber: 241,
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
@@ -1667,7 +1667,7 @@ function setupIpc() {
 
   ipcMain.handle('agent:work', async (_e, payload) => {
     const s = settingsStore.get();
-    if (s.permissionMode === 'chat') {
+    if (s.permissionMode === 'chat' && !(payload && payload.liveApprovedControl === true)) {
       throw new Error('Permission mode is set to "Chat only". Switch to "Ask for permission" or "Full access" (or the Work tab) to let Brief work on your computer.');
     }
     if (!settingsStore.get().activeModel && cachedModels.length === 0 && startupModelsPromise) {
@@ -1939,6 +1939,8 @@ function setupIpc() {
       .replace(/^["'“”]+|["'“”]+$/g, '')
       .trim();
     let hadCloudSttKey = false;
+    let lastHttpStatus = 0;
+    let lastHttpErr = '';
 
     for (const prov of order) {
       const apiKey = await keyStore.getAsync(prov);
@@ -1964,8 +1966,13 @@ function setupIpc() {
               const t = cleanTranscript(j && j.text);
               cachedSttTarget = { prov: 'openai', model: sttModel };
               if (t) return { ok: true, text: t, engine: 'openai:' + sttModel };
-            } else if (cachedSttTarget && cachedSttTarget.model === sttModel) {
-              cachedSttTarget = null;
+              return { ok: true, text: '', silent: true, engine: 'openai:' + sttModel };
+            } else {
+              lastHttpStatus = r.status;
+              const ej = await r.json().catch(() => ({}));
+              lastHttpErr = (ej && ej.error && ej.error.message) || '';
+              if (cachedSttTarget && cachedSttTarget.model === sttModel) cachedSttTarget = null;
+              if (r.status === 401 || r.status === 403 || r.status === 429) break;
             }
           } catch (_) { /* try next */ }
         }
@@ -1983,7 +1990,7 @@ function setupIpc() {
               : ('https://generativelanguage.googleapis.com/v1beta/models/' + gModel + ':generateContent?key=' + encodeURIComponent(apiKey));
             const genCfg = {
               temperature: 0,
-              maxOutputTokens: isLivePreview ? 128 : 2048
+              maxOutputTokens: isLivePreview ? 512 : 2048
             };
             if (/^gemini-2\.5-/i.test(gModel)) {
               genCfg.thinkingConfig = { thinkingBudget: 0 };
@@ -2004,12 +2011,19 @@ function setupIpc() {
             });
             if (r.ok) {
               const j = await r.json();
-              const parts = (((j && j.candidates) || [])[0] || {}).content;
-              const t = cleanTranscript(((parts && parts.parts) || []).filter((p) => !p.thought && p.text).map((p) => p.text).join(' '));
-              cachedSttTarget = { prov: 'gemini', model: gModel };
-              if (t) return { ok: true, text: t, engine: 'gemini:' + gModel };
-            } else if (cachedSttTarget && cachedSttTarget.model === gModel) {
-              cachedSttTarget = null;
+              if (Array.isArray(j && j.candidates)) {
+                const parts = ((j.candidates[0] || {}).content) || {};
+                const t = cleanTranscript((parts.parts || []).filter((p) => !p.thought && p.text).map((p) => p.text).join(' '));
+                cachedSttTarget = { prov: 'gemini', model: gModel };
+                if (t) return { ok: true, text: t, engine: 'gemini:' + gModel };
+                return { ok: true, text: '', silent: true, engine: 'gemini:' + gModel };
+              }
+            } else {
+              lastHttpStatus = r.status;
+              const ej = await r.json().catch(() => ({}));
+              lastHttpErr = (ej && ej.error && ej.error.message) || '';
+              if (cachedSttTarget && cachedSttTarget.model === gModel) cachedSttTarget = null;
+              if (r.status === 401 || r.status === 403 || r.status === 429) break;
             }
           } catch (_) { /* try next */ }
         }
@@ -2034,7 +2048,7 @@ function setupIpc() {
               body: JSON.stringify({
                 model: orModel,
                 temperature: 0,
-                max_tokens: isLivePreview ? 128 : 2048,
+                max_tokens: isLivePreview ? 512 : 2048,
                 messages: [{
                   role: 'user',
                   content: [
@@ -2046,12 +2060,19 @@ function setupIpc() {
             });
             if (r.ok) {
               const j = await r.json();
-              const msg = (((j && j.choices) || [])[0] || {}).message || {};
-              const t = cleanTranscript(msg.content);
-              cachedSttTarget = { prov: 'openrouter', model: orModel };
-              if (t) return { ok: true, text: t, engine: 'openrouter:' + orModel };
-            } else if (cachedSttTarget && cachedSttTarget.model === orModel) {
-              cachedSttTarget = null;
+              if (Array.isArray(j && j.choices)) {
+                const msg = (j.choices[0] || {}).message || {};
+                const t = cleanTranscript(msg.content);
+                cachedSttTarget = { prov: 'openrouter', model: orModel };
+                if (t) return { ok: true, text: t, engine: 'openrouter:' + orModel };
+                return { ok: true, text: '', silent: true, engine: 'openrouter:' + orModel };
+              }
+            } else {
+              lastHttpStatus = r.status;
+              const ej = await r.json().catch(() => ({}));
+              lastHttpErr = (ej && ej.error && ej.error.message) || '';
+              if (cachedSttTarget && cachedSttTarget.model === orModel) cachedSttTarget = null;
+              if (r.status === 401 || r.status === 403 || r.status === 429) break;
             }
           } catch (_) { /* try next */ }
         }
@@ -2084,6 +2105,14 @@ function setupIpc() {
         ok: false,
         needsSttKey: true,
         error: 'Voice subtitles need a Gemini, OpenAI, or OpenRouter key in Settings (or type your message in Live Mode).'
+      };
+    }
+
+    if (lastHttpStatus === 401 || lastHttpStatus === 403 || lastHttpStatus === 429) {
+      return {
+        ok: false,
+        sttApiError: true,
+        error: 'Voice STT API error (' + lastHttpStatus + '): ' + (lastHttpErr || 'Check your API key or quota in Settings.')
       };
     }
 
@@ -2417,7 +2446,7 @@ function setupIpc() {
         'Coordinates MUST accurately tightly bound only the requested item in the current frame (top=0..1000, left=0..1000). Never invent a highlight tag if the item is not clearly visible in the image.'
       ].join(' ') : '',
       'RESEARCH RULE: If the question asks for specific real-world facts you are not 100% certain about (hotline numbers, current prices, schedules, live events, local services, obscure product details, or facts you should double-check), respond ONLY with [[SEARCH:concise search query]] and nothing else so Brief can run live multi-source research immediately.',
-      "CONTROL RULE: If the user asks you to control their PC/phone, do work for them, open an app or website, type/click/edit files, or run any task (e.g. 'can you do the work', 'can you control it', 'take over', 'do that for me'), give a short warm spoken confirmation and append [[CONTROL:concise actionable task description]] at the very end."
+      "CONTROL RULE: If the user asks you to control their PC/phone, do work for them, take the lead, navigate/open apps or websites, type/click/edit files, or run any task (e.g. 'please work', 'can you please take the lead', 'take the lead', 'can you do the work', 'can you control it', 'take over', 'show me where do I go' when asking you to act rather than just visually pointing on screen), give a short warm spoken reply letting them know you are ready once they approve the permission prompt, and append [[CONTROL:concise actionable task description]] at the very end. (If they only ask to visually point out something in the attached camera/screen frame, use [[HIGHLIGHT:...]] instead.)"
     ].filter(Boolean).join('\n\n');
 
     const callActiveProviderFallback = async (turnUserText, includeFrame, excludeProv) => {

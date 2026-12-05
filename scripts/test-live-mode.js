@@ -72,6 +72,9 @@ const liveEnd = appHtml.indexOf('<!-- Toast Notification Container -->');
 assert(liveStart > 0 && liveEnd > liveStart, 'Missing #live-mode-screen markup block');
 const liveMarkup = appHtml.slice(liveStart, liveEnd);
 assert(!/[\u{1F300}-\u{1FAFF}]/u.test(liveMarkup), '#live-mode-screen must use custom SVGs only with zero emojis');
+assert(!appHtml.includes('id="live-more-btn"'), '#live-mode-screen must NOT show the redundant top-right three-dots button');
+assert(appHtml.includes('id="live-control-perm-card"') && appHtml.includes('Elevated Risk'), 'Live Mode must show an interactive Elevated-Risk Control Permission prompt above the aura');
+assert(appHtml.includes('LiveState.morph') && appHtml.includes("globalCompositeOperation = 'destination-in'"), 'Live Aura must smoothly animate Mute/Unmute and phase changes with an expanding radial circle-fade morph');
 assert(appHtml.includes('background: #04060c !important;'), '#live-mode-screen must stay opaque');
 assert(appHtml.includes('LiveState.wavePhase += 0.016;'), 'Live Aura must move smoothly like a slow ocean wave');
 assert(appHtml.includes('selectedMicDeviceId') && !appHtml.includes('State.settings.selectedMicId'), 'Live Mode must read/write State.settings.selectedMicDeviceId cleanly');
@@ -121,7 +124,7 @@ assert(toolsJs.includes('runLiveWebSearch') && toolsJs.indexOf('runLiveWebSearch
 
 // 6. Floating circular live-orb.html checks
 assert(orbHtml.includes('id="orb-canvas"') && orbHtml.includes('orb-share-btn') && orbHtml.includes('orb-cam-btn') && orbHtml.includes('orb-mic-btn') && orbHtml.includes('orb-close-btn'), 'live-orb.html must render the 5-button expanded orb & canvas');
-assert(orbHtml.includes('moveLiveOrb') && orbHtml.includes('devicePixelRatio') && orbHtml.includes("globalCompositeOperation = 'lighter'"), 'live-orb.html must support pointer dragging and HiDPI 4K optical glass rendering');
+assert(orbHtml.includes('moveLiveOrb') && orbHtml.includes('devicePixelRatio') && orbHtml.includes("globalCompositeOperation = 'lighter'") && orbHtml.includes('orbMorph'), 'live-orb.html must support pointer dragging, radial circle-fade morphing, and HiDPI 4K optical glass rendering');
 
 // 7. Android manifest & Kotlin checks
 assert(manifestXml.includes('android.permission.CAMERA') && manifestXml.includes('SYSTEM_ALERT_WINDOW') && manifestXml.includes('android:supportsPictureInPicture="true"'), 'AndroidManifest.xml must declare CAMERA, SYSTEM_ALERT_WINDOW, and Picture-in-Picture support');

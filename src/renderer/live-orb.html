@@ -205,9 +205,17 @@
 
   let orbState = { active: false, expanded: false, phase: 'listening', micMuted: false, cameraOn: false, screenShareOn: false, level: 0.18 };
   let suppressClickUntil = 0;
+  let orbMorph = { active: false, from: 'listening', to: 'listening', start: 0, dur: 520 };
+  const morphCvs = document.createElement('canvas');
+  const morphCtx = morphCvs.getContext('2d');
 
   function applyOrbState(s) {
+    const prevPhase = orbState.phase || 'listening';
     orbState = Object.assign({}, orbState, s || {});
+    const nextPhase = orbState.phase || 'listening';
+    if (prevPhase !== nextPhase) {
+      orbMorph = { active: true, from: prevPhase, to: nextPhase, start: performance.now(), dur: 520 };
+    }
     shell.classList.toggle('expanded', !!orbState.expanded);
     shell.classList.toggle('speaking', orbState.phase === 'speaking');
     shell.classList.toggle('listening', orbState.phase === 'listening');
@@ -307,32 +315,11 @@
 
   let t = 0;
   let smoothAmp = 0.18;
-  function tick() {
-    t += 0.016;
-    const rect = centerWrap.getBoundingClientRect();
-    const lw = Math.max(48, Math.round(rect.width || 74));
-    const lh = Math.max(48, Math.round(rect.height || 74));
-    const dpr = Math.max(3, Math.min(4, (window.devicePixelRatio || 1) * 2));
-    const pw = Math.round(lw * dpr);
-    const ph = Math.round(lh * dpr);
-    if (canvas.width !== pw || canvas.height !== ph) {
-      canvas.width = pw;
-      canvas.height = ph;
-    }
 
-    ctx.save();
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, lw, lh);
+  function drawOrbPhase(targetCtx, lw, lh, dpr, phaseName, amp) {
+    const isListen = phaseName === 'listening';
+    const isSearch = phaseName === 'researching' || phaseName === 'thinking' || phaseName === 'controlling';
 
-    const p = orbState.phase || 'listening';
-    const targetAmp = Math.max(0.14, Math.min(0.95, Number(orbState.level) || 0.22));
-    smoothAmp += (targetAmp - smoothAmp) * (targetAmp > smoothAmp ? 0.24 : 0.08);
-    const amp = smoothAmp;
-
-    const isListen = p === 'listening';
-    const isSearch = p === 'researching' || p === 'thinking' || p === 'controlling';
-
-    // Palettes: Blue ocean plasma for AI turn / idle; Pearl-white platinum for user's turn; Amethyst-cyan for thinking/work
     const pal = isListen ? {
       deep: '#0d1320',
       mid: 'rgba(148, 163, 184, 0.85)',
@@ -362,7 +349,124 @@
       rim: 'rgba(147, 197, 253, 0.66)'
     });
 
-    // Clip to rounded orb / capsule portal
+    const baseGrad = targetCtx.createRadialGradient(lw * 0.36, lh * 0.28, 2, lw * 0.52, lh * 0.55, Math.max(lw, lh) * 0.78);
+    baseGrad.addColorStop(0, isListen ? '#1e293b' : (isSearch ? '#16133a' : '#0b1d45'));
+    baseGrad.addColorStop(0.55, pal.deep);
+    baseGrad.addColorStop(1, '#02040a');
+    targetCtx.fillStyle = baseGrad;
+    targetCtx.fillRect(0, 0, lw, lh);
+
+    targetCtx.save();
+    targetCtx.globalCompositeOperation = 'lighter';
+    const lobes = [
+      { cx: 0.5 + 0.22 * Math.sin(t * 0.72), cy: 0.68 + 0.10 * Math.cos(t * 0.55), r: 0.58, col: pal.lobeA },
+      { cx: 0.48 - 0.24 * Math.cos(t * 0.61), cy: 0.60 + 0.14 * Math.sin(t * 0.84), r: 0.48, col: pal.lobeB },
+      { cx: 0.52 + 0.18 * Math.sin(t * 1.05 + 1.7), cy: 0.76 - 0.10 * Math.cos(t * 0.73), r: 0.42 + amp * 0.18, col: pal.lobeC }
+    ];
+    for (const lb of lobes) {
+      const gx = lw * lb.cx;
+      const gy = lh * lb.cy;
+      const gr = Math.max(lw, lh) * lb.r;
+      const g = targetCtx.createRadialGradient(gx, gy, 1, gx, gy, gr);
+      g.addColorStop(0, lb.col);
+      g.addColorStop(0.55, lb.col.replace(/[\d.]+\)$/, '0.16)'));
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      targetCtx.fillStyle = g;
+      targetCtx.fillRect(0, 0, lw, lh);
+    }
+
+    for (let layer = 0; layer < 4; layer += 1) {
+      const speed = 0.68 + layer * 0.22;
+      const freq1 = 0.048 + layer * 0.011;
+      const freq2 = 0.029 - layer * 0.004;
+      const baseY = lh * (0.72 - layer * 0.045);
+      const waveAmp = (4.2 + amp * (orbState.expanded ? 11 : 15)) * (1 - layer * 0.12);
+
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, lh);
+      for (let x = 0; x <= lw; x += 1) {
+        const u = x / lw;
+        const env = 0.45 + 0.55 * Math.sin(u * Math.PI);
+        const h1 = Math.sin(x * freq1 + t * speed + layer * 1.18);
+        const h2 = Math.cos(x * freq2 - t * (speed * 0.72) + layer * 2.1);
+        const h3 = Math.sin(x * (freq1 * 1.8) + t * 1.15 - layer * 0.9) * 0.35;
+        const y = baseY - (h1 * 0.52 + h2 * 0.34 + h3 * 0.24 + 0.42) * waveAmp * env;
+        targetCtx.lineTo(x, y);
+      }
+      targetCtx.lineTo(lw, lh);
+      targetCtx.closePath();
+
+      const wGrad = targetCtx.createLinearGradient(0, baseY - waveAmp * 1.4, 0, lh);
+      if (layer < 2) {
+        wGrad.addColorStop(0, pal.mid);
+        wGrad.addColorStop(1, pal.deep);
+      } else {
+        wGrad.addColorStop(0, pal.crest);
+        wGrad.addColorStop(0.42, pal.bright);
+        wGrad.addColorStop(1, pal.mid);
+      }
+      targetCtx.fillStyle = wGrad;
+      targetCtx.globalAlpha = layer === 0 ? 0.32 : (layer === 1 ? 0.44 : (layer === 2 ? 0.62 : 0.78));
+      targetCtx.fill();
+
+      if (layer === 3) {
+        targetCtx.beginPath();
+        for (let x = 0; x <= lw; x += 1) {
+          const u = x / lw;
+          const env = 0.45 + 0.55 * Math.sin(u * Math.PI);
+          const h1 = Math.sin(x * freq1 + t * speed + layer * 1.18);
+          const h2 = Math.cos(x * freq2 - t * (speed * 0.72) + layer * 2.1);
+          const h3 = Math.sin(x * (freq1 * 1.8) + t * 1.15 - layer * 0.9) * 0.35;
+          const y = baseY - (h1 * 0.52 + h2 * 0.34 + h3 * 0.24 + 0.42) * waveAmp * env;
+          if (x === 0) targetCtx.moveTo(x, y); else targetCtx.lineTo(x, y);
+        }
+        targetCtx.strokeStyle = pal.crest;
+        targetCtx.lineWidth = 1.4;
+        targetCtx.globalAlpha = 0.92;
+        targetCtx.stroke();
+      }
+    }
+
+    for (const m of motes) {
+      const mx = lw * (0.16 + 0.68 * ((m.ax + 0.08 * Math.sin(t * m.sp + m.ph)) % 1));
+      const my = lh * (0.18 + 0.66 * ((m.ay + 0.12 * Math.cos(t * m.sp * 0.8 + m.ph)) % 1));
+      const alpha = (0.28 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.1 + m.ph))) * (0.65 + amp * 0.35);
+      const mg = targetCtx.createRadialGradient(mx, my, 0, mx, my, m.r * 3.2);
+      mg.addColorStop(0, pal.crest);
+      mg.addColorStop(1, 'rgba(255,255,255,0)');
+      targetCtx.globalAlpha = alpha;
+      targetCtx.fillStyle = mg;
+      targetCtx.beginPath();
+      targetCtx.arc(mx, my, m.r * 3.2, 0, Math.PI * 2);
+      targetCtx.fill();
+    }
+    targetCtx.restore();
+    return pal;
+  }
+
+  function tick(now) {
+    t += 0.016;
+    const ts = now || performance.now();
+    const rect = centerWrap.getBoundingClientRect();
+    const lw = Math.max(48, Math.round(rect.width || 74));
+    const lh = Math.max(48, Math.round(rect.height || 74));
+    const dpr = Math.max(3, Math.min(4, (window.devicePixelRatio || 1) * 2));
+    const pw = Math.round(lw * dpr);
+    const ph = Math.round(lh * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, lw, lh);
+
+    const p = orbState.phase || 'listening';
+    const targetAmp = Math.max(0.14, Math.min(0.95, Number(orbState.level) || 0.22));
+    smoothAmp += (targetAmp - smoothAmp) * (targetAmp > smoothAmp ? 0.24 : 0.08);
+    const amp = smoothAmp;
+
     const rx = lw * 0.5;
     const ry = lh * 0.5;
     const rr = orbState.expanded ? (lh * 0.48) : Math.min(rx, ry);
@@ -374,105 +478,58 @@
     }
     ctx.clip();
 
-    // 1. Deep optical sphere interior base
-    const baseGrad = ctx.createRadialGradient(lw * 0.36, lh * 0.28, 2, lw * 0.52, lh * 0.55, Math.max(lw, lh) * 0.78);
-    baseGrad.addColorStop(0, isListen ? '#1e293b' : (isSearch ? '#16133a' : '#0b1d45'));
-    baseGrad.addColorStop(0.55, pal.deep);
-    baseGrad.addColorStop(1, '#02040a');
-    ctx.fillStyle = baseGrad;
-    ctx.fillRect(0, 0, lw, lh);
+    let pal;
+    if (orbMorph.active) {
+      const elapsed = Math.max(0, ts - orbMorph.start);
+      const rawT = Math.min(1, elapsed / orbMorph.dur);
+      const ease = 1 - Math.pow(1 - rawT, 3);
+      drawOrbPhase(ctx, lw, lh, dpr, orbMorph.from, amp);
 
-    // 2. Orbiting volumetric plasma lobes (additive HDR-like glow)
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const lobes = [
-      { cx: 0.5 + 0.22 * Math.sin(t * 0.72), cy: 0.68 + 0.10 * Math.cos(t * 0.55), r: 0.58, col: pal.lobeA },
-      { cx: 0.48 - 0.24 * Math.cos(t * 0.61), cy: 0.60 + 0.14 * Math.sin(t * 0.84), r: 0.48, col: pal.lobeB },
-      { cx: 0.52 + 0.18 * Math.sin(t * 1.05 + 1.7), cy: 0.76 - 0.10 * Math.cos(t * 0.73), r: 0.42 + amp * 0.18, col: pal.lobeC }
-    ];
-    for (const lb of lobes) {
-      const gx = lw * lb.cx;
-      const gy = lh * lb.cy;
-      const gr = Math.max(lw, lh) * lb.r;
-      const g = ctx.createRadialGradient(gx, gy, 1, gx, gy, gr);
-      g.addColorStop(0, lb.col);
-      g.addColorStop(0.55, lb.col.replace(/[\d.]+\)$/, '0.16)'));
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, lw, lh);
-    }
+      if (morphCvs.width !== pw || morphCvs.height !== ph) {
+        morphCvs.width = pw;
+        morphCvs.height = ph;
+      }
+      morphCtx.save();
+      morphCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      morphCtx.globalCompositeOperation = 'source-over';
+      morphCtx.clearRect(0, 0, lw, lh);
+      pal = drawOrbPhase(morphCtx, lw, lh, dpr, orbMorph.to, amp);
 
-    // 3. Four overlapping multi-harmonic 4K silky liquid aurora layers
-    for (let layer = 0; layer < 4; layer += 1) {
-      const speed = 0.68 + layer * 0.22;
-      const freq1 = 0.048 + layer * 0.011;
-      const freq2 = 0.029 - layer * 0.004;
-      const baseY = lh * (0.72 - layer * 0.045);
-      const waveAmp = (4.2 + amp * (orbState.expanded ? 11 : 15)) * (1 - layer * 0.12);
+      // Feathered expanding circle mask (small circle -> full orb)
+      const cx = lw * 0.5;
+      const cy = lh * 0.52;
+      const maxR = Math.hypot(lw, lh) * 0.72;
+      const curR = 2 + (maxR - 2) * ease;
+      const feather = Math.max(10, maxR * 0.24);
+      const innerR = Math.max(0, curR - feather);
+      const maskG = morphCtx.createRadialGradient(cx, cy, innerR, cx, cy, curR + feather * 0.35);
+      maskG.addColorStop(0, 'rgba(255,255,255,1)');
+      maskG.addColorStop(0.68, 'rgba(255,255,255,0.92)');
+      maskG.addColorStop(1, 'rgba(255,255,255,0)');
+      morphCtx.globalCompositeOperation = 'destination-in';
+      morphCtx.fillStyle = maskG;
+      morphCtx.fillRect(0, 0, lw, lh);
+      morphCtx.restore();
 
+      ctx.drawImage(morphCvs, 0, 0, lw, lh);
+
+      // Luminous expanding circular shockwave iris
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = pal.crest;
+      ctx.globalAlpha = Math.max(0, (1 - rawT) * 0.72);
+      ctx.lineWidth = 2.0 * (1 - rawT * 0.45);
       ctx.beginPath();
-      ctx.moveTo(0, lh);
-      for (let x = 0; x <= lw; x += 1) {
-        const u = x / lw;
-        const env = 0.45 + 0.55 * Math.sin(u * Math.PI);
-        const h1 = Math.sin(x * freq1 + t * speed + layer * 1.18);
-        const h2 = Math.cos(x * freq2 - t * (speed * 0.72) + layer * 2.1);
-        const h3 = Math.sin(x * (freq1 * 1.8) + t * 1.15 - layer * 0.9) * 0.35;
-        const y = baseY - (h1 * 0.52 + h2 * 0.34 + h3 * 0.24 + 0.42) * waveAmp * env;
-        ctx.lineTo(x, y);
-      }
-      ctx.lineTo(lw, lh);
-      ctx.closePath();
+      ctx.arc(cx, cy, curR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
 
-      const wGrad = ctx.createLinearGradient(0, baseY - waveAmp * 1.4, 0, lh);
-      if (layer < 2) {
-        wGrad.addColorStop(0, pal.mid);
-        wGrad.addColorStop(1, pal.deep);
-      } else {
-        wGrad.addColorStop(0, pal.crest);
-        wGrad.addColorStop(0.42, pal.bright);
-        wGrad.addColorStop(1, pal.mid);
-      }
-      ctx.fillStyle = wGrad;
-      ctx.globalAlpha = layer === 0 ? 0.32 : (layer === 1 ? 0.44 : (layer === 2 ? 0.62 : 0.78));
-      ctx.fill();
-
-      // Specular luminous crest highlight on top layer
-      if (layer === 3) {
-        ctx.beginPath();
-        for (let x = 0; x <= lw; x += 1) {
-          const u = x / lw;
-          const env = 0.45 + 0.55 * Math.sin(u * Math.PI);
-          const h1 = Math.sin(x * freq1 + t * speed + layer * 1.18);
-          const h2 = Math.cos(x * freq2 - t * (speed * 0.72) + layer * 2.1);
-          const h3 = Math.sin(x * (freq1 * 1.8) + t * 1.15 - layer * 0.9) * 0.35;
-          const y = baseY - (h1 * 0.52 + h2 * 0.34 + h3 * 0.24 + 0.42) * waveAmp * env;
-          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.strokeStyle = pal.crest;
-        ctx.lineWidth = 1.4;
-        ctx.globalAlpha = 0.92;
-        ctx.stroke();
-      }
+      if (rawT >= 1) orbMorph.active = false;
+    } else {
+      pal = drawOrbPhase(ctx, lw, lh, dpr, p, amp);
     }
 
-    // 4. Micro-bokeh drifting caustic particles
-    for (const m of motes) {
-      const mx = lw * (0.16 + 0.68 * ((m.ax + 0.08 * Math.sin(t * m.sp + m.ph)) % 1));
-      const my = lh * (0.18 + 0.66 * ((m.ay + 0.12 * Math.cos(t * m.sp * 0.8 + m.ph)) % 1));
-      const alpha = (0.28 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.1 + m.ph))) * (0.65 + amp * 0.35);
-      const mg = ctx.createRadialGradient(mx, my, 0, mx, my, m.r * 3.2);
-      mg.addColorStop(0, pal.crest);
-      mg.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = mg;
-      ctx.beginPath();
-      ctx.arc(mx, my, m.r * 3.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // 5. Photorealistic 3D optical glass softbox reflection + bottom caustic bounce + Fresnel edge
+    // Photorealistic 3D optical glass softbox reflection + bottom caustic bounce + Fresnel edge
     ctx.save();
     const domeShade = ctx.createRadialGradient(lw * 0.5, lh * 0.5, Math.min(lw, lh) * 0.28, lw * 0.5, lh * 0.5, Math.max(lw, lh) * 0.56);
     domeShade.addColorStop(0, 'rgba(0,0,0,0)');
@@ -481,7 +538,6 @@
     ctx.fillStyle = domeShade;
     ctx.fillRect(0, 0, lw, lh);
 
-    // Upper-left glossy specular highlight crescent
     const topSpec = ctx.createLinearGradient(lw * 0.18, 0, lw * 0.65, lh * 0.48);
     topSpec.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
     topSpec.addColorStop(0.45, 'rgba(255, 255, 255, 0.10)');
@@ -491,7 +547,6 @@
     ctx.ellipse(lw * 0.42, lh * 0.20, lw * 0.34, lh * 0.16, -0.22, 0, Math.PI * 2);
     ctx.fill();
 
-    // Fresnel inner rim ring
     ctx.strokeStyle = pal.rim;
     ctx.lineWidth = 1.25;
     ctx.beginPath();

@@ -235,7 +235,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=240")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=241")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -498,7 +498,7 @@ class MainActivity : AppCompatActivity() {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 240
+            pkgInfo?.versionCode ?: 241
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -1412,7 +1412,7 @@ class MainActivity : AppCompatActivity() {
                             append("Coordinates are 0-1000 normalized to the frame.\n")
                         }
                         append("RESEARCH RULE: If the question asks for specific facts you are not 100% certain about (hotline numbers, prices, live events, unknown terms), reply ONLY with [[SEARCH:concise query]] so Brief can research live immediately.\n")
-                        append("CONTROL RULE: If the user asks you to control their PC/phone, do work for them, open an app or website, click/type, or complete a real task (e.g. 'can you do the work', 'can you control it', 'take over'), give a short warm spoken confirmation and append [[CONTROL:concise actionable task description]] at the very end.")
+                        append("CONTROL RULE: If the user asks you to control their PC/phone, do work for them, take the lead, navigate/open apps or websites, click/type, or complete a real task (e.g. 'please work', 'can you please take the lead', 'take the lead', 'can you do the work', 'can you control it', 'take over', 'show me where do I go' when asking you to act rather than just visually pointing on screen), give a short warm spoken reply letting them know you are ready once they approve the permission prompt, and append [[CONTROL:concise actionable task description]] at the very end.")
                     }
 
                     fun executeLiveCall(promptTxt: String): Pair<String, String> {
