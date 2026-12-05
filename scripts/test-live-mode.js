@@ -75,6 +75,8 @@ assert(!/[\u{1F300}-\u{1FAFF}]/u.test(liveMarkup), '#live-mode-screen must use c
 assert(!appHtml.includes('id="live-more-btn"'), '#live-mode-screen must NOT show the redundant top-right three-dots button');
 assert(appHtml.includes('id="live-control-perm-card"') && appHtml.includes('Elevated Risk'), 'Live Mode must show an interactive Elevated-Risk Control Permission prompt above the aura');
 assert(appHtml.includes('LiveState.morph') && appHtml.includes("globalCompositeOperation = 'destination-in'"), 'Live Aura must smoothly animate Mute/Unmute and phase changes with an expanding radial circle-fade morph');
+assert(appHtml.includes('playLiveUiSound') && appHtml.includes('live-word-span') && appHtml.includes('renderLiveWordsAnimated'), 'Live Mode must play harmonic start/work sounds and fade in spoken words one by one');
+assert(appHtml.includes('id="live-voice-key-bar"') && appHtml.includes('saveElevenLabsVoiceKey'), 'Live Mode must expose optional ElevenLabs key input cleanly without overwriting LLM keys');
 assert(appHtml.includes('background: #04060c !important;'), '#live-mode-screen must stay opaque');
 assert(appHtml.includes('LiveState.wavePhase += 0.016;'), 'Live Aura must move smoothly like a slow ocean wave');
 assert(appHtml.includes('selectedMicDeviceId') && !appHtml.includes('State.settings.selectedMicId'), 'Live Mode must read/write State.settings.selectedMicDeviceId cleanly');
@@ -112,7 +114,7 @@ assert(parsedHl.highlight && parsedHl.highlight.label === 'Cloves' && parsedHl.h
 // 4. Desktop main.js Live backend & Floating Orb checks
 assert(mainJs.includes("ipcMain.handle('live:turn'") && mainJs.includes('gemini-3.5-flash-lite') && mainJs.includes("thinkingLevel: 'MEDIUM'"), 'main.js must wire live:turn to gemini-3.5-flash-lite on MEDIUM thinking');
 assert(mainJs.includes('gemini.generate(targetModel') && !mainJs.includes('gemini.generate({'), 'main.js live:turn provider fallback must pass model string + Gemini-shaped body to gemini.generate');
-assert(mainJs.includes('cachedSttTarget') && mainJs.includes('synthesizeEdgeNeuralTts') && mainJs.includes('synthesizeWinRtNeuralTts'), 'main.js must cache STT model and expose Edge Neural + WinRT OneCore Buttery fallbacks');
+assert(mainJs.includes('cachedSttTarget') && !mainJs.includes('speech.platform.bing.com') && mainJs.includes('api.elevenlabs.io') && mainJs.includes("'Orus'") && mainJs.includes('synthesizeWinRtNeuralTts') && mainJs.includes('fetchGoogleGenAi') && mainJs.includes("'x-goog-api-key'"), 'main.js must cache STT/live models, route AQ. Gemini keys via generativelanguage.googleapis.com first, and expose sanctioned ElevenLabs, Orus/Umbriel Gemini TTS, and WinRT OneCore voices without unofficial Edge DRM endpoints');
 assert(mainJs.includes("ipcMain.handle('live:tts'") && mainJs.includes('gemini-3.1-flash-tts-preview') && mainJs.includes("'Umbriel'") && mainJs.includes("'Enceladus'") && mainJs.includes("'ballad'") && mainJs.includes("'openai/gpt-4o-audio-preview'") && !mainJs.includes('windows-buttery-sapi') && mainJs.includes('pcm24kToWavBase64'), 'main.js must expose authentic neural Buttery voice (Gemini Umbriel/Enceladus, OpenAI ballad, OpenRouter gpt-4o-audio-preview) with zero 1999 Windows SAPI');
 assert(mainJs.includes('extractLiveControlTask') && mainJs.includes('[[CONTROL:'), 'main.js must support [[CONTROL:...]] hand-off in live:turn');
 assert(mainJs.includes("ipcMain.handle('live:abort'"), 'main.js must implement live:abort for instant Interrupt');

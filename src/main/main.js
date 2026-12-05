@@ -9,8 +9,6 @@ const fs = require('fs');
 const fsp = require('fs/promises');
 const os = require('os');
 const dns = require('dns');
-const crypto = require('crypto');
-const tls = require('tls');
 try { dns.setDefaultResultOrder('ipv4first'); } catch (_) { /* ignore */ }
 const {
   app,
@@ -707,123 +705,51 @@ function cleanLiveSpokenText(raw) {
 
 let cachedSttTarget = null;
 let cachedTtsModel = null;
+let cachedLiveTurnModel = null;
 
-async function synthesizeEdgeNeuralTts(text, langHint) {
-  const voice = /[\u0600-\u06FF]/.test(text) || /^ar/i.test(langHint)
-    ? 'ar-SA-HamedNeural'
-    : (/[\u0900-\u097F]/.test(text) || /^hi/i.test(langHint) ? 'hi-IN-MadhurNeural' : 'en-GB-RyanNeural');
-  const voiceLang = voice.slice(0, 5);
-  const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const WIN_EPOCH = 11644473600;
-  const unixSec = Date.now() / 1000;
-  const roundedTicks = Math.floor((unixSec + WIN_EPOCH - ((unixSec + WIN_EPOCH) % 300)) * 1e7);
-  const secMsGec = crypto.createHash('sha256')
-    .update(String(roundedTicks) + '6A5AA1D4EAFF4E9FB37E23D68491D6F4')
-    .digest('hex')
-    .toUpperCase();
-  const connId = crypto.randomBytes(16).toString('hex');
-  const muid = crypto.randomBytes(16).toString('hex').toUpperCase();
-  const wsKey = crypto.randomBytes(16).toString('base64');
-
-  const sendWsText = (sock, str) => {
-    const payload = Buffer.from(str, 'utf8');
-    const mask = crypto.randomBytes(4);
-    const len = payload.length;
-    const hdr = len < 126
-      ? Buffer.from([0x81, 0x80 | len])
-      : Buffer.from([0x81, 0x80 | 126, (len >> 8) & 0xff, len & 0xff]);
-    const masked = Buffer.allocUnsafe(len);
-    for (let i = 0; i < len; i++) masked[i] = payload[i] ^ mask[i & 3];
-    sock.write(Buffer.concat([hdr, mask, masked]));
-  };
-
-  return await new Promise((resolve) => {
-    let settled = false;
-    const audioChunks = [];
-    const finish = (ok) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      try { sock.destroy(); } catch (_) {}
-      if (ok && audioChunks.length) {
-        const buf = Buffer.concat(audioChunks);
-        if (buf.length > 200) {
-          resolve({ ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/mpeg', engine: 'edge-neural-buttery:' + voice });
-          return;
-        }
-      }
-      resolve(null);
-    };
-    const timer = setTimeout(() => finish(false), 6500);
-    const sock = tls.connect(443, 'speech.platform.bing.com', { servername: 'speech.platform.bing.com' }, () => {
-      const req = [
-        `GET /consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4&Sec-MS-GEC=${secMsGec}&Sec-MS-GEC-Version=1-130.0.2849.68&ConnectionId=${connId} HTTP/1.1`,
-        'Host: speech.platform.bing.com',
-        'Upgrade: websocket',
-        'Connection: Upgrade',
-        `Sec-WebSocket-Key: ${wsKey}`,
-        'Sec-WebSocket-Version: 13',
-        'Origin: chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold',
-        'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0',
-        `Cookie: muid=${muid};`,
-        'Pragma: no-cache',
-        'Cache-Control: no-cache',
-        '', ''
-      ].join('\r\n');
-      sock.write(req);
+async function fetchGoogleGenAi(apiKey, modelId, bodyObj, signalOrTimeoutMs) {
+  const key = String(apiKey || '').trim();
+  const isAq = /^AQ\./i.test(key);
+  let timeoutId = null;
+  let ctrl = null;
+  let signal = undefined;
+  if (signalOrTimeoutMs && typeof signalOrTimeoutMs === 'object' && 'aborted' in signalOrTimeoutMs) {
+    signal = signalOrTimeoutMs;
+  } else if (typeof signalOrTimeoutMs === 'number' && signalOrTimeoutMs > 0) {
+    ctrl = new AbortController();
+    signal = ctrl.signal;
+    timeoutId = setTimeout(() => ctrl.abort(), signalOrTimeoutMs);
+  }
+  const primaryUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelId) + ':generateContent';
+  try {
+    const res = await fetch(primaryUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': key
+      },
+      signal,
+      body: JSON.stringify(bodyObj)
     });
-
-    let hsDone = false;
-    let rx = Buffer.alloc(0);
-    sock.on('error', () => finish(false));
-    sock.on('close', () => finish(audioChunks.length > 0));
-    sock.on('data', (chunk) => {
-      rx = Buffer.concat([rx, chunk]);
-      if (!hsDone) {
-        const idx = rx.indexOf('\r\n\r\n');
-        if (idx < 0) return;
-        const head = rx.slice(0, idx).toString('utf8');
-        if (!/^HTTP\/1\.[01]\s+101\b/i.test(head)) { finish(false); return; }
-        hsDone = true;
-        rx = rx.slice(idx + 4);
-        const ts = new Date().toString();
-        sendWsText(sock, `X-Timestamp:${ts}\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}`);
-        const reqId = crypto.randomBytes(16).toString('hex');
-        const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='${voiceLang}'><voice name='${voice}'><prosody pitch='-4%' rate='-4%'>${esc(text)}</prosody></voice></speak>`;
-        sendWsText(sock, `X-RequestId:${reqId}\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:${ts}\r\nPath:ssml\r\n\r\n${ssml}`);
-      }
-      while (rx.length >= 2) {
-        const b1 = rx[0];
-        const b2 = rx[1];
-        const opcode = b1 & 0x0f;
-        let len = b2 & 0x7f;
-        let pos = 2;
-        if (len === 126) {
-          if (rx.length < 4) break;
-          len = rx.readUInt16BE(2);
-          pos = 4;
-        } else if (len === 127) {
-          if (rx.length < 10) break;
-          len = Number(rx.readBigUInt64BE(2));
-          pos = 10;
-        }
-        if (b2 & 0x80) pos += 4;
-        if (rx.length < pos + len) break;
-        const payload = rx.slice(pos, pos + len);
-        rx = rx.slice(pos + len);
-        if (opcode === 8) { finish(true); return; }
-        if (opcode === 1) {
-          const msg = payload.toString('utf8');
-          if (msg.includes('Path:turn.end')) { finish(true); return; }
-        } else if (opcode === 2 && payload.length >= 2) {
-          const hdrLen = payload.readUInt16BE(0);
-          if (2 + hdrLen < payload.length) {
-            audioChunks.push(payload.slice(2 + hdrLen));
-          }
-        }
-      }
-    });
-  });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) return { res, data };
+    if (isAq && (res.status === 403 || res.status === 404 || res.status === 400)) {
+      try {
+        const vxUrl = 'https://aiplatform.googleapis.com/v1/publishers/google/models/' + encodeURIComponent(modelId) + ':generateContent?key=' + encodeURIComponent(key);
+        const vRes = await fetch(vxUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal,
+          body: JSON.stringify(bodyObj)
+        });
+        const vData = await vRes.json().catch(() => ({}));
+        if (vRes.ok) return { res: vRes, data: vData };
+      } catch (_) { /* ignore secondary Vertex Express error when Agent Platform API is disabled */ }
+    }
+    return { res, data };
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
 }
 
 async function synthesizeWinRtNeuralTts(text, langHint) {
@@ -1015,7 +941,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 241,
+      buildNumber: 242,
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
@@ -1887,7 +1813,7 @@ function setupIpc() {
             ? 'https://api.openai.com/v1/models'
             : p === 'openrouter'
               ? 'https://openrouter.ai/api/v1/models'
-              : (/^AQ\./i.test(k.trim()) ? 'https://aiplatform.googleapis.com/' : 'https://generativelanguage.googleapis.com/');
+              : 'https://generativelanguage.googleapis.com/';
           fetch(pingUrl, { method: 'HEAD' }).catch(() => {});
           break;
         }
@@ -1931,7 +1857,10 @@ function setupIpc() {
       return { ok: false, error: 'Voice memo was too short or silent.' };
     }
     const wavBuf = Buffer.from(wavB64, 'base64');
-    const activeProv = String(settingsStore.get().provider || 'gemini').toLowerCase();
+    const primaryActiveKey = await keyStore.getAsync();
+    const activeProv = primaryActiveKey
+      ? keyStore.detectProvider(primaryActiveKey)
+      : String(settingsStore.get().provider || 'gemini').toLowerCase();
     const order = [activeProv, 'gemini', 'openai', 'openrouter'].filter((v, idx, arr) => arr.indexOf(v) === idx);
     const cleanTranscript = (raw) => String(raw || '')
       .replace(/^```[a-z]*\s*/i, '')
@@ -1943,7 +1872,7 @@ function setupIpc() {
     let lastHttpErr = '';
 
     for (const prov of order) {
-      const apiKey = await keyStore.getAsync(prov);
+      const apiKey = (prov === activeProv && primaryActiveKey) ? primaryActiveKey : await keyStore.getAsync(prov);
       if (!apiKey) continue;
       if (prov === 'openai') {
         hadCloudSttKey = true;
@@ -1968,9 +1897,11 @@ function setupIpc() {
               if (t) return { ok: true, text: t, engine: 'openai:' + sttModel };
               return { ok: true, text: '', silent: true, engine: 'openai:' + sttModel };
             } else {
-              lastHttpStatus = r.status;
-              const ej = await r.json().catch(() => ({}));
-              lastHttpErr = (ej && ej.error && ej.error.message) || '';
+              if (prov === activeProv) {
+                lastHttpStatus = r.status;
+                const ej = await r.json().catch(() => ({}));
+                lastHttpErr = (ej && ej.error && ej.error.message) || '';
+              }
               if (cachedSttTarget && cachedSttTarget.model === sttModel) cachedSttTarget = null;
               if (r.status === 401 || r.status === 403 || r.status === 429) break;
             }
@@ -1978,16 +1909,12 @@ function setupIpc() {
         }
       } else if (prov === 'gemini') {
         hadCloudSttKey = true;
-        const isVertexExpress = /^AQ\./i.test(apiKey.trim());
         const baseGem = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.1-flash-lite-preview', 'gemini-3.5-flash-lite'];
         const gModels = (cachedSttTarget && cachedSttTarget.prov === 'gemini')
           ? [cachedSttTarget.model, ...baseGem.filter((m) => m !== cachedSttTarget.model)]
           : baseGem;
         for (const gModel of gModels) {
           try {
-            const gUrl = isVertexExpress
-              ? ('https://aiplatform.googleapis.com/v1/publishers/google/models/' + gModel + ':generateContent?key=' + encodeURIComponent(apiKey))
-              : ('https://generativelanguage.googleapis.com/v1beta/models/' + gModel + ':generateContent?key=' + encodeURIComponent(apiKey));
             const genCfg = {
               temperature: 0,
               maxOutputTokens: isLivePreview ? 512 : 2048
@@ -1995,22 +1922,17 @@ function setupIpc() {
             if (/^gemini-2\.5-/i.test(gModel)) {
               genCfg.thinkingConfig = { thinkingBudget: 0 };
             }
-            const r = await fetchWithLimit(gUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{
-                  role: 'user',
-                  parts: [
-                    { text: 'Transcribe ONLY the exact spoken words in this audio verbatim. Output ONLY the exact spoken words — no commentary, no labels, no quotes. If silent, output nothing.' },
-                    { inlineData: { mimeType: 'audio/wav', data: wavB64 } }
-                  ]
-                }],
-                generationConfig: genCfg
-              })
-            });
+            const { res: r, data: j } = await fetchGoogleGenAi(apiKey, gModel, {
+              contents: [{
+                role: 'user',
+                parts: [
+                  { text: 'Transcribe ONLY the exact spoken words in this audio verbatim. Output ONLY the exact spoken words — no commentary, no labels, no quotes. If silent, output nothing.' },
+                  { inlineData: { mimeType: 'audio/wav', data: wavB64 } }
+                ]
+              }],
+              generationConfig: genCfg
+            }, liveTimeoutMs);
             if (r.ok) {
-              const j = await r.json();
               if (Array.isArray(j && j.candidates)) {
                 const parts = ((j.candidates[0] || {}).content) || {};
                 const t = cleanTranscript((parts.parts || []).filter((p) => !p.thought && p.text).map((p) => p.text).join(' '));
@@ -2019,9 +1941,10 @@ function setupIpc() {
                 return { ok: true, text: '', silent: true, engine: 'gemini:' + gModel };
               }
             } else {
-              lastHttpStatus = r.status;
-              const ej = await r.json().catch(() => ({}));
-              lastHttpErr = (ej && ej.error && ej.error.message) || '';
+              if (prov === activeProv || !lastHttpStatus) {
+                lastHttpStatus = r.status;
+                lastHttpErr = (j && j.error && j.error.message) || '';
+              }
               if (cachedSttTarget && cachedSttTarget.model === gModel) cachedSttTarget = null;
               if (r.status === 401 || r.status === 403 || r.status === 429) break;
             }
@@ -2068,9 +1991,11 @@ function setupIpc() {
                 return { ok: true, text: '', silent: true, engine: 'openrouter:' + orModel };
               }
             } else {
-              lastHttpStatus = r.status;
-              const ej = await r.json().catch(() => ({}));
-              lastHttpErr = (ej && ej.error && ej.error.message) || '';
+              if (prov === activeProv) {
+                lastHttpStatus = r.status;
+                const ej = await r.json().catch(() => ({}));
+                lastHttpErr = (ej && ej.error && ej.error.message) || '';
+              }
               if (cachedSttTarget && cachedSttTarget.model === orModel) cachedSttTarget = null;
               if (r.status === 401 || r.status === 403 || r.status === 429) break;
             }
@@ -2272,56 +2197,95 @@ function setupIpc() {
     return { ok: true };
   });
 
+  ipcMain.handle('live:elevenlabs-key', async (_e, payload) => {
+    await keyStore.init();
+    const trimmed = String((payload && payload.key) || '').trim();
+    if (trimmed) {
+      await keyStore.setAuxiliary('elevenlabs', trimmed);
+      return { ok: true, has: true };
+    }
+    keyStore.removeAuxiliary('elevenlabs');
+    return { ok: true, has: false };
+  });
+
   ipcMain.handle('live:tts', async (_e, payload) => {
     const rawText = cleanLiveSpokenText(payload && payload.text);
     const langHint = String((payload && payload.langHint) || '').trim();
     if (!rawText) return { ok: false, error: 'Nothing to speak.' };
     const spokenText = rawText.slice(0, 1400);
 
-    const geminiKey = await keyStore.getAsync('gemini');
+    // Tier 1: Official ElevenLabs API (the engine powering Anthropic's Claude "Buttery" persona)
+    const elevenKey = await keyStore.getAsync('elevenlabs');
+    if (elevenKey) {
+      for (const [voiceId, elModel] of [['nPczCjzI2devNBz1zQrb', 'eleven_flash_v2_5'], ['JBFqnCBsd6RMkjVDRZzb', 'eleven_multilingual_v2']]) {
+        try {
+          const res = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + voiceId + '?output_format=mp3_44100_128', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'xi-api-key': elevenKey.trim(),
+              'Accept': 'audio/mpeg'
+            },
+            signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined,
+            body: JSON.stringify({
+              text: spokenText,
+              model_id: elModel,
+              voice_settings: { stability: 0.46, similarity_boost: 0.80, style: 0.16, use_speaker_boost: true }
+            })
+          });
+          if (res.ok) {
+            const buf = Buffer.from(await res.arrayBuffer());
+            if (buf.length > 200) {
+              return { ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/mpeg', engine: 'elevenlabs-claude-buttery:' + voiceId };
+            }
+          } else if (res.status === 401 || res.status === 403 || res.status === 429) {
+            break;
+          }
+        } catch (_) { /* try next */ }
+      }
+    }
+
+    const primaryKey = await keyStore.getAsync();
+    const geminiKey = (primaryKey && keyStore.detectProvider(primaryKey) === 'gemini')
+      ? primaryKey
+      : await keyStore.getAsync('gemini');
     if (geminiKey) {
       const stylePrompt =
-        "Speak in a warm, velvety, smooth, buttery Southern-British mid-low conversational voice (like Claude's Buttery persona) with calm unhurried pacing and natural expression, in the exact language of the text below (English, Arabic, Hindi, or any language). Read ONLY the text:\n\n" +
+        "Audio Profile: Warm, intimate, velvety mid-low conversational voice with soft chest resonance, gentle natural breath, unhurried relaxed cadence, and empathetic warmth like Claude's Buttery persona — never bright or robotic. Read ONLY the text in its exact language:\n\n" +
         spokenText;
-      const isVertexExpress = /^AQ\./i.test(geminiKey.trim());
       const discoveredTts = (Array.isArray(cachedModels) ? cachedModels : [])
         .map((m) => stripModelPrefix(m && m.id))
         .filter((id) => /tts/i.test(id));
-      const baseTts = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts', ...discoveredTts];
+      const baseTts = ['gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview', ...discoveredTts];
       const orderedBase = cachedTtsModel
         ? [cachedTtsModel, ...baseTts.filter((m) => m !== cachedTtsModel)]
         : baseTts;
       const ttsModels = [...new Set(orderedBase)];
       for (const ttsModel of ttsModels) {
         let deadModel = false;
-        for (const voiceName of ['Umbriel', 'Enceladus', 'Charon']) {
+        for (const voiceName of ['Orus', 'Umbriel', 'Enceladus', 'Charon']) {
           try {
-            const url = isVertexExpress
-              ? ('https://aiplatform.googleapis.com/v1/publishers/google/models/' + ttsModel + ':generateContent?key=' + encodeURIComponent(geminiKey))
-              : ('https://generativelanguage.googleapis.com/v1beta/models/' + ttsModel + ':generateContent?key=' + encodeURIComponent(geminiKey));
-            const res = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined,
-              body: JSON.stringify({
-                contents: [{ role: 'user', parts: [{ text: stylePrompt }] }],
-                generationConfig: {
-                  responseModalities: ['AUDIO'],
-                  speechConfig: {
-                    voiceConfig: { prebuiltVoiceConfig: { voiceName } }
-                  }
+            const { res, data: j } = await fetchGoogleGenAi(geminiKey, ttsModel, {
+              contents: [{ role: 'user', parts: [{ text: stylePrompt }] }],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: {
+                  voiceConfig: { prebuiltVoiceConfig: { voiceName } }
                 }
-              })
-            });
+              }
+            }, 12000);
             if (!res.ok) {
               if (res.status === 404 || res.status === 400) {
                 if (cachedTtsModel === ttsModel) cachedTtsModel = null;
                 deadModel = true;
                 break;
               }
+              if (res.status === 401 || res.status === 403 || res.status === 429) {
+                deadModel = true;
+                break;
+              }
               continue;
             }
-            const j = await res.json();
             const parts = ((((j && j.candidates) || [])[0] || {}).content || {}).parts || [];
             const aud = parts.find((p) => p && p.inlineData && p.inlineData.data);
             if (aud && aud.inlineData && aud.inlineData.data) {
@@ -2369,6 +2333,8 @@ function setupIpc() {
             if (buf.length > 100) {
               return { ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/mpeg', engine: 'openai-buttery-tts:' + ttsModel + ':' + voiceChoice };
             }
+          } else if (res.status === 401 || res.status === 403 || res.status === 429) {
+            break;
           }
         } catch (_) { /* try fallback */ }
       }
@@ -2410,9 +2376,6 @@ function setupIpc() {
         } catch (_) { /* try next */ }
       }
     }
-
-    const edgeOut = await synthesizeEdgeNeuralTts(spokenText, langHint).catch(() => null);
-    if (edgeOut && edgeOut.ok) return edgeOut;
 
     const winRtOut = await synthesizeWinRtNeuralTts(spokenText, langHint).catch(() => null);
     if (winRtOut && winRtOut.ok) return winRtOut;
@@ -2504,12 +2467,13 @@ function setupIpc() {
     };
 
     const callLiveModel = async (turnUserText, includeFrame) => {
-      const geminiKey = await keyStore.getAsync('gemini');
-      const activeKey = geminiKey || await keyStore.getAsync();
-      if (!activeKey) throw new Error('Add an API key in Settings to use Live Mode.');
+      const activeKey = await keyStore.getAsync();
+      const geminiKey = (activeKey && keyStore.detectProvider(activeKey) === 'gemini')
+        ? activeKey
+        : await keyStore.getAsync('gemini');
+      if (!activeKey && !geminiKey) throw new Error('Add an API key in Settings to use Live Mode.');
 
       if (geminiKey) {
-        const isVertexExpress = /^AQ\./i.test(geminiKey.trim());
         const contents = [];
         for (const h of history) {
           if (!h || !h.text) continue;
@@ -2525,12 +2489,12 @@ function setupIpc() {
         contents.push({ role: 'user', parts: userParts });
 
         // Locked Live Mode model: Gemini 3.5 Flash-Lite on Medium thinking
-        const liveModelOrder = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+        const baseLiveOrder = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+        const liveModelOrder = cachedLiveTurnModel
+          ? [cachedLiveTurnModel, ...baseLiveOrder.filter((m) => m !== cachedLiveTurnModel)]
+          : baseLiveOrder;
         let lastErr = null;
         for (const mId of liveModelOrder) {
-          const url = isVertexExpress
-            ? ('https://aiplatform.googleapis.com/v1/publishers/google/models/' + mId + ':generateContent?key=' + encodeURIComponent(geminiKey))
-            : ('https://generativelanguage.googleapis.com/v1beta/models/' + mId + ':generateContent?key=' + encodeURIComponent(geminiKey));
           const tryGeminiOnce = async (withThinking) => {
             const genCfg = { temperature: 0.55, maxOutputTokens: 1024 };
             if (withThinking) {
@@ -2540,32 +2504,41 @@ function setupIpc() {
                 genCfg.thinkingConfig = { thinkingBudget: 2048 };
               }
             }
-            const res = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              signal: ac.signal,
-              body: JSON.stringify({
-                systemInstruction: { parts: [{ text: systemPrompt }] },
-                contents,
-                generationConfig: genCfg
-              })
-            });
-            const data = await res.json().catch(() => ({}));
-            return { res, data };
+            return await fetchGoogleGenAi(geminiKey, mId, {
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents,
+              generationConfig: genCfg
+            }, ac.signal);
           };
           let { res, data } = await tryGeminiOnce(true);
           if (!res.ok && res.status === 400 && /thinking/i.test(JSON.stringify(data))) {
             ({ res, data } = await tryGeminiOnce(false));
           }
           if (res.ok && data && Array.isArray(data.candidates) && data.candidates.length) {
+            cachedLiveTurnModel = mId;
             const parts = (data.candidates[0].content && data.candidates[0].content.parts) || [];
             const txt = parts.filter((p) => !p.thought && p.text).map((p) => p.text).join('');
             return { text: txt, model: mId };
           }
+          if (cachedLiveTurnModel === mId) cachedLiveTurnModel = null;
           const errMsg = (data && data.error && data.error.message) || ('HTTP ' + res.status);
           lastErr = new Error(errMsg);
-          if (res.status === 400 || res.status === 404 || /not found|not supported|deprecated/i.test(errMsg)) continue;
+          if (res.status === 400 || res.status === 403 || res.status === 404 || /not found|not supported|deprecated/i.test(errMsg)) continue;
           break;
+        }
+        // Fallback through GeminiClient router (handles runtime candidate aliases + Vertex fallback cleanly)
+        try {
+          const routerResp = await gemini.gemini.generate('gemini-3.5-flash-lite', {
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents,
+            generationConfig: { temperature: 0.55, maxOutputTokens: 1024 }
+          }, { signal: ac.signal, key: geminiKey, timeoutMs: 45000 });
+          const rCand = (routerResp && Array.isArray(routerResp.candidates) && routerResp.candidates[0]) || {};
+          const rParts = (rCand.content && Array.isArray(rCand.content.parts)) ? rCand.content.parts : [];
+          const rTxt = rParts.filter((p) => p && !p.thought && p.text).map((p) => p.text).join('').trim();
+          if (rTxt) return { text: rTxt, model: 'gemini-3.5-flash-lite' };
+        } catch (e) {
+          lastErr = e || lastErr;
         }
         const fallbackOut = await callActiveProviderFallback(turnUserText, includeFrame, 'gemini').catch(() => null);
         if (fallbackOut && fallbackOut.text) return fallbackOut;

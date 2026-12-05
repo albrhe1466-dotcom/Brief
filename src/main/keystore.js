@@ -48,7 +48,7 @@ class KeyStore {
     if (this.initialized) return;
     this.initialized = true;
     await this.getAsync();
-    for (const p of ['gemini', 'openai', 'anthropic', 'openrouter']) {
+    for (const p of ['gemini', 'openai', 'anthropic', 'openrouter', 'elevenlabs']) {
       await this.getAsync(p);
     }
   }
@@ -168,6 +168,30 @@ class KeyStore {
     }
   }
 
+  async setAuxiliary(slot, key) {
+    const k = String(key || '').trim();
+    const s = String(slot || '').toLowerCase().trim();
+    if (!k) throw new Error('The key is empty.');
+    if (!s) throw new Error('Invalid auxiliary slot.');
+    if (!(await this.available())) {
+      throw new Error('OS encryption is not available, so the key cannot be stored securely.');
+    }
+    const enc = typeof safeStorage.encryptStringAsync === 'function'
+      ? await safeStorage.encryptStringAsync(k)
+      : safeStorage.encryptString(k);
+    fs.mkdirSync(this.dir, { recursive: true });
+    fs.writeFileSync(this.providerFile(s), enc);
+    this.providerCaches[s] = k;
+  }
+
+  removeAuxiliary(slot) {
+    const s = String(slot || '').toLowerCase().trim();
+    if (!s) return;
+    delete this.providerCaches[s];
+    const pf = this.providerFile(s);
+    try { if (fs.existsSync(pf)) fs.unlinkSync(pf); } catch (_) {}
+  }
+
   remove(provider) {
     if (provider) {
       const p = String(provider).toLowerCase();
@@ -184,7 +208,7 @@ class KeyStore {
     this.providerCaches = {};
     try {
       if (fs.existsSync(this.file)) fs.unlinkSync(this.file);
-      for (const p of ['gemini', 'openai', 'anthropic', 'openrouter']) {
+      for (const p of ['gemini', 'openai', 'anthropic', 'openrouter', 'elevenlabs']) {
         const pf = this.providerFile(p);
         if (fs.existsSync(pf)) fs.unlinkSync(pf);
       }

@@ -9040,6 +9040,23 @@
       animation: liveDockFloat 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
     #live-caption-box.is-user-interim { font-style: italic; color: #cbd5e1; }
+    .live-word-span {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(5px) scale(0.97);
+      filter: blur(1.8px);
+      animation: liveWordFadeIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .live-word-span.instant {
+      opacity: 1;
+      transform: none;
+      filter: none;
+      animation: none;
+    }
+    @keyframes liveWordFadeIn {
+      0% { opacity: 0; transform: translateY(5px) scale(0.97); filter: blur(1.8px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
 
     #live-type-bar {
       width: 100%;
@@ -9080,6 +9097,44 @@
       flex: 0 0 auto;
     }
     #live-type-send:hover { background: #3b82f6; }
+
+    #live-voice-key-bar {
+      width: 100%;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 20, 30, 0.90);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+    }
+    #live-voice-key-bar.visible { display: flex; }
+    #live-voice-key-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #f8fafc;
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+    #live-voice-key-input::placeholder { color: #94a3b8; }
+    #live-voice-key-save {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: none;
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    #live-voice-key-save:hover { background: #0ea5e9; }
 
     #live-control-perm-card {
       width: 100%;
@@ -11074,6 +11129,11 @@
           </svg>
         </button>
       </div>
+
+      <div id="live-voice-key-bar">
+        <input id="live-voice-key-input" type="password" placeholder="Optional ElevenLabs API key (Claude Buttery engine)…" autocomplete="off" />
+        <button id="live-voice-key-save" type="button">Save</button>
+      </div>
     </div>
 
     <div id="live-plus-tray" role="menu">
@@ -11083,6 +11143,12 @@
           <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"></path>
         </svg>
         <span>Type Message</span>
+      </button>
+      <button class="live-tray-item" id="live-tray-voicekey" type="button">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12h3l2-6 4 12 3-9 2 3h4"></path>
+        </svg>
+        <span>Claude Buttery Key (ElevenLabs)</span>
       </button>
       <button class="live-tray-item" id="live-tray-screenshare" type="button">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -11262,6 +11328,7 @@
           runWork: (payload) => callAndroidAsync('runWorkAsync', payload),
           runLiveTurn: (payload) => callAndroidAsync('runLiveTurnAsync', payload),
           synthesizeLiveVoice: (payload) => callAndroidAsync('synthesizeLiveVoiceAsync', payload),
+          saveElevenLabsVoiceKey: async () => ({ ok: false }),
           abortLiveMode: async () => JSON.parse(window.BriefAndroidBridge.abortLiveMode()),
           syncLiveOrbState: async (st) => {
             try { window.BriefAndroidBridge.setLiveModeActive(!!(st && st.active)); } catch (_) {}
@@ -18824,7 +18891,7 @@
       ==================================================================== */
 
       const BRIEF_NEWS_VERSION = '2.2.0-beta';
-      const BRIEF_BUILD_NUMBER = 241;
+      const BRIEF_BUILD_NUMBER = 242;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -22213,13 +22280,147 @@
         pushLiveOrbSync();
       }
 
+      function playLiveUiSound(kind) {
+        if (LiveState.silentMode && kind !== 'unmute' && kind !== 'close') return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          const ctx = LiveState.audioCtx || new AC();
+          LiveState.audioCtx = ctx;
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          const now = ctx.currentTime + 0.01;
+          const seqMap = {
+            open: { notes: [523.25, 659.25, 783.99, 1046.5], step: 0.055, dur: 0.34, gain: 0.075, type: 'sine' },
+            'work-start': { notes: [293.66, 440.0, 587.33, 880.0], step: 0.06, dur: 0.36, gain: 0.07, type: 'triangle' },
+            'perm-prompt': { notes: [392.0, 587.33], step: 0.075, dur: 0.30, gain: 0.07, type: 'sine' },
+            mute: { notes: [440.0, 329.63], step: 0.05, dur: 0.20, gain: 0.055, type: 'sine' },
+            unmute: { notes: [329.63, 493.88], step: 0.05, dur: 0.22, gain: 0.055, type: 'sine' },
+            close: { notes: [659.25, 493.88, 392.0], step: 0.055, dur: 0.24, gain: 0.06, type: 'sine' }
+          };
+          const cfg = seqMap[kind] || seqMap.open;
+          cfg.notes.forEach((freq, idx) => {
+            const t0 = now + idx * cfg.step;
+            const osc = ctx.createOscillator();
+            const sub = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = cfg.type;
+            sub.type = 'sine';
+            osc.frequency.setValueAtTime(freq, t0);
+            sub.frequency.setValueAtTime(freq * 2, t0);
+            gain.gain.setValueAtTime(0.0001, t0);
+            gain.gain.exponentialRampToValueAtTime(cfg.gain, t0 + 0.016);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + cfg.dur);
+            const subGain = ctx.createGain();
+            subGain.gain.value = 0.22;
+            osc.connect(gain);
+            sub.connect(subGain);
+            subGain.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t0);
+            sub.start(t0);
+            osc.stop(t0 + cfg.dur + 0.03);
+            sub.stop(t0 + cfg.dur + 0.03);
+          });
+        } catch (_) {}
+      }
+
+      function renderLiveWordsAnimated(el, text, opts) {
+        if (!el) return;
+        const clean = String(text || '').trim();
+        const tokens = clean ? clean.split(/\s+/) : [];
+        const incremental = !!(opts && opts.incremental);
+        const staggerMs = (opts && opts.staggerMs) || (incremental ? 45 : 62);
+        const instant = !!(opts && opts.instant);
+
+        if (!tokens.length) {
+          el.innerHTML = '';
+          el._lastFullAnimText = '';
+          return;
+        }
+
+        if (instant) {
+          if (el._lastFullAnimText === clean) return;
+          el._lastFullAnimText = clean;
+          el.innerHTML = '';
+          for (let i = 0; i < tokens.length; i += 1) {
+            const sp = document.createElement('span');
+            sp.className = 'live-word-span instant';
+            sp.dataset.w = tokens[i];
+            sp.textContent = tokens[i];
+            el.appendChild(sp);
+            if (i < tokens.length - 1) el.appendChild(document.createTextNode(' '));
+          }
+          return;
+        }
+
+        if (incremental) {
+          el._lastFullAnimText = '';
+          const existing = Array.from(el.querySelectorAll('.live-word-span'));
+          if (!existing.length || (existing[0].dataset.w || '') !== tokens[0]) {
+            el.innerHTML = '';
+            for (let i = 0; i < tokens.length; i += 1) {
+              const sp = document.createElement('span');
+              sp.className = 'live-word-span';
+              sp.dataset.w = tokens[i];
+              sp.style.animationDelay = Math.min(1800, i * staggerMs) + 'ms';
+              sp.textContent = tokens[i];
+              el.appendChild(sp);
+              if (i < tokens.length - 1) el.appendChild(document.createTextNode(' '));
+            }
+          } else {
+            let matchLen = 0;
+            while (matchLen < existing.length && matchLen < tokens.length && existing[matchLen].dataset.w === tokens[matchLen]) {
+              matchLen += 1;
+            }
+            if (matchLen < existing.length) {
+              const anchor = existing[matchLen];
+              while (anchor && anchor.nextSibling) anchor.parentNode.removeChild(anchor.nextSibling);
+              if (anchor && anchor.parentNode) anchor.parentNode.removeChild(anchor);
+            }
+            for (let i = matchLen; i < tokens.length; i += 1) {
+              if (el.childNodes.length > 0 && el.lastChild && el.lastChild.nodeType !== 3) {
+                el.appendChild(document.createTextNode(' '));
+              }
+              const sp = document.createElement('span');
+              sp.className = 'live-word-span';
+              sp.dataset.w = tokens[i];
+              sp.style.animationDelay = Math.min(900, (i - matchLen) * staggerMs) + 'ms';
+              sp.textContent = tokens[i];
+              el.appendChild(sp);
+              if (i < tokens.length - 1) el.appendChild(document.createTextNode(' '));
+            }
+          }
+          el.scrollTop = el.scrollHeight;
+          return;
+        }
+
+        if (el._lastFullAnimText === clean) return;
+        el._lastFullAnimText = clean;
+        el.innerHTML = '';
+        for (let i = 0; i < tokens.length; i += 1) {
+          const sp = document.createElement('span');
+          sp.className = 'live-word-span';
+          sp.dataset.w = tokens[i];
+          sp.style.animationDelay = Math.min(2600, i * staggerMs) + 'ms';
+          sp.textContent = tokens[i];
+          el.appendChild(sp);
+          if (i < tokens.length - 1) el.appendChild(document.createTextNode(' '));
+        }
+        el.scrollTop = el.scrollHeight;
+      }
+
       function showLiveCaption(text, isInterimUser) {
         const box = $('live-caption-box');
         if (!box) return;
         const clean = String(text || '').trim();
         const shouldShow = !!clean && (LiveState.silentMode || LiveState.subtitlesOn || isInterimUser || LiveState.cameraOn || LiveState.screenShareOn || LiveState.controlling || LiveState.phase === 'speaking');
         box.classList.toggle('is-user-interim', !!isInterimUser);
-        box.textContent = clean;
+        if (!clean) {
+          box.innerHTML = '';
+          box._lastFullAnimText = '';
+        } else {
+          renderLiveWordsAnimated(box, clean, { incremental: !!isInterimUser, staggerMs: isInterimUser ? 42 : 62 });
+        }
         box.classList.toggle('visible', shouldShow);
       }
 
@@ -22238,10 +22439,11 @@
         feed.innerHTML = '';
         for (const t of LiveState.turns) {
           const d = createElement('div', {
-            className: t.role === 'user' ? 'live-turn-user' : 'live-turn-assistant',
-            text: t.text
+            className: t.role === 'user' ? 'live-turn-user' : 'live-turn-assistant'
           });
           d.setAttribute('dir', 'auto');
+          renderLiveWordsAnimated(d, t.text, { incremental: false, staggerMs: 56, instant: !!t._animated });
+          t._animated = true;
           feed.appendChild(d);
         }
         feed.scrollTop = feed.scrollHeight;
@@ -22752,10 +22954,26 @@
                 if (!LiveState.active || LiveState.silentMode) return;
                 if (!decoded || !decoded.duration || decoded.duration < 0.05) throw new Error('empty-decoded');
                 const src = ctx.createBufferSource();
+                const warmLow = ctx.createBiquadFilter();
+                warmLow.type = 'lowshelf';
+                warmLow.frequency.value = 175;
+                warmLow.gain.value = 2.8;
+                const deHarsh = ctx.createBiquadFilter();
+                deHarsh.type = 'peaking';
+                deHarsh.frequency.value = 4200;
+                deHarsh.Q.value = 1.35;
+                deHarsh.gain.value = -2.4;
+                const air = ctx.createBiquadFilter();
+                air.type = 'highshelf';
+                air.frequency.value = 9500;
+                air.gain.value = 1.0;
                 const analyser = ctx.createAnalyser();
                 analyser.fftSize = 256;
                 src.buffer = decoded;
-                src.connect(analyser);
+                src.connect(warmLow);
+                warmLow.connect(deHarsh);
+                deHarsh.connect(air);
+                air.connect(analyser);
                 analyser.connect(ctx.destination);
                 LiveState.ttsSource = src;
                 LiveState.ttsAnalyser = analyser;
@@ -22842,6 +23060,7 @@
         if (box) box.textContent = taskDesc;
         if (card) card.classList.add('visible');
         LiveState.pendingControlTask = taskDesc;
+        playLiveUiSound('perm-prompt');
 
         const askLine = 'Brief wants to control your ' + devWord + ' with elevated risk. Tap Allow Control or say yes to proceed.';
         showLiveCaption(askLine, false);
@@ -22923,6 +23142,7 @@
             if (api && api.runWork) {
               LiveState.controlling = true;
               setLivePhase('controlling');
+              playLiveUiSound('work-start');
               const startMsg = 'Taking control now.';
               showLiveCaption(startMsg, false);
               await speakBriefButteryVoice(startMsg);
@@ -23481,9 +23701,11 @@
         if (onSvg) onSvg.style.display = LiveState.micMuted ? 'none' : '';
         if (offSvg) offSvg.style.display = LiveState.micMuted ? '' : 'none';
         if (LiveState.micMuted) {
+          playLiveUiSound('mute');
           stopLiveMicrophoneLoop();
           if (LiveState.phase === 'listening') setLivePhase('idle');
         } else {
+          playLiveUiSound('unmute');
           setLivePhase('listening');
           startLiveMicrophoneLoop();
         }
@@ -23553,6 +23775,8 @@
         LiveState._previewInFlight = false;
         const typeBar = $('live-type-bar');
         if (typeBar) typeBar.classList.remove('visible');
+        const vkBar = $('live-voice-key-bar');
+        if (vkBar) vkBar.classList.remove('visible');
         const subBtn = $('live-subtitle-btn');
         if (subBtn) subBtn.classList.toggle('is-active', !!LiveState.subtitlesOn);
         const rc = $('live-research-card');
@@ -23566,6 +23790,7 @@
           scr.classList.add('open');
         }
         setLivePhase(LiveState.micMuted ? 'idle' : 'listening');
+        playLiveUiSound('open');
         if (!LiveState.rafId) LiveState.rafId = requestAnimationFrame(renderLiveAuraFrame);
         startLiveMicrophoneLoop();
       }
@@ -23573,6 +23798,7 @@
       function closeBriefLiveMode() {
         if (!LiveState.active) return;
         LiveState.active = false;
+        playLiveUiSound('close');
         if (LiveState.pendingControlResolver) {
           LiveState.pendingControlResolver(false);
         }
@@ -23738,6 +23964,41 @@
             if (ev.key === 'Enter' && !ev.shiftKey) {
               ev.preventDefault();
               submitLiveTypeBar();
+            }
+          });
+        }
+        const vkTrayItem = $('live-tray-voicekey');
+        const vkBarEl = $('live-voice-key-bar');
+        const vkInputEl = $('live-voice-key-input');
+        const vkSaveEl = $('live-voice-key-save');
+        const saveVkBar = async () => {
+          if (!vkInputEl) return;
+          const val = String(vkInputEl.value || '').trim();
+          vkInputEl.value = '';
+          if (api && api.saveElevenLabsVoiceKey) {
+            const res = await api.saveElevenLabsVoiceKey(val).catch(() => ({ ok: false }));
+            if (res && res.ok) {
+              if (vkBarEl) vkBarEl.classList.remove('visible');
+              showToast(res.has ? 'Saved Claude Buttery (ElevenLabs) voice key.' : 'Removed ElevenLabs voice key.', 'ok');
+              return;
+            }
+          }
+          showToast('ElevenLabs voice key is supported on Desktop.', 'warn');
+        };
+        if (vkTrayItem && vkBarEl) {
+          vkTrayItem.addEventListener('click', () => {
+            if (tray) tray.classList.remove('open');
+            const open = !vkBarEl.classList.contains('visible');
+            vkBarEl.classList.toggle('visible', open);
+            if (open && vkInputEl) vkInputEl.focus();
+          });
+        }
+        if (vkSaveEl) vkSaveEl.addEventListener('click', saveVkBar);
+        if (vkInputEl) {
+          vkInputEl.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') {
+              ev.preventDefault();
+              saveVkBar();
             }
           });
         }

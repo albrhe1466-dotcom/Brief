@@ -62,6 +62,7 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   runWork: (payload) => ipcRenderer.invoke('agent:work', payload),
   runLiveTurn: (payload) => ipcRenderer.invoke('live:turn', payload),
   synthesizeLiveVoice: (payload) => ipcRenderer.invoke('live:tts', payload),
+  saveElevenLabsVoiceKey: (key) => ipcRenderer.invoke('live:elevenlabs-key', { key }),
   abortLiveMode: () => ipcRenderer.invoke('live:abort'),
   syncLiveOrbState: (state) => ipcRenderer.invoke('live:orb-state', state),
   minimizeToLiveOrb: () => ipcRenderer.invoke('live:orb-action', { action: 'minimize-to-orb' }),

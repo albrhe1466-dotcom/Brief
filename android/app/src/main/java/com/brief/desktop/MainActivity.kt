@@ -235,7 +235,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=241")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=242")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -498,7 +498,7 @@ class MainActivity : AppCompatActivity() {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 241
+            pkgInfo?.versionCode ?: 242
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -1242,15 +1242,12 @@ class MainActivity : AppCompatActivity() {
                 val resObj = withContext(Dispatchers.IO) {
                     val geminiKey = vault.getKey(ProviderId.GEMINI)
                     if (!geminiKey.isNullOrBlank()) {
+                        val trimmedGem = geminiKey.trim()
                         val stylePrompt = "Speak in a warm, velvety, smooth, buttery Southern-British mid-low conversational voice (like Claude's Buttery persona) with calm unhurried pacing and natural expression, in the exact language of the text below (English, Arabic, Hindi, or any language). Read ONLY the text:\n\n$text"
-                        val isVertex = geminiKey.trim().startsWith("AQ.", ignoreCase = true)
+                        val isVertex = trimmedGem.startsWith("AQ.", ignoreCase = true)
                         for (ttsModel in listOf("gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts")) {
+                            var deadModel = false
                             for (voiceName in listOf("Umbriel", "Enceladus", "Charon")) {
-                                val url = if (isVertex) {
-                                    "https://aiplatform.googleapis.com/v1/publishers/google/models/$ttsModel:generateContent?key=${URLEncoder.encode(geminiKey, "UTF-8")}"
-                                } else {
-                                    "https://generativelanguage.googleapis.com/v1beta/models/$ttsModel:generateContent?key=${URLEncoder.encode(geminiKey, "UTF-8")}"
-                                }
                                 val bodyJson = JSONObject().apply {
                                     put("contents", JSONArray().put(JSONObject().apply {
                                         put("role", "user")
@@ -1261,47 +1258,75 @@ class MainActivity : AppCompatActivity() {
                                         put("speechConfig", JSONObject().put("voiceConfig", JSONObject().put("prebuiltVoiceConfig", JSONObject().put("voiceName", voiceName))))
                                     })
                                 }
+                                val bodyStr = bodyJson.toString()
+                                val primaryUrl = "https://generativelanguage.googleapis.com/v1beta/models/$ttsModel:generateContent"
                                 val req = Request.Builder()
-                                    .url(url)
-                                    .post(bodyJson.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                                    .url(primaryUrl)
+                                    .header("x-goog-api-key", trimmedGem)
+                                    .post(bodyStr.toRequestBody("application/json; charset=utf-8".toMediaType()))
                                     .build()
                                 val call = updateHttp.newCall(req)
                                 liveActiveCall = call
-                                val r = runCatching { call.execute() }.getOrNull()
-                                if (r != null) {
-                                    r.use { resp ->
-                                        if (resp.isSuccessful) {
-                                            val j = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
-                                            val parts = j?.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
-                                            if (parts != null) {
-                                                for (i in 0 until parts.length()) {
-                                                    val inlineData = parts.optJSONObject(i)?.optJSONObject("inlineData")
-                                                    val rawB64 = inlineData?.optString("data").orEmpty()
-                                                    if (rawB64.isNotBlank()) {
-                                                        val mime = inlineData?.optString("mimeType", "audio/L16").orEmpty().lowercase()
-                                                        return@withContext if (mime.contains("l16") || mime.contains("pcm")) {
-                                                            val rateM = Regex("rate=(\\d+)").find(mime)
-                                                            val sr = rateM?.groupValues?.get(1)?.toIntOrNull()?.coerceAtLeast(8000) ?: 24000
-                                                            val wavBytes = pcm24kToWavBytes(Base64.decode(rawB64, Base64.DEFAULT), sr)
-                                                            JSONObject()
-                                                                .put("ok", true)
-                                                                .put("audioBase64", Base64.encodeToString(wavBytes, Base64.NO_WRAP))
-                                                                .put("mimeType", "audio/wav")
-                                                                .put("engine", "gemini-buttery-tts:$ttsModel:$voiceName")
-                                                        } else {
-                                                            JSONObject()
-                                                                .put("ok", true)
-                                                                .put("audioBase64", rawB64)
-                                                                .put("mimeType", inlineData?.optString("mimeType") ?: "audio/wav")
-                                                                .put("engine", "gemini-buttery-tts:$ttsModel:$voiceName")
-                                                        }
-                                                    }
-                                                }
+                                var gotCode = 0
+                                var gotBody = ""
+                                var succeeded = false
+                                runCatching {
+                                    call.execute().use { resp ->
+                                        gotCode = resp.code
+                                        gotBody = resp.body?.string().orEmpty()
+                                        succeeded = resp.isSuccessful
+                                    }
+                                }
+                                if (!succeeded && isVertex && (gotCode == 403 || gotCode == 404 || gotCode == 400)) {
+                                    val vxUrl = "https://aiplatform.googleapis.com/v1/publishers/google/models/$ttsModel:generateContent?key=${URLEncoder.encode(trimmedGem, "UTF-8")}"
+                                    val vxReq = Request.Builder()
+                                        .url(vxUrl)
+                                        .post(bodyStr.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                                        .build()
+                                    runCatching {
+                                        updateHttp.newCall(vxReq).execute().use { vResp ->
+                                            if (vResp.isSuccessful) {
+                                                gotCode = vResp.code
+                                                gotBody = vResp.body?.string().orEmpty()
+                                                succeeded = true
                                             }
                                         }
                                     }
                                 }
+                                if (succeeded) {
+                                    val j = runCatching { JSONObject(gotBody) }.getOrNull()
+                                    val parts = j?.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+                                    if (parts != null) {
+                                        for (i in 0 until parts.length()) {
+                                            val inlineData = parts.optJSONObject(i)?.optJSONObject("inlineData")
+                                            val rawB64 = inlineData?.optString("data").orEmpty()
+                                            if (rawB64.isNotBlank()) {
+                                                val mime = inlineData?.optString("mimeType", "audio/L16").orEmpty().lowercase()
+                                                return@withContext if (mime.contains("l16") || mime.contains("pcm")) {
+                                                    val rateM = Regex("rate=(\\d+)").find(mime)
+                                                    val sr = rateM?.groupValues?.get(1)?.toIntOrNull()?.coerceAtLeast(8000) ?: 24000
+                                                    val wavBytes = pcm24kToWavBytes(Base64.decode(rawB64, Base64.DEFAULT), sr)
+                                                    JSONObject()
+                                                        .put("ok", true)
+                                                        .put("audioBase64", Base64.encodeToString(wavBytes, Base64.NO_WRAP))
+                                                        .put("mimeType", "audio/wav")
+                                                        .put("engine", "gemini-buttery-tts:$ttsModel:$voiceName")
+                                                } else {
+                                                    JSONObject()
+                                                        .put("ok", true)
+                                                        .put("audioBase64", rawB64)
+                                                        .put("mimeType", inlineData?.optString("mimeType") ?: "audio/wav")
+                                                        .put("engine", "gemini-buttery-tts:$ttsModel:$voiceName")
+                                                }
+                                            }
+                                        }
+                                    }
+                                } else if (gotCode == 400 || gotCode == 404) {
+                                    deadModel = true
+                                    break
+                                }
                             }
+                            if (deadModel) continue
                         }
                     }
 
@@ -1420,7 +1445,8 @@ class MainActivity : AppCompatActivity() {
                         val activeProv = vault.getActiveProvider()
                         val activeKey = vault.getKey(activeProv)
                         if (!gemKey.isNullOrBlank()) {
-                            val isVertex = gemKey.trim().startsWith("AQ.", ignoreCase = true)
+                            val trimmedGem = gemKey.trim()
+                            val isVertex = trimmedGem.startsWith("AQ.", ignoreCase = true)
                             val contents = JSONArray()
                             val startIdx = maxOf(0, historyArr.length() - 10)
                             for (i in startIdx until historyArr.length()) {
@@ -1437,47 +1463,77 @@ class MainActivity : AppCompatActivity() {
                             contents.put(JSONObject().put("role", "user").put("parts", userParts))
 
                             for (mId in listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-2.5-flash-lite", "gemini-2.5-flash")) {
-                                val url = if (isVertex) {
-                                    "https://aiplatform.googleapis.com/v1/publishers/google/models/$mId:generateContent?key=${URLEncoder.encode(gemKey, "UTF-8")}"
-                                } else {
-                                    "https://generativelanguage.googleapis.com/v1beta/models/$mId:generateContent?key=${URLEncoder.encode(gemKey, "UTF-8")}"
-                                }
-                                val genCfg = JSONObject().put("temperature", 0.55).put("maxOutputTokens", 1024)
-                                if (mId.contains("3.")) {
-                                    genCfg.put("thinkingConfig", JSONObject().put("thinkingLevel", "MEDIUM"))
-                                } else if (mId.contains("2.5")) {
-                                    genCfg.put("thinkingConfig", JSONObject().put("thinkingBudget", 2048))
-                                }
-                                val body = JSONObject()
-                                    .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", sysPrompt))))
-                                    .put("contents", contents)
-                                    .put("generationConfig", genCfg)
-                                val req = Request.Builder()
-                                    .url(url)
-                                    .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-                                    .build()
-                                val c = updateHttp.newCall(req)
-                                liveActiveCall = c
-                                runCatching {
-                                    c.execute().use { resp ->
-                                        val txtBody = resp.body?.string().orEmpty()
-                                        if (resp.isSuccessful) {
-                                            val j = runCatching { JSONObject(txtBody) }.getOrNull()
-                                            val parts = j?.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
-                                            if (parts != null) {
-                                                val out = StringBuilder()
-                                                for (pi in 0 until parts.length()) {
-                                                    val po = parts.optJSONObject(pi) ?: continue
-                                                    if (!po.optBoolean("thought", false)) {
-                                                        out.append(po.optString("text"))
-                                                    }
+                                fun postOnce(withThinking: Boolean): Pair<Int, String> {
+                                    val genCfg = JSONObject().put("temperature", 0.55).put("maxOutputTokens", 1024)
+                                    if (withThinking) {
+                                        if (mId.contains("3.")) {
+                                            genCfg.put("thinkingConfig", JSONObject().put("thinkingLevel", "MEDIUM"))
+                                        } else if (mId.contains("2.5")) {
+                                            genCfg.put("thinkingConfig", JSONObject().put("thinkingBudget", 2048))
+                                        }
+                                    }
+                                    val bodyStr = JSONObject()
+                                        .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", sysPrompt))))
+                                        .put("contents", contents)
+                                        .put("generationConfig", genCfg)
+                                        .toString()
+                                    val primaryUrl = "https://generativelanguage.googleapis.com/v1beta/models/$mId:generateContent"
+                                    val req = Request.Builder()
+                                        .url(primaryUrl)
+                                        .header("x-goog-api-key", trimmedGem)
+                                        .post(bodyStr.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                                        .build()
+                                    val c = updateHttp.newCall(req)
+                                    liveActiveCall = c
+                                    var code = 0
+                                    var bodyTxt = ""
+                                    var ok = false
+                                    runCatching {
+                                        c.execute().use { resp ->
+                                            code = resp.code
+                                            bodyTxt = resp.body?.string().orEmpty()
+                                            ok = resp.isSuccessful
+                                        }
+                                    }
+                                    if (!ok && isVertex && (code == 403 || code == 404 || code == 400)) {
+                                        val vxUrl = "https://aiplatform.googleapis.com/v1/publishers/google/models/$mId:generateContent?key=${URLEncoder.encode(trimmedGem, "UTF-8")}"
+                                        val vxReq = Request.Builder()
+                                            .url(vxUrl)
+                                            .post(bodyStr.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                                            .build()
+                                        runCatching {
+                                            updateHttp.newCall(vxReq).execute().use { vResp ->
+                                                if (vResp.isSuccessful) {
+                                                    code = vResp.code
+                                                    bodyTxt = vResp.body?.string().orEmpty()
+                                                    ok = true
                                                 }
-                                                return out.toString() to mId
                                             }
                                         }
-                                        if (resp.code != 404) throw RuntimeException("HTTP ${resp.code}")
                                     }
-                                }.onFailure { if (it.message?.startsWith("HTTP ") == true) throw it }
+                                    return (if (ok) 200 else code) to bodyTxt
+                                }
+                                var (code, txtBody) = postOnce(true)
+                                if (code == 400 && txtBody.contains("thinking", ignoreCase = true)) {
+                                    val retry = postOnce(false)
+                                    code = retry.first
+                                    txtBody = retry.second
+                                }
+                                if (code == 200) {
+                                    val j = runCatching { JSONObject(txtBody) }.getOrNull()
+                                    val parts = j?.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+                                    if (parts != null) {
+                                        val out = StringBuilder()
+                                        for (pi in 0 until parts.length()) {
+                                            val po = parts.optJSONObject(pi) ?: continue
+                                            if (!po.optBoolean("thought", false)) {
+                                                out.append(po.optString("text"))
+                                            }
+                                        }
+                                        return out.toString() to mId
+                                    }
+                                }
+                                if (code == 400 || code == 403 || code == 404) continue
                             }
                         }
 

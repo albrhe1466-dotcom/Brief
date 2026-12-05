@@ -1,6 +1,6 @@
 {
   "version": "2.2.0-beta",
-  "build": 241,
+  "build": 242,
   "releasedAt": "2026-12-05",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
@@ -11,8 +11,8 @@
   "bullets": [
     "Brief Live Mode Button Next to Mic: Tap to morph into full-screen opaque Live Mode with slow oceanic audio waves (blue when idle or speaking, white & silver-gray when listening for your voice, plus top Interrupt pill and live mic selector arrow).",
     "Camera Highlight Mode & Lock-On Tracker: Ask Brief where items are (cloves, saffron, tools) — dims the room softly while shrinking & locking a luminous spotlight tightly onto objects using Gemini 3.5 Flash-Lite (Medium thinking).",
-    "Buttery Neural Voice (Zero Legacy Engines): Authentic warm, smooth Buttery voice powered by Gemini 3.1 / 2.5 Flash TTS (Umbriel / Enceladus / Charon), OpenAI gpt-4o-mini-tts (ballad), OpenRouter gpt-4o-audio-preview, Edge Neural (en-GB-RyanNeural), and Windows WinRT OneCore voices across all providers including Anthropic.",
-    "4K Draggable Liquid-Glass Orb, Radial Mute Morph & Adaptive Live Subtitles: Clean pre-compressor voice detection, 520ms expanding circle fade from white to sapphire blue on mute/unmute across the Aura & Orb, streamlined top bar without duplicate dots, live spoken words & audio output during both chat and work, and an interactive Elevated-Risk Control Permission prompt above the aura (build 241)."
+    "Buttery Neural Voice (Zero Legacy Engines): Optional official ElevenLabs engine (the exact voice powering Claude Buttery) alongside warm Orus / Umbriel / Enceladus Gemini 2.5 Flash TTS, OpenAI gpt-4o-mini-tts (ballad), OpenRouter gpt-4o-audio-preview, and Windows WinRT OneCore voices with analog warmth EQ.",
+    "4K Draggable Liquid-Glass Orb, Studio Warmth & Word Fade-In Subtitles: Fixed AQ. key routing via generativelanguage.googleapis.com, studio harmonic UI sounds for conversation and live work start, word-by-word fade-in subtitles for both user and Brief, and clean pre-compressor adaptive VAD (build 242)."
   ],
   "photos": [
     {
