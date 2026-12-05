@@ -2296,7 +2296,7 @@ function setupIpc() {
                   voiceConfig: { prebuiltVoiceConfig: { voiceName } }
                 }
               }
-            }, 7500);
+            }, 12000);
             if (!res.ok) {
               if (res.status === 404 || res.status === 400) {
                 if (cachedTtsModel === ttsModel) cachedTtsModel = null;

@@ -22944,104 +22944,107 @@
         try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (_) {}
       }
 
-      function splitSpeechSentences(text) {
-        const raw = String(text || '').replace(/\s+/g, ' ').trim();
-        if (!raw) return [];
-        const parts = raw.match(/[^.!?؟\n]+[.!?؟\n]*/g) || [raw];
-        const out = [];
-        let buf = '';
-        for (const p of parts) {
-          const t = p.trim();
-          if (!t) continue;
-          buf = buf ? (buf + ' ' + t) : t;
-          if (buf.length >= 26 || out.length === 0 && buf.split(/\s+/).length >= 5) {
-            out.push(buf);
-            buf = '';
-          }
-        }
-        if (buf) {
-          if (out.length && buf.length < 18) out[out.length - 1] += ' ' + buf;
-          else out.push(buf);
-        }
-        return out.length ? out : [raw];
+      function isCleanSpokenTranscript(txt) {
+        const t = String(txt || '').trim();
+        if (!t) return false;
+        if (/^(?:0+|[\s.\-_,!?…:;'"`~*]+|\[[^\]]+\]|\([^)]+\))$/.test(t)) return false;
+        return /[\p{L}\p{N}]/u.test(t) && (t.replace(/[\s0.\-_,!?…:;'"`~*]+/g, '').length >= 2 || /[\p{L}]/u.test(t));
       }
 
-      async function playSingleTtsChunk(tts, chunkText, langHint) {
-        if (!LiveState.active || LiveState.silentMode) return;
-        if (tts && tts.spokenNatively) return;
-        if (tts && tts.ok && tts.audioBase64) {
-          let playedWebAudio = false;
-          try {
-            const ctx = LiveState.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-            LiveState.audioCtx = ctx;
-            if (ctx.state === 'suspended') await ctx.resume();
-            const bin = atob(tts.audioBase64);
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-            const decoded = await ctx.decodeAudioData(bytes.buffer.slice(0));
+      async function speakBriefButteryVoice(text) {
+        const clean = String(text || '').replace(/\*\*|__|`/g, '').trim();
+        if (!clean || !LiveState.active || !/[\p{L}\p{N}]/u.test(clean)) return;
+        showLiveCaption(clean, false);
+        if (LiveState.silentMode) return;
+        stopLiveMicrophoneLoop();
+        setLivePhase('speaking');
+        const langHint = /[\u0600-\u06FF]/.test(clean) ? 'ar-SA' : (/[\u0900-\u097F]/.test(clean) ? 'hi-IN' : 'en-GB');
+
+        try {
+          if (api && api.synthesizeLiveVoice) {
+            const tts = await api.synthesizeLiveVoice({ text: clean, langHint });
             if (!LiveState.active || LiveState.silentMode) return;
-            if (!decoded || !decoded.duration || decoded.duration < 0.05) throw new Error('empty-decoded');
-            const src = ctx.createBufferSource();
-            const warmLow = ctx.createBiquadFilter();
-            warmLow.type = 'lowshelf';
-            warmLow.frequency.value = 175;
-            warmLow.gain.value = 2.8;
-            const deHarsh = ctx.createBiquadFilter();
-            deHarsh.type = 'peaking';
-            deHarsh.frequency.value = 4200;
-            deHarsh.Q.value = 1.35;
-            deHarsh.gain.value = -2.4;
-            const air = ctx.createBiquadFilter();
-            air.type = 'highshelf';
-            air.frequency.value = 9500;
-            air.gain.value = 1.0;
-            const analyser = ctx.createAnalyser();
-            analyser.fftSize = 256;
-            src.buffer = decoded;
-            src.connect(warmLow);
-            warmLow.connect(deHarsh);
-            deHarsh.connect(air);
-            air.connect(analyser);
-            analyser.connect(ctx.destination);
-            LiveState.ttsSource = src;
-            LiveState.ttsAnalyser = analyser;
-            const durMs = Math.ceil(decoded.duration * 1000) + 1500;
-            await new Promise((resolve) => {
-              let finished = false;
-              const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
-              const wd = setTimeout(done, durMs);
-              src.onended = done;
-              src.start(0);
-              playedWebAudio = true;
-            });
-            LiveState.ttsSource = null;
-            LiveState.ttsAnalyser = null;
-            return;
-          } catch (_) {
-            if (playedWebAudio) return;
+            if (tts && tts.spokenNatively) {
+              return;
+            }
+            if (tts && tts.ok && tts.audioBase64) {
+              let playedWebAudio = false;
+              try {
+                const ctx = LiveState.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                LiveState.audioCtx = ctx;
+                if (ctx.state === 'suspended') await ctx.resume();
+                const bin = atob(tts.audioBase64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+                const decoded = await ctx.decodeAudioData(bytes.buffer.slice(0));
+                if (!LiveState.active || LiveState.silentMode) return;
+                if (!decoded || !decoded.duration || decoded.duration < 0.05) throw new Error('empty-decoded');
+                const src = ctx.createBufferSource();
+                const warmLow = ctx.createBiquadFilter();
+                warmLow.type = 'lowshelf';
+                warmLow.frequency.value = 175;
+                warmLow.gain.value = 2.8;
+                const deHarsh = ctx.createBiquadFilter();
+                deHarsh.type = 'peaking';
+                deHarsh.frequency.value = 4200;
+                deHarsh.Q.value = 1.35;
+                deHarsh.gain.value = -2.4;
+                const air = ctx.createBiquadFilter();
+                air.type = 'highshelf';
+                air.frequency.value = 9500;
+                air.gain.value = 1.0;
+                const analyser = ctx.createAnalyser();
+                analyser.fftSize = 256;
+                src.buffer = decoded;
+                src.connect(warmLow);
+                warmLow.connect(deHarsh);
+                deHarsh.connect(air);
+                air.connect(analyser);
+                analyser.connect(ctx.destination);
+                LiveState.ttsSource = src;
+                LiveState.ttsAnalyser = analyser;
+                const durMs = Math.ceil(decoded.duration * 1000) + 1800;
+                await new Promise((resolve) => {
+                  let finished = false;
+                  const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
+                  const wd = setTimeout(done, durMs);
+                  src.onended = done;
+                  src.start(0);
+                  playedWebAudio = true;
+                });
+                LiveState.ttsSource = null;
+                LiveState.ttsAnalyser = null;
+                return;
+              } catch (_) {
+                if (playedWebAudio) return;
+              }
+
+              // HTMLAudio fallback if decodeAudioData rejected
+              try {
+                const aud = new Audio('data:' + (tts.mimeType || 'audio/wav') + ';base64,' + tts.audioBase64);
+                LiveState._htmlAudio = aud;
+                await new Promise((resolve) => {
+                  let finished = false;
+                  const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
+                  const wd = setTimeout(done, Math.max(8000, clean.length * 140));
+                  aud.onended = done;
+                  aud.onerror = done;
+                  const pr = aud.play();
+                  if (pr && pr.catch) pr.catch(done);
+                });
+                LiveState._htmlAudio = null;
+                return;
+              } catch (_) {}
+            }
           }
-          try {
-            const aud = new Audio('data:' + (tts.mimeType || 'audio/wav') + ';base64,' + tts.audioBase64);
-            LiveState._htmlAudio = aud;
-            await new Promise((resolve) => {
-              let finished = false;
-              const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
-              const wd = setTimeout(done, Math.max(8000, chunkText.length * 140));
-              aud.onended = done;
-              aud.onerror = done;
-              const pr = aud.play();
-              if (pr && pr.catch) pr.catch(done);
-            });
-            LiveState._htmlAudio = null;
-            return;
-          } catch (_) {}
-        }
+        } catch (_) { /* fall back to tuned browser synthesis */ }
+
         if (!LiveState.active || LiveState.silentMode || !window.speechSynthesis) return;
         await new Promise((resolve) => {
           let finished = false;
           const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
-          const wd = setTimeout(done, Math.max(6000, chunkText.length * 130));
-          const u = new SpeechSynthesisUtterance(chunkText);
+          const wd = setTimeout(done, Math.max(6000, clean.length * 130));
+          const u = new SpeechSynthesisUtterance(clean);
           u.lang = langHint;
           u.pitch = 0.94;
           u.rate = 0.98;
@@ -23063,28 +23066,6 @@
           u.onerror = done;
           try { window.speechSynthesis.speak(u); } catch (_) { done(); }
         });
-      }
-
-      async function speakBriefButteryVoice(text) {
-        const clean = String(text || '').trim();
-        if (!clean || !LiveState.active) return;
-        showLiveCaption(clean, false);
-        if (LiveState.silentMode) return;
-        stopLiveMicrophoneLoop();
-        setLivePhase('speaking');
-        const langHint = /[\u0600-\u06FF]/.test(clean) ? 'ar-SA' : (/[\u0900-\u097F]/.test(clean) ? 'hi-IN' : 'en-GB');
-        const chunks = splitSpeechSentences(clean);
-        const prefetchPromises = chunks.map((ch) => (
-          (api && api.synthesizeLiveVoice)
-            ? api.synthesizeLiveVoice({ text: ch, langHint }).catch(() => null)
-            : Promise.resolve(null)
-        ));
-        for (let i = 0; i < chunks.length; i += 1) {
-          if (!LiveState.active || LiveState.silentMode) break;
-          const tts = await prefetchPromises[i];
-          if (!LiveState.active || LiveState.silentMode) break;
-          await playSingleTtsChunk(tts, chunks[i], langHint);
-        }
       }
 
       function inferLiveControlIntent(userText) {
@@ -23490,13 +23471,13 @@
             }
             if (LiveState.hadSpeechInUtterance) {
               LiveState.micChunks.push(new Float32Array(ch));
-              if (!LiveState._previewInFlight && now - (LiveState._lastInterimAt || 0) > 420 && LiveState.micChunks.length >= 2 && api && api.transcribeVoice) {
+              if (!LiveState._previewInFlight && now - (LiveState._lastInterimAt || 0) > 520 && LiveState.micChunks.length >= 4 && api && api.transcribeVoice) {
                 LiveState._previewInFlight = true;
                 LiveState._lastInterimAt = now;
-                const wavPreview = encodeFloat32ToWavBase64(LiveState.micChunks.slice(-10), LiveState.micSampleRate);
+                const wavPreview = encodeFloat32ToWavBase64(LiveState.micChunks.slice(-14), LiveState.micSampleRate);
                 api.transcribeVoice({ wavBase64: wavPreview, mimeType: 'audio/wav', isLivePreview: true })
                   .then((r) => {
-                    if (r && r.ok && r.text && r.text.trim() && LiveState.active && LiveState.hadSpeechInUtterance) {
+                    if (r && r.ok && r.text && isCleanSpokenTranscript(r.text) && LiveState.active && LiveState.hadSpeechInUtterance) {
                       LiveState.liveInterimText = r.text.trim();
                       showLiveCaption(LiveState.liveInterimText, true);
                     }
@@ -23504,9 +23485,9 @@
                   .catch(() => {})
                   .finally(() => { LiveState._previewInFlight = false; });
               }
-              if (LiveState.micChunks.length >= 48 || (now - LiveState.lastSpeechAt > 480 && LiveState.micChunks.length >= 3)) {
+              if (LiveState.micChunks.length >= 52 || (now - LiveState.lastSpeechAt > 560 && LiveState.micChunks.length >= 4)) {
                 const chunksToSend = LiveState.micChunks.splice(0);
-                const interimFallback = LiveState.liveInterimText;
+                const interimFallback = isCleanSpokenTranscript(LiveState.liveInterimText) ? LiveState.liveInterimText : '';
                 LiveState.hadSpeechInUtterance = false;
                 LiveState._speechStreak = 0;
                 LiveState.liveInterimText = '';
@@ -23515,7 +23496,8 @@
                   const wavB64 = encodeFloat32ToWavBase64(chunksToSend, LiveState.micSampleRate);
                   api.transcribeVoice({ wavBase64: wavB64, mimeType: 'audio/wav', isLivePreview: false })
                     .then((r) => {
-                      const finalTxt = (r && r.ok && r.text && r.text.trim()) ? r.text.trim() : interimFallback;
+                      const rawFin = (r && r.ok && r.text && r.text.trim()) ? r.text.trim() : '';
+                      const finalTxt = isCleanSpokenTranscript(rawFin) ? rawFin : interimFallback;
                       if (finalTxt && LiveState.active) {
                         if (LiveState.pendingControlResolver) {
                           if (/\b(allow|yes|approve|sure|go ahead|do it)\b/i.test(finalTxt)) { LiveState.pendingControlResolver(true); return; }

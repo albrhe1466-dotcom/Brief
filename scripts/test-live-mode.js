@@ -80,7 +80,7 @@ assert(appHtml.includes('id="live-control-perm-card"') && appHtml.includes('Elev
 assert(appHtml.includes('LiveState.morph') && appHtml.includes("globalCompositeOperation = 'destination-in'"), 'Live Aura must smoothly animate Mute/Unmute and phase changes with an expanding radial circle-fade morph');
 assert(appHtml.includes('playLiveUiSound') && appHtml.includes('live-word-span') && appHtml.includes('renderLiveWordsAnimated'), 'Live Mode must play harmonic start/work sounds and fade in spoken words one by one');
 assert(!appHtml.includes('id="live-tray-voicekey"') && !appHtml.includes('id="live-voice-key-bar"'), 'Live Mode + tray must stay clean without the extra Claude Buttery key bar');
-assert(appHtml.includes('splitSpeechSentences') && appHtml.includes('playSingleTtsChunk'), 'Live Mode must pipeline sentence TTS chunks in parallel for instant speech start');
+assert(appHtml.includes('isCleanSpokenTranscript') && !appHtml.includes('splitSpeechSentences'), 'Live Mode must filter noise transcripts cleanly and speak whole-utterance OG Buttery Voice without fragmenting TTS');
 assert(appHtml.includes('background: #04060c !important;'), '#live-mode-screen must stay opaque');
 assert(appHtml.includes('LiveState.wavePhase += 0.016;'), 'Live Aura must move smoothly like a slow ocean wave');
 assert(appHtml.includes('selectedMicDeviceId') && !appHtml.includes('State.settings.selectedMicId'), 'Live Mode must read/write State.settings.selectedMicDeviceId cleanly');
