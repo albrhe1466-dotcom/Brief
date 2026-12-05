@@ -235,7 +235,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=243")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=244")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -493,12 +493,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.2.0-beta"
+        val actualVersionName = pkgInfo?.versionName ?: "2.2.1-beta"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 243
+            pkgInfo?.versionCode ?: 244
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -672,7 +672,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.1-beta")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()

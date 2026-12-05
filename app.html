@@ -10902,7 +10902,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">News · v2.2.0-beta</span>
+          <span class="news-version-pill" id="news-live-version-pill">News · v2.2.1-beta</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -10910,10 +10910,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.2.0-beta — Brief Live Mode, Camera Highlight Spotlight &amp; Buttery Multilingual Voice
+              Brief v2.2.1-beta — Instant Pipelined Voice, Orb Top Subtitles &amp; Clean Live Controls
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              You are on <strong>v2.2.0-beta</strong> · Futuristic Live Voice &amp; Camera mode with real-time spotlight highlighting, Claude-style Buttery voice across English/Arabic/Hindi, multi-source live research with photos, screen share, silent caption mode &amp; Floating Live Orb.
+              You are on <strong>v2.2.1-beta</strong> · Instant sentence-pipelined neural voice right after you reply, Floating Orb top subtitle square during screen share &amp; Live Work, cleaner + tray, reverse portal exit morph, and real-time spotlight highlights.
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -10952,7 +10952,7 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.2.0-beta</span>
+              <span id="news-col-ver-label">What’s New in v2.2.1-beta</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
               <li><strong>Ultra Thinking:</strong> Uses bounded provider reasoning and response caps where supported, without artificial waiting.</li>
@@ -11144,11 +11144,6 @@
           </svg>
         </button>
       </div>
-
-      <div id="live-voice-key-bar">
-        <input id="live-voice-key-input" type="password" placeholder="Optional ElevenLabs API key (Claude Buttery engine)…" autocomplete="off" />
-        <button id="live-voice-key-save" type="button">Save</button>
-      </div>
     </div>
 
     <div id="live-plus-tray" role="menu">
@@ -11158,12 +11153,6 @@
           <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"></path>
         </svg>
         <span>Type Message</span>
-      </button>
-      <button class="live-tray-item" id="live-tray-voicekey" type="button">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 12h3l2-6 4 12 3-9 2 3h4"></path>
-        </svg>
-        <span>Claude Buttery Key (ElevenLabs)</span>
       </button>
       <button class="live-tray-item" id="live-tray-screenshare" type="button">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -18905,8 +18894,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.2.0-beta';
-      const BRIEF_BUILD_NUMBER = 243;
+      const BRIEF_NEWS_VERSION = '2.2.1-beta';
+      const BRIEF_BUILD_NUMBER = 244;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -19072,7 +19061,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.1-beta', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -22955,100 +22944,104 @@
         try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (_) {}
       }
 
-      async function speakBriefButteryVoice(text) {
-        const clean = String(text || '').trim();
-        if (!clean || !LiveState.active) return;
-        showLiveCaption(clean, false);
-        if (LiveState.silentMode) return;
-        stopLiveMicrophoneLoop();
-        setLivePhase('speaking');
-        const langHint = /[\u0600-\u06FF]/.test(clean) ? 'ar-SA' : (/[\u0900-\u097F]/.test(clean) ? 'hi-IN' : 'en-GB');
-
-        try {
-          if (api && api.synthesizeLiveVoice) {
-            const tts = await api.synthesizeLiveVoice({ text: clean, langHint });
-            if (!LiveState.active || LiveState.silentMode) return;
-            if (tts && tts.spokenNatively) {
-              return;
-            }
-            if (tts && tts.ok && tts.audioBase64) {
-              let playedWebAudio = false;
-              try {
-                const ctx = LiveState.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-                LiveState.audioCtx = ctx;
-                if (ctx.state === 'suspended') await ctx.resume();
-                const bin = atob(tts.audioBase64);
-                const bytes = new Uint8Array(bin.length);
-                for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-                const decoded = await ctx.decodeAudioData(bytes.buffer.slice(0));
-                if (!LiveState.active || LiveState.silentMode) return;
-                if (!decoded || !decoded.duration || decoded.duration < 0.05) throw new Error('empty-decoded');
-                const src = ctx.createBufferSource();
-                const warmLow = ctx.createBiquadFilter();
-                warmLow.type = 'lowshelf';
-                warmLow.frequency.value = 175;
-                warmLow.gain.value = 2.8;
-                const deHarsh = ctx.createBiquadFilter();
-                deHarsh.type = 'peaking';
-                deHarsh.frequency.value = 4200;
-                deHarsh.Q.value = 1.35;
-                deHarsh.gain.value = -2.4;
-                const air = ctx.createBiquadFilter();
-                air.type = 'highshelf';
-                air.frequency.value = 9500;
-                air.gain.value = 1.0;
-                const analyser = ctx.createAnalyser();
-                analyser.fftSize = 256;
-                src.buffer = decoded;
-                src.connect(warmLow);
-                warmLow.connect(deHarsh);
-                deHarsh.connect(air);
-                air.connect(analyser);
-                analyser.connect(ctx.destination);
-                LiveState.ttsSource = src;
-                LiveState.ttsAnalyser = analyser;
-                const durMs = Math.ceil(decoded.duration * 1000) + 1800;
-                await new Promise((resolve) => {
-                  let finished = false;
-                  const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
-                  const wd = setTimeout(done, durMs);
-                  src.onended = done;
-                  src.start(0);
-                  playedWebAudio = true;
-                });
-                LiveState.ttsSource = null;
-                LiveState.ttsAnalyser = null;
-                return;
-              } catch (_) {
-                if (playedWebAudio) return;
-              }
-
-              // HTMLAudio fallback if decodeAudioData rejected
-              try {
-                const aud = new Audio('data:' + (tts.mimeType || 'audio/wav') + ';base64,' + tts.audioBase64);
-                LiveState._htmlAudio = aud;
-                await new Promise((resolve) => {
-                  let finished = false;
-                  const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
-                  const wd = setTimeout(done, Math.max(8000, clean.length * 140));
-                  aud.onended = done;
-                  aud.onerror = done;
-                  const pr = aud.play();
-                  if (pr && pr.catch) pr.catch(done);
-                });
-                LiveState._htmlAudio = null;
-                return;
-              } catch (_) {}
-            }
+      function splitSpeechSentences(text) {
+        const raw = String(text || '').replace(/\s+/g, ' ').trim();
+        if (!raw) return [];
+        const parts = raw.match(/[^.!?؟\n]+[.!?؟\n]*/g) || [raw];
+        const out = [];
+        let buf = '';
+        for (const p of parts) {
+          const t = p.trim();
+          if (!t) continue;
+          buf = buf ? (buf + ' ' + t) : t;
+          if (buf.length >= 26 || out.length === 0 && buf.split(/\s+/).length >= 5) {
+            out.push(buf);
+            buf = '';
           }
-        } catch (_) { /* fall back to tuned browser synthesis */ }
+        }
+        if (buf) {
+          if (out.length && buf.length < 18) out[out.length - 1] += ' ' + buf;
+          else out.push(buf);
+        }
+        return out.length ? out : [raw];
+      }
 
+      async function playSingleTtsChunk(tts, chunkText, langHint) {
+        if (!LiveState.active || LiveState.silentMode) return;
+        if (tts && tts.spokenNatively) return;
+        if (tts && tts.ok && tts.audioBase64) {
+          let playedWebAudio = false;
+          try {
+            const ctx = LiveState.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+            LiveState.audioCtx = ctx;
+            if (ctx.state === 'suspended') await ctx.resume();
+            const bin = atob(tts.audioBase64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+            const decoded = await ctx.decodeAudioData(bytes.buffer.slice(0));
+            if (!LiveState.active || LiveState.silentMode) return;
+            if (!decoded || !decoded.duration || decoded.duration < 0.05) throw new Error('empty-decoded');
+            const src = ctx.createBufferSource();
+            const warmLow = ctx.createBiquadFilter();
+            warmLow.type = 'lowshelf';
+            warmLow.frequency.value = 175;
+            warmLow.gain.value = 2.8;
+            const deHarsh = ctx.createBiquadFilter();
+            deHarsh.type = 'peaking';
+            deHarsh.frequency.value = 4200;
+            deHarsh.Q.value = 1.35;
+            deHarsh.gain.value = -2.4;
+            const air = ctx.createBiquadFilter();
+            air.type = 'highshelf';
+            air.frequency.value = 9500;
+            air.gain.value = 1.0;
+            const analyser = ctx.createAnalyser();
+            analyser.fftSize = 256;
+            src.buffer = decoded;
+            src.connect(warmLow);
+            warmLow.connect(deHarsh);
+            deHarsh.connect(air);
+            air.connect(analyser);
+            analyser.connect(ctx.destination);
+            LiveState.ttsSource = src;
+            LiveState.ttsAnalyser = analyser;
+            const durMs = Math.ceil(decoded.duration * 1000) + 1500;
+            await new Promise((resolve) => {
+              let finished = false;
+              const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
+              const wd = setTimeout(done, durMs);
+              src.onended = done;
+              src.start(0);
+              playedWebAudio = true;
+            });
+            LiveState.ttsSource = null;
+            LiveState.ttsAnalyser = null;
+            return;
+          } catch (_) {
+            if (playedWebAudio) return;
+          }
+          try {
+            const aud = new Audio('data:' + (tts.mimeType || 'audio/wav') + ';base64,' + tts.audioBase64);
+            LiveState._htmlAudio = aud;
+            await new Promise((resolve) => {
+              let finished = false;
+              const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
+              const wd = setTimeout(done, Math.max(8000, chunkText.length * 140));
+              aud.onended = done;
+              aud.onerror = done;
+              const pr = aud.play();
+              if (pr && pr.catch) pr.catch(done);
+            });
+            LiveState._htmlAudio = null;
+            return;
+          } catch (_) {}
+        }
         if (!LiveState.active || LiveState.silentMode || !window.speechSynthesis) return;
         await new Promise((resolve) => {
           let finished = false;
           const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
-          const wd = setTimeout(done, Math.max(6000, clean.length * 130));
-          const u = new SpeechSynthesisUtterance(clean);
+          const wd = setTimeout(done, Math.max(6000, chunkText.length * 130));
+          const u = new SpeechSynthesisUtterance(chunkText);
           u.lang = langHint;
           u.pitch = 0.94;
           u.rate = 0.98;
@@ -23070,6 +23063,28 @@
           u.onerror = done;
           try { window.speechSynthesis.speak(u); } catch (_) { done(); }
         });
+      }
+
+      async function speakBriefButteryVoice(text) {
+        const clean = String(text || '').trim();
+        if (!clean || !LiveState.active) return;
+        showLiveCaption(clean, false);
+        if (LiveState.silentMode) return;
+        stopLiveMicrophoneLoop();
+        setLivePhase('speaking');
+        const langHint = /[\u0600-\u06FF]/.test(clean) ? 'ar-SA' : (/[\u0900-\u097F]/.test(clean) ? 'hi-IN' : 'en-GB');
+        const chunks = splitSpeechSentences(clean);
+        const prefetchPromises = chunks.map((ch) => (
+          (api && api.synthesizeLiveVoice)
+            ? api.synthesizeLiveVoice({ text: ch, langHint }).catch(() => null)
+            : Promise.resolve(null)
+        ));
+        for (let i = 0; i < chunks.length; i += 1) {
+          if (!LiveState.active || LiveState.silentMode) break;
+          const tts = await prefetchPromises[i];
+          if (!LiveState.active || LiveState.silentMode) break;
+          await playSingleTtsChunk(tts, chunks[i], langHint);
+        }
       }
 
       function inferLiveControlIntent(userText) {
@@ -23822,8 +23837,6 @@
         LiveState._previewInFlight = false;
         const typeBar = $('live-type-bar');
         if (typeBar) typeBar.classList.remove('visible');
-        const vkBar = $('live-voice-key-bar');
-        if (vkBar) vkBar.classList.remove('visible');
         const subBtn = $('live-subtitle-btn');
         if (subBtn) subBtn.classList.toggle('is-active', !!LiveState.subtitlesOn);
         const rc = $('live-research-card');
@@ -24053,41 +24066,6 @@
             if (ev.key === 'Enter' && !ev.shiftKey) {
               ev.preventDefault();
               submitLiveTypeBar();
-            }
-          });
-        }
-        const vkTrayItem = $('live-tray-voicekey');
-        const vkBarEl = $('live-voice-key-bar');
-        const vkInputEl = $('live-voice-key-input');
-        const vkSaveEl = $('live-voice-key-save');
-        const saveVkBar = async () => {
-          if (!vkInputEl) return;
-          const val = String(vkInputEl.value || '').trim();
-          vkInputEl.value = '';
-          if (api && api.saveElevenLabsVoiceKey) {
-            const res = await api.saveElevenLabsVoiceKey(val).catch(() => ({ ok: false }));
-            if (res && res.ok) {
-              if (vkBarEl) vkBarEl.classList.remove('visible');
-              showToast(res.has ? 'Saved Claude Buttery (ElevenLabs) voice key.' : 'Removed ElevenLabs voice key.', 'ok');
-              return;
-            }
-          }
-          showToast('ElevenLabs voice key is supported on Desktop.', 'warn');
-        };
-        if (vkTrayItem && vkBarEl) {
-          vkTrayItem.addEventListener('click', () => {
-            if (tray) tray.classList.remove('open');
-            const open = !vkBarEl.classList.contains('visible');
-            vkBarEl.classList.toggle('visible', open);
-            if (open && vkInputEl) vkInputEl.focus();
-          });
-        }
-        if (vkSaveEl) vkSaveEl.addEventListener('click', saveVkBar);
-        if (vkInputEl) {
-          vkInputEl.addEventListener('keydown', (ev) => {
-            if (ev.key === 'Enter') {
-              ev.preventDefault();
-              saveVkBar();
             }
           });
         }

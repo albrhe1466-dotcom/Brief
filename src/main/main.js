@@ -971,7 +971,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 243,
+      buildNumber: 244,
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
@@ -1133,7 +1133,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.1-beta', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -2296,7 +2296,7 @@ function setupIpc() {
                   voiceConfig: { prebuiltVoiceConfig: { voiceName } }
                 }
               }
-            }, 12000);
+            }, 7500);
             if (!res.ok) {
               if (res.status === 404 || res.status === 400) {
                 if (cachedTtsModel === ttsModel) cachedTtsModel = null;

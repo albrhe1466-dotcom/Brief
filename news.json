@@ -1,18 +1,18 @@
 {
-  "version": "2.2.0-beta",
-  "build": 243,
+  "version": "2.2.1-beta",
+  "build": 244,
   "releasedAt": "2026-12-05",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.0-beta/Brief-Android-v2.2.0-beta.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.0-beta/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.0-beta/Brief-Linux-x64.deb",
-  "headline": "Brief v2.2.0-beta — Brief Live Mode, Ocean Aura, Buttery Voice & Portrait Phone UI",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.1-beta/Brief-Android-v2.2.1-beta.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.1-beta/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.1-beta/Brief-Linux-x64.deb",
+  "headline": "Brief v2.2.1-beta — Instant Live Voice Response, Orb Subtitles & Reverse Portal Exit",
   "bullets": [
-    "Brief Live Mode Button Next to Mic: Tap to morph into full-screen opaque Live Mode with slow oceanic audio waves (blue when idle or speaking, white & silver-gray when listening for your voice, plus top Interrupt pill and live mic selector arrow).",
-    "Camera Highlight Mode & Lock-On Tracker: Ask Brief where items are (cloves, saffron, tools) — dims the room softly while shrinking & locking a luminous spotlight tightly onto objects using Gemini 3.5 Flash-Lite (Medium thinking).",
-    "Buttery Neural Voice (Zero Legacy Engines): Optional official ElevenLabs engine (the exact voice powering Claude Buttery) alongside warm Orus / Umbriel / Enceladus Gemini 2.5 Flash TTS, OpenAI gpt-4o-mini-tts (ballad), OpenRouter gpt-4o-audio-preview, and Windows WinRT OneCore voices with analog warmth EQ.",
-    "Fixed Live Exit Morph, Orb Top Subtitles, Speed & Exact Highlights (Build 243): Fixed all 3 undefined-function errors when ending Live Mode, added a reverse-portal morph back into chat, placed Gemini-style word subtitles above the floating Orb during screen share and work, cut voice turn latency, and added live cursor spotlight highlights."
+    "Instant Pipelined Voice Response: Brief now splits replies and pre-fetches neural audio in parallel so he begins speaking immediately right after you finish your sentence, with analog warmth EQ built in automatically.",
+    "Cleaner Live + Menu: Removed the extra Claude Buttery key option from the + tray — Brief's built-in buttery voice works out of the box with zero extra setup.",
+    "Orb Top Subtitles & Exact Spotlight Highlights: Matching dark obsidian word-by-word subtitles appear directly above the Floating Orb during screen share and Live Work, while real-time cursor spotlights track where Brief navigates.",
+    "Reverse Portal Exit & Zero-Error Chat Sync: Fixed all 3 Live Mode close errors so ending a conversation smoothly morphs back into regular chat with every turn saved cleanly (build 244)."
   ],
   "photos": [
     {
