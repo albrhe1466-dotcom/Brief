@@ -235,7 +235,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=238")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=239")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -498,7 +498,7 @@ class MainActivity : AppCompatActivity() {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 238
+            pkgInfo?.versionCode ?: 239
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -1182,6 +1182,35 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun captureLiveScreenFrameAsync(callId: String) {
+            val service = BriefAccessibilityService.instance
+            if (service == null || !BriefAccessibilityService.isEnabled(this@MainActivity)) {
+                resolveJsCall(
+                    callId,
+                    JSONObject()
+                        .put("ok", false)
+                        .put("needsAccessibility", true)
+                        .put("error", "Enable Brief Assistant Accessibility to share your screen cleanly.")
+                )
+                return
+            }
+            lifecycleScope.launch {
+                val res = withContext(Dispatchers.IO) {
+                    val frame = runCatching { service.captureLiveVisionFrame(settleMaxMs = 240L) }.getOrNull()
+                    if (frame != null && frame.cleanUserBase64.isNotBlank()) {
+                        JSONObject()
+                            .put("ok", true)
+                            .put("base64", frame.cleanUserBase64)
+                            .put("mimeType", "image/jpeg")
+                    } else {
+                        JSONObject().put("ok", false).put("error", "Screen capture busy")
+                    }
+                }
+                resolveJsCall(callId, res)
+            }
+        }
+
+        @JavascriptInterface
         fun setLiveModeActive(active: Boolean) {
             liveModeActive = active
             if (!active) {
@@ -1213,10 +1242,10 @@ class MainActivity : AppCompatActivity() {
                 val resObj = withContext(Dispatchers.IO) {
                     val geminiKey = vault.getKey(ProviderId.GEMINI)
                     if (!geminiKey.isNullOrBlank()) {
-                        val stylePrompt = "Speak in a warm, velvety, smooth, buttery, relaxed, refined soft British-neutral mid-low baritone conversational voice (like Claude's Buttery persona) with calm unhurried pacing and natural warmth, in the exact language of the text below (English, Arabic, Hindi, or any language). Read ONLY the text:\n\n$text"
+                        val stylePrompt = "Speak in a warm, velvety, smooth, buttery Southern-British mid-low conversational voice (like Claude's Buttery persona) with calm unhurried pacing and natural expression, in the exact language of the text below (English, Arabic, Hindi, or any language). Read ONLY the text:\n\n$text"
                         val isVertex = geminiKey.trim().startsWith("AQ.", ignoreCase = true)
                         for (ttsModel in listOf("gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts")) {
-                            for (voiceName in listOf("Enceladus", "Umbriel", "Charon")) {
+                            for (voiceName in listOf("Umbriel", "Enceladus", "Charon")) {
                                 val url = if (isVertex) {
                                     "https://aiplatform.googleapis.com/v1/publishers/google/models/$ttsModel:generateContent?key=${URLEncoder.encode(geminiKey, "UTF-8")}"
                                 } else {
@@ -1278,14 +1307,14 @@ class MainActivity : AppCompatActivity() {
 
                     val openaiKey = vault.getKey(ProviderId.OPENAI)
                     if (!openaiKey.isNullOrBlank()) {
-                        for ((ttsModel, voiceChoice) in listOf("gpt-4o-mini-tts" to "ash", "gpt-4o-mini-tts" to "onyx", "tts-1" to "onyx")) {
+                        for ((ttsModel, voiceChoice) in listOf("gpt-4o-mini-tts" to "ballad", "gpt-4o-mini-tts" to "ash", "gpt-4o-mini-tts" to "onyx", "tts-1" to "onyx")) {
                             val bodyObj = JSONObject().apply {
                                 put("model", ttsModel)
                                 put("voice", voiceChoice)
                                 put("input", text)
                                 put("response_format", "mp3")
                                 if (ttsModel == "gpt-4o-mini-tts") {
-                                    put("instructions", "Warm, velvety, smooth, buttery, relaxed British-neutral mid-low conversational voice like Claude's Buttery persona; calm unhurried pacing in the language of the text.")
+                                    put("instructions", "Warm, velvety, smooth, buttery Southern-British mid-low conversational voice like Claude's Buttery persona; calm unhurried pacing in the language of the text.")
                                 }
                             }
                             val req = Request.Builder()
@@ -1306,6 +1335,45 @@ class MainActivity : AppCompatActivity() {
                                                 .put("audioBase64", Base64.encodeToString(bytes, Base64.NO_WRAP))
                                                 .put("mimeType", "audio/mpeg")
                                                 .put("engine", "openai-buttery-tts:$ttsModel:$voiceChoice")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    val openrouterKey = vault.getKey(ProviderId.OPENROUTER)
+                    if (!openrouterKey.isNullOrBlank()) {
+                        for (orAudioModel in listOf("openai/gpt-4o-audio-preview", "openai/gpt-4o-mini-audio-preview")) {
+                            val bodyObj = JSONObject().apply {
+                                put("model", orAudioModel)
+                                put("modalities", JSONArray().put("text").put("audio"))
+                                put("audio", JSONObject().put("voice", "ballad").put("format", "wav"))
+                                put("messages", JSONArray()
+                                    .put(JSONObject().put("role", "system").put("content", "Speak verbatim only the user text in a warm, velvety Southern-British mid-low conversational voice (Claude Buttery style)."))
+                                    .put(JSONObject().put("role", "user").put("content", text)))
+                            }
+                            val req = Request.Builder()
+                                .url("https://openrouter.ai/api/v1/chat/completions")
+                                .header("Authorization", "Bearer $openrouterKey")
+                                .header("HTTP-Referer", "https://locally.app")
+                                .header("X-Title", "Brief")
+                                .post(bodyObj.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                                .build()
+                            val call = updateHttp.newCall(req)
+                            liveActiveCall = call
+                            val r = runCatching { call.execute() }.getOrNull()
+                            if (r != null) {
+                                r.use { resp ->
+                                    if (resp.isSuccessful) {
+                                        val j = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
+                                        val audData = j?.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optJSONObject("audio")?.optString("data").orEmpty()
+                                        if (audData.isNotBlank()) {
+                                            return@withContext JSONObject()
+                                                .put("ok", true)
+                                                .put("audioBase64", audData)
+                                                .put("mimeType", "audio/wav")
+                                                .put("engine", "openrouter-buttery-audio:$orAudioModel")
                                         }
                                     }
                                 }
@@ -1343,7 +1411,8 @@ class MainActivity : AppCompatActivity() {
                             append("[[HIGHLIGHT:{\"label\":\"item name\",\"ymin\":120,\"xmin\":220,\"ymax\":480,\"xmax\":540,\"shape\":\"oval\"}]]\n")
                             append("Coordinates are 0-1000 normalized to the frame.\n")
                         }
-                        append("RESEARCH RULE: If the question asks for specific facts you are not 100% certain about (hotline numbers, prices, live events, unknown terms), reply ONLY with [[SEARCH:concise query]] so Brief can research live immediately.")
+                        append("RESEARCH RULE: If the question asks for specific facts you are not 100% certain about (hotline numbers, prices, live events, unknown terms), reply ONLY with [[SEARCH:concise query]] so Brief can research live immediately.\n")
+                        append("CONTROL RULE: If the user asks you to control their PC/phone, do work for them, open an app or website, click/type, or complete a real task (e.g. 'can you do the work', 'can you control it', 'take over'), give a short warm spoken confirmation and append [[CONTROL:concise actionable task description]] at the very end.")
                     }
 
                     fun executeLiveCall(promptTxt: String): Pair<String, String> {
@@ -1462,12 +1531,14 @@ class MainActivity : AppCompatActivity() {
                         }
 
                         val (cleanTxt, hlObj) = extractLiveHighlight(rawReply)
-                        val spoken = cleanLiveSpokenText(cleanTxt)
+                        val (finalTxt, controlTask) = extractLiveControlTask(cleanTxt)
+                        val spoken = cleanLiveSpokenText(finalTxt)
                         JSONObject().apply {
                             put("ok", true)
-                            put("text", cleanTxt)
+                            put("text", finalTxt)
                             put("spokenText", spoken)
                             if (hlObj != null) put("highlight", hlObj)
+                            if (controlTask.isNotBlank()) put("controlTask", controlTask)
                             put("researched", researched)
                             put("searchQuery", searchQuery)
                             put("sources", sourcesArr)
@@ -1521,9 +1592,20 @@ class MainActivity : AppCompatActivity() {
         return re.replace(raw, "").trim() to hl
     }
 
+    private fun extractLiveControlTask(raw: String): Pair<String, String> {
+        val re = Regex("\\[\\[CONTROL:\\s*([^\\]]+?)\\s*\\]\\]", RegexOption.IGNORE_CASE)
+        var task = ""
+        for (m in re.findAll(raw)) {
+            val t = m.groupValues[1].trim()
+            if (t.isNotBlank()) task = t
+        }
+        return re.replace(raw, "").trim() to task
+    }
+
     private fun cleanLiveSpokenText(raw: String): String {
         return raw
             .replace(Regex("\\[\\[SEARCH:[\\s\\S]*?\\]\\]", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("\\[\\[CONTROL:[\\s\\S]*?\\]\\]", RegexOption.IGNORE_CASE), "")
             .replace(Regex("```[\\s\\S]*?```"), " ")
             .replace(Regex("[*_`#>~]+"), "")
             .replace(Regex("\\s+"), " ")
@@ -1644,8 +1726,23 @@ class MainActivity : AppCompatActivity() {
         val startSpeak = { tts: TextToSpeech ->
             runCatching {
                 tts.language = loc
-                tts.setPitch(0.88f)
-                tts.setSpeechRate(0.94f)
+                runCatching {
+                    val voices = tts.voices?.filter { v ->
+                        v.locale != null && v.locale.language.equals(loc.language, ignoreCase = true)
+                    }.orEmpty()
+                    val best = voices.sortedWith(
+                        compareByDescending<android.speech.tts.Voice> { it.quality }
+                            .thenBy { it.isNetworkConnectionRequired }
+                            .thenByDescending {
+                                val n = it.name.lowercase()
+                                if (n.contains("iom") || n.contains("rjs") || n.contains("tpf") || n.contains("sfg") || n.contains("male") || n.contains("wavenet") || n.contains("neural") || n.contains("network")) 1 else 0
+                            }
+                            .thenBy { it.latency }
+                    ).firstOrNull()
+                    if (best != null) tts.voice = best
+                }
+                tts.setPitch(0.94f)
+                tts.setSpeechRate(0.98f)
                 tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {}
                     override fun onDone(utteranceId: String?) { done.complete(true) }

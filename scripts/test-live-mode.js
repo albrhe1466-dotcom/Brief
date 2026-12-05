@@ -47,6 +47,7 @@ for (const id of [
   'live-mode-screen',
   'live-ambient-bg-canvas',
   'live-camera-video',
+  'live-screen-preview-img',
   'live-highlight-canvas',
   'live-aura-canvas',
   'live-interrupt-btn',
@@ -77,6 +78,9 @@ assert(appHtml.includes('selectedMicDeviceId') && !appHtml.includes('State.setti
 assert(appHtml.includes('getByteTimeDomainData') && appHtml.includes('LiveState.liveMicLevel'), 'Live Aura spectrum must respond directly to microphone time-domain RMS and Android voice:rms');
 assert(appHtml.includes('bindLiveSpeechEvents') && appHtml.includes("p.isFinal === true"), 'Live Mode must subscribe to onVoiceRms and onVoicePartial (including isFinal)');
 assert(appHtml.includes('api.startLiveVoice('), 'Desktop Live Mode must start native live speech recognition for instant word subtitles');
+assert(appHtml.includes('wavBase64: wavPreview') && appHtml.includes('isLivePreview: true'), 'Live mic loop must pass wavBase64 & isLivePreview to transcribeVoice for instant subtitles');
+assert(appHtml.includes('listed.screens') && appHtml.includes('listed.windows') && appHtml.includes('captureSharePreview') && appHtml.includes('captureLiveScreenFrame'), 'Live Screen Share must work across Windows, Linux (including Wayland preview polling) and Android Accessibility');
+assert(appHtml.includes('extractLiveControlTask') && appHtml.includes('api.runWork('), 'Live Mode must execute voice PC/phone control hand-offs via api.runWork');
 assert(appHtml.includes('data-device="phone"') && appHtml.includes('width: 44px; height: 44px;'), 'Portrait phones must use compact responsive sizing');
 
 // 2b. Greeting helper adapts to any user name without ALL-CAPS
@@ -102,7 +106,8 @@ assert(parsedHl.highlight && parsedHl.highlight.label === 'Cloves' && parsedHl.h
 
 // 4. Desktop main.js Live backend & Floating Orb checks
 assert(mainJs.includes("ipcMain.handle('live:turn'") && mainJs.includes('gemini-3.5-flash-lite') && mainJs.includes("thinkingLevel: 'MEDIUM'"), 'main.js must wire live:turn to gemini-3.5-flash-lite on MEDIUM thinking');
-assert(mainJs.includes("ipcMain.handle('live:tts'") && mainJs.includes('gemini-3.1-flash-tts-preview') && mainJs.includes("'Enceladus'") && mainJs.includes('windows-buttery-sapi') && mainJs.includes('pcm24kToWavBase64'), 'main.js must expose Buttery neural voice via Gemini 3.1/2.5 TTS and OS WAV fallback');
+assert(mainJs.includes("ipcMain.handle('live:tts'") && mainJs.includes('gemini-3.1-flash-tts-preview') && mainJs.includes("'Umbriel'") && mainJs.includes("'Enceladus'") && mainJs.includes("'ballad'") && mainJs.includes("'openai/gpt-4o-audio-preview'") && !mainJs.includes('windows-buttery-sapi') && mainJs.includes('pcm24kToWavBase64'), 'main.js must expose authentic neural Buttery voice (Gemini Umbriel/Enceladus, OpenAI ballad, OpenRouter gpt-4o-audio-preview) with zero 1999 Windows SAPI');
+assert(mainJs.includes('extractLiveControlTask') && mainJs.includes('[[CONTROL:'), 'main.js must support [[CONTROL:...]] hand-off in live:turn');
 assert(mainJs.includes("ipcMain.handle('live:abort'"), 'main.js must implement live:abort for instant Interrupt');
 assert(mainJs.includes("ipcMain.handle('live:orb-state'") && mainJs.includes('liveSessionState.active') && mainJs.includes('showInactive()'), 'main.js must only show Floating Live Orb when Live Mode is active and main window unfocused/minimized');
 
@@ -115,6 +120,6 @@ assert(orbHtml.includes('id="orb-canvas"') && orbHtml.includes('orb-share-btn') 
 
 // 7. Android manifest & Kotlin checks
 assert(manifestXml.includes('android.permission.CAMERA') && manifestXml.includes('SYSTEM_ALERT_WINDOW') && manifestXml.includes('android:supportsPictureInPicture="true"'), 'AndroidManifest.xml must declare CAMERA, SYSTEM_ALERT_WINDOW, and Picture-in-Picture support');
-assert(mainActivityKt.includes('RESOURCE_VIDEO_CAPTURE') && mainActivityKt.includes('runLiveTurnAsync') && mainActivityKt.includes('synthesizeLiveVoiceAsync') && mainActivityKt.includes('onUserLeaveHint'), 'MainActivity.kt must handle camera permissions, Live turns, Buttery TTS, and PiP on app leave');
+assert(mainActivityKt.includes('RESOURCE_VIDEO_CAPTURE') && mainActivityKt.includes('runLiveTurnAsync') && mainActivityKt.includes('synthesizeLiveVoiceAsync') && mainActivityKt.includes('captureLiveScreenFrameAsync') && mainActivityKt.includes("'ballad'".replace(/'/g, '"')) && mainActivityKt.includes('onUserLeaveHint'), 'MainActivity.kt must handle camera/screen-capture permissions, Live turns, neural Buttery TTS, and PiP on app leave');
 
 console.log('Brief Live Mode regression tests passed: 60fps Aura, Camera Highlight Spotlight + Tracker, Buttery Multilingual Voice, Multi-Source Research, Silent Mode & Floating Orb verified.');

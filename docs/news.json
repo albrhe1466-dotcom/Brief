@@ -1,6 +1,6 @@
 {
   "version": "2.2.0-beta",
-  "build": 238,
+  "build": 239,
   "releasedAt": "2026-12-05",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
@@ -11,9 +11,8 @@
   "bullets": [
     "Brief Live Mode Button Next to Mic: Tap to morph into full-screen opaque Live Mode with slow oceanic audio waves (blue when idle or speaking, white & silver-gray when listening for your voice, plus top Interrupt pill and live mic selector arrow).",
     "Camera Highlight Mode & Lock-On Tracker: Ask Brief where items are (cloves, saffron, tools) — dims the room softly while shrinking & locking a luminous spotlight tightly onto objects using Gemini 3.5 Flash-Lite (Medium thinking).",
-    "Buttery Multilingual Neural Voice: Warm, velvety, Claude Buttery-style conversational voice powered by Gemini 3.1 / 2.5 Flash TTS (Enceladus / Umbriel / Charon) + guaranteed OS WAV fallback across English, Arabic, Hindi, and more.",
-    "Portrait Phone UI & Natural Greetings: Crisp compact button scaling calibrated for portrait phones while tablets match desktop, natural greeting adapting to any user name, plus Multi-Source Live Research & Floating Circular Orb.",
-    "Synced v2.2.0-beta (build 237) Official Latest Release across Windows, Linux & Android."
+    "Buttery Neural Voice (Zero Legacy Engines): Authentic warm, smooth Buttery voice powered by Gemini 3.1 / 2.5 Flash TTS (Umbriel / Enceladus / Charon), OpenAI gpt-4o-mini-tts (ballad), OpenRouter gpt-4o-audio-preview, and modern OS neural voices.",
+    "Real-Time Voice Subtitles, Cross-Platform Screen Share & Voice Control: Live spoken word subtitles, Screen Share + Spotlight Highlighting across Windows, Linux, and Android, plus hands-free voice hand-off so Brief can control your PC or phone on command (build 239)."
   ],
   "photos": [
     {

@@ -8778,6 +8778,16 @@
       object-fit: cover;
       display: block;
     }
+    #live-screen-preview-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+      background: #000;
+    }
+    #live-camera-stage.live-has-screen-img #live-camera-video { display: none; }
+    #live-camera-stage.live-has-screen-img #live-screen-preview-img { display: block; }
+    #live-camera-stage.live-is-screenshare #live-camera-video { object-fit: contain; background: #000; }
     #live-highlight-canvas {
       position: absolute;
       inset: 0;
@@ -10830,6 +10840,7 @@
 
     <div id="live-camera-stage">
       <video id="live-camera-video" autoplay playsinline muted></video>
+      <img id="live-screen-preview-img" alt="Shared Screen">
       <canvas id="live-highlight-canvas"></canvas>
     </div>
 
@@ -11087,8 +11098,9 @@
           testOverlay: async () => { window.BriefAndroidBridge.openPhoneSetupDialog(); return { ok: true, detail: 'Opened Floating Provider Cursor Setup.' }; },
           toggleWidget: async () => ({ ok: true }),
           toggleCursorOverlay: async () => ({ ok: true }),
-          listShareSources: async () => ({ sources: [] }),
-          captureSharePreview: async () => ({ base64: '' }),
+          listShareSources: async () => ({ screens: [], windows: [] }),
+          captureSharePreview: async () => ({ dataUrl: '' }),
+          captureLiveScreenFrame: () => callAndroidAsync('captureLiveScreenFrameAsync', {}),
           runChat: (payload) => callAndroidAsync('runChatAsync', payload),
           runWork: (payload) => callAndroidAsync('runWorkAsync', payload),
           runLiveTurn: (payload) => callAndroidAsync('runLiveTurnAsync', payload),
@@ -18655,7 +18667,7 @@
       ==================================================================== */
 
       const BRIEF_NEWS_VERSION = '2.2.0-beta';
-      const BRIEF_BUILD_NUMBER = 238;
+      const BRIEF_BUILD_NUMBER = 239;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -21926,6 +21938,7 @@
       function extractLiveHighlightFromText(rawText) {
         const raw = String(rawText || '');
         const re = /\[\[HIGHLIGHT:\s*(\{[\s\S]*?\})\s*\]\]/gi;
+        const ctrlRe = /\[\[CONTROL:\s*([\s\S]*?)\s*\]\]/gi;
         let highlight = null;
         let m;
         while ((m = re.exec(raw)) !== null) {
@@ -21944,17 +21957,24 @@
             }
           } catch (_) { /* ignore malformed tag */ }
         }
-        return { cleanText: raw.replace(re, '').trim(), highlight };
+        return { cleanText: raw.replace(re, '').replace(ctrlRe, '').trim(), highlight };
+      }
+
+      function extractLiveControlTask(rawText) {
+        const raw = String(rawText || '');
+        const m = /\[\[CONTROL:\s*([\s\S]*?)\s*\]\]/i.exec(raw);
+        return m ? String(m[1] || '').trim() : '';
       }
 
       const LiveState = {
         active: false,
-        phase: 'idle', // idle | listening | thinking | researching | speaking
+        phase: 'idle', // idle | listening | thinking | researching | controlling | speaking
         micMuted: false,
         silentMode: false,
         subtitlesOn: true,
         cameraOn: false,
         screenShareOn: false,
+        controlling: false,
         facingMode: 'environment',
         mediaStream: null,
         micStream: null,
@@ -21965,6 +21985,8 @@
         speechRec: null,
         rafId: 0,
         trackerTimer: 0,
+        screenPollTimer: 0,
+        screenSource: null,
         turns: [],
         lastUserPrompt: '',
         lastResponseText: '',
@@ -22007,7 +22029,7 @@
         const intBtn = $('live-interrupt-btn');
         if (pill) {
           pill.classList.toggle('speaking', nextPhase === 'speaking');
-          pill.classList.toggle('researching', nextPhase === 'researching' || nextPhase === 'thinking');
+          pill.classList.toggle('researching', nextPhase === 'researching' || nextPhase === 'thinking' || nextPhase === 'controlling');
         }
         if (intBtn) {
           intBtn.classList.toggle('visible', nextPhase === 'speaking');
@@ -22049,28 +22071,41 @@
         feed.scrollTop = feed.scrollHeight;
       }
 
-      function captureCurrentVideoFrame(maxDim) {
+      function getLiveVisualSource() {
+        const stage = $('live-camera-stage');
+        const img = $('live-screen-preview-img');
+        if (stage && stage.classList.contains('live-has-screen-img') && img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+          return { el: img, w: img.naturalWidth, h: img.naturalHeight, contain: true };
+        }
         const video = $('live-camera-video');
-        if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return null;
+        if (video && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+          return { el: video, w: video.videoWidth, h: video.videoHeight, contain: !!LiveState.screenShareOn };
+        }
+        return null;
+      }
+
+      function captureCurrentVideoFrame(maxDim) {
+        const src = getLiveVisualSource();
+        if (!src) return null;
         const limit = maxDim || 960;
-        const scale = Math.min(1, limit / Math.max(video.videoWidth, video.videoHeight));
-        const w = Math.max(64, Math.round(video.videoWidth * scale));
-        const h = Math.max(64, Math.round(video.videoHeight * scale));
+        const scale = Math.min(1, limit / Math.max(src.w, src.h));
+        const w = Math.max(64, Math.round(src.w * scale));
+        const h = Math.max(64, Math.round(src.h * scale));
         _liveFrameCanvas.width = w;
         _liveFrameCanvas.height = h;
-        _liveFrameCtx.drawImage(video, 0, 0, w, h);
+        _liveFrameCtx.drawImage(src.el, 0, 0, w, h);
         const dataUrl = _liveFrameCanvas.toDataURL('image/jpeg', 0.82);
         return { base64: dataUrl.split(',')[1] || '', mime: 'image/jpeg', width: w, height: h };
       }
 
       function captureHighlightTemplate(hl) {
-        const video = $('live-camera-video');
-        if (!video || video.readyState < 2 || !video.videoWidth || !hl) return;
+        const src = getLiveVisualSource();
+        if (!src || !hl) return;
         const sw = 160;
-        const sh = Math.max(90, Math.round(sw * (video.videoHeight / video.videoWidth)));
+        const sh = Math.max(90, Math.round(sw * (src.h / src.w)));
         _hlSnapCanvas.width = sw;
         _hlSnapCanvas.height = sh;
-        _hlSnapCtx.drawImage(video, 0, 0, sw, sh);
+        _hlSnapCtx.drawImage(src.el, 0, 0, sw, sh);
         const img = _hlSnapCtx.getImageData(0, 0, sw, sh).data;
         const cx = ((hl.xmin + hl.xmax) * 0.5 / 1000) * sw;
         const cy = ((hl.ymin + hl.ymax) * 0.5 / 1000) * sh;
@@ -22091,12 +22126,12 @@
 
       function stepHighlightLockOnTracker() {
         if (!LiveState.active || !LiveState.highlight || !LiveState.hlTemplate || !LiveState.hlPrevCenter) return;
-        const video = $('live-camera-video');
-        if (!video || video.readyState < 2 || !video.videoWidth) return;
+        const src = getLiveVisualSource();
+        if (!src) return;
         const { tpl, tw, th, sw, sh } = LiveState.hlTemplate;
         _hlSnapCanvas.width = sw;
         _hlSnapCanvas.height = sh;
-        _hlSnapCtx.drawImage(video, 0, 0, sw, sh);
+        _hlSnapCtx.drawImage(src.el, 0, 0, sw, sh);
         const img = _hlSnapCtx.getImageData(0, 0, sw, sh).data;
         const prevPx = Math.round(LiveState.hlPrevCenter.x * sw - tw / 2);
         const prevPy = Math.round(LiveState.hlPrevCenter.y * sh - th / 2);
@@ -22167,13 +22202,18 @@
         const hl = LiveState.highlight;
         if (!hl || (!LiveState.cameraOn && !LiveState.screenShareOn)) return;
 
-        const video = $('live-camera-video');
+        const src = getLiveVisualSource();
         let ox = 0; let oy = 0; let rw = cw; let rh = ch;
-        if (video && video.videoWidth && video.videoHeight && LiveState.cameraOn) {
-          const va = video.videoWidth / video.videoHeight;
+        if (src) {
+          const va = src.w / src.h;
           const ca = cw / ch;
-          if (va > ca) { rh = ch; rw = ch * va; ox = (cw - rw) * 0.5; }
-          else { rw = cw; rh = cw / va; oy = (ch - rh) * 0.5; }
+          if (src.contain) {
+            if (va > ca) { rw = cw; rh = cw / va; oy = (ch - rh) * 0.5; }
+            else { rh = ch; rw = ch * va; ox = (cw - rw) * 0.5; }
+          } else {
+            if (va > ca) { rh = ch; rw = ch * va; ox = (cw - rw) * 0.5; }
+            else { rw = cw; rh = cw / va; oy = (ch - rh) * 0.5; }
+          }
         }
         const elapsed = Math.min(1, Math.max(0, (now - LiveState.hlScaleStart) / 420));
         const ease = 1 - Math.pow(1 - elapsed, 3);
@@ -22436,10 +22476,21 @@
         await new Promise((resolve) => {
           const u = new SpeechSynthesisUtterance(clean);
           u.lang = langHint;
-          u.pitch = 0.88;
-          u.rate = 0.94;
+          u.pitch = 0.94;
+          u.rate = 0.98;
           const voices = window.speechSynthesis.getVoices() || [];
-          const pick = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(langHint.slice(0, 2))) || voices[0];
+          const langPrefix = langHint.slice(0, 2).toLowerCase();
+          const matching = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith(langPrefix));
+          const rankVoice = (v) => {
+            const n = String((v && v.name) || '');
+            if (/Online.*Natural|Natural.*Online/i.test(n)) return 100 + (/Ryan|Thomas|Libby|Sonia|Andrew|Brian|Guy/i.test(n) ? 10 : 0);
+            if (/Neural|Google UK English Male|Wavenet|Studio/i.test(n)) return 80;
+            if (/Daniel|Arthur|Aaron|Samantha|Google US English/i.test(n)) return 55;
+            if (/espeak|desktop|david|zira|mark|richard|hazel/i.test(n)) return 5;
+            return 25;
+          };
+          const pool = matching.length ? matching : voices;
+          const pick = pool.slice().sort((a, b) => rankVoice(b) - rankVoice(a))[0] || null;
           if (pick) u.voice = pick;
           u.onend = resolve;
           u.onerror = resolve;
@@ -22478,6 +22529,7 @@
           if (hl) setLiveHighlight(hl);
 
           const spoken = String(res.spokenText || parsed.cleanText || '').trim();
+          const controlTask = String((res && res.controlTask) || extractLiveControlTask(rawOut) || '').trim();
           LiveState.lastResponseText = spoken;
           if (spoken) {
             LiveState.turns.push({ role: 'assistant', text: spoken });
@@ -22485,7 +22537,49 @@
             showLiveCaption(spoken, false);
             await speakBriefButteryVoice(spoken);
           }
+
+          if (controlTask && LiveState.active) {
+            const permMode = (State.settings && State.settings.permissionMode) || 'work';
+            if (permMode === 'chat') {
+              const askPerm = "I'm currently in Ask Before Doing mode. Switch permission to Work or Full Access if you'd like me to control your device directly.";
+              LiveState.turns.push({ role: 'assistant', text: askPerm });
+              renderLiveTranscriptFeed();
+              showLiveCaption(askPerm, false);
+              await speakBriefButteryVoice(askPerm);
+              return;
+            }
+            if (api && api.runWork) {
+              LiveState.controlling = true;
+              setLivePhase('controlling');
+              showLiveCaption('Controlling: ' + controlTask, false);
+              if (api.minimizeToLiveOrb) api.minimizeToLiveOrb().catch(() => {});
+              const activeChat = (typeof getActiveChat === 'function' ? getActiveChat() : null);
+              const chatId = (activeChat && activeChat.id) || ('live_' + Date.now());
+              const workRes = await api.runWork({
+                chatId,
+                messages: LiveState.turns.slice(-10).map((t) => ({ role: t.role, text: t.text })),
+                task: controlTask,
+                attachments: [],
+                webSearch: false,
+                screenShare: null,
+                workVisualMode: (State.settings && State.settings.briefWorkVisualMode) || 'photos',
+                touchTypingMode: 'touch'
+              });
+              LiveState.controlling = false;
+              if (!LiveState.active) return;
+              const rawSummary = String((workRes && workRes.text) || '').replace(/```[\s\S]*?```/g, '').replace(/\s+/g, ' ').trim();
+              const workSpoken = (workRes && workRes.ok === false)
+                ? ('I hit an issue trying to do that: ' + String((workRes && workRes.error) || 'action failed'))
+                : (rawSummary ? rawSummary.slice(0, 240) : 'Done, I completed that task.');
+              LiveState.lastResponseText = workSpoken;
+              LiveState.turns.push({ role: 'assistant', text: workSpoken });
+              renderLiveTranscriptFeed();
+              showLiveCaption(workSpoken, false);
+              await speakBriefButteryVoice(workSpoken);
+            }
+          }
         } catch (err) {
+          LiveState.controlling = false;
           showToast('Live error: ' + err.message, 'error');
         } finally {
           LiveState.sendingTurn = false;
@@ -22644,7 +22738,7 @@
               if (now - (LiveState._lastInterimAt || 0) > 600 && LiveState.micChunks.length >= 3 && api && api.transcribeVoice) {
                 LiveState._lastInterimAt = now;
                 const wavPreview = encodeFloat32ToWavBase64(LiveState.micChunks.slice(-18), LiveState.micSampleRate);
-                api.transcribeVoice({ audioBase64: wavPreview, mimeType: 'audio/wav', livePreview: true })
+                api.transcribeVoice({ wavBase64: wavPreview, mimeType: 'audio/wav', isLivePreview: true })
                   .then((r) => {
                     if (r && r.ok && r.text && r.text.trim() && LiveState.active && LiveState.hadSpeechInUtterance) {
                       LiveState.liveInterimText = r.text.trim();
@@ -22659,7 +22753,7 @@
                 LiveState.liveInterimText = '';
                 if (api && api.transcribeVoice) {
                   const wavB64 = encodeFloat32ToWavBase64(chunksToSend, LiveState.micSampleRate);
-                  api.transcribeVoice({ audioBase64: wavB64, mimeType: 'audio/wav', livePreview: false })
+                  api.transcribeVoice({ wavBase64: wavB64, mimeType: 'audio/wav', isLivePreview: false })
                     .then((r) => {
                       const finalTxt = (r && r.ok && r.text && r.text.trim()) ? r.text.trim() : interimFallback;
                       if (finalTxt && LiveState.active && !LiveState.sendingTurn) {
@@ -22710,12 +22804,18 @@
 
       function stopLiveVideoStream() {
         if (LiveState.trackerTimer) { clearInterval(LiveState.trackerTimer); LiveState.trackerTimer = 0; }
+        if (LiveState.screenPollTimer) { clearInterval(LiveState.screenPollTimer); LiveState.screenPollTimer = 0; }
+        LiveState.screenSource = null;
         if (LiveState.mediaStream) {
           LiveState.mediaStream.getTracks().forEach((t) => t.stop());
           LiveState.mediaStream = null;
         }
         const vid = $('live-camera-video');
         if (vid) vid.srcObject = null;
+        const img = $('live-screen-preview-img');
+        if (img) img.removeAttribute('src');
+        const stage = $('live-camera-stage');
+        if (stage) stage.classList.remove('live-has-screen-img', 'live-is-screenshare');
         LiveState.cameraOn = false;
         LiveState.screenShareOn = false;
         setLiveHighlight(null);
@@ -22764,36 +22864,113 @@
         }
         stopLiveVideoStream();
         try {
+          // Android: use BriefAccessibilityService live vision frame polling
+          if (window.BriefAndroidBridge && api && api.captureLiveScreenFrame) {
+            const first = await api.captureLiveScreenFrame().catch(() => ({ ok: false }));
+            if (!first || !first.ok || !first.base64) {
+              showToast('Enable Brief Phone Control Accessibility to share & highlight your screen.', 'warn');
+              if (api.openPhoneSetup) api.openPhoneSetup().catch(() => {});
+              return;
+            }
+            if (!LiveState.active) return;
+            LiveState.screenShareOn = true;
+            const img = $('live-screen-preview-img');
+            const stage = $('live-camera-stage');
+            const scr = $('live-mode-screen');
+            const trayLbl = $('live-tray-screenshare-label');
+            if (img) img.src = 'data:image/jpeg;base64,' + first.base64;
+            if (stage) stage.classList.add('live-has-screen-img', 'live-is-screenshare');
+            if (scr) scr.classList.add('has-video');
+            if (trayLbl) trayLbl.textContent = 'Stop Screen Share';
+            LiveState.screenPollTimer = setInterval(async () => {
+              if (!LiveState.active || !LiveState.screenShareOn) return;
+              const next = await api.captureLiveScreenFrame().catch(() => null);
+              if (next && next.ok && next.base64 && img && LiveState.screenShareOn) {
+                img.src = 'data:image/jpeg;base64,' + next.base64;
+              }
+            }, 700);
+            LiveState.trackerTimer = setInterval(stepHighlightLockOnTracker, 90);
+            renderLiveTranscriptFeed();
+            pushLiveOrbSync();
+            return;
+          }
+
           let stream = null;
+          let pickedSource = null;
           if (api && api.listShareSources) {
-            const listed = await api.listShareSources().catch(() => ({ sources: [] }));
-            const src = (listed && listed.sources && listed.sources[0]) || null;
-            if (src && src.id) {
-              stream = await navigator.mediaDevices.getUserMedia({
-                audio: false,
-                video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: src.id, maxWidth: 1600, maxHeight: 1000 } }
-              });
+            const listed = await api.listShareSources().catch(() => ({ screens: [], windows: [] }));
+            pickedSource = (listed && listed.screens && listed.screens[0])
+              || (listed && listed.windows && listed.windows[0])
+              || (listed && listed.sources && listed.sources[0])
+              || null;
+            if (pickedSource && pickedSource.id) {
+              try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                  audio: false,
+                  video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: pickedSource.id, maxWidth: 1600, maxHeight: 1000 } }
+                });
+              } catch (_) { stream = null; }
             }
           }
           if (!stream && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
-            stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+            try {
+              stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+            } catch (_) { stream = null; }
           }
-          if (!stream) throw new Error('Screen capture unavailable on this device.');
-          if (!LiveState.active) { stream.getTracks().forEach((t) => t.stop()); return; }
-          LiveState.mediaStream = stream;
-          LiveState.screenShareOn = true;
-          stream.getVideoTracks()[0].addEventListener('ended', () => {
-            if (LiveState.screenShareOn) stopLiveVideoStream();
-          });
-          const vid = $('live-camera-video');
-          if (vid) vid.srcObject = stream;
-          const scr = $('live-mode-screen');
-          const trayLbl = $('live-tray-screenshare-label');
-          if (scr) scr.classList.add('has-video');
-          if (trayLbl) trayLbl.textContent = 'Stop Screen Share';
-          LiveState.trackerTimer = setInterval(stepHighlightLockOnTracker, 55);
-          renderLiveTranscriptFeed();
-          pushLiveOrbSync();
+
+          if (stream) {
+            if (!LiveState.active) { stream.getTracks().forEach((t) => t.stop()); return; }
+            LiveState.mediaStream = stream;
+            LiveState.screenShareOn = true;
+            stream.getVideoTracks()[0].addEventListener('ended', () => {
+              if (LiveState.screenShareOn) stopLiveVideoStream();
+            });
+            const vid = $('live-camera-video');
+            const stage = $('live-camera-stage');
+            const scr = $('live-mode-screen');
+            const trayLbl = $('live-tray-screenshare-label');
+            if (vid) vid.srcObject = stream;
+            if (stage) {
+              stage.classList.remove('live-has-screen-img');
+              stage.classList.add('live-is-screenshare');
+            }
+            if (scr) scr.classList.add('has-video');
+            if (trayLbl) trayLbl.textContent = 'Stop Screen Share';
+            LiveState.trackerTimer = setInterval(stepHighlightLockOnTracker, 55);
+            renderLiveTranscriptFeed();
+            pushLiveOrbSync();
+            return;
+          }
+
+          // Fallback for Linux Wayland / environments without desktopCapturer stream: captureSharePreview polling
+          if (pickedSource && api && api.captureSharePreview) {
+            const preview = await api.captureSharePreview(pickedSource).catch(() => null);
+            if (preview && preview.dataUrl) {
+              if (!LiveState.active) return;
+              LiveState.screenSource = pickedSource;
+              LiveState.screenShareOn = true;
+              const img = $('live-screen-preview-img');
+              const stage = $('live-camera-stage');
+              const scr = $('live-mode-screen');
+              const trayLbl = $('live-tray-screenshare-label');
+              if (img) img.src = preview.dataUrl;
+              if (stage) stage.classList.add('live-has-screen-img', 'live-is-screenshare');
+              if (scr) scr.classList.add('has-video');
+              if (trayLbl) trayLbl.textContent = 'Stop Screen Share';
+              LiveState.screenPollTimer = setInterval(async () => {
+                if (!LiveState.active || !LiveState.screenShareOn || !LiveState.screenSource) return;
+                const snap = await api.captureSharePreview(LiveState.screenSource).catch(() => null);
+                if (snap && snap.dataUrl && img && LiveState.screenShareOn) {
+                  img.src = snap.dataUrl;
+                }
+              }, 450);
+              LiveState.trackerTimer = setInterval(stepHighlightLockOnTracker, 90);
+              renderLiveTranscriptFeed();
+              pushLiveOrbSync();
+              return;
+            }
+          }
+          throw new Error('Screen capture unavailable on this device.');
         } catch (err) {
           showToast('Screen share canceled: ' + err.message, 'warn');
         }

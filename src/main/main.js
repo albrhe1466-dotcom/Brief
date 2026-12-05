@@ -680,9 +680,22 @@ function extractLiveHighlightFromText(raw) {
   return { text, highlight };
 }
 
+function extractLiveControlTask(raw) {
+  let text = String(raw || '');
+  let controlTask = '';
+  const re = /\[\[CONTROL:\s*([^\]]+?)\s*\]\]/gi;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    if (m[1] && m[1].trim()) controlTask = m[1].trim();
+  }
+  text = text.replace(re, '').replace(/\n{3,}/g, '\n\n').trim();
+  return { text, controlTask };
+}
+
 function cleanLiveSpokenText(raw) {
   return String(raw || '')
     .replace(/\[\[SEARCH:[\s\S]*?\]\]/gi, '')
+    .replace(/\[\[CONTROL:[\s\S]*?\]\]/gi, '')
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/[*_`#>~]+/g, '')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
@@ -834,7 +847,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 238,
+      buildNumber: 239,
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
@@ -1734,7 +1747,7 @@ function setupIpc() {
 
   ipcMain.handle('voice:transcribe', async (_e, payload) => {
     await keyStore.init();
-    const isLivePreview = !!(payload && payload.isLivePreview);
+    const isLivePreview = !!(payload && (payload.isLivePreview || payload.livePreview));
     const liveTimeoutMs = isLivePreview ? 6000 : 15000;
     const fetchWithLimit = async (url, opts) => {
       const ctrl = new AbortController();
@@ -1745,7 +1758,7 @@ function setupIpc() {
         clearTimeout(tId);
       }
     };
-    const wavB64 = String((payload && payload.wavBase64) || '').trim();
+    const wavB64 = String((payload && (payload.wavBase64 || payload.audioBase64)) || '').trim();
     if (!wavB64 || wavB64.length < 120) {
       return { ok: false, error: 'Voice memo was too short or silent.' };
     }
@@ -2019,7 +2032,7 @@ function setupIpc() {
     const geminiKey = await keyStore.getAsync('gemini');
     if (geminiKey) {
       const stylePrompt =
-        "Speak in a warm, velvety, smooth, buttery, relaxed, refined soft British-neutral mid-low baritone conversational voice (like Claude's Buttery persona) with calm unhurried pacing and natural warmth, in the exact language of the text below (English, Arabic, Hindi, or any language). Read ONLY the text:\n\n" +
+        "Speak in a warm, velvety, smooth, buttery Southern-British mid-low conversational voice (like Claude's Buttery persona) with calm unhurried pacing and natural expression, in the exact language of the text below (English, Arabic, Hindi, or any language). Read ONLY the text:\n\n" +
         spokenText;
       const isVertexExpress = /^AQ\./i.test(geminiKey.trim());
       const discoveredTts = (Array.isArray(cachedModels) ? cachedModels : [])
@@ -2027,7 +2040,7 @@ function setupIpc() {
         .filter((id) => /tts/i.test(id));
       const ttsModels = [...new Set(['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts', ...discoveredTts])];
       for (const ttsModel of ttsModels) {
-        for (const voiceName of ['Enceladus', 'Umbriel', 'Charon']) {
+        for (const voiceName of ['Umbriel', 'Enceladus', 'Charon']) {
           try {
             const url = isVertexExpress
               ? ('https://aiplatform.googleapis.com/v1/publishers/google/models/' + ttsModel + ':generateContent?key=' + encodeURIComponent(geminiKey))
@@ -2068,7 +2081,7 @@ function setupIpc() {
 
     const openaiKey = await keyStore.getAsync('openai');
     if (openaiKey) {
-      for (const [ttsModel, voiceChoice] of [['gpt-4o-mini-tts', 'ash'], ['gpt-4o-mini-tts', 'onyx'], ['tts-1', 'onyx']]) {
+      for (const [ttsModel, voiceChoice] of [['gpt-4o-mini-tts', 'ballad'], ['gpt-4o-mini-tts', 'ash'], ['gpt-4o-mini-tts', 'onyx'], ['tts-1', 'onyx']]) {
         try {
           const bodyObj = {
             model: ttsModel,
@@ -2077,7 +2090,7 @@ function setupIpc() {
             response_format: 'mp3'
           };
           if (ttsModel === 'gpt-4o-mini-tts') {
-            bodyObj.instructions = "Warm, velvety, smooth, buttery, relaxed British-neutral mid-low conversational voice like Claude's Buttery persona; calm unhurried pacing in the exact language of the text.";
+            bodyObj.instructions = "Warm, velvety, smooth, buttery Southern-British mid-low conversational voice like Claude's Buttery persona; calm unhurried pacing in the exact language of the text.";
           }
           const res = await fetch('https://api.openai.com/v1/audio/speech', {
             method: 'POST',
@@ -2098,39 +2111,44 @@ function setupIpc() {
       }
     }
 
-    // Guaranteed Windows desktop WAV synthesis fallback so Claude/OpenRouter-only or offline runs still speak smoothly
-    if (process.platform === 'win32') {
-      const tmpWav = path.join(os.tmpdir(), 'brief-buttery-tts-' + Date.now() + '.wav');
-      try {
-        const { execFile } = require('child_process');
-        const b64Text = Buffer.from(spokenText, 'utf8').toString('base64');
-        const wavOk = await new Promise((resolve) => {
-          const psCmd = [
-            "Add-Type -AssemblyName System.Speech;",
-            "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer;",
-            "$v = $s.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Name -match 'George|Hazel|Daniel|Arthur|Ryan|David|Mark|Aria|Natural' } | Select-Object -First 1;",
-            "if ($v) { $s.SelectVoice($v.VoiceInfo.Name) };",
-            "$s.Rate = -1; $s.Volume = 100;",
-            "$txt = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + b64Text + "'));",
-            "$s.SetOutputToWaveFile('" + tmpWav.replace(/'/g, "''") + "');",
-            "$s.Speak($txt); $s.Dispose()"
-          ].join(' ');
-          execFile('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', psCmd], { windowsHide: true, timeout: 14000 }, (err) => {
-            resolve(!err);
+    const openrouterKey = await keyStore.getAsync('openrouter');
+    if (openrouterKey) {
+      for (const orAudioModel of ['openai/gpt-4o-audio-preview', 'openai/gpt-4o-mini-audio-preview']) {
+        try {
+          const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + openrouterKey,
+              'HTTP-Referer': 'https://locally.app',
+              'X-Title': 'Brief'
+            },
+            signal: AbortSignal.timeout ? AbortSignal.timeout(14000) : undefined,
+            body: JSON.stringify({
+              model: orAudioModel,
+              modalities: ['text', 'audio'],
+              audio: { voice: 'ballad', format: 'wav' },
+              messages: [
+                {
+                  role: 'system',
+                  content: "Speak verbatim only the user text in a warm, velvety Southern-British mid-low conversational voice (Claude Buttery style)."
+                },
+                { role: 'user', content: spokenText }
+              ]
+            })
           });
-        });
-        if (wavOk && fs.existsSync(tmpWav)) {
-          const wavBuf = await fsp.readFile(tmpWav);
-          if (wavBuf.length > 100) {
-            return { ok: true, audioBase64: wavBuf.toString('base64'), mimeType: 'audio/wav', engine: 'windows-buttery-sapi' };
+          if (res.ok) {
+            const j = await res.json();
+            const aud = ((((j && j.choices) || [])[0] || {}).message || {}).audio;
+            if (aud && aud.data) {
+              return { ok: true, audioBase64: aud.data, mimeType: 'audio/wav', engine: 'openrouter-buttery-audio:' + orAudioModel };
+            }
           }
-        }
-      } catch (_) { /* ignore */ } finally {
-        fsp.unlink(tmpWav).catch(() => {});
+        } catch (_) { /* try next */ }
       }
     }
 
-    return { ok: false, fallback: 'browser-buttery', langHint };
+    return { ok: false, fallback: 'browser-neural', langHint };
   });
 
   ipcMain.handle('live:turn', async (_e, payload) => {
@@ -2158,7 +2176,8 @@ function setupIpc() {
         '[[HIGHLIGHT:{"label":"short item name","ymin":120,"xmin":220,"ymax":480,"xmax":540,"shape":"oval"}]]',
         'Coordinates MUST accurately tightly bound only the requested item in the current frame (top=0..1000, left=0..1000). Never invent a highlight tag if the item is not clearly visible in the image.'
       ].join(' ') : '',
-      'RESEARCH RULE: If the question asks for specific real-world facts you are not 100% certain about (hotline numbers, current prices, schedules, live events, local services, obscure product details, or facts you should double-check), respond ONLY with [[SEARCH:concise search query]] and nothing else so Brief can run live multi-source research immediately.'
+      'RESEARCH RULE: If the question asks for specific real-world facts you are not 100% certain about (hotline numbers, current prices, schedules, live events, local services, obscure product details, or facts you should double-check), respond ONLY with [[SEARCH:concise search query]] and nothing else so Brief can run live multi-source research immediately.',
+      "CONTROL RULE: If the user asks you to control their PC/phone, do work for them, open an app or website, type/click/edit files, or run any task (e.g. 'can you do the work', 'can you control it', 'take over', 'do that for me'), give a short warm spoken confirmation and append [[CONTROL:concise actionable task description]] at the very end."
     ].filter(Boolean).join('\n\n');
 
     const callLiveModel = async (turnUserText, includeFrame) => {
@@ -2308,12 +2327,14 @@ function setupIpc() {
       }
 
       const { text: strippedHl, highlight } = extractLiveHighlightFromText(rawReply);
-      const finalSpoken = cleanLiveSpokenText(strippedHl);
+      const { text: cleanText, controlTask } = extractLiveControlTask(strippedHl);
+      const finalSpoken = cleanLiveSpokenText(cleanText);
       return {
         ok: true,
-        text: strippedHl,
+        text: cleanText,
         spokenText: finalSpoken,
         highlight,
+        controlTask: controlTask || undefined,
         researched,
         searchQuery,
         sources,
