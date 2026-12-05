@@ -1,18 +1,18 @@
 {
-  "version": "2.2.2-beta",
-  "build": 245,
+  "version": "2.2.3-beta",
+  "build": 246,
   "releasedAt": "2026-12-05",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.2-beta/Brief-Android-v2.2.2-beta.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.2-beta/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.2-beta/Brief-Linux-x64.deb",
-  "headline": "Brief v2.2.2-beta — Pure White/Gray Camera Highlighter, Live Usage Meter, Forced Voice & Account Sign-In",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.3-beta/Brief-Android-v2.2.3-beta.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.3-beta/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.3-beta/Brief-Linux-x64.deb",
+  "headline": "Brief v2.2.3-beta — Clear British Male Voice, Pure Fade Subtitles & Instant Control Selection",
   "bullets": [
-    "Forced Audible Voice + Word-Synced Subtitles & Search Chimes: Eliminates silent cloud-TTS drop-offs on Windows via real WAV fallback when needed while prioritizing British neural cloud voices, plus audio-synced word fade-in and web search chimes with site favicon logos.",
-    "Pure White Target Highlighter on Desaturated Gray Surround: Camera & screen share highlights now fade the entire scene into desaturated gray while illuminating the exact target cutout inside a glowing crisp white border.",
-    "Top-Right Live Usage Meter & 3-Hour Limit Notice: Shows live usage percentage right inside Live Mode and speaks the exact 3-hour limit notice cleanly if your limit completes.",
-    "Encrypted Sign In & Real Gmail 2FA + Phone/Tablet UI Fixes (Build 245): Sign in with email/password + 6-digit Gmail verification or create a new account directly into onboarding, protecting API keys inside OS-keyed AES-256-GCM vaults alongside responsive portrait phone and tablet layout fixes."
+    "Clear British Male Voice Restored: Removes legacy 1999 Windows SAPI voices completely and restores the clear Orus / British neural voice profile powered by your saved API key.",
+    "Visual Highlight Only + Gemini 3.5 Flash-Lite (Medium): Camera and screen share location questions trigger pure-white highlights over desaturated gray surrounds without hijacking PC control, locked to Gemini 3.5 Flash-Lite on Medium thinking.",
+    "Pure Fade-In Words & Instant Control Selection: Replaced pop/resize word animations with silky opacity fade-in, and made Allow Control / Deny clickable immediately before or during speech.",
+    "Seamless Update Sign-In & Streamlined Settings (Build 246): Updating Brief preserves existing signed-in accounts automatically and removes the Models & Job Routing clutter from Settings."
   ],
   "photos": [
     {

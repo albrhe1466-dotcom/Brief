@@ -8811,7 +8811,7 @@
       width: 100%;
       height: 100%;
       pointer-events: none;
-      z-index: 2;
+      z-index: 3;
     }
     #live-top-bar {
       position: relative;
@@ -9054,25 +9054,21 @@
     }
     #live-caption-box.visible {
       display: block;
-      animation: liveDockFloat 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: liveWordFadeIn 0.24s ease;
     }
     #live-caption-box.is-user-interim { font-style: italic; color: #cbd5e1; }
     .live-word-span {
       display: inline-block;
       opacity: 0;
-      transform: translateY(5px) scale(0.97);
-      filter: blur(1.8px);
-      animation: liveWordFadeIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: liveWordFadeIn 0.34s ease forwards;
     }
     .live-word-span.instant {
       opacity: 1;
-      transform: none;
-      filter: none;
       animation: none;
     }
     @keyframes liveWordFadeIn {
-      0% { opacity: 0; transform: translateY(5px) scale(0.97); filter: blur(1.8px); }
-      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+      0% { opacity: 0; }
+      100% { opacity: 1; }
     }
 
     #live-type-bar {
@@ -10670,7 +10666,6 @@
       <div class="settings-layout">
         <nav class="settings-nav" aria-label="Settings Sections">
           <button class="settings-tab-btn active" data-settings-tab="key" type="button">API Key &amp; Privacy</button>
-          <button class="settings-tab-btn" data-settings-tab="models" type="button">Models &amp; Job Routing</button>
           <button class="settings-tab-btn" data-settings-tab="mcp" type="button">MCP Servers</button>
           <button class="settings-tab-btn" data-settings-tab="os" type="button">OS Permissions &amp; Displays</button>
           <button class="settings-tab-btn" data-settings-tab="safety" type="button">Safety &amp; Automation</button>
@@ -10735,8 +10730,8 @@
             </div>
           </div>
 
-          <!-- TAB 2: MODELS & JOB ROUTING -->
-          <div class="settings-pane" id="settings-tab-models">
+          <!-- TAB 2 (Removed from UI — Gemini 3.5 Flash-Lite Medium default) -->
+          <div class="settings-pane" id="settings-tab-models" hidden style="display:none !important;">
             <div class="settings-card">
               <div class="settings-card-title">Assign Models to Specific Jobs</div>
               <div class="settings-card-desc">
@@ -11145,7 +11140,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">News · v2.2.2-beta</span>
+          <span class="news-version-pill" id="news-live-version-pill">News · v2.2.3-beta</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -11153,10 +11148,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.2.2-beta — White/Gray Highlighter, Live Usage Meter, Account Sign-In &amp; Forced Voice
+              Brief v2.2.3-beta — Clear British Male Voice, Pure Fade Words, Instant Permission Clicks &amp; Visual Highlights
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              You are on <strong>v2.2.2-beta</strong> · Forced audible voice output, pure-white target spotlight against faded gray surround, Live top-right Usage Limit with 3-hour reset notice, encrypted Sign-In + Gmail 2FA vault, and mobile Phone/Tablet polish.
+              You are on <strong>v2.2.3-beta</strong> · Restores clear British male voice (removes legacy 1999 SAPI voice), pure opacity word fade-in without pop/resize, instant clickable Allow/Deny during voice prompts, visual-only camera &amp; screen-share highlights powered by Gemini 3.5 Flash-Lite (Medium), seamless update sign-in preservation, and streamlined Settings.
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -11195,7 +11190,7 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.2.2-beta</span>
+              <span id="news-col-ver-label">What’s New in v2.2.3-beta</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
               <li><strong>Ultra Thinking:</strong> Uses bounded provider reasoning and response caps where supported, without artificial waiting.</li>
@@ -19170,8 +19165,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.2.2-beta';
-      const BRIEF_BUILD_NUMBER = 245;
+      const BRIEF_NEWS_VERSION = '2.2.3-beta';
+      const BRIEF_BUILD_NUMBER = 246;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -19337,7 +19332,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.2-beta', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.3-beta', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -22421,7 +22416,9 @@
 
           const hasSavedName = !!String((State.settings && State.settings.userName) || '').trim();
           const showOnboarding = !!data.firstRunRequested || !State.hasKey;
-          if (State.auth && State.auth.hasAccounts && !State.auth.signedIn && !data.firstRunRequested) {
+          let explicitlySignedOut = false;
+          try { explicitlySignedOut = localStorage.getItem('brief_signed_out') === '1'; } catch (_) {}
+          if (explicitlySignedOut && State.auth && State.auth.hasAccounts && !State.auth.signedIn && !data.firstRunRequested) {
             setAuthPanel('signin');
             setView('auth', '', { noAnim: true });
           } else if (showOnboarding) {
@@ -22434,7 +22431,7 @@
               setTimeout(() => { try { $('welcome-name-input').focus(); } catch (_) {} }, 120);
             }
           }
-          if (!(State.auth && State.auth.hasAccounts && !State.auth.signedIn)) {
+          if (!explicitlySignedOut) {
             if (!showOnboarding && !data.firstRunRequested && shouldShowWhatsNew()) {
               setTimeout(() => openWhatsNewModal(), 320);
             }
@@ -22516,8 +22513,10 @@
         if (hdrBtn) {
           hdrBtn.addEventListener('click', async () => {
             if (State.auth && State.auth.signedIn && api && api.authSignOut) {
+              try { localStorage.setItem('brief_signed_out', '1'); } catch (_) {}
               await api.authSignOut().catch(() => {});
-              const fresh = await api.bootstrap().catch(() => null);
+              try { localStorage.removeItem('brief_signed_out'); } catch (_) {}
+          const fresh = await api.bootstrap().catch(() => null);
               if (fresh) {
                 State.auth = fresh.auth || { signedIn: false, hasAccounts: true, account: null };
                 State.hasKey = !!(fresh.key && fresh.key.has);
@@ -22595,6 +22594,7 @@
             }
             return;
           }
+          try { localStorage.removeItem('brief_signed_out'); } catch (_) {}
           const fresh = await api.bootstrap().catch(() => null);
           if (fresh) {
             State.auth = fresh.auth || { signedIn: true, account: res.account };
@@ -22642,6 +22642,7 @@
             }
             return;
           }
+          try { localStorage.removeItem('brief_signed_out'); } catch (_) {}
           State.auth = { signedIn: true, hasAccounts: true, account: res.account };
           State.settings.userName = res.account.name;
           State.hasKey = false;
@@ -23617,7 +23618,11 @@
           voices = window.speechSynthesis.getVoices() || [];
         }
         const langPrefix = langHint.slice(0, 2).toLowerCase();
-        const matching = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith(langPrefix));
+        const matching = voices.filter((v) => (
+          v.lang &&
+          v.lang.toLowerCase().startsWith(langPrefix) &&
+          !/(?:espeak|desktop|david|zira|mark|richard|hazel)/i.test(String(v.name || ''))
+        ));
         if (!matching.length) {
           triggerReveal(estSpeechMs);
           return;
@@ -23664,7 +23669,10 @@
       function inferLiveControlIntent(userText) {
         const s = String(userText || '').trim();
         if (!s) return '';
-        if (/\b(please\s+work|do\s+the\s+work|can\s+you\s+do\s+it|take\s+the\s+lead|take\s+over|control\s+my\s+(pc|computer|laptop|screen|phone|device)|control\s+it|show\s+me\s+where\s+(to|do\s+i)\s+go)\b/i.test(s)) {
+        if ((LiveState.cameraOn || LiveState.screenShareOn) && /\b(where|find|show|highlight|point|locate|what\s+is|see\s+this)\b/i.test(s) && !/\b(control|take\s+over|take\s+the\s+lead|do\s+the\s+work)\b/i.test(s)) {
+          return '';
+        }
+        if (/\b(please\s+work|do\s+the\s+work|can\s+you\s+do\s+it|take\s+the\s+lead|take\s+over|control\s+my\s+(pc|computer|laptop|screen|phone|device)|control\s+it)\b/i.test(s)) {
           return s;
         }
         return '';
@@ -23682,24 +23690,24 @@
         playLiveUiSound('perm-prompt');
 
         const askLine = 'Brief wants to control your ' + devWord + ' with elevated risk. Tap Allow Control or say yes to proceed.';
-        showLiveCaption(askLine, false);
-        await speakBriefButteryVoice(askLine);
-        if (!LiveState.active) {
-          if (card) card.classList.remove('visible');
-          return false;
-        }
-
         return await new Promise((resolve) => {
+          let settled = false;
           LiveState.pendingControlResolver = (approved) => {
+            if (settled) return;
+            settled = true;
             LiveState.pendingControlResolver = null;
             LiveState.pendingControlTask = '';
             if (card) card.classList.remove('visible');
+            stopLiveSpeechOutput();
             resolve(!!approved);
           };
-          if (!LiveState.micMuted && LiveState.active) {
-            setLivePhase('listening');
-            startLiveMicrophoneLoop();
-          }
+          showLiveCaption(askLine, false);
+          speakBriefButteryVoice(askLine).then(() => {
+            if (!settled && !LiveState.micMuted && LiveState.active) {
+              setLivePhase('listening');
+              startLiveMicrophoneLoop();
+            }
+          }).catch(() => {});
         });
       }
 

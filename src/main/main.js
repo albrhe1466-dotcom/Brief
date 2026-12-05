@@ -836,44 +836,6 @@ async function synthesizeWinRtNeuralTts(text, langHint) {
   return null;
 }
 
-async function synthesizeWindowsSapiFallbackWav(text, langHint) {
-  if (process.platform !== 'win32') return null;
-  if (/[\u0600-\u06FF]/.test(text) || /^ar/i.test(langHint)) return null;
-  const tmpWav = path.join(os.tmpdir(), 'brief-local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) + '.wav');
-  try {
-    const { execFile } = require('child_process');
-    const safeTextB64 = Buffer.from(String(text || '').slice(0, 1200), 'utf8').toString('base64');
-    const ps = [
-      '$voice = New-Object -ComObject SAPI.SpVoice',
-      '$voices = $voice.GetVoices()',
-      '$enVoice = $null',
-      'foreach ($v in $voices) { if ($v.GetDescription() -match "English") { $enVoice = $v; if ($v.GetDescription() -match "Great Britain|George|Ryan|Male|David|Mark") { break } } }',
-      'if (-not $enVoice) { exit 2 }',
-      '$voice.Voice = $enVoice',
-      '$voice.Rate = -1',
-      '$stream = New-Object -ComObject SAPI.SpFileStream',
-      `$stream.Open('${tmpWav.replace(/'/g, "''")}', 3, $false)`,
-      '$voice.AudioOutputStream = $stream',
-      `$txt = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("${safeTextB64}"))`,
-      '$null = $voice.Speak($txt)',
-      '$stream.Close()'
-    ].join('; ');
-    const encoded = Buffer.from(ps, 'utf16le').toString('base64');
-    const ok = await new Promise((resolve) => {
-      execFile('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], { windowsHide: true, timeout: 14000 }, (err) => resolve(!err));
-    });
-    if (ok && fs.existsSync(tmpWav)) {
-      const buf = await fsp.readFile(tmpWav);
-      if (buf.length > 200) {
-        return { ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/wav', engine: 'win-com-local-fallback' };
-      }
-    }
-  } catch (_) { /* ignore */ } finally {
-    fsp.unlink(tmpWav).catch(() => {});
-  }
-  return null;
-}
-
 function registerStopHotkey(accelerator) {
   if (registeredHotkey) {
     try { globalShortcut.unregister(registeredHotkey); } catch (_) { /* ignore */ }
@@ -1018,7 +980,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 245,
+      buildNumber: 246,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1181,7 +1143,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.2-beta', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.3-beta', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -2369,7 +2331,7 @@ function setupIpc() {
       let errNote = '';
       for (const ttsModel of ttsModels) {
         let deadModel = false;
-        for (const voiceName of ['Umbriel', 'Orus', 'Enceladus', 'Charon']) {
+        for (const voiceName of ['Orus', 'Umbriel', 'Enceladus', 'Charon']) {
           try {
             let { res, data: j } = await fetchGoogleGenAi(geminiKey, ttsModel, {
               contents: [{ role: 'user', parts: [{ text: stylePrompt }] }],
@@ -2525,11 +2487,6 @@ function setupIpc() {
     const winRtOut = await synthesizeWinRtNeuralTts(spokenText, langHint).catch(() => null);
     if (winRtOut && winRtOut.ok) return winRtOut;
 
-    const comFallbackOut = await synthesizeWindowsSapiFallbackWav(spokenText, langHint).catch(() => null);
-    if (comFallbackOut && comFallbackOut.ok) {
-      return Object.assign({}, comFallbackOut, { cloudNotice: lastTtsReason || undefined });
-    }
-
     if (!lastTtsReason && primaryProv === 'anthropic') {
       lastTtsReason = 'Anthropic has no audio endpoint — add a Gemini or OpenAI key for the British Buttery neural voice.';
     }
@@ -2557,12 +2514,12 @@ function setupIpc() {
       'Always reply in the EXACT language the user spoke (English, Arabic, Hindi, Spanish, French, etc.).',
       frameBase64 ? [
         'A live camera or shared screen frame is attached (you have live eyes on it right now).',
-        'Whenever the user asks where something is, asks to find/locate/point/highlight/show an item or UI control, asks what you see, or asks where to look/click visually (without asking for full computer control), ALWAYS emit a single [[HIGHLIGHT:...]] tag at the very end using precise 0-1000 normalized grid coordinates (0=top/left edge, 500=center, 1000=bottom/right edge):',
+        'Whenever the user asks where something is, asks to find/locate/point/highlight/show an item or UI control, asks what you see, or asks where to look/click visually, ONLY point it out visually with a single [[HIGHLIGHT:...]] tag at the very end using precise 0-1000 normalized coordinates (0=top/left edge, 500=center, 1000=bottom/right edge) — do NOT emit [[CONTROL:...]] for visual highlight questions:',
         '[[HIGHLIGHT:{"label":"short item name","ymin":120,"xmin":220,"ymax":480,"xmax":540,"shape":"rect"}]]',
         'Use "shape":"rect" for on-screen buttons, tabs, menus, links, windows, or icons, and "shape":"oval" for physical items in the camera. Carefully center the box directly on the exact pixels with tight margins so the white highlight cutout illuminates only that target against a faded gray surround.'
       ].join(' ') : '',
       'RESEARCH RULE: If the user asks you to search, look up, verify, or check online, OR asks for specific real-world facts you are not 100% certain about (hotline numbers, current prices, schedules, news, live events, local services, obscure product details, or recent updates), respond ONLY with [[SEARCH:concise search query]] and nothing else so Brief can run live multi-source web research with logos immediately.',
-      "CONTROL RULE: If the user asks you to control their PC/phone, do work for them, take the lead, navigate/open apps or websites, type/click/edit files, or run any task (e.g. 'please work', 'can you please take the lead', 'take the lead', 'can you do the work', 'can you control it', 'take over', 'show me where do I go' when asking you to act rather than just visually pointing on screen), give a short warm spoken reply letting them know you are ready once they approve the permission prompt, and append [[CONTROL:concise actionable task description]] at the very end. (If they only ask to visually point out something in the attached camera/screen frame, use [[HIGHLIGHT:...]] instead.)"
+      "CONTROL RULE: ONLY if the user explicitly asks you to control their PC/phone, do work for them, take the lead, or take over (e.g. 'please work', 'can you please take the lead', 'take the lead', 'can you do the work', 'can you control it', 'take over'), give a short warm spoken reply and append [[CONTROL:concise actionable task description]] at the very end. Never emit [[CONTROL:...]] when they only ask where something is on camera or screen share."
     ].filter(Boolean).join('\n\n');
 
     const callActiveProviderFallback = async (turnUserText, includeFrame, excludeProv) => {
@@ -2653,9 +2610,9 @@ function setupIpc() {
             const genCfg = { temperature: 0.52, maxOutputTokens: 512 };
             if (withThinking) {
               if (mId.includes('3.5') || mId.includes('3.')) {
-                genCfg.thinkingConfig = needsDeepVision ? { thinkingLevel: 'MEDIUM' } : { thinkingLevel: 'LOW' };
+                genCfg.thinkingConfig = { thinkingLevel: 'MEDIUM' };
               } else if (mId.includes('2.5')) {
-                genCfg.thinkingConfig = { thinkingBudget: needsDeepVision ? 1024 : 0 };
+                genCfg.thinkingConfig = { thinkingBudget: 2048 };
               }
             }
             return await fetchGoogleGenAi(geminiKey, mId, {

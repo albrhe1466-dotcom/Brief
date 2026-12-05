@@ -59,18 +59,16 @@
   .orb-word-span {
     display: inline-block;
     opacity: 0;
-    transform: translateY(4px) scale(0.97);
-    filter: blur(2px);
-    animation: orbWordFadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: orbWordFadeIn 0.28s ease forwards;
     animation-delay: var(--orb-wd, 0ms);
   }
   @keyframes orbCapIn {
-    0% { opacity: 0; transform: translateY(8px) scale(0.95); }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
+    0% { opacity: 0; }
+    100% { opacity: 1; }
   }
   @keyframes orbWordFadeIn {
-    0% { opacity: 0; transform: translateY(4px) scale(0.97); filter: blur(2px); }
-    100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0px); }
+    0% { opacity: 0; }
+    100% { opacity: 1; }
   }
   .orb-shell {
     position: relative;
