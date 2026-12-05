@@ -276,12 +276,13 @@
     orbCapBox.classList.add('visible');
     if (lastOrbCapRendered === clean) return;
     const tokens = clean.split(/\s+/).filter(Boolean);
-    const stepMs = Math.min(48, Math.max(16, Math.round(520 / Math.max(1, tokens.length))));
+    const syncTotal = Number(orbState.captionSyncMs) > 0 ? Number(orbState.captionSyncMs) : Math.min(2600, tokens.length * 64);
+    const stepMs = Math.min(240, Math.max(22, Math.round(syncTotal / Math.max(1, tokens.length))));
     orbCapBox.innerHTML = '';
     for (let i = 0; i < tokens.length; i += 1) {
       const sp = document.createElement('span');
       sp.className = 'orb-word-span';
-      sp.style.setProperty('--orb-wd', Math.min(580, i * stepMs) + 'ms');
+      sp.style.setProperty('--orb-wd', Math.min(18000, i * stepMs) + 'ms');
       sp.textContent = tokens[i];
       orbCapBox.appendChild(sp);
       if (i < tokens.length - 1) orbCapBox.appendChild(document.createTextNode(' '));

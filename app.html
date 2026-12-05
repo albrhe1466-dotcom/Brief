@@ -22264,6 +22264,7 @@
           silentMode: LiveState.silentMode,
           caption: LiveState.lastCaptionText || '',
           captionIsUser: !!LiveState.lastCaptionIsUser,
+          captionSyncMs: LiveState.lastCaptionSyncMs || 0,
           level: LiveState.smoothLevel
         }).catch(() => {});
       }
@@ -22306,7 +22307,9 @@
             'perm-prompt': { notes: [392.0, 587.33], step: 0.075, dur: 0.30, gain: 0.07, type: 'sine' },
             mute: { notes: [440.0, 329.63], step: 0.05, dur: 0.20, gain: 0.055, type: 'sine' },
             unmute: { notes: [329.63, 493.88], step: 0.05, dur: 0.22, gain: 0.055, type: 'sine' },
-            close: { notes: [659.25, 493.88, 392.0], step: 0.055, dur: 0.24, gain: 0.06, type: 'sine' }
+            'search-start': { notes: [587.33, 739.99, 880.0, 1174.66], step: 0.052, dur: 0.28, gain: 0.065, type: 'triangle' },
+          'search-done': { notes: [783.99, 1046.5], step: 0.065, dur: 0.34, gain: 0.07, type: 'sine' },
+          close: { notes: [659.25, 493.88, 392.0], step: 0.055, dur: 0.24, gain: 0.06, type: 'sine' }
           };
           const cfg = seqMap[kind] || seqMap.open;
           cfg.notes.forEach((freq, idx) => {
@@ -22407,12 +22410,17 @@
 
         if (el._lastFullAnimText === clean) return;
         el._lastFullAnimText = clean;
+        const totalDurMs = Number(opts && opts.totalDurationMs) || 0;
+        const effStagger = totalDurMs > 0
+          ? Math.max(22, Math.min(240, Math.round(totalDurMs / Math.max(1, tokens.length))))
+          : staggerMs;
+        const maxDelay = totalDurMs > 0 ? Math.max(2600, totalDurMs) : 2600;
         el.innerHTML = '';
         for (let i = 0; i < tokens.length; i += 1) {
           const sp = document.createElement('span');
           sp.className = 'live-word-span';
           sp.dataset.w = tokens[i];
-          sp.style.animationDelay = Math.min(2600, i * staggerMs) + 'ms';
+          sp.style.animationDelay = Math.min(maxDelay, i * effStagger) + 'ms';
           sp.textContent = tokens[i];
           el.appendChild(sp);
           if (i < tokens.length - 1) el.appendChild(document.createTextNode(' '));
@@ -22420,30 +22428,31 @@
         el.scrollTop = el.scrollHeight;
       }
 
-      function showLiveCaption(text, isInterimUser) {
+      function showLiveCaption(text, isInterimUser, syncDurationMs) {
         const box = $('live-caption-box');
         const clean = String(text || '').trim();
         const shouldShow = !!clean && (LiveState.silentMode || LiveState.subtitlesOn || isInterimUser || LiveState.cameraOn || LiveState.screenShareOn || LiveState.controlling || LiveState.phase === 'speaking');
         LiveState.lastCaptionText = shouldShow ? clean : '';
         LiveState.lastCaptionIsUser = !!isInterimUser;
+        LiveState.lastCaptionSyncMs = Number(syncDurationMs) || 0;
         if (box) {
           box.classList.toggle('is-user-interim', !!isInterimUser);
           if (!clean) {
             box.innerHTML = '';
             box._lastFullAnimText = '';
           } else {
-            renderLiveWordsAnimated(box, clean, { incremental: !!isInterimUser, staggerMs: isInterimUser ? 34 : 46 });
+            renderLiveWordsAnimated(box, clean, { incremental: !!isInterimUser, staggerMs: isInterimUser ? 34 : 52, totalDurationMs: LiveState.lastCaptionSyncMs });
           }
           box.classList.toggle('visible', shouldShow);
         }
-        const sig = LiveState.lastCaptionText + '|' + (LiveState.lastCaptionIsUser ? '1' : '0') + '|' + (LiveState.subtitlesOn ? '1' : '0') + '|' + (LiveState.silentMode ? '1' : '0');
+        const sig = LiveState.lastCaptionText + '|' + (LiveState.lastCaptionIsUser ? '1' : '0') + '|' + (LiveState.subtitlesOn ? '1' : '0') + '|' + (LiveState.silentMode ? '1' : '0') + '|' + LiveState.lastCaptionSyncMs;
         if (LiveState._lastOrbCapSig !== sig) {
           LiveState._lastOrbCapSig = sig;
           pushLiveOrbSync();
         }
       }
 
-      function renderLiveTranscriptFeed() {
+      function renderLiveTranscriptFeed(syncLastMs) {
         const feed = $('live-transcript-feed');
         const hero = $('live-idle-hero');
         if (!feed || !hero) return;
@@ -22456,12 +22465,19 @@
         hero.style.display = 'none';
         feed.classList.add('visible');
         feed.innerHTML = '';
-        for (const t of LiveState.turns) {
+        for (let idx = 0; idx < LiveState.turns.length; idx += 1) {
+          const t = LiveState.turns[idx];
+          const isLast = idx === LiveState.turns.length - 1;
           const d = createElement('div', {
             className: t.role === 'user' ? 'live-turn-user' : 'live-turn-assistant'
           });
           d.setAttribute('dir', 'auto');
-          renderLiveWordsAnimated(d, t.text, { incremental: false, staggerMs: 56, instant: !!t._animated });
+          renderLiveWordsAnimated(d, t.text, {
+            incremental: false,
+            staggerMs: 56,
+            totalDurationMs: (isLast && t.role === 'assistant' && !t._animated && syncLastMs) ? syncLastMs : 0,
+            instant: !!t._animated
+          });
           t._animated = true;
           feed.appendChild(d);
         }
@@ -22951,20 +22967,35 @@
         return /[\p{L}\p{N}]/u.test(t) && (t.replace(/[\s0.\-_,!?…:;'"`~*]+/g, '').length >= 2 || /[\p{L}]/u.test(t));
       }
 
-      async function speakBriefButteryVoice(text) {
+      async function speakBriefButteryVoice(text, opts) {
         const clean = String(text || '').replace(/\*\*|__|`/g, '').trim();
-        if (!clean || !LiveState.active || !/[\p{L}\p{N}]/u.test(clean)) return;
-        showLiveCaption(clean, false);
-        if (LiveState.silentMode) return;
+        const onReveal = opts && typeof opts.onReveal === 'function' ? opts.onReveal : null;
+        let revealed = false;
+        const triggerReveal = (syncMs) => {
+          if (revealed) return;
+          revealed = true;
+          if (onReveal) onReveal(syncMs);
+          showLiveCaption(clean, false, syncMs);
+        };
+        if (!clean || !LiveState.active || !/[\p{L}\p{N}]/u.test(clean)) {
+          triggerReveal(0);
+          return;
+        }
+        if (LiveState.silentMode) {
+          triggerReveal(Math.max(480, clean.split(/\s+/).length * 80));
+          return;
+        }
         stopLiveMicrophoneLoop();
         setLivePhase('speaking');
         const langHint = /[\u0600-\u06FF]/.test(clean) ? 'ar-SA' : (/[\u0900-\u097F]/.test(clean) ? 'hi-IN' : 'en-GB');
+        const estSpeechMs = Math.max(850, Math.round(clean.split(/\s+/).length * 360));
 
         try {
           if (api && api.synthesizeLiveVoice) {
             const tts = await api.synthesizeLiveVoice({ text: clean, langHint });
-            if (!LiveState.active || LiveState.silentMode) return;
+            if (!LiveState.active || LiveState.silentMode) { triggerReveal(0); return; }
             if (tts && tts.spokenNatively) {
+              triggerReveal(estSpeechMs);
               return;
             }
             if (tts && tts.ok && tts.audioBase64) {
@@ -22977,8 +23008,9 @@
                 const bytes = new Uint8Array(bin.length);
                 for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
                 const decoded = await ctx.decodeAudioData(bytes.buffer.slice(0));
-                if (!LiveState.active || LiveState.silentMode) return;
+                if (!LiveState.active || LiveState.silentMode) { triggerReveal(0); return; }
                 if (!decoded || !decoded.duration || decoded.duration < 0.05) throw new Error('empty-decoded');
+                const syncMs = Math.max(450, Math.round(decoded.duration * 1000 * 0.94));
                 const src = ctx.createBufferSource();
                 const warmLow = ctx.createBiquadFilter();
                 warmLow.type = 'lowshelf';
@@ -23009,6 +23041,7 @@
                   const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
                   const wd = setTimeout(done, durMs);
                   src.onended = done;
+                  triggerReveal(syncMs);
                   src.start(0);
                   playedWebAudio = true;
                 });
@@ -23029,28 +23062,46 @@
                   const wd = setTimeout(done, Math.max(8000, clean.length * 140));
                   aud.onended = done;
                   aud.onerror = done;
+                  aud.onplaying = () => {
+                    const mMs = (aud.duration && isFinite(aud.duration)) ? Math.round(aud.duration * 1000 * 0.94) : estSpeechMs;
+                    triggerReveal(mMs);
+                  };
                   const pr = aud.play();
                   if (pr && pr.catch) pr.catch(done);
                 });
                 LiveState._htmlAudio = null;
                 return;
               } catch (_) {}
+            } else if (tts && tts.reason && !LiveState._ttsWarned) {
+              LiveState._ttsWarned = true;
+              showToast(tts.reason, 'warn');
             }
           }
         } catch (_) { /* fall back to tuned browser synthesis */ }
 
-        if (!LiveState.active || LiveState.silentMode || !window.speechSynthesis) return;
+        if (!LiveState.active || LiveState.silentMode || !window.speechSynthesis) {
+          triggerReveal(estSpeechMs);
+          return;
+        }
+        let voices = window.speechSynthesis.getVoices() || [];
+        if (!voices.length) {
+          await new Promise((r) => setTimeout(r, 240));
+          voices = window.speechSynthesis.getVoices() || [];
+        }
+        const langPrefix = langHint.slice(0, 2).toLowerCase();
+        const matching = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith(langPrefix));
+        if (!matching.length) {
+          triggerReveal(estSpeechMs);
+          return;
+        }
         await new Promise((resolve) => {
           let finished = false;
           const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
           const wd = setTimeout(done, Math.max(6000, clean.length * 130));
           const u = new SpeechSynthesisUtterance(clean);
           u.lang = langHint;
-          u.pitch = 0.94;
-          u.rate = 0.98;
-          const voices = window.speechSynthesis.getVoices() || [];
-          const langPrefix = langHint.slice(0, 2).toLowerCase();
-          const matching = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith(langPrefix));
+          u.pitch = 0.88;
+          u.rate = 0.96;
           const rankVoice = (v) => {
             const n = String((v && v.name) || '');
             if (/Online.*Natural|Natural.*Online/i.test(n)) return 100 + (/Ryan|Thomas|Libby|Sonia|Andrew|Brian|Guy/i.test(n) ? 10 : 0);
@@ -23059,13 +23110,19 @@
             if (/espeak|desktop|david|zira|mark|richard|hazel/i.test(n)) return 5;
             return 25;
           };
-          const pool = matching;
-          if (!pool.length) { done(); return; }
-          const pick = pool.slice().sort((a, b) => rankVoice(b) - rankVoice(a))[0] || null;
+          const pick = matching.slice().sort((a, b) => rankVoice(b) - rankVoice(a))[0] || null;
           if (pick) u.voice = pick;
+          u.onstart = () => triggerReveal(estSpeechMs);
           u.onend = done;
-          u.onerror = done;
-          try { window.speechSynthesis.speak(u); } catch (_) { done(); }
+          u.onerror = () => { triggerReveal(estSpeechMs); done(); };
+          try {
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.resume();
+            window.speechSynthesis.speak(u);
+          } catch (_) {
+            triggerReveal(estSpeechMs);
+            done();
+          }
         });
       }
 
@@ -23148,10 +23205,12 @@
           if (!controlTask && !hl) controlTask = inferLiveControlIntent(text);
           LiveState.lastResponseText = spoken;
           if (spoken) {
-            LiveState.turns.push({ role: 'assistant', text: spoken });
-            renderLiveTranscriptFeed();
-            showLiveCaption(spoken, false);
-            await speakBriefButteryVoice(spoken);
+            await speakBriefButteryVoice(spoken, {
+              onReveal: (syncMs) => {
+                LiveState.turns.push({ role: 'assistant', text: spoken });
+                renderLiveTranscriptFeed(syncMs);
+              }
+            });
           }
 
           if (controlTask && LiveState.active) {
@@ -23818,6 +23877,9 @@
         try { if (window.speechSynthesis && window.speechSynthesis.getVoices) window.speechSynthesis.getVoices(); } catch (_) {}
         LiveState.noiseFloor = 0.008;
         LiveState._previewInFlight = false;
+        LiveState._ttsWarned = false;
+        LiveState._searchSoundActive = false;
+        LiveState.lastCaptionSyncMs = 0;
         const typeBar = $('live-type-bar');
         if (typeBar) typeBar.classList.remove('visible');
         const subBtn = $('live-subtitle-btn');
@@ -24069,17 +24131,23 @@
             const rd = $('live-research-domains');
             const rt = $('live-research-thumbs');
             if (info.status === 'searching' || info.status === 'results') {
+              if (info.status === 'searching' && !LiveState._searchSoundActive) {
+                LiveState._searchSoundActive = true;
+                playLiveUiSound('search-start');
+              }
               setLivePhase('researching');
               if (rc) rc.classList.add('visible');
-              if (rq) rq.textContent = info.query ? ('Researching: ' + info.query) : 'Searching web sources…';
+              if (rq) rq.textContent = info.query ? ('Searching: ' + info.query) : 'Searching web sources…';
               if (rd) {
                 rd.innerHTML = '';
-                for (const s of (info.sources || []).slice(0, 4)) {
+                for (const s of (info.sources || []).slice(0, 5)) {
                   const chip = createElement('span', { className: 'live-research-domain-pill' });
-                  if (s.favicon) {
+                  const favUrl = s.favicon || (s.domain ? ('https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(s.domain)) : '');
+                  if (favUrl) {
                     const img = document.createElement('img');
-                    img.src = s.favicon;
+                    img.src = favUrl;
                     img.alt = '';
+                    img.onerror = () => { img.style.display = 'none'; };
                     chip.appendChild(img);
                   }
                   chip.appendChild(document.createTextNode(s.domain || s.engine || 'web'));
@@ -24096,7 +24164,11 @@
                 }
               }
             } else if (info.status === 'done') {
-              setTimeout(() => { if (rc) rc.classList.remove('visible'); }, 1600);
+              if (LiveState._searchSoundActive) {
+                LiveState._searchSoundActive = false;
+                playLiveUiSound('search-done');
+              }
+              setTimeout(() => { if (rc) rc.classList.remove('visible'); }, 2200);
             }
           });
         }

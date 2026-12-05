@@ -2277,21 +2277,22 @@ function setupIpc() {
         : await keyStore.getAsync('gemini');
       if (!geminiKey) return null;
       const stylePrompt =
-        "Speak naturally in a warm, smooth, velvety mid-low conversational voice:\n\n" +
+        "Audio Profile: Warm, intimate, velvety Southern-British mid-low male conversational voice with soft chest resonance, gentle natural breath, calm relaxed cadence, and empathetic warmth like Claude's Buttery persona — never bright, shrill, or robotic. Read ONLY the text in its exact language:\n\n" +
         spokenText;
       const discoveredTts = (Array.isArray(cachedModels) ? cachedModels : [])
         .map((m) => stripModelPrefix(m && m.id))
         .filter((id) => /tts/i.test(id));
-      const baseTts = ['gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview', ...discoveredTts];
+      const baseTts = ['gemini-2.5-flash-preview-tts', 'gemini-2.5-flash-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-pro-preview-tts', ...discoveredTts];
       const orderedBase = cachedTtsModel
         ? [cachedTtsModel, ...baseTts.filter((m) => m !== cachedTtsModel)]
         : baseTts;
       const ttsModels = [...new Set(orderedBase)];
+      let errNote = '';
       for (const ttsModel of ttsModels) {
         let deadModel = false;
-        for (const voiceName of ['Orus', 'Umbriel', 'Enceladus', 'Charon']) {
+        for (const voiceName of ['Umbriel', 'Orus', 'Enceladus', 'Charon']) {
           try {
-            const { res, data: j } = await fetchGoogleGenAi(geminiKey, ttsModel, {
+            let { res, data: j } = await fetchGoogleGenAi(geminiKey, ttsModel, {
               contents: [{ role: 'user', parts: [{ text: stylePrompt }] }],
               generationConfig: {
                 responseModalities: ['AUDIO'],
@@ -2300,13 +2301,26 @@ function setupIpc() {
                 }
               }
             }, 12000);
+            if (!res.ok && res.status === 400) {
+              ({ res, data: j } = await fetchGoogleGenAi(geminiKey, ttsModel, {
+                contents: [{ role: 'user', parts: [{ text: spokenText }] }],
+                generationConfig: { responseModalities: ['AUDIO'] }
+              }, 12000));
+            }
             if (!res.ok) {
+              const eMsg = (j && j.error && j.error.message) || ('HTTP ' + res.status);
+              errNote = eMsg;
+              if (res.status === 429) {
+                await new Promise((r) => setTimeout(r, 650));
+                deadModel = true;
+                break;
+              }
               if (res.status === 404 || res.status === 400) {
                 if (cachedTtsModel === ttsModel) cachedTtsModel = null;
                 deadModel = true;
                 break;
               }
-              if (res.status === 401 || res.status === 403 || res.status === 429) {
+              if (res.status === 401 || res.status === 403) {
                 deadModel = true;
                 break;
               }
@@ -2326,11 +2340,11 @@ function setupIpc() {
               }
               return { ok: true, audioBase64: rawB64, mimeType: aud.inlineData.mimeType || 'audio/wav', engine: 'gemini-buttery-tts:' + ttsModel + ':' + voiceName };
             }
-          } catch (_) { /* try next */ }
+          } catch (e) { errNote = (e && e.message) || errNote; }
         }
         if (deadModel) continue;
       }
-      return null;
+      return errNote ? { ok: false, reason: 'Gemini TTS: ' + errNote } : null;
     };
 
     const tryOpenAiTts = async () => {
@@ -2338,7 +2352,8 @@ function setupIpc() {
         ? primaryKey
         : await keyStore.getAsync('openai');
       if (!openaiKey) return null;
-      for (const [ttsModel, voiceChoice] of [['gpt-4o-mini-tts', 'ballad'], ['gpt-4o-mini-tts', 'ash'], ['gpt-4o-mini-tts', 'onyx'], ['tts-1', 'onyx']]) {
+      let errNote = '';
+      for (const [ttsModel, voiceChoice] of [['gpt-4o-mini-tts', 'ballad'], ['gpt-4o-mini-tts', 'fable'], ['gpt-4o-mini-tts', 'onyx'], ['tts-1', 'fable']]) {
         try {
           const bodyObj = {
             model: ttsModel,
@@ -2347,7 +2362,7 @@ function setupIpc() {
             response_format: 'mp3'
           };
           if (ttsModel === 'gpt-4o-mini-tts') {
-            bodyObj.instructions = "Warm, velvety, smooth, buttery Southern-British mid-low conversational voice like Claude's Buttery persona; calm unhurried pacing in the exact language of the text.";
+            bodyObj.instructions = "Warm, velvety, smooth, buttery Southern-British mid-low male conversational voice like Claude's Buttery persona; calm unhurried pacing in the exact language of the text.";
           }
           const res = await fetch('https://api.openai.com/v1/audio/speech', {
             method: 'POST',
@@ -2363,12 +2378,13 @@ function setupIpc() {
             if (buf.length > 100) {
               return { ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/mpeg', engine: 'openai-buttery-tts:' + ttsModel + ':' + voiceChoice };
             }
-          } else if (res.status === 401 || res.status === 403 || res.status === 429) {
-            break;
+          } else {
+            errNote = 'HTTP ' + res.status;
+            if (res.status === 401 || res.status === 403 || res.status === 429) break;
           }
-        } catch (_) { /* try fallback */ }
+        } catch (e) { errNote = (e && e.message) || errNote; }
       }
-      return null;
+      return errNote ? { ok: false, reason: 'OpenAI TTS: ' + errNote } : null;
     };
 
     const tryOpenRouterTts = async () => {
@@ -2376,6 +2392,7 @@ function setupIpc() {
         ? primaryKey
         : await keyStore.getAsync('openrouter');
       if (!openrouterKey) return null;
+      let errNote = '';
       for (const orAudioModel of ['openai/gpt-4o-audio-preview', 'openai/gpt-4o-mini-audio-preview']) {
         try {
           const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -2394,7 +2411,7 @@ function setupIpc() {
               messages: [
                 {
                   role: 'system',
-                  content: "Speak verbatim only the user text in a warm, velvety Southern-British mid-low conversational voice (Claude Buttery style)."
+                  content: "Speak verbatim only the user text in a warm, velvety Southern-British mid-low male conversational voice (Claude Buttery style)."
                 },
                 { role: 'user', content: spokenText }
               ]
@@ -2406,10 +2423,12 @@ function setupIpc() {
             if (aud && aud.data) {
               return { ok: true, audioBase64: aud.data, mimeType: 'audio/wav', engine: 'openrouter-buttery-audio:' + orAudioModel };
             }
+          } else {
+            errNote = 'HTTP ' + res.status;
           }
-        } catch (_) { /* try next */ }
+        } catch (e) { errNote = (e && e.message) || errNote; }
       }
-      return null;
+      return errNote ? { ok: false, reason: 'OpenRouter TTS: ' + errNote } : null;
     };
 
     const ttsRunners = primaryProv === 'openai'
@@ -2417,15 +2436,20 @@ function setupIpc() {
       : (primaryProv === 'openrouter'
         ? [tryOpenRouterTts, tryGeminiTts, tryOpenAiTts]
         : [tryGeminiTts, tryOpenAiTts, tryOpenRouterTts]);
+    let lastTtsReason = '';
     for (const runTts of ttsRunners) {
       const out = await runTts().catch(() => null);
       if (out && out.ok) return out;
+      if (out && out.reason) lastTtsReason = out.reason;
     }
 
     const winRtOut = await synthesizeWinRtNeuralTts(spokenText, langHint).catch(() => null);
     if (winRtOut && winRtOut.ok) return winRtOut;
 
-    return { ok: false, fallback: 'browser-neural', langHint };
+    if (!lastTtsReason && primaryProv === 'anthropic') {
+      lastTtsReason = 'Anthropic has no audio endpoint — add a Gemini or OpenAI key for the British Buttery neural voice.';
+    }
+    return { ok: false, fallback: 'browser-neural', langHint, reason: lastTtsReason };
   });
 
   ipcMain.handle('live:turn', async (_e, payload) => {
@@ -2453,7 +2477,7 @@ function setupIpc() {
         '[[HIGHLIGHT:{"label":"short item name","ymin":120,"xmin":220,"ymax":480,"xmax":540,"shape":"rect"}]]',
         'Use "shape":"rect" for on-screen buttons, tabs, menus, links, windows, or icons, and "shape":"oval" for physical items. Carefully center the box directly on the exact button/object pixels with tight margins (top bar controls are usually ymin 0-70, bottom dock is ymax 920-1000). Never guess a highlight if the target is not visible.'
       ].join(' ') : '',
-      'RESEARCH RULE: If the question asks for specific real-world facts you are not 100% certain about (hotline numbers, current prices, schedules, live events, local services, obscure product details, or facts you should double-check), respond ONLY with [[SEARCH:concise search query]] and nothing else so Brief can run live multi-source research immediately.',
+      'RESEARCH RULE: If the user asks you to search, look up, verify, or check online, OR asks for specific real-world facts you are not 100% certain about (hotline numbers, current prices, schedules, news, live events, local services, obscure product details, or recent updates), respond ONLY with [[SEARCH:concise search query]] and nothing else so Brief can run live multi-source web research with logos immediately.',
       "CONTROL RULE: If the user asks you to control their PC/phone, do work for them, take the lead, navigate/open apps or websites, type/click/edit files, or run any task (e.g. 'please work', 'can you please take the lead', 'take the lead', 'can you do the work', 'can you control it', 'take over', 'show me where do I go' when asking you to act rather than just visually pointing on screen), give a short warm spoken reply letting them know you are ready once they approve the permission prompt, and append [[CONTROL:concise actionable task description]] at the very end. (If they only ask to visually point out something in the attached camera/screen frame, use [[HIGHLIGHT:...]] instead.)"
     ].filter(Boolean).join('\n\n');
 
