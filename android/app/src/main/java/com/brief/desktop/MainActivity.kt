@@ -18,6 +18,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.util.Base64
 import android.util.Rational
 import android.view.LayoutInflater
@@ -43,9 +44,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewFeature
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -85,6 +88,8 @@ class MainActivity : AppCompatActivity() {
     @Volatile
     private var liveActiveCall: okhttp3.Call? = null
     private var androidTts: TextToSpeech? = null
+    @Volatile
+    private var liveTtsDone: CompletableDeferred<Boolean>? = null
     private val updateHttp: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(120, TimeUnit.SECONDS)
@@ -123,7 +128,7 @@ class MainActivity : AppCompatActivity() {
                 databaseEnabled = true
                 allowFileAccess = false
                 allowContentAccess = false
-                textZoom = 86
+                textZoom = if (OemCompatibilityHelper.isTablet(this@MainActivity)) 92 else 82
                 mediaPlaybackRequiresUserGesture = false
                 cacheMode = WebSettings.LOAD_NO_CACHE
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -230,7 +235,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=236")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=237")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -493,7 +498,7 @@ class MainActivity : AppCompatActivity() {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 236
+            pkgInfo?.versionCode ?: 237
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -507,6 +512,7 @@ class MainActivity : AppCompatActivity() {
                     put("release", Build.VERSION.RELEASE ?: "15")
                     put("type", OemCompatibilityHelper.detectedBrandLabel(this@MainActivity))
                     put("arch", Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64")
+                    put("isTablet", isTablet)
                     put("backendName", if (isTablet) "Android Tablet · Safe Accessibility Overlay" else "Android Phone · Safe Accessibility Overlay")
                 }
             )
@@ -1181,6 +1187,7 @@ class MainActivity : AppCompatActivity() {
             if (!active) {
                 runCatching { liveActiveCall?.cancel() }
                 runCatching { androidTts?.stop() }
+                liveTtsDone?.complete(false)
             }
         }
 
@@ -1189,6 +1196,7 @@ class MainActivity : AppCompatActivity() {
             runCatching { liveActiveCall?.cancel() }
             liveActiveCall = null
             runCatching { androidTts?.stop() }
+            liveTtsDone?.complete(false)
             return JSONObject().put("ok", true).toString()
         }
 
@@ -1205,57 +1213,59 @@ class MainActivity : AppCompatActivity() {
                 val resObj = withContext(Dispatchers.IO) {
                     val geminiKey = vault.getKey(ProviderId.GEMINI)
                     if (!geminiKey.isNullOrBlank()) {
-                        val stylePrompt = "Speak in a warm, smooth, buttery, relaxed, mellow lower-middle baritone conversational voice (like Claude's Buttery voice) with gentle natural pacing, in the exact language of the text below (English, Arabic, Hindi, or any other language). Read only the text:\n\n$text"
+                        val stylePrompt = "Speak in a warm, velvety, smooth, buttery, relaxed, refined soft British-neutral mid-low baritone conversational voice (like Claude's Buttery persona) with calm unhurried pacing and natural warmth, in the exact language of the text below (English, Arabic, Hindi, or any language). Read ONLY the text:\n\n$text"
                         val isVertex = geminiKey.trim().startsWith("AQ.", ignoreCase = true)
-                        for (voiceName in listOf("Umbriel", "Enceladus")) {
-                            val url = if (isVertex) {
-                                "https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash-preview-tts:generateContent?key=${URLEncoder.encode(geminiKey, "UTF-8")}"
-                            } else {
-                                "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${URLEncoder.encode(geminiKey, "UTF-8")}"
-                            }
-                            val bodyJson = JSONObject().apply {
-                                put("contents", JSONArray().put(JSONObject().apply {
-                                    put("role", "user")
-                                    put("parts", JSONArray().put(JSONObject().put("text", stylePrompt)))
-                                }))
-                                put("generationConfig", JSONObject().apply {
-                                    put("responseModalities", JSONArray().put("AUDIO"))
-                                    put("speechConfig", JSONObject().put("voiceConfig", JSONObject().put("prebuiltVoiceConfig", JSONObject().put("voiceName", voiceName))))
-                                })
-                            }
-                            val req = Request.Builder()
-                                .url(url)
-                                .post(bodyJson.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-                                .build()
-                            val call = updateHttp.newCall(req)
-                            liveActiveCall = call
-                            val r = runCatching { call.execute() }.getOrNull()
-                            if (r != null) {
-                                r.use { resp ->
-                                    if (resp.isSuccessful) {
-                                        val j = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
-                                        val parts = j?.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
-                                        if (parts != null) {
-                                            for (i in 0 until parts.length()) {
-                                                val inlineData = parts.optJSONObject(i)?.optJSONObject("inlineData")
-                                                val rawB64 = inlineData?.optString("data").orEmpty()
-                                                if (rawB64.isNotBlank()) {
-                                                    val mime = inlineData?.optString("mimeType", "audio/L16").orEmpty().lowercase()
-                                                    return@withContext if (mime.contains("l16") || mime.contains("pcm")) {
-                                                        val rateM = Regex("rate=(\\d+)").find(mime)
-                                                        val sr = rateM?.groupValues?.get(1)?.toIntOrNull()?.coerceAtLeast(8000) ?: 24000
-                                                        val wavBytes = pcm24kToWavBytes(Base64.decode(rawB64, Base64.DEFAULT), sr)
-                                                        JSONObject()
-                                                            .put("ok", true)
-                                                            .put("audioBase64", Base64.encodeToString(wavBytes, Base64.NO_WRAP))
-                                                            .put("mimeType", "audio/wav")
-                                                            .put("engine", "gemini-buttery-tts:$voiceName")
-                                                    } else {
-                                                        JSONObject()
-                                                            .put("ok", true)
-                                                            .put("audioBase64", rawB64)
-                                                            .put("mimeType", inlineData?.optString("mimeType") ?: "audio/wav")
-                                                            .put("engine", "gemini-buttery-tts:$voiceName")
+                        for (ttsModel in listOf("gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts")) {
+                            for (voiceName in listOf("Enceladus", "Umbriel", "Charon")) {
+                                val url = if (isVertex) {
+                                    "https://aiplatform.googleapis.com/v1/publishers/google/models/$ttsModel:generateContent?key=${URLEncoder.encode(geminiKey, "UTF-8")}"
+                                } else {
+                                    "https://generativelanguage.googleapis.com/v1beta/models/$ttsModel:generateContent?key=${URLEncoder.encode(geminiKey, "UTF-8")}"
+                                }
+                                val bodyJson = JSONObject().apply {
+                                    put("contents", JSONArray().put(JSONObject().apply {
+                                        put("role", "user")
+                                        put("parts", JSONArray().put(JSONObject().put("text", stylePrompt)))
+                                    }))
+                                    put("generationConfig", JSONObject().apply {
+                                        put("responseModalities", JSONArray().put("AUDIO"))
+                                        put("speechConfig", JSONObject().put("voiceConfig", JSONObject().put("prebuiltVoiceConfig", JSONObject().put("voiceName", voiceName))))
+                                    })
+                                }
+                                val req = Request.Builder()
+                                    .url(url)
+                                    .post(bodyJson.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                                    .build()
+                                val call = updateHttp.newCall(req)
+                                liveActiveCall = call
+                                val r = runCatching { call.execute() }.getOrNull()
+                                if (r != null) {
+                                    r.use { resp ->
+                                        if (resp.isSuccessful) {
+                                            val j = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
+                                            val parts = j?.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+                                            if (parts != null) {
+                                                for (i in 0 until parts.length()) {
+                                                    val inlineData = parts.optJSONObject(i)?.optJSONObject("inlineData")
+                                                    val rawB64 = inlineData?.optString("data").orEmpty()
+                                                    if (rawB64.isNotBlank()) {
+                                                        val mime = inlineData?.optString("mimeType", "audio/L16").orEmpty().lowercase()
+                                                        return@withContext if (mime.contains("l16") || mime.contains("pcm")) {
+                                                            val rateM = Regex("rate=(\\d+)").find(mime)
+                                                            val sr = rateM?.groupValues?.get(1)?.toIntOrNull()?.coerceAtLeast(8000) ?: 24000
+                                                            val wavBytes = pcm24kToWavBytes(Base64.decode(rawB64, Base64.DEFAULT), sr)
+                                                            JSONObject()
+                                                                .put("ok", true)
+                                                                .put("audioBase64", Base64.encodeToString(wavBytes, Base64.NO_WRAP))
+                                                                .put("mimeType", "audio/wav")
+                                                                .put("engine", "gemini-buttery-tts:$ttsModel:$voiceName")
+                                                        } else {
+                                                            JSONObject()
+                                                                .put("ok", true)
+                                                                .put("audioBase64", rawB64)
+                                                                .put("mimeType", inlineData?.optString("mimeType") ?: "audio/wav")
+                                                                .put("engine", "gemini-buttery-tts:$ttsModel:$voiceName")
+                                                        }
                                                     }
                                                 }
                                             }
@@ -1268,14 +1278,14 @@ class MainActivity : AppCompatActivity() {
 
                     val openaiKey = vault.getKey(ProviderId.OPENAI)
                     if (!openaiKey.isNullOrBlank()) {
-                        for (ttsModel in listOf("gpt-4o-mini-tts", "tts-1")) {
+                        for ((ttsModel, voiceChoice) in listOf("gpt-4o-mini-tts" to "ash", "gpt-4o-mini-tts" to "onyx", "tts-1" to "onyx")) {
                             val bodyObj = JSONObject().apply {
                                 put("model", ttsModel)
-                                put("voice", "onyx")
+                                put("voice", voiceChoice)
                                 put("input", text)
                                 put("response_format", "mp3")
                                 if (ttsModel == "gpt-4o-mini-tts") {
-                                    put("instructions", "Warm, smooth, buttery, relaxed mellow conversational voice like Claude's Buttery persona; speak naturally in the text's language.")
+                                    put("instructions", "Warm, velvety, smooth, buttery, relaxed British-neutral mid-low conversational voice like Claude's Buttery persona; calm unhurried pacing in the language of the text.")
                                 }
                             }
                             val req = Request.Builder()
@@ -1295,7 +1305,7 @@ class MainActivity : AppCompatActivity() {
                                                 .put("ok", true)
                                                 .put("audioBase64", Base64.encodeToString(bytes, Base64.NO_WRAP))
                                                 .put("mimeType", "audio/mpeg")
-                                                .put("engine", "openai-buttery-tts:$ttsModel")
+                                                .put("engine", "openai-buttery-tts:$ttsModel:$voiceChoice")
                                         }
                                     }
                                 }
@@ -1303,8 +1313,8 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
 
-                    speakAndroidButteryTts(text, langHint)
-                    JSONObject().put("ok", false).put("fallback", "android-native-tts").put("langHint", langHint)
+                    val spoke = speakAndroidButteryTts(text, langHint)
+                    JSONObject().put("ok", spoke).put("spokenNatively", spoke).put("engine", "android-buttery-tts").put("langHint", langHint)
                 }
                 resolveJsCall(callId, resObj)
             }
@@ -1622,33 +1632,48 @@ class MainActivity : AppCompatActivity() {
         return JSONObject().put("sources", sources).put("images", dataUris)
     }
 
-    private fun speakAndroidButteryTts(text: String, langHint: String) {
+    private suspend fun speakAndroidButteryTts(text: String, langHint: String): Boolean {
         val loc = when {
             Regex("[\\u0600-\\u06FF]").containsMatchIn(text) || langHint.startsWith("ar", true) -> Locale("ar")
             Regex("[\\u0900-\\u097F]").containsMatchIn(text) || langHint.startsWith("hi", true) -> Locale("hi", "IN")
             else -> Locale.UK
         }
+        val done = CompletableDeferred<Boolean>()
+        liveTtsDone = done
+        val uttId = "brief_live_tts_" + System.currentTimeMillis()
+        val startSpeak = { tts: TextToSpeech ->
+            runCatching {
+                tts.language = loc
+                tts.setPitch(0.88f)
+                tts.setSpeechRate(0.94f)
+                tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {}
+                    override fun onDone(utteranceId: String?) { done.complete(true) }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) { done.complete(false) }
+                    override fun onError(utteranceId: String?, errorCode: Int) { done.complete(false) }
+                })
+                val res = tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, uttId)
+                if (res == TextToSpeech.ERROR) done.complete(false)
+            }.onFailure { done.complete(false) }
+        }
         runOnUiThread {
-            if (androidTts == null) {
+            val existing = androidTts
+            if (existing == null) {
                 androidTts = TextToSpeech(this@MainActivity) { status ->
                     if (status == TextToSpeech.SUCCESS) {
-                        runCatching {
-                            androidTts?.language = loc
-                            androidTts?.setPitch(0.92f)
-                            androidTts?.setSpeechRate(0.96f)
-                            androidTts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "brief_live_tts")
-                        }
+                        androidTts?.let { startSpeak(it) } ?: done.complete(false)
+                    } else {
+                        done.complete(false)
                     }
                 }
             } else {
-                runCatching {
-                    androidTts?.language = loc
-                    androidTts?.setPitch(0.92f)
-                    androidTts?.setSpeechRate(0.96f)
-                    androidTts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "brief_live_tts")
-                }
+                startSpeak(existing)
             }
         }
+        val ok = withTimeoutOrNull(45_000L) { done.await() } ?: false
+        if (liveTtsDone === done) liveTtsDone = null
+        return ok
     }
 
     private fun refreshSetupDialogUi() {

@@ -56,6 +56,8 @@ for (const id of [
   'live-camera-btn',
   'live-plus-btn',
   'live-mic-btn',
+  'live-mic-picker-btn',
+  'live-mic-popover',
   'live-close-btn',
   'live-research-card',
   'live-caption-box'
@@ -63,12 +65,26 @@ for (const id of [
   assert(appHtml.includes(`id="${id}"`), `app.html must include #${id}`);
 }
 
-// 2. Zero emojis inside #live-mode-screen markup
+// 2. Zero emojis inside #live-mode-screen markup, opaque backdrop, slow ocean waves & portrait phone scaling
 const liveStart = appHtml.indexOf('id="live-mode-screen"');
 const liveEnd = appHtml.indexOf('<!-- Toast Notification Container -->');
 assert(liveStart > 0 && liveEnd > liveStart, 'Missing #live-mode-screen markup block');
 const liveMarkup = appHtml.slice(liveStart, liveEnd);
 assert(!/[\u{1F300}-\u{1FAFF}]/u.test(liveMarkup), '#live-mode-screen must use custom SVGs only with zero emojis');
+assert(appHtml.includes('background: #04060c !important;'), '#live-mode-screen must stay opaque');
+assert(appHtml.includes('LiveState.wavePhase += 0.015;'), 'Live Aura must move smoothly like a slow ocean wave');
+assert(appHtml.includes('data-device="phone"') && appHtml.includes('width: 44px; height: 44px;'), 'Portrait phones must use compact responsive sizing');
+
+// 2b. Greeting helper adapts to any user name without ALL-CAPS
+const greetCtx = { String, Math };
+vm.createContext(greetCtx);
+vm.runInContext(extractFunction(appHtml, 'formatLiveGreeting'), greetCtx, { filename: 'app.html:formatLiveGreeting' });
+for (const sample of ['abdullah', 'DENNIS', 'Michael']) {
+  const g = greetCtx.formatLiveGreeting(sample);
+  assert(!g.includes('ABDULLAH') && !g.includes('DENNIS'), `Greeting must never shout user name in ALL CAPS (${g})`);
+  assert(g.includes(sample.charAt(0).toUpperCase() + sample.slice(1).toLowerCase()), `Greeting must include naturally formatted name (${g})`);
+}
+assert.strictEqual(greetCtx.formatLiveGreeting(''), 'The mic is yours');
 
 // 3. Highlight tag parser test
 const hlCtx = { String, Math, Number, JSON, RegExp };
@@ -82,7 +98,7 @@ assert(parsedHl.highlight && parsedHl.highlight.label === 'Cloves' && parsedHl.h
 
 // 4. Desktop main.js Live backend & Floating Orb checks
 assert(mainJs.includes("ipcMain.handle('live:turn'") && mainJs.includes('gemini-3.5-flash-lite') && mainJs.includes("thinkingLevel: 'MEDIUM'"), 'main.js must wire live:turn to gemini-3.5-flash-lite on MEDIUM thinking');
-assert(mainJs.includes("ipcMain.handle('live:tts'") && mainJs.includes('gemini-2.5-flash-preview-tts') && mainJs.includes("'Umbriel'") && mainJs.includes('pcm24kToWavBase64'), 'main.js must expose Buttery neural voice via Gemini TTS');
+assert(mainJs.includes("ipcMain.handle('live:tts'") && mainJs.includes('gemini-3.1-flash-tts-preview') && mainJs.includes("'Enceladus'") && mainJs.includes('windows-buttery-sapi') && mainJs.includes('pcm24kToWavBase64'), 'main.js must expose Buttery neural voice via Gemini 3.1/2.5 TTS and OS WAV fallback');
 assert(mainJs.includes("ipcMain.handle('live:abort'"), 'main.js must implement live:abort for instant Interrupt');
 assert(mainJs.includes("ipcMain.handle('live:orb-state'") && mainJs.includes('liveSessionState.active') && mainJs.includes('showInactive()'), 'main.js must only show Floating Live Orb when Live Mode is active and main window unfocused/minimized');
 

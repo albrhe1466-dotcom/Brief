@@ -1,31 +1,30 @@
 {
   "version": "2.2.0-beta",
-  "build": 236,
+  "build": 237,
   "releasedAt": "2026-12-05",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
   "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.0-beta/Brief-Android-v2.2.0-beta.apk",
   "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.0-beta/Brief-Setup.exe",
   "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.0-beta/Brief-Linux-x64.deb",
-  "headline": "Brief v2.2.0-beta — Brief Live Mode, Camera Highlight Spotlight & Buttery Multilingual Voice",
+  "headline": "Brief v2.2.0-beta — Brief Live Mode, Ocean Aura, Buttery Voice & Portrait Phone UI",
   "bullets": [
-    "Brief Live Mode Button Next to Mic: Tap to morph into full-screen futuristic Live Mode with 60fps fluid WebAudio Aura (white wave when it's your turn, blue wave when Brief speaks, plus top Interrupt button).",
-    "Camera Highlight Mode & Live Lock-On Tracker: Ask Brief where items are (cloves, saffron, tools) — dims the room softly while shrinking & locking a luminous spotlight tightly onto objects using Gemini 3.5 Flash-Lite (Medium thinking).",
-    "Buttery Multilingual Neural Voice: Warm, smooth, Claude Buttery-style conversational voice powered by Gemini 2.5 Flash Preview TTS (Umbriel) across English, Arabic, Hindi, and more.",
-    "Fast Multi-Source Live Research & Silent Caption Mode: Searches Wikipedia, Bing Web/News, Wikimedia Commons & DDG in parallel and slides an image + domain card above the aura; mute Brief anytime with the custom speaker icon for crisp Silent Mode text.",
-    "Screen Share & Floating Circular Live Orb: Leave Brief with camera or Live Mode active and keep the animated circular Orb floating (expands into camera/mic/share controls; never shown idle).",
-    "Synced v2.2.0-beta (build 236) Official Latest Release across Windows, Linux & Android."
+    "Brief Live Mode Button Next to Mic: Tap to morph into full-screen opaque Live Mode with slow oceanic audio waves (blue when idle or speaking, white & silver-gray when listening for your voice, plus top Interrupt pill and live mic selector arrow).",
+    "Camera Highlight Mode & Lock-On Tracker: Ask Brief where items are (cloves, saffron, tools) — dims the room softly while shrinking & locking a luminous spotlight tightly onto objects using Gemini 3.5 Flash-Lite (Medium thinking).",
+    "Buttery Multilingual Neural Voice: Warm, velvety, Claude Buttery-style conversational voice powered by Gemini 3.1 / 2.5 Flash TTS (Enceladus / Umbriel / Charon) + guaranteed OS WAV fallback across English, Arabic, Hindi, and more.",
+    "Portrait Phone UI & Natural Greetings: Crisp compact button scaling calibrated for portrait phones while tablets match desktop, natural greeting adapting to any user name, plus Multi-Source Live Research & Floating Circular Orb.",
+    "Synced v2.2.0-beta (build 237) Official Latest Release across Windows, Linux & Android."
   ],
   "photos": [
     {
       "src": "assets/news-v107-themes.png",
       "tag": "Brief Live Mode · v2.2.0-beta",
-      "title": "60fps Aura, Buttery Voice & Floating Orb",
-      "caption": "Reactive white/blue aura waves, Interrupt pill, Silent text captions, Screen Share, and the Floating Circular Live Orb when leaving the app."
+      "title": "Ocean Wave Aura, Buttery Voice & Floating Orb",
+      "caption": "Slow ocean wave aura (blue idle/speaking, white & gray listening), live mic selector arrow, Silent captions, Screen Share, and Floating Circular Orb."
     },
     {
       "src": "assets/news-v213-web-search.svg",
-      "tag": "Camera Highlight & Research · Build 236",
+      "tag": "Camera Highlight & Research · Build 237",
       "title": "Spotlight Lock-On & Visual Multi-Source Search",
       "caption": "Ask where objects are to lock a glowing spotlight onto them in real time, or see live multi-source research cards with photos."
     },
@@ -33,7 +32,7 @@
       "src": "assets/news-v213-voice-memo.svg",
       "tag": "Buttery Multilingual · v2.2.0-beta",
       "title": "English, Arabic, Hindi & More",
-      "caption": "Warm, smooth neural voice responds naturally in your spoken language with instant hands-free turn detection."
+      "caption": "Warm, velvety neural voice responds naturally in your spoken language with reliable hands-free turn detection."
     }
   ]
 }

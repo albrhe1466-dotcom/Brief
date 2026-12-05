@@ -218,7 +218,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v2.2.0-beta"
-          NOTES="Brief v2.2.0-beta build 236 (Latest Release) for Windows, Linux and Android. Introduces Brief Live Mode next to the microphone: 60fps reactive audio aura (white when listening, blue when speaking + Interrupt button), Camera Highlight Mode (dims surroundings and locks spotlight onto objects using Gemini 3.5 Flash-Lite Medium thinking), Screen Share, Silent Text mode, Restart button, Claude-style Buttery multilingual neural voice (English/Arabic/Hindi), fast multi-source Live Research cards with images (Wikipedia/Bing/Wikimedia Commons/DDG), and the Floating Circular Live Orb when leaving the app."
+          NOTES="Brief v2.2.0-beta build 237 (Latest Release) for Windows, Linux and Android. Brief Live Mode next to the mic: slow oceanic audio aura (blue when idle/speaking, white & gray when listening + Interrupt pill + live mic selector arrow), Camera Highlight Mode with lock-on tracking on Gemini 3.5 Flash-Lite Medium thinking, Screen Share, Silent Text mode, Restart button, Claude-style Buttery multilingual voice (Gemini 3.1/2.5 TTS Enceladus/Umbriel + guaranteed WAV fallback across English/Arabic/Hindi), fast multi-source Live Research cards with images, natural user-name greetings, portrait phone UI scaling, and Floating Circular Live Orb."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --prerelease=false --latest
           fi

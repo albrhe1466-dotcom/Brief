@@ -212,16 +212,17 @@
 
   let t = 0;
   function tick() {
-    t += 0.055;
+    t += 0.016;
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
     const p = orbState.phase || 'listening';
-    const amp = Math.max(0.18, Math.min(1, Number(orbState.level) || 0.25));
-    const isSpeak = p === 'speaking';
-    const isSearch = p === 'researching';
-    const c1 = isSpeak ? 'rgba(59, 130, 246, 0.95)' : (isSearch ? 'rgba(139, 92, 246, 0.92)' : 'rgba(248, 250, 252, 0.95)');
-    const c2 = isSpeak ? 'rgba(56, 189, 248, 0.72)' : (isSearch ? 'rgba(56, 189, 248, 0.7)' : 'rgba(203, 213, 225, 0.65)');
+    const amp = Math.max(0.14, Math.min(0.85, Number(orbState.level) || 0.22));
+    // Ocean wave semantics: Blue = Idle or Brief Speaking; White + Silver-Gray = User's turn / Listening
+    const isListen = p === 'listening';
+    const isSearch = p === 'researching' || p === 'thinking';
+    const c1 = isListen ? 'rgba(255, 255, 255, 0.94)' : (isSearch ? 'rgba(139, 92, 246, 0.92)' : 'rgba(37, 99, 235, 0.95)');
+    const c2 = isListen ? 'rgba(186, 196, 210, 0.65)' : (isSearch ? 'rgba(56, 189, 248, 0.7)' : 'rgba(56, 189, 248, 0.72)');
 
     const grad = ctx.createRadialGradient(w * 0.5, h * 0.85, 4, w * 0.5, h * 0.65, w * 0.65);
     grad.addColorStop(0, c1);
@@ -232,11 +233,11 @@
 
     for (let layer = 0; layer < 2; layer += 1) {
       ctx.beginPath();
-      const baseY = h * 0.72;
+      const baseY = h * 0.74;
       ctx.moveTo(0, h);
       for (let x = 0; x <= w; x += 4) {
-        const wave = Math.sin(x * 0.045 + t * (1.5 + layer * 0.5) + layer) * (9 + amp * 16);
-        const y = baseY - Math.abs(wave) * 0.55;
+        const wave = Math.sin(x * 0.036 + t * (0.9 + layer * 0.3) + layer * 1.1) * (5 + amp * 10);
+        const y = baseY - (wave * 0.5 + Math.abs(wave) * 0.35);
         ctx.lineTo(x, y);
       }
       ctx.lineTo(w, h);

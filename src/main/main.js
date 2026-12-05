@@ -834,7 +834,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 236,
+      buildNumber: 237,
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
@@ -2019,11 +2019,15 @@ function setupIpc() {
     const geminiKey = await keyStore.getAsync('gemini');
     if (geminiKey) {
       const stylePrompt =
-        "Speak in a warm, smooth, buttery, relaxed, mellow lower-middle baritone conversational voice (like Claude's Buttery voice) with gentle natural pacing, in the exact language of the text below (English, Arabic, Hindi, or any other language). Read only the text:\n\n" +
+        "Speak in a warm, velvety, smooth, buttery, relaxed, refined soft British-neutral mid-low baritone conversational voice (like Claude's Buttery persona) with calm unhurried pacing and natural warmth, in the exact language of the text below (English, Arabic, Hindi, or any language). Read ONLY the text:\n\n" +
         spokenText;
       const isVertexExpress = /^AQ\./i.test(geminiKey.trim());
-      for (const voiceName of ['Umbriel', 'Enceladus']) {
-        for (const ttsModel of ['gemini-2.5-flash-preview-tts']) {
+      const discoveredTts = (Array.isArray(cachedModels) ? cachedModels : [])
+        .map((m) => stripModelPrefix(m && m.id))
+        .filter((id) => /tts/i.test(id));
+      const ttsModels = [...new Set(['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts', ...discoveredTts])];
+      for (const ttsModel of ttsModels) {
+        for (const voiceName of ['Enceladus', 'Umbriel', 'Charon']) {
           try {
             const url = isVertexExpress
               ? ('https://aiplatform.googleapis.com/v1/publishers/google/models/' + ttsModel + ':generateContent?key=' + encodeURIComponent(geminiKey))
@@ -2053,9 +2057,9 @@ function setupIpc() {
                 const rateM = /rate=(\d+)/.exec(mime);
                 const sampleRate = rateM ? Math.max(8000, parseInt(rateM[1], 10) || 24000) : 24000;
                 const wavB64 = pcm24kToWavBase64(Buffer.from(rawB64, 'base64'), sampleRate);
-                return { ok: true, audioBase64: wavB64, mimeType: 'audio/wav', engine: 'gemini-buttery-tts:' + voiceName };
+                return { ok: true, audioBase64: wavB64, mimeType: 'audio/wav', engine: 'gemini-buttery-tts:' + ttsModel + ':' + voiceName };
               }
-              return { ok: true, audioBase64: rawB64, mimeType: aud.inlineData.mimeType || 'audio/wav', engine: 'gemini-buttery-tts:' + voiceName };
+              return { ok: true, audioBase64: rawB64, mimeType: aud.inlineData.mimeType || 'audio/wav', engine: 'gemini-buttery-tts:' + ttsModel + ':' + voiceName };
             }
           } catch (_) { /* try next */ }
         }
@@ -2064,16 +2068,16 @@ function setupIpc() {
 
     const openaiKey = await keyStore.getAsync('openai');
     if (openaiKey) {
-      for (const ttsModel of ['gpt-4o-mini-tts', 'tts-1']) {
+      for (const [ttsModel, voiceChoice] of [['gpt-4o-mini-tts', 'ash'], ['gpt-4o-mini-tts', 'onyx'], ['tts-1', 'onyx']]) {
         try {
           const bodyObj = {
             model: ttsModel,
-            voice: 'onyx',
+            voice: voiceChoice,
             input: spokenText,
             response_format: 'mp3'
           };
           if (ttsModel === 'gpt-4o-mini-tts') {
-            bodyObj.instructions = "Warm, smooth, buttery, relaxed mellow lower-middle baritone conversational voice like Claude's Buttery persona; speak naturally in the language of the text.";
+            bodyObj.instructions = "Warm, velvety, smooth, buttery, relaxed British-neutral mid-low conversational voice like Claude's Buttery persona; calm unhurried pacing in the exact language of the text.";
           }
           const res = await fetch('https://api.openai.com/v1/audio/speech', {
             method: 'POST',
@@ -2087,10 +2091,42 @@ function setupIpc() {
           if (res.ok) {
             const buf = Buffer.from(await res.arrayBuffer());
             if (buf.length > 100) {
-              return { ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/mpeg', engine: 'openai-buttery-tts:' + ttsModel };
+              return { ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/mpeg', engine: 'openai-buttery-tts:' + ttsModel + ':' + voiceChoice };
             }
           }
         } catch (_) { /* try fallback */ }
+      }
+    }
+
+    // Guaranteed Windows desktop WAV synthesis fallback so Claude/OpenRouter-only or offline runs still speak smoothly
+    if (process.platform === 'win32') {
+      const tmpWav = path.join(os.tmpdir(), 'brief-buttery-tts-' + Date.now() + '.wav');
+      try {
+        const { execFile } = require('child_process');
+        const b64Text = Buffer.from(spokenText, 'utf8').toString('base64');
+        const wavOk = await new Promise((resolve) => {
+          const psCmd = [
+            "Add-Type -AssemblyName System.Speech;",
+            "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer;",
+            "$v = $s.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Name -match 'George|Hazel|Daniel|Arthur|Ryan|David|Mark|Aria|Natural' } | Select-Object -First 1;",
+            "if ($v) { $s.SelectVoice($v.VoiceInfo.Name) };",
+            "$s.Rate = -1; $s.Volume = 100;",
+            "$txt = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + b64Text + "'));",
+            "$s.SetOutputToWaveFile('" + tmpWav.replace(/'/g, "''") + "');",
+            "$s.Speak($txt); $s.Dispose()"
+          ].join(' ');
+          execFile('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', psCmd], { windowsHide: true, timeout: 14000 }, (err) => {
+            resolve(!err);
+          });
+        });
+        if (wavOk && fs.existsSync(tmpWav)) {
+          const wavBuf = await fsp.readFile(tmpWav);
+          if (wavBuf.length > 100) {
+            return { ok: true, audioBase64: wavBuf.toString('base64'), mimeType: 'audio/wav', engine: 'windows-buttery-sapi' };
+          }
+        }
+      } catch (_) { /* ignore */ } finally {
+        fsp.unlink(tmpWav).catch(() => {});
       }
     }
 
