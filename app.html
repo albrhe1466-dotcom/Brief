@@ -1391,7 +1391,13 @@
     }
     body.is-welcome .composer-disclaimer,
     body.is-key-gate #composer-dock,
-    body.is-key-gate #approval-dock,
+    body.is-key-gate #approval-dock {
+      display: none !important;
+    }
+    body.is-auth #icon-rail,
+    body.is-auth #sidebar,
+    body.is-auth #sidebar-resize-handle,
+    body.is-auth #top-header,
     body.is-auth #composer-dock,
     body.is-auth #approval-dock {
       display: none !important;
@@ -4028,8 +4034,8 @@
       100% { opacity: 1; transform: translateY(0) scale(1, 1); filter: blur(0); }
     }
     .voice-live-word {
-      display: inline-block;
-      white-space: pre;
+      display: inline;
+      white-space: normal;
     }
     .voice-live-word.is-new {
       animation: voiceWordSpringPop 0.36s cubic-bezier(0.18, 1.38, 0.32, 1) both;
@@ -10717,6 +10723,16 @@
                 </div>
                 <div class="validation-msg" id="settings-val-msg"></div>
                 <div class="validation-steps" id="settings-val-steps"></div>
+              </div>
+            </div>
+
+            <div class="settings-card">
+              <div class="settings-card-title">Account &amp; History Lock</div>
+              <div class="settings-card-desc" id="settings-auth-status-label">
+                Sign out to lock this account, clear in-memory chats &amp; keys, and require 2FA before anyone can view your history.
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn-secondary" id="settings-signout-btn" type="button">Sign Out &amp; Lock History</button>
               </div>
             </div>
 
@@ -21568,6 +21584,15 @@
 
             const sr = Math.max(1, Number(VoiceMemoState.sampleRate) || 48000);
             const curSamples = VoiceMemoState.pcmTotalSamples;
+            if (VoiceMemoState.liveCurrentSegmentText && curSamples - VoiceMemoState.liveSegmentStartSample >= sr * 7.5) {
+              VoiceMemoState.liveServerText = mergeVoiceTranscript(VoiceMemoState.liveServerText, VoiceMemoState.liveCurrentSegmentText);
+              VoiceMemoState.liveCurrentSegmentText = '';
+              VoiceMemoState.liveSegmentStartSample = Math.max(0, curSamples - Math.floor(sr * 0.45));
+              VoiceMemoState.lastChunkLen = curSamples;
+              VoiceMemoState.liveSegmentId += 1;
+              renderVoiceMemoLiveText();
+              return;
+            }
             const minimumNewSamples = Math.max(1, Math.floor(sr * 0.18));
             if (curSamples - VoiceMemoState.lastChunkLen < minimumNewSamples) return;
             if (!VoiceMemoState.lastSpeechVoiceMs || (nowMs - VoiceMemoState.lastSpeechVoiceMs) > 950) {
@@ -21664,16 +21689,21 @@
         const hasLiveSpeechText = !!normalizeVoiceTranscript(VoiceMemoState.webSpeechFinal || VoiceMemoState.webSpeechInterim);
         teardownVoiceMemoAudio();
 
-        // Keep the native live speech result as the source of truth. Sending the
-        // same long recording through a second model here caused bad rewrites.
+        // Keep the native live speech result as the source of truth when full,
+        // or merge with full-recording server STT so long 50+ word dictations never truncate.
         let transcribed = hasLiveSpeechText ? liveFallback : '';
-        if (!transcribed && chunks.length && api && api.transcribeVoice) {
+        const estSec = sr > 0 ? ((chunks.length * 4096) / sr) : 0;
+        const wordCount = transcribed ? transcribed.split(/\s+/).filter(Boolean).length : 0;
+        if ((!transcribed || (estSec >= 1.5 && wordCount < Math.max(8, Math.floor(estSec * 1.3)))) && chunks.length && api && api.transcribeVoice) {
           try {
             const wavBase64 = encodeFloat32ToWavBase64(chunks, sr);
             if (wavBase64) {
               const res = await api.transcribeVoice({ wavBase64 });
               if (res && res.ok && res.text) {
-                transcribed = mergeVoiceTranscript(VoiceMemoState.liveServerText, res.text);
+                const mergedFull = mergeVoiceTranscript(VoiceMemoState.liveServerText, res.text);
+                if (!transcribed || mergedFull.length > transcribed.length) {
+                  transcribed = mergedFull;
+                }
               }
             }
           } catch (_) { /* fall back to live transcript */ }
@@ -22510,23 +22540,31 @@
         if (State._authBound) return;
         State._authBound = true;
         const hdrBtn = $('header-account-btn');
+        const performLockSignOut = async () => {
+          if (State.auth && State.auth.signedIn && api && api.authSignOut) {
+            try { localStorage.setItem('brief_signed_out', '1'); } catch (_) {}
+            await api.authSignOut().catch(() => {});
+            const fresh = await api.bootstrap().catch(() => null);
+            if (fresh) {
+              State.auth = fresh.auth || { signedIn: false, hasAccounts: true, account: null };
+              State.hasKey = !!(fresh.key && fresh.key.has);
+              State.chats = [];
+              State.projects = [];
+              renderAuthHeaderButton();
+              renderSidebar();
+              renderKeyHeaderIndicator();
+            }
+          }
+          closeAllModals();
+          setAuthPanel('signin');
+          setView('auth');
+        };
+        const settingsOutBtn = $('settings-signout-btn');
+        if (settingsOutBtn) settingsOutBtn.addEventListener('click', performLockSignOut);
         if (hdrBtn) {
           hdrBtn.addEventListener('click', async () => {
             if (State.auth && State.auth.signedIn && api && api.authSignOut) {
-              try { localStorage.setItem('brief_signed_out', '1'); } catch (_) {}
-              await api.authSignOut().catch(() => {});
-              try { localStorage.removeItem('brief_signed_out'); } catch (_) {}
-          const fresh = await api.bootstrap().catch(() => null);
-              if (fresh) {
-                State.auth = fresh.auth || { signedIn: false, hasAccounts: true, account: null };
-                State.hasKey = !!(fresh.key && fresh.key.has);
-                State.chats = [];
-                renderAuthHeaderButton();
-                renderSidebar();
-                renderKeyHeaderIndicator();
-              }
-              setAuthPanel('signin');
-              setView('auth');
+              await performLockSignOut();
             } else {
               setAuthPanel('signin');
               setView('auth');
@@ -22920,19 +22958,22 @@
       function showLiveCaption(text, isInterimUser, syncDurationMs) {
         const box = $('live-caption-box');
         const clean = String(text || '').trim();
-        const shouldShow = !!clean && (LiveState.silentMode || LiveState.subtitlesOn || isInterimUser || LiveState.cameraOn || LiveState.screenShareOn || LiveState.controlling || LiveState.phase === 'speaking');
-        LiveState.lastCaptionText = shouldShow ? clean : '';
+        const hasVideoOrWork = !!(LiveState.cameraOn || LiveState.screenShareOn || LiveState.controlling);
+        // Inside the app: user speech shows in the top-aura square until done; Brief replies show here ONLY when camera/screen-share is active (otherwise single feed displays it).
+        const showInsideApp = !!clean && (isInterimUser || (hasVideoOrWork && (LiveState.subtitlesOn || LiveState.silentMode || LiveState.phase === 'speaking')));
+        const syncToOrb = !!clean && (LiveState.silentMode || LiveState.subtitlesOn || isInterimUser || hasVideoOrWork || LiveState.phase === 'speaking');
+        LiveState.lastCaptionText = syncToOrb ? clean : '';
         LiveState.lastCaptionIsUser = !!isInterimUser;
         LiveState.lastCaptionSyncMs = Number(syncDurationMs) || 0;
         if (box) {
           box.classList.toggle('is-user-interim', !!isInterimUser);
-          if (!clean) {
+          if (!showInsideApp) {
             box.innerHTML = '';
             box._lastFullAnimText = '';
           } else {
             renderLiveWordsAnimated(box, clean, { incremental: !!isInterimUser, staggerMs: isInterimUser ? 34 : 52, totalDurationMs: LiveState.lastCaptionSyncMs });
           }
-          box.classList.toggle('visible', shouldShow);
+          box.classList.toggle('visible', showInsideApp);
         }
         const sig = LiveState.lastCaptionText + '|' + (LiveState.lastCaptionIsUser ? '1' : '0') + '|' + (LiveState.subtitlesOn ? '1' : '0') + '|' + (LiveState.silentMode ? '1' : '0') + '|' + LiveState.lastCaptionSyncMs;
         if (LiveState._lastOrbCapSig !== sig) {
@@ -23530,7 +23571,8 @@
             if (tts && tts.ok && tts.audioBase64) {
               let playedWebAudio = false;
               try {
-                const ctx = LiveState.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                const AC = window.AudioContext || window.webkitAudioContext;
+                const ctx = (LiveState.audioCtx && LiveState.audioCtx.state !== 'closed') ? LiveState.audioCtx : new AC();
                 LiveState.audioCtx = ctx;
                 if (ctx.state === 'suspended') await ctx.resume();
                 const bin = atob(tts.audioBase64);
@@ -23738,7 +23780,7 @@
           renderLiveTranscriptFeed();
         }
         setLivePhase('thinking');
-        showLiveCaption(text || 'Looking at frame…', true);
+        showLiveCaption('', false);
 
         try {
           const frame = (LiveState.cameraOn || LiveState.screenShareOn) ? captureCurrentVideoFrame(720) : null;
