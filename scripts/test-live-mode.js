@@ -79,6 +79,8 @@ assert(appHtml.includes('getByteTimeDomainData') && appHtml.includes('LiveState.
 assert(appHtml.includes('bindLiveSpeechEvents') && appHtml.includes("p.isFinal === true"), 'Live Mode must subscribe to onVoiceRms and onVoicePartial (including isFinal)');
 assert(appHtml.includes('api.startLiveVoice('), 'Desktop Live Mode must start native live speech recognition for instant word subtitles');
 assert(appHtml.includes('wavBase64: wavPreview') && appHtml.includes('isLivePreview: true'), 'Live mic loop must pass wavBase64 & isLivePreview to transcribeVoice for instant subtitles');
+assert(appHtml.includes('noiseFloor') && appHtml.includes('_previewInFlight'), 'Live mic VAD must use adaptive noiseFloor and _previewInFlight guard');
+assert(appHtml.includes('window.devicePixelRatio') && appHtml.includes("globalCompositeOperation = 'lighter'"), 'Main Live Aura must render with HiDPI 4K supersampling and volumetric lighter plasma blending');
 assert(appHtml.includes('listed.screens') && appHtml.includes('listed.windows') && appHtml.includes('captureSharePreview') && appHtml.includes('captureLiveScreenFrame'), 'Live Screen Share must work across Windows, Linux (including Wayland preview polling) and Android Accessibility');
 assert(appHtml.includes('extractLiveControlTask') && appHtml.includes('api.runWork('), 'Live Mode must execute voice PC/phone control hand-offs via api.runWork');
 assert(appHtml.includes('data-device="phone"') && appHtml.includes('width: 44px; height: 44px;'), 'Portrait phones must use compact responsive sizing');
@@ -106,10 +108,12 @@ assert(parsedHl.highlight && parsedHl.highlight.label === 'Cloves' && parsedHl.h
 
 // 4. Desktop main.js Live backend & Floating Orb checks
 assert(mainJs.includes("ipcMain.handle('live:turn'") && mainJs.includes('gemini-3.5-flash-lite') && mainJs.includes("thinkingLevel: 'MEDIUM'"), 'main.js must wire live:turn to gemini-3.5-flash-lite on MEDIUM thinking');
+assert(mainJs.includes('gemini.generate(targetModel') && !mainJs.includes('gemini.generate({'), 'main.js live:turn provider fallback must pass model string + Gemini-shaped body to gemini.generate');
+assert(mainJs.includes('cachedSttTarget') && mainJs.includes('synthesizeEdgeNeuralTts') && mainJs.includes('synthesizeWinRtNeuralTts'), 'main.js must cache STT model and expose Edge Neural + WinRT OneCore Buttery fallbacks');
 assert(mainJs.includes("ipcMain.handle('live:tts'") && mainJs.includes('gemini-3.1-flash-tts-preview') && mainJs.includes("'Umbriel'") && mainJs.includes("'Enceladus'") && mainJs.includes("'ballad'") && mainJs.includes("'openai/gpt-4o-audio-preview'") && !mainJs.includes('windows-buttery-sapi') && mainJs.includes('pcm24kToWavBase64'), 'main.js must expose authentic neural Buttery voice (Gemini Umbriel/Enceladus, OpenAI ballad, OpenRouter gpt-4o-audio-preview) with zero 1999 Windows SAPI');
 assert(mainJs.includes('extractLiveControlTask') && mainJs.includes('[[CONTROL:'), 'main.js must support [[CONTROL:...]] hand-off in live:turn');
 assert(mainJs.includes("ipcMain.handle('live:abort'"), 'main.js must implement live:abort for instant Interrupt');
-assert(mainJs.includes("ipcMain.handle('live:orb-state'") && mainJs.includes('liveSessionState.active') && mainJs.includes('showInactive()'), 'main.js must only show Floating Live Orb when Live Mode is active and main window unfocused/minimized');
+assert(mainJs.includes("ipcMain.handle('live:orb-state'") && mainJs.includes("ipcMain.handle('live:orb-move'") && mainJs.includes("ipcMain.handle('live:orb-pos'") && mainJs.includes('liveSessionState.active') && mainJs.includes('showInactive()'), 'main.js must support draggable Floating Live Orb when Live Mode is active and main window unfocused/minimized');
 
 // 5. Multi-source live search checks (never DuckDuckGo alone)
 assert(toolsJs.includes('en.wikipedia.org/w/api.php') && toolsJs.includes('www.bing.com/search') && toolsJs.includes('commons.wikimedia.org/w/api.php'), 'tools.js runLiveWebSearch must query Wikipedia, Bing, and Wikimedia Commons images in parallel');
@@ -117,6 +121,7 @@ assert(toolsJs.includes('runLiveWebSearch') && toolsJs.indexOf('runLiveWebSearch
 
 // 6. Floating circular live-orb.html checks
 assert(orbHtml.includes('id="orb-canvas"') && orbHtml.includes('orb-share-btn') && orbHtml.includes('orb-cam-btn') && orbHtml.includes('orb-mic-btn') && orbHtml.includes('orb-close-btn'), 'live-orb.html must render the 5-button expanded orb & canvas');
+assert(orbHtml.includes('moveLiveOrb') && orbHtml.includes('devicePixelRatio') && orbHtml.includes("globalCompositeOperation = 'lighter'"), 'live-orb.html must support pointer dragging and HiDPI 4K optical glass rendering');
 
 // 7. Android manifest & Kotlin checks
 assert(manifestXml.includes('android.permission.CAMERA') && manifestXml.includes('SYSTEM_ALERT_WINDOW') && manifestXml.includes('android:supportsPictureInPicture="true"'), 'AndroidManifest.xml must declare CAMERA, SYSTEM_ALERT_WINDOW, and Picture-in-Picture support');

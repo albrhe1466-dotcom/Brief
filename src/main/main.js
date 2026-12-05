@@ -9,6 +9,8 @@ const fs = require('fs');
 const fsp = require('fs/promises');
 const os = require('os');
 const dns = require('dns');
+const crypto = require('crypto');
+const tls = require('tls');
 try { dns.setDefaultResultOrder('ipv4first'); } catch (_) { /* ignore */ }
 const {
   app,
@@ -570,11 +572,11 @@ function createCursorWindow() {
 function createLiveOrbWindow() {
   if (liveOrbWindow && !liveOrbWindow.isDestroyed()) return liveOrbWindow;
   const primary = screen.getPrimaryDisplay().workArea;
-  const w = 84;
-  const h = 84;
+  const w = 108;
+  const h = 108;
   liveOrbWindow = new BrowserWindow({
     x: primary.x + Math.round((primary.width - w) / 2),
-    y: primary.y + primary.height - h - 28,
+    y: primary.y + primary.height - h - 20,
     width: w,
     height: h,
     frame: false,
@@ -623,10 +625,10 @@ function syncLiveOrbVisibility() {
     liveSessionState.expanded = false;
     try {
       const b = liveOrbWindow.getBounds();
-      if (b.width !== 84 || b.height !== 84) {
+      if (b.width !== 108 || b.height !== 108) {
         const cx = b.x + Math.round(b.width / 2);
         const cy = b.y + Math.round(b.height / 2);
-        liveOrbWindow.setBounds({ x: cx - 42, y: cy - 42, width: 84, height: 84 });
+        liveOrbWindow.setBounds({ x: cx - 54, y: cy - 54, width: 108, height: 108 });
       }
       liveOrbWindow.hide();
     } catch (_) { /* ignore */ }
@@ -701,6 +703,172 @@ function cleanLiveSpokenText(raw) {
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+let cachedSttTarget = null;
+let cachedTtsModel = null;
+
+async function synthesizeEdgeNeuralTts(text, langHint) {
+  const voice = /[\u0600-\u06FF]/.test(text) || /^ar/i.test(langHint)
+    ? 'ar-SA-HamedNeural'
+    : (/[\u0900-\u097F]/.test(text) || /^hi/i.test(langHint) ? 'hi-IN-MadhurNeural' : 'en-GB-RyanNeural');
+  const voiceLang = voice.slice(0, 5);
+  const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const WIN_EPOCH = 11644473600;
+  const unixSec = Date.now() / 1000;
+  const roundedTicks = Math.floor((unixSec + WIN_EPOCH - ((unixSec + WIN_EPOCH) % 300)) * 1e7);
+  const secMsGec = crypto.createHash('sha256')
+    .update(String(roundedTicks) + '6A5AA1D4EAFF4E9FB37E23D68491D6F4')
+    .digest('hex')
+    .toUpperCase();
+  const connId = crypto.randomBytes(16).toString('hex');
+  const muid = crypto.randomBytes(16).toString('hex').toUpperCase();
+  const wsKey = crypto.randomBytes(16).toString('base64');
+
+  const sendWsText = (sock, str) => {
+    const payload = Buffer.from(str, 'utf8');
+    const mask = crypto.randomBytes(4);
+    const len = payload.length;
+    const hdr = len < 126
+      ? Buffer.from([0x81, 0x80 | len])
+      : Buffer.from([0x81, 0x80 | 126, (len >> 8) & 0xff, len & 0xff]);
+    const masked = Buffer.allocUnsafe(len);
+    for (let i = 0; i < len; i++) masked[i] = payload[i] ^ mask[i & 3];
+    sock.write(Buffer.concat([hdr, mask, masked]));
+  };
+
+  return await new Promise((resolve) => {
+    let settled = false;
+    const audioChunks = [];
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { sock.destroy(); } catch (_) {}
+      if (ok && audioChunks.length) {
+        const buf = Buffer.concat(audioChunks);
+        if (buf.length > 200) {
+          resolve({ ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/mpeg', engine: 'edge-neural-buttery:' + voice });
+          return;
+        }
+      }
+      resolve(null);
+    };
+    const timer = setTimeout(() => finish(false), 6500);
+    const sock = tls.connect(443, 'speech.platform.bing.com', { servername: 'speech.platform.bing.com' }, () => {
+      const req = [
+        `GET /consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4&Sec-MS-GEC=${secMsGec}&Sec-MS-GEC-Version=1-130.0.2849.68&ConnectionId=${connId} HTTP/1.1`,
+        'Host: speech.platform.bing.com',
+        'Upgrade: websocket',
+        'Connection: Upgrade',
+        `Sec-WebSocket-Key: ${wsKey}`,
+        'Sec-WebSocket-Version: 13',
+        'Origin: chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold',
+        'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0',
+        `Cookie: muid=${muid};`,
+        'Pragma: no-cache',
+        'Cache-Control: no-cache',
+        '', ''
+      ].join('\r\n');
+      sock.write(req);
+    });
+
+    let hsDone = false;
+    let rx = Buffer.alloc(0);
+    sock.on('error', () => finish(false));
+    sock.on('close', () => finish(audioChunks.length > 0));
+    sock.on('data', (chunk) => {
+      rx = Buffer.concat([rx, chunk]);
+      if (!hsDone) {
+        const idx = rx.indexOf('\r\n\r\n');
+        if (idx < 0) return;
+        const head = rx.slice(0, idx).toString('utf8');
+        if (!/^HTTP\/1\.[01]\s+101\b/i.test(head)) { finish(false); return; }
+        hsDone = true;
+        rx = rx.slice(idx + 4);
+        const ts = new Date().toString();
+        sendWsText(sock, `X-Timestamp:${ts}\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}`);
+        const reqId = crypto.randomBytes(16).toString('hex');
+        const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='${voiceLang}'><voice name='${voice}'><prosody pitch='-4%' rate='-4%'>${esc(text)}</prosody></voice></speak>`;
+        sendWsText(sock, `X-RequestId:${reqId}\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:${ts}\r\nPath:ssml\r\n\r\n${ssml}`);
+      }
+      while (rx.length >= 2) {
+        const b1 = rx[0];
+        const b2 = rx[1];
+        const opcode = b1 & 0x0f;
+        let len = b2 & 0x7f;
+        let pos = 2;
+        if (len === 126) {
+          if (rx.length < 4) break;
+          len = rx.readUInt16BE(2);
+          pos = 4;
+        } else if (len === 127) {
+          if (rx.length < 10) break;
+          len = Number(rx.readBigUInt64BE(2));
+          pos = 10;
+        }
+        if (b2 & 0x80) pos += 4;
+        if (rx.length < pos + len) break;
+        const payload = rx.slice(pos, pos + len);
+        rx = rx.slice(pos + len);
+        if (opcode === 8) { finish(true); return; }
+        if (opcode === 1) {
+          const msg = payload.toString('utf8');
+          if (msg.includes('Path:turn.end')) { finish(true); return; }
+        } else if (opcode === 2 && payload.length >= 2) {
+          const hdrLen = payload.readUInt16BE(0);
+          if (2 + hdrLen < payload.length) {
+            audioChunks.push(payload.slice(2 + hdrLen));
+          }
+        }
+      }
+    });
+  });
+}
+
+async function synthesizeWinRtNeuralTts(text, langHint) {
+  if (process.platform !== 'win32') return null;
+  const tmpWav = path.join(os.tmpdir(), 'brief-winrt-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) + '.wav');
+  try {
+    const { execFile } = require('child_process');
+    const wantArabic = /[\u0600-\u06FF]/.test(text) || /^ar/i.test(langHint);
+    const wantHindi = /[\u0900-\u097F]/.test(text) || /^hi/i.test(langHint);
+    const langPrefix = wantArabic ? 'ar' : (wantHindi ? 'hi' : 'en');
+    const safeTextB64 = Buffer.from(String(text || ''), 'utf8').toString('base64');
+    const ps = [
+      'Add-Type -AssemblyName System.Runtime.WindowsRuntime',
+      '$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq "AsTask" -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq "IAsyncOperation`1" })[0]',
+      'Function Await($WinRtTask, $ResultType) { $asTask = $asTaskGeneric.MakeGenericMethod($ResultType); $netTask = $asTask.Invoke($null, @($WinRtTask)); $netTask.Wait(-1) | Out-Null; $netTask.Result }',
+      '[Windows.Media.SpeechSynthesis.SpeechSynthesizer,Windows.Media.SpeechSynthesis,ContentType=WindowsRuntime] | Out-Null',
+      '$synth = New-Object Windows.Media.SpeechSynthesis.SpeechSynthesizer',
+      '$allV = [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices',
+      `$pick = $allV | Where-Object { $_.Language -like "${langPrefix}*" -and $_.Gender -eq "Male" } | Select-Object -First 1`,
+      `if (-not $pick) { $pick = $allV | Where-Object { $_.Language -like "${langPrefix}*" } | Select-Object -First 1 }`,
+      'if (-not $pick -and $allV.Count -gt 0) { $pick = $allV[0] }',
+      'if ($pick) { $synth.Voice = $pick }',
+      `$txt = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("${safeTextB64}"))`,
+      '$stream = Await ($synth.SynthesizeTextToStreamAsync($txt)) ([Windows.Media.SpeechSynthesis.SpeechSynthesisStream])',
+      '$netStream = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)',
+      `$fs = [System.IO.File]::Create('${tmpWav.replace(/'/g, "''")}')`,
+      '$netStream.CopyTo($fs)',
+      '$fs.Dispose(); $netStream.Dispose(); $stream.Dispose(); $synth.Dispose()'
+    ].join('; ');
+    const encoded = Buffer.from(ps, 'utf16le').toString('base64');
+    const ok = await new Promise((resolve) => {
+      execFile('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], { windowsHide: true, timeout: 14000 }, (err) => resolve(!err));
+    });
+    if (ok && fs.existsSync(tmpWav)) {
+      const buf = await fsp.readFile(tmpWav);
+      if (buf.length > 100) {
+        return { ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/wav', engine: 'winrt-onecore-tts' };
+      }
+    }
+  } catch (_) {
+    /* ignore */
+  } finally {
+    fsp.unlink(tmpWav).catch(() => {});
+  }
+  return null;
 }
 
 function registerStopHotkey(accelerator) {
@@ -847,7 +1015,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 239,
+      buildNumber: 240,
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
@@ -1764,18 +1932,23 @@ function setupIpc() {
     }
     const wavBuf = Buffer.from(wavB64, 'base64');
     const activeProv = String(settingsStore.get().provider || 'gemini').toLowerCase();
-    const order = [activeProv, 'openai', 'gemini', 'openrouter'].filter((v, idx, arr) => arr.indexOf(v) === idx);
+    const order = [activeProv, 'gemini', 'openai', 'openrouter'].filter((v, idx, arr) => arr.indexOf(v) === idx);
     const cleanTranscript = (raw) => String(raw || '')
       .replace(/^```[a-z]*\s*/i, '')
       .replace(/\s*```$/i, '')
       .replace(/^["'“”]+|["'“”]+$/g, '')
       .trim();
+    let hadCloudSttKey = false;
 
     for (const prov of order) {
       const apiKey = await keyStore.getAsync(prov);
       if (!apiKey) continue;
       if (prov === 'openai') {
-        const oaiModels = isLivePreview ? ['gpt-4o-mini-transcribe'] : ['gpt-4o-mini-transcribe', 'whisper-1'];
+        hadCloudSttKey = true;
+        const baseOai = isLivePreview ? ['gpt-4o-mini-transcribe'] : ['gpt-4o-mini-transcribe', 'whisper-1'];
+        const oaiModels = (cachedSttTarget && cachedSttTarget.prov === 'openai')
+          ? [cachedSttTarget.model, ...baseOai.filter((m) => m !== cachedSttTarget.model)]
+          : baseOai;
         for (const sttModel of oaiModels) {
           try {
             const fd = new FormData();
@@ -1789,20 +1962,32 @@ function setupIpc() {
             if (r.ok) {
               const j = await r.json();
               const t = cleanTranscript(j && j.text);
+              cachedSttTarget = { prov: 'openai', model: sttModel };
               if (t) return { ok: true, text: t, engine: 'openai:' + sttModel };
+            } else if (cachedSttTarget && cachedSttTarget.model === sttModel) {
+              cachedSttTarget = null;
             }
           } catch (_) { /* try next */ }
         }
       } else if (prov === 'gemini') {
+        hadCloudSttKey = true;
         const isVertexExpress = /^AQ\./i.test(apiKey.trim());
-        const gModels = isLivePreview
-          ? ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-2.5-flash-lite', 'gemini-2.5-flash']
-          : ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.8-flash'];
+        const baseGem = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.1-flash-lite-preview', 'gemini-3.5-flash-lite'];
+        const gModels = (cachedSttTarget && cachedSttTarget.prov === 'gemini')
+          ? [cachedSttTarget.model, ...baseGem.filter((m) => m !== cachedSttTarget.model)]
+          : baseGem;
         for (const gModel of gModels) {
           try {
             const gUrl = isVertexExpress
               ? ('https://aiplatform.googleapis.com/v1/publishers/google/models/' + gModel + ':generateContent?key=' + encodeURIComponent(apiKey))
               : ('https://generativelanguage.googleapis.com/v1beta/models/' + gModel + ':generateContent?key=' + encodeURIComponent(apiKey));
+            const genCfg = {
+              temperature: 0,
+              maxOutputTokens: isLivePreview ? 128 : 2048
+            };
+            if (/^gemini-2\.5-/i.test(gModel)) {
+              genCfg.thinkingConfig = { thinkingBudget: 0 };
+            }
             const r = await fetchWithLimit(gUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -1814,25 +1999,28 @@ function setupIpc() {
                     { inlineData: { mimeType: 'audio/wav', data: wavB64 } }
                   ]
                 }],
-                generationConfig: {
-                  temperature: 0,
-                  maxOutputTokens: isLivePreview ? 128 : 2048,
-                  thinkingConfig: { thinkingBudget: 0 }
-                }
+                generationConfig: genCfg
               })
             });
             if (r.ok) {
               const j = await r.json();
               const parts = (((j && j.candidates) || [])[0] || {}).content;
               const t = cleanTranscript(((parts && parts.parts) || []).filter((p) => !p.thought && p.text).map((p) => p.text).join(' '));
+              cachedSttTarget = { prov: 'gemini', model: gModel };
               if (t) return { ok: true, text: t, engine: 'gemini:' + gModel };
+            } else if (cachedSttTarget && cachedSttTarget.model === gModel) {
+              cachedSttTarget = null;
             }
           } catch (_) { /* try next */ }
         }
       } else if (prov === 'openrouter') {
-        const orModels = isLivePreview
+        hadCloudSttKey = true;
+        const baseOr = isLivePreview
           ? ['google/gemini-2.5-flash-lite', 'google/gemini-2.5-flash', 'openai/gpt-4o-mini-audio-preview']
           : ['google/gemini-2.5-flash-lite', 'google/gemini-2.5-flash', 'openai/gpt-4o-audio-preview'];
+        const orModels = (cachedSttTarget && cachedSttTarget.prov === 'openrouter')
+          ? [cachedSttTarget.model, ...baseOr.filter((m) => m !== cachedSttTarget.model)]
+          : baseOr;
         for (const orModel of orModels) {
           try {
             const r = await fetchWithLimit('https://openrouter.ai/api/v1/chat/completions', {
@@ -1860,21 +2048,24 @@ function setupIpc() {
               const j = await r.json();
               const msg = (((j && j.choices) || [])[0] || {}).message || {};
               const t = cleanTranscript(msg.content);
+              cachedSttTarget = { prov: 'openrouter', model: orModel };
               if (t) return { ok: true, text: t, engine: 'openrouter:' + orModel };
+            } else if (cachedSttTarget && cachedSttTarget.model === orModel) {
+              cachedSttTarget = null;
             }
           } catch (_) { /* try next */ }
         }
       }
     }
 
-    // Native Windows offline speech recognition fallback (runs for both live preview and final so Claude-only keys also show live words!)
+    // Native Windows offline speech recognition fallback (only if a local recognizer is installed)
     if (process.platform === 'win32') {
       const tmpWav = path.join(os.tmpdir(), 'brief-memo-' + Date.now() + '.wav');
       try {
         await fsp.writeFile(tmpWav, wavBuf);
         const { execFile } = require('child_process');
         const psText = await new Promise((resolve) => {
-          const psCmd = `[Console]::OutputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Speech; $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine; $rec.LoadGrammar((New-Object System.Speech.Recognition.DictationGrammar)); $rec.SetInputToWaveFile('${tmpWav.replace(/'/g, "''")}'); $out = @(); while ($true) { $r = $rec.Recognize(); if (-not $r) { break }; if ($r.Text) { $out += $r.Text } }; $rec.Dispose(); ($out -join ' ')`;
+          const psCmd = `[Console]::OutputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Speech; if ([System.Speech.Recognition.SpeechRecognitionEngine]::InstalledRecognizers().Count -eq 0) { exit 0 }; $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine; $rec.LoadGrammar((New-Object System.Speech.Recognition.DictationGrammar)); $rec.SetInputToWaveFile('${tmpWav.replace(/'/g, "''")}'); $out = @(); while ($true) { $r = $rec.Recognize(); if (-not $r) { break }; if ($r.Text) { $out += $r.Text } }; $rec.Dispose(); ($out -join ' ')`;
           execFile('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', psCmd], { windowsHide: true, timeout: isLivePreview ? 3800 : 14000 }, (err, stdout) => {
             resolve(err ? '' : String(stdout || '').trim());
           });
@@ -1886,6 +2077,14 @@ function setupIpc() {
       } finally {
         fsp.unlink(tmpWav).catch(() => {});
       }
+    }
+
+    if (!hadCloudSttKey) {
+      return {
+        ok: false,
+        needsSttKey: true,
+        error: 'Voice subtitles need a Gemini, OpenAI, or OpenRouter key in Settings (or type your message in Live Mode).'
+      };
     }
 
     return { ok: false, error: 'Could not hear clear speech in the memo. Speak clearly near your microphone and try again.' };
@@ -1984,8 +2183,8 @@ function setupIpc() {
       const b = liveOrbWindow.getBounds();
       const cx = b.x + Math.round(b.width / 2);
       const cy = b.y + Math.round(b.height / 2);
-      const nw = liveSessionState.expanded ? 332 : 84;
-      const nh = liveSessionState.expanded ? 86 : 84;
+      const nw = liveSessionState.expanded ? 356 : 108;
+      const nh = 108;
       const primary = screen.getDisplayNearestPoint({ x: cx, y: cy }).workArea;
       const nx = Math.max(primary.x + 8, Math.min(primary.x + primary.width - nw - 8, cx - Math.round(nw / 2)));
       const ny = Math.max(primary.y + 8, Math.min(primary.y + primary.height - nh - 8, cy - Math.round(nh / 2)));
@@ -1993,6 +2192,27 @@ function setupIpc() {
       liveOrbWindow.webContents.send('live:orb-state', liveSessionState);
     }
     return { ok: true, expanded: liveSessionState.expanded };
+  });
+
+  ipcMain.handle('live:orb-pos', () => {
+    if (!liveOrbWindow || liveOrbWindow.isDestroyed()) return { ok: false };
+    const b = liveOrbWindow.getBounds();
+    return { ok: true, x: b.x, y: b.y, width: b.width, height: b.height };
+  });
+
+  ipcMain.handle('live:orb-move', (_e, payload) => {
+    if (!liveOrbWindow || liveOrbWindow.isDestroyed()) return { ok: false };
+    const b = liveOrbWindow.getBounds();
+    const rawX = Math.round(Number(payload && payload.x));
+    const rawY = Math.round(Number(payload && payload.y));
+    if (!Number.isFinite(rawX) || !Number.isFinite(rawY)) return { ok: false };
+    const cx = rawX + Math.round(b.width / 2);
+    const cy = rawY + Math.round(b.height / 2);
+    const area = screen.getDisplayNearestPoint({ x: cx, y: cy }).workArea;
+    const nx = Math.max(area.x - 12, Math.min(area.x + area.width - b.width + 12, rawX));
+    const ny = Math.max(area.y - 12, Math.min(area.y + area.height - b.height + 12, rawY));
+    liveOrbWindow.setPosition(nx, ny, false);
+    return { ok: true, x: nx, y: ny };
   });
 
   ipcMain.handle('live:orb-action', (_e, payload) => {
@@ -2038,8 +2258,13 @@ function setupIpc() {
       const discoveredTts = (Array.isArray(cachedModels) ? cachedModels : [])
         .map((m) => stripModelPrefix(m && m.id))
         .filter((id) => /tts/i.test(id));
-      const ttsModels = [...new Set(['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts', ...discoveredTts])];
+      const baseTts = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts', ...discoveredTts];
+      const orderedBase = cachedTtsModel
+        ? [cachedTtsModel, ...baseTts.filter((m) => m !== cachedTtsModel)]
+        : baseTts;
+      const ttsModels = [...new Set(orderedBase)];
       for (const ttsModel of ttsModels) {
+        let deadModel = false;
         for (const voiceName of ['Umbriel', 'Enceladus', 'Charon']) {
           try {
             const url = isVertexExpress
@@ -2059,11 +2284,19 @@ function setupIpc() {
                 }
               })
             });
-            if (!res.ok) continue;
+            if (!res.ok) {
+              if (res.status === 404 || res.status === 400) {
+                if (cachedTtsModel === ttsModel) cachedTtsModel = null;
+                deadModel = true;
+                break;
+              }
+              continue;
+            }
             const j = await res.json();
             const parts = ((((j && j.candidates) || [])[0] || {}).content || {}).parts || [];
             const aud = parts.find((p) => p && p.inlineData && p.inlineData.data);
             if (aud && aud.inlineData && aud.inlineData.data) {
+              cachedTtsModel = ttsModel;
               const mime = String(aud.inlineData.mimeType || 'audio/L16').toLowerCase();
               const rawB64 = aud.inlineData.data;
               if (mime.includes('l16') || mime.includes('pcm')) {
@@ -2076,6 +2309,7 @@ function setupIpc() {
             }
           } catch (_) { /* try next */ }
         }
+        if (deadModel) continue;
       }
     }
 
@@ -2148,6 +2382,12 @@ function setupIpc() {
       }
     }
 
+    const edgeOut = await synthesizeEdgeNeuralTts(spokenText, langHint).catch(() => null);
+    if (edgeOut && edgeOut.ok) return edgeOut;
+
+    const winRtOut = await synthesizeWinRtNeuralTts(spokenText, langHint).catch(() => null);
+    if (winRtOut && winRtOut.ok) return winRtOut;
+
     return { ok: false, fallback: 'browser-neural', langHint };
   });
 
@@ -2180,15 +2420,67 @@ function setupIpc() {
       "CONTROL RULE: If the user asks you to control their PC/phone, do work for them, open an app or website, type/click/edit files, or run any task (e.g. 'can you do the work', 'can you control it', 'take over', 'do that for me'), give a short warm spoken confirmation and append [[CONTROL:concise actionable task description]] at the very end."
     ].filter(Boolean).join('\n\n');
 
+    const callActiveProviderFallback = async (turnUserText, includeFrame, excludeProv) => {
+      const s = settingsStore.get();
+      const activeProv = String(s.provider || 'gemini').toLowerCase();
+      const provCandidates = [activeProv, 'anthropic', 'openai', 'openrouter', 'gemini']
+        .filter((v, idx, arr) => v !== excludeProv && arr.indexOf(v) === idx);
+      let chosenProv = '';
+      let chosenKey = '';
+      for (const p of provCandidates) {
+        const k = await keyStore.getAsync(p);
+        if (k) { chosenProv = p; chosenKey = k; break; }
+      }
+      if (!chosenKey) return null;
+
+      const defaultModels = {
+        anthropic: 'claude-sonnet-4-6',
+        openai: 'gpt-4o-mini',
+        openrouter: 'anthropic/claude-sonnet-4.5',
+        gemini: 'gemini-2.5-flash'
+      };
+      const curModel = String(s.activeModel || '').trim();
+      const targetModel = (chosenProv === activeProv && curModel)
+        ? curModel
+        : defaultModels[chosenProv];
+
+      const contents = [];
+      for (const h of history) {
+        if (!h || !h.text) continue;
+        contents.push({
+          role: h.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: String(h.text).slice(0, 1200) }]
+        });
+      }
+      const userParts = [{ text: turnUserText || 'What do you see right now?' }];
+      if (includeFrame && frameBase64) {
+        userParts.push({ inlineData: { mimeType: frameMime, data: frameBase64 } });
+      }
+      contents.push({ role: 'user', parts: userParts });
+
+      const body = {
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents,
+        generationConfig: { temperature: 0.55, maxOutputTokens: 1024 }
+      };
+      const provResp = await gemini.generate(targetModel, body, {
+        signal: ac.signal,
+        key: chosenKey,
+        timeoutMs: 45000
+      });
+      const cand0 = (provResp && Array.isArray(provResp.candidates) && provResp.candidates[0]) || {};
+      const parts = (cand0.content && Array.isArray(cand0.content.parts)) ? cand0.content.parts : [];
+      const txt = parts.filter((p) => p && !p.thought && p.text).map((p) => p.text).join('').trim();
+      return { text: txt, model: chosenProv + ':' + stripModelPrefix(targetModel) };
+    };
+
     const callLiveModel = async (turnUserText, includeFrame) => {
       const geminiKey = await keyStore.getAsync('gemini');
       const activeKey = geminiKey || await keyStore.getAsync();
       if (!activeKey) throw new Error('Add an API key in Settings to use Live Mode.');
-      const useGemini = !!geminiKey || keyStore.detectProvider(activeKey) === 'gemini';
 
-      if (useGemini) {
-        const keyToUse = geminiKey || activeKey;
-        const isVertexExpress = /^AQ\./i.test(keyToUse.trim());
+      if (geminiKey) {
+        const isVertexExpress = /^AQ\./i.test(geminiKey.trim());
         const contents = [];
         for (const h of history) {
           if (!h || !h.text) continue;
@@ -2208,25 +2500,34 @@ function setupIpc() {
         let lastErr = null;
         for (const mId of liveModelOrder) {
           const url = isVertexExpress
-            ? ('https://aiplatform.googleapis.com/v1/publishers/google/models/' + mId + ':generateContent?key=' + encodeURIComponent(keyToUse))
-            : ('https://generativelanguage.googleapis.com/v1beta/models/' + mId + ':generateContent?key=' + encodeURIComponent(keyToUse));
-          const genCfg = { temperature: 0.55, maxOutputTokens: 1024 };
-          if (mId.includes('3.5') || mId.includes('3.')) {
-            genCfg.thinkingConfig = { thinkingLevel: 'MEDIUM' };
-          } else if (mId.includes('2.5')) {
-            genCfg.thinkingConfig = { thinkingBudget: 2048 };
+            ? ('https://aiplatform.googleapis.com/v1/publishers/google/models/' + mId + ':generateContent?key=' + encodeURIComponent(geminiKey))
+            : ('https://generativelanguage.googleapis.com/v1beta/models/' + mId + ':generateContent?key=' + encodeURIComponent(geminiKey));
+          const tryGeminiOnce = async (withThinking) => {
+            const genCfg = { temperature: 0.55, maxOutputTokens: 1024 };
+            if (withThinking) {
+              if (mId.includes('3.5') || mId.includes('3.')) {
+                genCfg.thinkingConfig = { thinkingLevel: 'MEDIUM' };
+              } else if (mId.includes('2.5')) {
+                genCfg.thinkingConfig = { thinkingBudget: 2048 };
+              }
+            }
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: ac.signal,
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents,
+                generationConfig: genCfg
+              })
+            });
+            const data = await res.json().catch(() => ({}));
+            return { res, data };
+          };
+          let { res, data } = await tryGeminiOnce(true);
+          if (!res.ok && res.status === 400 && /thinking/i.test(JSON.stringify(data))) {
+            ({ res, data } = await tryGeminiOnce(false));
           }
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: ac.signal,
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemPrompt }] },
-              contents,
-              generationConfig: genCfg
-            })
-          });
-          const data = await res.json().catch(() => ({}));
           if (res.ok && data && Array.isArray(data.candidates) && data.candidates.length) {
             const parts = (data.candidates[0].content && data.candidates[0].content.parts) || [];
             const txt = parts.filter((p) => !p.thought && p.text).map((p) => p.text).join('');
@@ -2234,36 +2535,17 @@ function setupIpc() {
           }
           const errMsg = (data && data.error && data.error.message) || ('HTTP ' + res.status);
           lastErr = new Error(errMsg);
-          if (res.status === 404 || /not found|not supported|deprecated/i.test(errMsg)) continue;
+          if (res.status === 400 || res.status === 404 || /not found|not supported|deprecated/i.test(errMsg)) continue;
           break;
         }
+        const fallbackOut = await callActiveProviderFallback(turnUserText, includeFrame, 'gemini').catch(() => null);
+        if (fallbackOut && fallbackOut.text) return fallbackOut;
         throw lastErr || new Error('Gemini Live call failed');
       }
 
-      // Non-Gemini fallback when only OpenAI / Anthropic / OpenRouter is configured
-      const messages = [{ role: 'system', content: systemPrompt }];
-      for (const h of history) {
-        if (!h || !h.text) continue;
-        messages.push({ role: h.role === 'assistant' ? 'assistant' : 'user', content: String(h.text).slice(0, 1200) });
-      }
-      if (includeFrame && frameBase64) {
-        messages.push({
-          role: 'user',
-          content: [
-            { type: 'text', text: turnUserText || 'Describe what is visible.' },
-            { type: 'image_url', image_url: { url: 'data:' + frameMime + ';base64,' + frameBase64 } }
-          ]
-        });
-      } else {
-        messages.push({ role: 'user', content: turnUserText });
-      }
-      const provResp = await gemini.generate({
-        messages,
-        thinkingLevel: 'medium',
-        maxTokens: 1024,
-        signal: ac.signal
-      });
-      return { text: (provResp && provResp.text) || '', model: settingsStore.get().model || 'active-provider' };
+      const provOut = await callActiveProviderFallback(turnUserText, includeFrame, '');
+      if (!provOut) throw new Error('Add an API key in Settings to use Live Mode.');
+      return provOut;
     };
 
     try {

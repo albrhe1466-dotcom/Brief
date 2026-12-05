@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('overlayAPI', {
   showMain: () => ipcRenderer.invoke('app:show-main'),
   sendLiveOrbAction: (action) => ipcRenderer.invoke('live:orb-action', { action }),
   setLiveOrbExpanded: (expanded) => ipcRenderer.invoke('live:orb-expand', { expanded }),
+  moveLiveOrb: (x, y) => ipcRenderer.invoke('live:orb-move', { x, y }),
+  getLiveOrbPos: () => ipcRenderer.invoke('live:orb-pos'),
   onLiveOrbState: (fn) => {
     const h = (_e, p) => fn(p);
     ipcRenderer.on('live:orb-state', h);
