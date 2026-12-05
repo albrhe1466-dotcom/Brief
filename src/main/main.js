@@ -800,8 +800,8 @@ async function synthesizeWinRtNeuralTts(text, langHint) {
       '$allV = [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices',
       `$pick = $allV | Where-Object { $_.Language -like "${langPrefix}*" -and $_.Gender -eq "Male" } | Select-Object -First 1`,
       `if (-not $pick) { $pick = $allV | Where-Object { $_.Language -like "${langPrefix}*" } | Select-Object -First 1 }`,
-      'if (-not $pick -and $allV.Count -gt 0) { $pick = $allV[0] }',
-      'if ($pick) { $synth.Voice = $pick }',
+      `if (-not $pick) { throw "No matching WinRT voice for ${langPrefix}" }`,
+      '$synth.Voice = $pick',
       `$txt = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("${safeTextB64}"))`,
       '$stream = Await ($synth.SynthesizeTextToStreamAsync($txt)) ([Windows.Media.SpeechSynthesis.SpeechSynthesisStream])',
       '$netStream = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)',
@@ -2269,12 +2269,15 @@ function setupIpc() {
     }
 
     const primaryKey = await keyStore.getAsync();
-    const geminiKey = (primaryKey && keyStore.detectProvider(primaryKey) === 'gemini')
-      ? primaryKey
-      : await keyStore.getAsync('gemini');
-    if (geminiKey) {
+    const primaryProv = primaryKey ? keyStore.detectProvider(primaryKey) : String(settingsStore.get().provider || 'gemini').toLowerCase();
+
+    const tryGeminiTts = async () => {
+      const geminiKey = (primaryKey && keyStore.detectProvider(primaryKey) === 'gemini')
+        ? primaryKey
+        : await keyStore.getAsync('gemini');
+      if (!geminiKey) return null;
       const stylePrompt =
-        "Audio Profile: Warm, intimate, velvety mid-low conversational voice with soft chest resonance, gentle natural breath, unhurried relaxed cadence, and empathetic warmth like Claude's Buttery persona — never bright or robotic. Read ONLY the text in its exact language:\n\n" +
+        "Speak naturally in a warm, smooth, velvety mid-low conversational voice:\n\n" +
         spokenText;
       const discoveredTts = (Array.isArray(cachedModels) ? cachedModels : [])
         .map((m) => stripModelPrefix(m && m.id))
@@ -2327,10 +2330,14 @@ function setupIpc() {
         }
         if (deadModel) continue;
       }
-    }
+      return null;
+    };
 
-    const openaiKey = await keyStore.getAsync('openai');
-    if (openaiKey) {
+    const tryOpenAiTts = async () => {
+      const openaiKey = (primaryKey && keyStore.detectProvider(primaryKey) === 'openai')
+        ? primaryKey
+        : await keyStore.getAsync('openai');
+      if (!openaiKey) return null;
       for (const [ttsModel, voiceChoice] of [['gpt-4o-mini-tts', 'ballad'], ['gpt-4o-mini-tts', 'ash'], ['gpt-4o-mini-tts', 'onyx'], ['tts-1', 'onyx']]) {
         try {
           const bodyObj = {
@@ -2361,10 +2368,14 @@ function setupIpc() {
           }
         } catch (_) { /* try fallback */ }
       }
-    }
+      return null;
+    };
 
-    const openrouterKey = await keyStore.getAsync('openrouter');
-    if (openrouterKey) {
+    const tryOpenRouterTts = async () => {
+      const openrouterKey = (primaryKey && keyStore.detectProvider(primaryKey) === 'openrouter')
+        ? primaryKey
+        : await keyStore.getAsync('openrouter');
+      if (!openrouterKey) return null;
       for (const orAudioModel of ['openai/gpt-4o-audio-preview', 'openai/gpt-4o-mini-audio-preview']) {
         try {
           const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -2398,6 +2409,17 @@ function setupIpc() {
           }
         } catch (_) { /* try next */ }
       }
+      return null;
+    };
+
+    const ttsRunners = primaryProv === 'openai'
+      ? [tryOpenAiTts, tryGeminiTts, tryOpenRouterTts]
+      : (primaryProv === 'openrouter'
+        ? [tryOpenRouterTts, tryGeminiTts, tryOpenAiTts]
+        : [tryGeminiTts, tryOpenAiTts, tryOpenRouterTts]);
+    for (const runTts of ttsRunners) {
+      const out = await runTts().catch(() => null);
+      if (out && out.ok) return out;
     }
 
     const winRtOut = await synthesizeWinRtNeuralTts(spokenText, langHint).catch(() => null);

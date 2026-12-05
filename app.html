@@ -23059,7 +23059,8 @@
             if (/espeak|desktop|david|zira|mark|richard|hazel/i.test(n)) return 5;
             return 25;
           };
-          const pool = matching.length ? matching : voices;
+          const pool = matching;
+          if (!pool.length) { done(); return; }
           const pick = pool.slice().sort((a, b) => rankVoice(b) - rankVoice(a))[0] || null;
           if (pick) u.voice = pick;
           u.onend = done;
