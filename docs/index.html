@@ -5640,7 +5640,7 @@ Local MCP Bridge:
         function applyReleaseMetrics(opts) {
           if (opts.version) {
             let cleanVer = String(opts.version).replace(/^v/i, '');
-            if (cleanVer.startsWith('1.') || cleanVer === '2.0.0' || cleanVer === '2.0.1' || cleanVer === '2.0.2' || cleanVer === '2.0.3' || cleanVer === '2.0.4' || cleanVer === '2.0.5' || cleanVer === '2.0.6' || cleanVer === '2.0.7' || cleanVer === '2.0.7-beta' || cleanVer === '2.0.8' || cleanVer === '2.0.8-beta' || cleanVer === '2.0.9' || cleanVer === '2.0.9-beta' || cleanVer === '2.1.0' || cleanVer === '2.1.0-beta' || cleanVer === '2.1.1' || cleanVer === '2.1.2-beta' || cleanVer === '2.1.3-beta' || cleanVer === '2.2.0-beta' || cleanVer === '2.2.0-beta' || cleanVer === '2.1.9-beta' || cleanVer === '2.2.0-beta') cleanVer = '2.2.0-beta';
+            if (cleanVer.startsWith('1.') || cleanVer === '2.0.0' || cleanVer === '2.0.1' || cleanVer === '2.0.2' || cleanVer === '2.0.3' || cleanVer === '2.0.4' || cleanVer === '2.0.5' || cleanVer === '2.0.6' || cleanVer === '2.0.7' || cleanVer === '2.0.7-beta' || cleanVer === '2.0.8' || cleanVer === '2.0.8-beta' || cleanVer === '2.0.9' || cleanVer === '2.0.9-beta' || cleanVer === '2.1.0' || cleanVer === '2.1.0-beta' || cleanVer === '2.1.1' || cleanVer === '2.1.2-beta' || cleanVer === '2.1.3-beta' || cleanVer === '2.2.0-beta' || cleanVer === '2.2.0-beta' || cleanVer === '2.2.0-beta' || cleanVer === '2.1.9-beta' || cleanVer === '2.2.0-beta') cleanVer = '2.2.0-beta';
             if (navVerEl) navVerEl.textContent = 'v' + cleanVer;
             if (heroVerEl) heroVerEl.textContent = 'v' + cleanVer;
           }

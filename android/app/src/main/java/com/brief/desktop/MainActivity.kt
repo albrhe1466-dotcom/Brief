@@ -235,7 +235,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=237")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=238")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -498,7 +498,7 @@ class MainActivity : AppCompatActivity() {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 237
+            pkgInfo?.versionCode ?: 238
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {

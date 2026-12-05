@@ -72,7 +72,11 @@ assert(liveStart > 0 && liveEnd > liveStart, 'Missing #live-mode-screen markup b
 const liveMarkup = appHtml.slice(liveStart, liveEnd);
 assert(!/[\u{1F300}-\u{1FAFF}]/u.test(liveMarkup), '#live-mode-screen must use custom SVGs only with zero emojis');
 assert(appHtml.includes('background: #04060c !important;'), '#live-mode-screen must stay opaque');
-assert(appHtml.includes('LiveState.wavePhase += 0.015;'), 'Live Aura must move smoothly like a slow ocean wave');
+assert(appHtml.includes('LiveState.wavePhase += 0.016;'), 'Live Aura must move smoothly like a slow ocean wave');
+assert(appHtml.includes('selectedMicDeviceId') && !appHtml.includes('State.settings.selectedMicId'), 'Live Mode must read/write State.settings.selectedMicDeviceId cleanly');
+assert(appHtml.includes('getByteTimeDomainData') && appHtml.includes('LiveState.liveMicLevel'), 'Live Aura spectrum must respond directly to microphone time-domain RMS and Android voice:rms');
+assert(appHtml.includes('bindLiveSpeechEvents') && appHtml.includes("p.isFinal === true"), 'Live Mode must subscribe to onVoiceRms and onVoicePartial (including isFinal)');
+assert(appHtml.includes('api.startLiveVoice('), 'Desktop Live Mode must start native live speech recognition for instant word subtitles');
 assert(appHtml.includes('data-device="phone"') && appHtml.includes('width: 44px; height: 44px;'), 'Portrait phones must use compact responsive sizing');
 
 // 2b. Greeting helper adapts to any user name without ALL-CAPS

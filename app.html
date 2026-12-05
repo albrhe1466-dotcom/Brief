@@ -18655,7 +18655,7 @@
       ==================================================================== */
 
       const BRIEF_NEWS_VERSION = '2.2.0-beta';
-      const BRIEF_BUILD_NUMBER = 237;
+      const BRIEF_BUILD_NUMBER = 238;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -21979,7 +21979,9 @@
         hadSpeechInUtterance: false,
         sendingTurn: false,
         wavePhase: 0,
-        smoothLevel: 0.14
+        smoothLevel: 0.14,
+        liveMicLevel: 0,
+        liveInterimText: ''
       };
 
       const _hlSnapCanvas = document.createElement('canvas');
@@ -22245,23 +22247,30 @@
       function renderLiveAuraFrame(now) {
         if (!LiveState.active) { LiveState.rafId = 0; return; }
         // Slow oceanic swell speed like the sea
-        LiveState.wavePhase += 0.015;
+        LiveState.wavePhase += 0.016;
 
-        let targetLvl = 0.14;
+        let targetLvl = 0.12;
         const activeAnalyser = LiveState.phase === 'speaking' ? LiveState.ttsAnalyser : LiveState.micAnalyser;
         if (activeAnalyser) {
-          const bins = new Uint8Array(activeAnalyser.frequencyBinCount);
-          activeAnalyser.getByteFrequencyData(bins);
-          let sum = 0;
-          const n = Math.min(48, bins.length);
-          for (let i = 0; i < n; i += 1) sum += bins[i];
-          targetLvl = Math.max(0.14, Math.min(0.85, (sum / Math.max(1, n)) / 120));
-        } else if (LiveState.phase === 'speaking') {
+          const td = new Uint8Array(activeAnalyser.fftSize || 256);
+          activeAnalyser.getByteTimeDomainData(td);
+          let sumSq = 0;
+          for (let i = 0; i < td.length; i += 2) {
+            const norm = (td[i] - 128) / 128;
+            sumSq += norm * norm;
+          }
+          const tdRms = Math.sqrt(sumSq / Math.max(1, td.length / 2));
+          targetLvl = Math.max(0.12, Math.min(1, tdRms * 6.5));
+        }
+        if (LiveState.phase === 'listening' && !LiveState.micMuted) {
+          targetLvl = Math.max(targetLvl, Math.min(1, Number(LiveState.liveMicLevel) || 0));
+        } else if (LiveState.phase === 'speaking' && !LiveState.ttsAnalyser) {
           targetLvl = 0.36 + 0.16 * Math.sin(LiveState.wavePhase * 1.6);
         } else if (LiveState.micMuted) {
           targetLvl = 0.08;
         }
-        LiveState.smoothLevel += (targetLvl - LiveState.smoothLevel) * 0.09;
+        const lerpRate = targetLvl > LiveState.smoothLevel ? 0.24 : 0.07;
+        LiveState.smoothLevel += (targetLvl - LiveState.smoothLevel) * lerpRate;
 
         const cvs = $('live-aura-canvas');
         if (cvs) {
@@ -22295,12 +22304,12 @@
           for (let layer = 0; layer < 3; layer += 1) {
             ctx.beginPath();
             ctx.moveTo(0, h);
-            const base = h * (0.76 - layer * 0.04);
+            const base = h * (0.78 - layer * 0.04);
             for (let x = 0; x <= w; x += 4) {
               const s = Math.sin(x * 0.024 + LiveState.wavePhase * (0.85 + layer * 0.25) + layer * 1.2);
               const s2 = Math.cos(x * 0.015 - LiveState.wavePhase * 0.65);
               const env = Math.sin((x / w) * Math.PI);
-              const y = base - ((s + s2 * 0.4) * 0.4 + 0.55) * (6 + amp * 13) * env;
+              const y = base - ((s + s2 * 0.4) * 0.4 + 0.55) * (8 + amp * 28) * env;
               ctx.lineTo(x, y);
             }
             ctx.lineTo(w, h);
@@ -22364,6 +22373,7 @@
       async function speakBriefButteryVoice(text) {
         const clean = String(text || '').trim();
         if (!clean || !LiveState.active || LiveState.silentMode) return;
+        stopLiveMicrophoneLoop();
         setLivePhase('speaking');
         const langHint = /[\u0600-\u06FF]/.test(clean) ? 'ar-SA' : (/[\u0900-\u097F]/.test(clean) ? 'hi-IN' : 'en-GB');
 
@@ -22481,21 +22491,37 @@
           LiveState.sendingTurn = false;
           if (LiveState.active) {
             setLivePhase(LiveState.micMuted ? 'idle' : 'listening');
-            if (!LiveState.micMuted && window.BriefAndroidBridge) {
+            if (!LiveState.micMuted) {
               startLiveMicrophoneLoop();
             }
           }
         }
       }
 
-      function bindLiveAndroidSpeechHandlers() {
-        if (LiveState._androidSpeechBound || !api) return;
-        LiveState._androidSpeechBound = true;
+      function bindLiveSpeechEvents() {
+        if (LiveState._speechBound || !api) return;
+        LiveState._speechBound = true;
+        if (api.onVoiceRms) {
+          api.onVoiceRms((p) => {
+            if (!LiveState.active || LiveState.micMuted || LiveState.phase !== 'listening') return;
+            LiveState.liveMicLevel = Math.max(0.10, Math.min(1, Number(p && p.level) || 0));
+          });
+        }
         if (api.onVoicePartial) {
           api.onVoicePartial((p) => {
             if (!LiveState.active || LiveState.micMuted || LiveState.phase === 'speaking' || LiveState.sendingTurn) return;
             const txt = String((p && (p.text || p.transcript)) || '').trim();
-            if (txt) showLiveCaption(txt, true);
+            if (!txt) return;
+            LiveState.liveInterimText = txt;
+            showLiveCaption(txt, true);
+            if (p && p.isFinal === true) {
+              const finalText = txt;
+              LiveState.liveInterimText = '';
+              LiveState.micChunks = [];
+              LiveState.hadSpeechInUtterance = false;
+              stopLiveMicrophoneLoop();
+              sendLiveUserTurn(finalText);
+            }
           });
         }
         if (api.onVoiceResult) {
@@ -22503,8 +22529,10 @@
             if (!LiveState.active || LiveState.micMuted || LiveState.phase === 'speaking' || LiveState.sendingTurn) return;
             const txt = String((p && (p.text || p.transcript)) || '').trim();
             if (txt) {
+              LiveState.liveInterimText = '';
+              stopLiveMicrophoneLoop();
               sendLiveUserTurn(txt);
-            } else if (LiveState.active && !LiveState.micMuted) {
+            } else if (LiveState.active && !LiveState.micMuted && window.BriefAndroidBridge) {
               setTimeout(() => {
                 if (LiveState.active && !LiveState.micMuted && LiveState.phase === 'listening' && !LiveState.sendingTurn) {
                   try { api.startNativeVoiceMemo((State.settings && State.settings.voiceLanguage) || 'en-US'); } catch (_) {}
@@ -22518,26 +22546,40 @@
       async function startLiveMicrophoneLoop() {
         stopLiveMicrophoneLoop();
         if (LiveState.micMuted || !LiveState.active) return;
+        bindLiveSpeechEvents();
+        LiveState.liveMicLevel = 0;
+        LiveState.liveInterimText = '';
 
-        // Android: drive crisp native SpeechRecognizer + onVoicePartial captions cleanly
+        // Android: drive native SpeechRecognizer (emits voice:rms, voice:partial with isFinal, voice:result)
         if (window.BriefAndroidBridge && api && api.startNativeVoiceMemo) {
-          bindLiveAndroidSpeechHandlers();
           try {
             await api.startNativeVoiceMemo((State.settings && State.settings.voiceLanguage) || 'en-US');
           } catch (_) {}
           return;
         }
 
-        // Desktop: use selected microphone ID + non-blocking interim transcribeVoice + RMS turn trigger
+        // Desktop: start pre-warmed Windows live speech recognizer + non-crushed WebAudio analyser/PCM loop
+        if (api && api.startLiveVoice) {
+          const rawLang = String(document.documentElement.lang || (State.settings && State.settings.voiceLanguage) || 'en-US').replace('_', '-');
+          api.startLiveVoice(rawLang.length === 2 ? rawLang + '-US' : rawLang).catch(() => {});
+        }
         try {
-          const selId = (State.settings && State.settings.selectedMicId) || '';
-          const audioCfg = {
-            echoCancellation: true,
+          const preferredMicId = (State.settings && State.settings.selectedMicDeviceId) ? String(State.settings.selectedMicDeviceId) : '';
+          const makeAudioCfg = (devId) => Object.assign({
+            echoCancellation: false,
             noiseSuppression: false,
-            autoGainControl: true
-          };
-          if (selId) audioCfg.deviceId = { ideal: selId };
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: audioCfg });
+            autoGainControl: true,
+            channelCount: 1
+          }, devId ? { deviceId: { exact: devId } } : {});
+          let stream = null;
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: makeAudioCfg(preferredMicId) });
+          } catch (_) {
+            if (preferredMicId) {
+              stream = await navigator.mediaDevices.getUserMedia({ audio: makeAudioCfg('') }).catch(() => null);
+            }
+          }
+          if (!stream) throw new Error('No microphone input available.');
           if (!LiveState.active || LiveState.micMuted) {
             stream.getTracks().forEach((t) => t.stop());
             return;
@@ -22549,6 +22591,15 @@
           const src = ctx.createMediaStreamSource(stream);
           const analyser = ctx.createAnalyser();
           analyser.fftSize = 256;
+          analyser.smoothingTimeConstant = 0.65;
+          const comp = typeof ctx.createDynamicsCompressor === 'function' ? ctx.createDynamicsCompressor() : null;
+          if (comp) {
+            comp.threshold.value = -16;
+            comp.knee.value = 20;
+            comp.ratio.value = 8;
+            comp.attack.value = 0.002;
+            comp.release.value = 0.12;
+          }
           src.connect(analyser);
           LiveState.micAnalyser = analyser;
           LiveState.micSampleRate = ctx.sampleRate || 48000;
@@ -22556,10 +22607,16 @@
           const proc = ctx.createScriptProcessor(4096, 1, 1);
           const zeroGain = ctx.createGain();
           zeroGain.gain.value = 0;
-          src.connect(proc);
+          if (comp) {
+            analyser.connect(comp);
+            comp.connect(proc);
+          } else {
+            analyser.connect(proc);
+          }
           proc.connect(zeroGain);
           zeroGain.connect(ctx.destination);
           LiveState._micProc = proc;
+          LiveState._micComp = comp;
           LiveState._micSrc = src;
           LiveState._micZeroGain = zeroGain;
           LiveState._lastInterimAt = 0;
@@ -22567,40 +22624,54 @@
           proc.onaudioprocess = (ev) => {
             if (!LiveState.active || LiveState.micMuted || LiveState.phase === 'speaking' || LiveState.sendingTurn) return;
             const ch = ev.inputBuffer.getChannelData(0);
+            let sumSq = 0;
             let peak = 0;
-            for (let i = 0; i < ch.length; i += 4) {
-              const a = Math.abs(ch[i]);
+            for (let i = 0; i < ch.length; i += 2) {
+              const s = ch[i];
+              sumSq += s * s;
+              const a = Math.abs(s);
               if (a > peak) peak = a;
             }
+            const rms = Math.sqrt(sumSq / Math.max(1, ch.length / 2));
+            LiveState.liveMicLevel = Math.min(1, rms * 14);
             const now = Date.now();
-            if (peak > 0.015) {
+            if (rms > 0.007 || peak > 0.014) {
               LiveState.hadSpeechInUtterance = true;
               LiveState.lastSpeechAt = now;
             }
             if (LiveState.hadSpeechInUtterance) {
               LiveState.micChunks.push(new Float32Array(ch));
-              // Stream live interim words into the caption square above the white ocean wave
-              if (now - (LiveState._lastInterimAt || 0) > 850 && LiveState.micChunks.length >= 4 && api && api.transcribeVoice) {
+              if (now - (LiveState._lastInterimAt || 0) > 600 && LiveState.micChunks.length >= 3 && api && api.transcribeVoice) {
                 LiveState._lastInterimAt = now;
                 const wavPreview = encodeFloat32ToWavBase64(LiveState.micChunks.slice(-18), LiveState.micSampleRate);
                 api.transcribeVoice({ audioBase64: wavPreview, mimeType: 'audio/wav', livePreview: true })
                   .then((r) => {
                     if (r && r.ok && r.text && r.text.trim() && LiveState.active && LiveState.hadSpeechInUtterance) {
-                      showLiveCaption(r.text.trim(), true);
+                      LiveState.liveInterimText = r.text.trim();
+                      showLiveCaption(LiveState.liveInterimText, true);
                     }
                   }).catch(() => {});
               }
-              if (LiveState.micChunks.length > 140 || (now - LiveState.lastSpeechAt > 860 && LiveState.micChunks.length >= 5)) {
+              if (LiveState.micChunks.length > 120 || (now - LiveState.lastSpeechAt > 850 && LiveState.micChunks.length >= 4)) {
                 const chunksToSend = LiveState.micChunks.splice(0);
+                const interimFallback = LiveState.liveInterimText;
                 LiveState.hadSpeechInUtterance = false;
+                LiveState.liveInterimText = '';
                 if (api && api.transcribeVoice) {
                   const wavB64 = encodeFloat32ToWavBase64(chunksToSend, LiveState.micSampleRate);
                   api.transcribeVoice({ audioBase64: wavB64, mimeType: 'audio/wav', livePreview: false })
                     .then((r) => {
-                      if (r && r.ok && r.text && r.text.trim() && LiveState.active) {
-                        sendLiveUserTurn(r.text.trim());
+                      const finalTxt = (r && r.ok && r.text && r.text.trim()) ? r.text.trim() : interimFallback;
+                      if (finalTxt && LiveState.active && !LiveState.sendingTurn) {
+                        stopLiveMicrophoneLoop();
+                        sendLiveUserTurn(finalTxt);
                       }
-                    }).catch(() => {});
+                    }).catch(() => {
+                      if (interimFallback && LiveState.active && !LiveState.sendingTurn) {
+                        stopLiveMicrophoneLoop();
+                        sendLiveUserTurn(interimFallback);
+                      }
+                    });
                 }
               }
             }
@@ -22613,13 +22684,18 @@
       function stopLiveMicrophoneLoop() {
         try { if (LiveState.speechRec) LiveState.speechRec.stop(); } catch (_) {}
         LiveState.speechRec = null;
+        if (!window.BriefAndroidBridge && api && api.stopLiveVoice) {
+          try { api.stopLiveVoice(); } catch (_) {}
+        }
         if (window.BriefAndroidBridge && api && api.stopNativeVoiceMemo) {
           try { api.stopNativeVoiceMemo(true); } catch (_) {}
         }
         try { if (LiveState._micProc) LiveState._micProc.disconnect(); } catch (_) {}
+        try { if (LiveState._micComp) LiveState._micComp.disconnect(); } catch (_) {}
         try { if (LiveState._micZeroGain) LiveState._micZeroGain.disconnect(); } catch (_) {}
         try { if (LiveState._micSrc) LiveState._micSrc.disconnect(); } catch (_) {}
         LiveState._micProc = null;
+        LiveState._micComp = null;
         LiveState._micZeroGain = null;
         LiveState._micSrc = null;
         if (LiveState.micStream) {
@@ -22629,6 +22705,7 @@
         LiveState.micAnalyser = null;
         LiveState.micChunks = [];
         LiveState.hadSpeechInUtterance = false;
+        LiveState.liveMicLevel = 0;
       }
 
       function stopLiveVideoStream() {
@@ -22888,7 +22965,7 @@
           if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
             devs = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d && d.kind === 'audioinput');
           }
-          const selId = (State.settings && State.settings.selectedMicId) || '';
+          const selId = (State.settings && State.settings.selectedMicDeviceId) || '';
           micPopList.innerHTML = '';
           const addRow = (id, label) => {
             const b = createElement('button', {
@@ -22897,9 +22974,10 @@
               text: label
             });
             b.addEventListener('click', () => {
-              State.settings.selectedMicId = id;
+              State.settings.selectedMicDeviceId = id;
               State.settings.selectedMicLabel = label;
-              if (api && api.updateSettings) api.updateSettings({ selectedMicId: id, selectedMicLabel: label }).catch(() => {});
+              updateMicArrowTooltip();
+              if (api && api.updateSettings) api.updateSettings({ selectedMicDeviceId: id, selectedMicLabel: label }).catch(() => {});
               if (micPop) micPop.classList.remove('open');
               if (!LiveState.micMuted && LiveState.active) startLiveMicrophoneLoop();
               showToast('Live mic: ' + label, 'ok');
