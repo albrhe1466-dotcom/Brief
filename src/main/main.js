@@ -41,6 +41,7 @@ const IS_FUNCTEST = process.argv.includes('--test-functional');
 let firstRunPending = process.argv.includes('--first-run');
 
 app.setName('LOCALLY');
+try { app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); } catch (_) { /* ignore */ }
 if (process.platform === 'linux') {
   try { app.commandLine.appendSwitch('enable-transparent-visuals'); } catch (_) { /* ignore */ }
 }
@@ -74,9 +75,75 @@ let cachedModels = [];
 let cachedMatch = null;
 let currentStatus = { running: false, state: 'idle', mode: 'ask', permissionMode: 'ask', model: '', step: 0, maxSteps: 0, stepText: 'Ready', nativeCursor: false };
 const actionLog = [];
+let activeLiveDesktopHighlight = null;
+let liveHighlightClearTimer = null;
+
+function redactSecrets(input) {
+  if (typeof input === 'string') {
+    return input
+      .replace(/\b(AIza[0-9A-Za-z_-]{16,})\b/g, 'AIza••••[COVERED]••••')
+      .replace(/\b(AQ\.[0-9A-Za-z_.~-]{16,})\b/g, 'AQ.••••[COVERED]••••')
+      .replace(/\b(sk-ant-[0-9A-Za-z_-]{12,})\b/g, 'sk-ant-••••[COVERED]••••')
+      .replace(/\b(sk-or-[0-9A-Za-z_-]{12,})\b/g, 'sk-or-••••[COVERED]••••')
+      .replace(/\b(sk-(?:proj-|live-|svcacct-)?[0-9A-Za-z_-]{18,})\b/g, 'sk-••••[COVERED]••••')
+      .replace(/\b(re_[0-9A-Za-z_-]{14,})\b/g, 're_••••[COVERED]••••');
+  }
+  if (Array.isArray(input)) return input.map(redactSecrets);
+  if (input && typeof input === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(input)) out[k] = redactSecrets(v);
+    return out;
+  }
+  return input;
+}
+
+function showLiveDesktopHighlight(hl, displayObj, immediateHide = false) {
+  if (liveHighlightClearTimer) {
+    clearTimeout(liveHighlightClearTimer);
+    liveHighlightClearTimer = null;
+  }
+  if (!hl) {
+    activeLiveDesktopHighlight = null;
+    if (cursorWindow && !cursorWindow.isDestroyed()) {
+      try { cursorWindow.webContents.send('live:highlight', { clear: true }); } catch (_) {}
+      if (!currentStatus.running) {
+        if (immediateHide) {
+          if (cursorWindow.isVisible()) cursorWindow.hide();
+        } else {
+          setTimeout(() => {
+            if (!activeLiveDesktopHighlight && !currentStatus.running && cursorWindow && !cursorWindow.isDestroyed() && cursorWindow.isVisible()) {
+              cursorWindow.hide();
+            }
+          }, 300);
+        }
+      }
+    }
+    return;
+  }
+  activeLiveDesktopHighlight = Object.assign({}, hl);
+  if (cursorWindow && !cursorWindow.isDestroyed()) {
+    const d = displayObj || screenSvc.currentDisplay() || screen.getPrimaryDisplay();
+    const b = (d && d.bounds) || screen.getPrimaryDisplay().bounds;
+    if (!cursorDisplayBounds || cursorDisplayBounds.x !== b.x || cursorDisplayBounds.y !== b.y || cursorDisplayBounds.width !== b.width || cursorDisplayBounds.height !== b.height) {
+      cursorDisplayBounds = b;
+      cursorWindow.setBounds(b);
+    }
+    showCursorOverlayAboveAll();
+    try { cursorWindow.webContents.send('live:highlight', activeLiveDesktopHighlight); } catch (_) {}
+    if (liveOrbWindow && !liveOrbWindow.isDestroyed() && liveOrbWindow.isVisible()) {
+      try {
+        liveOrbWindow.setAlwaysOnTop(true, 'screen-saver');
+        liveOrbWindow.moveTop();
+      } catch (_) {}
+    }
+    liveHighlightClearTimer = setTimeout(() => {
+      showLiveDesktopHighlight(null);
+    }, 10500);
+  }
+}
 
 function pushLog(entry) {
-  actionLog.push(entry);
+  actionLog.push(redactSecrets(entry));
   if (actionLog.length > 600) actionLog.splice(0, actionLog.length - 600);
 }
 
@@ -269,7 +336,7 @@ function forwardCursorEvent(evt) {
   } else if (evt.kind === 'hide') {
     if (cursorWindow && !cursorWindow.isDestroyed()) {
       cursorWindow.webContents.send('cursor:event', { kind: 'hide', nativeCursor: false, provider: prov });
-      if (cursorWindow.isVisible()) cursorWindow.hide();
+      if (!activeLiveDesktopHighlight && cursorWindow.isVisible()) cursorWindow.hide();
     }
   } else if (s.showOverlay && cursorWindow && !cursorWindow.isDestroyed()) {
     showCursorOverlayAboveAll();
@@ -336,7 +403,7 @@ const agent = new AgentRunner({
         });
       } else if (!currentStatus.running) {
         cursorWindow.webContents.send('cursor:event', { kind: 'hide', nativeCursor: false });
-        if (cursorWindow.isVisible()) cursorWindow.hide();
+        if (!activeLiveDesktopHighlight && cursorWindow.isVisible()) cursorWindow.hide();
       }
     }
   }
@@ -699,10 +766,20 @@ function extractLiveHighlightFromText(raw) {
     try {
       const normalized = m[1].replace(/'([^']*)'/g, '"$1"').replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":');
       const obj = JSON.parse(normalized);
-      const ymin = Math.max(0, Math.min(990, Number(obj.ymin)));
-      const xmin = Math.max(0, Math.min(990, Number(obj.xmin)));
-      const ymax = Math.max(ymin + 15, Math.min(1000, Number(obj.ymax)));
-      const xmax = Math.max(xmin + 15, Math.min(1000, Number(obj.xmax)));
+      let ymin = Number(obj.ymin);
+      let xmin = Number(obj.xmin);
+      let ymax = Number(obj.ymax);
+      let xmax = Number(obj.xmax);
+      if ((!Number.isFinite(ymin) || !Number.isFinite(xmin)) && Array.isArray(obj.box_2d) && obj.box_2d.length === 4) {
+        ymin = Number(obj.box_2d[0]);
+        xmin = Number(obj.box_2d[1]);
+        ymax = Number(obj.box_2d[2]);
+        xmax = Number(obj.box_2d[3]);
+      }
+      ymin = Math.max(0, Math.min(990, ymin));
+      xmin = Math.max(0, Math.min(990, xmin));
+      ymax = Math.max(ymin + 15, Math.min(1000, ymax));
+      xmax = Math.max(xmin + 15, Math.min(1000, xmax));
       if (Number.isFinite(ymin) && Number.isFinite(xmin) && Number.isFinite(ymax) && Number.isFinite(xmax)) {
         highlight = {
           label: String(obj.label || 'Target').trim().slice(0, 60),
@@ -710,7 +787,7 @@ function extractLiveHighlightFromText(raw) {
           xmin,
           ymax,
           xmax,
-          shape: obj.shape === 'rect' ? 'rect' : 'oval'
+          shape: obj.shape === 'rect' ? 'rect' : (obj.shape === 'oval' ? 'oval' : 'rect')
         };
       }
     } catch (_) { /* ignore malformed tag */ }
@@ -774,10 +851,10 @@ async function fetchGoogleGenAi(apiKey, modelId, bodyObj, signalOrTimeoutMs) {
     if (res.ok) return { res, data };
     if (isAq && (res.status === 403 || res.status === 404 || res.status === 400)) {
       try {
-        const vxUrl = 'https://aiplatform.googleapis.com/v1/publishers/google/models/' + encodeURIComponent(modelId) + ':generateContent?key=' + encodeURIComponent(key);
+        const vxUrl = 'https://aiplatform.googleapis.com/v1/publishers/google/models/' + encodeURIComponent(modelId) + ':generateContent';
         const vRes = await fetch(vxUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
           signal,
           body: JSON.stringify(bodyObj)
         });
@@ -1530,9 +1607,16 @@ function setupIpc() {
   });
 
   ipcMain.handle('chats:save', (_e, data) => {
-    chatsStore.replace(data || { chats: [], projects: [] });
+    chatsStore.replace(redactSecrets(data || { chats: [], projects: [] }));
     authManager.syncCurrentAccountVault().catch(() => {});
     return true;
+  });
+
+  ipcMain.handle('security:content-shield', (_e, p) => {
+    if (mainWindow && !mainWindow.isDestroyed() && typeof mainWindow.setContentProtection === 'function') {
+      try { mainWindow.setContentProtection(!!(p && p.active)); } catch (_) {}
+    }
+    return { ok: true };
   });
 
   ipcMain.handle('auth:status', () => authManager.status());
@@ -2195,11 +2279,19 @@ function setupIpc() {
 
   ipcMain.handle('live:orb-state', (_e, patch) => {
     liveSessionState = Object.assign({}, liveSessionState, patch || {});
+    if (!liveSessionState.active || liveSessionState.cameraOn) {
+      showLiveDesktopHighlight(null);
+    }
     updateLiveOrbBounds();
     if (liveOrbWindow && !liveOrbWindow.isDestroyed()) {
       liveOrbWindow.webContents.send('live:orb-state', liveSessionState);
     }
     syncLiveOrbVisibility();
+    return { ok: true };
+  });
+
+  ipcMain.handle('live:clear-highlight', () => {
+    showLiveDesktopHighlight(null);
     return { ok: true };
   });
 
@@ -2272,16 +2364,80 @@ function setupIpc() {
     return { ok: true, has: false };
   });
 
+  const BRIEF_VOICE_CATALOG = [
+    // All 30 Official Gemini Prebuilt Neural Voices
+    { id: 'gemini:Orus', provider: 'gemini', voice: 'Orus', name: 'Orus', gender: 'Male', badge: 'British-Style · Default', desc: 'Firm, warm, clear conversational male voice' },
+    { id: 'gemini:Puck', provider: 'gemini', voice: 'Puck', name: 'Puck', gender: 'Male', badge: 'Upbeat & Clear', desc: 'Friendly, bright, natural conversational male' },
+    { id: 'gemini:Charon', provider: 'gemini', voice: 'Charon', name: 'Charon', gender: 'Male', badge: 'Deep & Calm', desc: 'Rich, calm, informative studio male' },
+    { id: 'gemini:Fenrir', provider: 'gemini', voice: 'Fenrir', name: 'Fenrir', gender: 'Male', badge: 'Expressive', desc: 'Energetic, warm, dynamic male voice' },
+    { id: 'gemini:Umbriel', provider: 'gemini', voice: 'Umbriel', name: 'Umbriel', gender: 'Male', badge: 'Velvety Smooth', desc: 'Easy-going, smooth mid-low male voice' },
+    { id: 'gemini:Enceladus', provider: 'gemini', voice: 'Enceladus', name: 'Enceladus', gender: 'Male', badge: 'Soft & Intimate', desc: 'Gentle, breathy, relaxed male voice' },
+    { id: 'gemini:Iapetus', provider: 'gemini', voice: 'Iapetus', name: 'Iapetus', gender: 'Male', badge: 'Crisp Studio', desc: 'Clear, articulate, balanced male voice' },
+    { id: 'gemini:Algieba', provider: 'gemini', voice: 'Algieba', name: 'Algieba', gender: 'Male', badge: 'Resonant', desc: 'Smooth, resonant, polished male voice' },
+    { id: 'gemini:Algenib', provider: 'gemini', voice: 'Algenib', name: 'Algenib', gender: 'Male', badge: 'Deep Baritone', desc: 'Deep, textured baritone male voice' },
+    { id: 'gemini:Rasalgethi', provider: 'gemini', voice: 'Rasalgethi', name: 'Rasalgethi', gender: 'Male', badge: 'Steady & Clear', desc: 'Composed, informative male narrator' },
+    { id: 'gemini:Achird', provider: 'gemini', voice: 'Achird', name: 'Achird', gender: 'Male', badge: 'Warm Friendly', desc: 'Approachable, natural everyday male' },
+    { id: 'gemini:Alnilam', provider: 'gemini', voice: 'Alnilam', name: 'Alnilam', gender: 'Male', badge: 'Confident', desc: 'Firm, assured studio male voice' },
+    { id: 'gemini:Schedar', provider: 'gemini', voice: 'Schedar', name: 'Schedar', gender: 'Male', badge: 'Balanced', desc: 'Even, calm, natural male cadence' },
+    { id: 'gemini:Zubenelgenubi', provider: 'gemini', voice: 'Zubenelgenubi', name: 'Zubenelgenubi', gender: 'Male', badge: 'Casual', desc: 'Relaxed, conversational male voice' },
+    { id: 'gemini:Sadachbia', provider: 'gemini', voice: 'Sadachbia', name: 'Sadachbia', gender: 'Male', badge: 'Lively', desc: 'Engaging, expressive male voice' },
+    { id: 'gemini:Sadaltager', provider: 'gemini', voice: 'Sadaltager', name: 'Sadaltager', gender: 'Male', badge: 'Thoughtful', desc: 'Knowledgeable, measured male voice' },
+    { id: 'gemini:Aoede', provider: 'gemini', voice: 'Aoede', name: 'Aoede', gender: 'Female', badge: 'Breezy Natural', desc: 'Warm, effortless conversational female' },
+    { id: 'gemini:Kore', provider: 'gemini', voice: 'Kore', name: 'Kore', gender: 'Female', badge: 'Polished Clear', desc: 'Crisp, poised, articulate female voice' },
+    { id: 'gemini:Zephyr', provider: 'gemini', voice: 'Zephyr', name: 'Zephyr', gender: 'Female', badge: 'Bright & Crisp', desc: 'Cheerful, clear modern female voice' },
+    { id: 'gemini:Leda', provider: 'gemini', voice: 'Leda', name: 'Leda', gender: 'Female', badge: 'Warm Youthful', desc: 'Friendly, expressive female voice' },
+    { id: 'gemini:Callirrhoe', provider: 'gemini', voice: 'Callirrhoe', name: 'Callirrhoe', gender: 'Female', badge: 'Easy-going', desc: 'Relaxed, natural female tone' },
+    { id: 'gemini:Autonoe', provider: 'gemini', voice: 'Autonoe', name: 'Autonoe', gender: 'Female', badge: 'Articulate', desc: 'Bright, clear studio female' },
+    { id: 'gemini:Despina', provider: 'gemini', voice: 'Despina', name: 'Despina', gender: 'Female', badge: 'Smooth Flowing', desc: 'Velvety, smooth conversational female' },
+    { id: 'gemini:Erinome', provider: 'gemini', voice: 'Erinome', name: 'Erinome', gender: 'Female', badge: 'Clean Studio', desc: 'Precise, clear female voice' },
+    { id: 'gemini:Laomedeia', provider: 'gemini', voice: 'Laomedeia', name: 'Laomedeia', gender: 'Female', badge: 'Upbeat', desc: 'Warm, upbeat conversational female' },
+    { id: 'gemini:Achernar', provider: 'gemini', voice: 'Achernar', name: 'Achernar', gender: 'Female', badge: 'Soft Gentle', desc: 'Calm, soothing soft female voice' },
+    { id: 'gemini:Gacrux', provider: 'gemini', voice: 'Gacrux', name: 'Gacrux', gender: 'Female', badge: 'Rich Mature', desc: 'Warm, grounded mature female voice' },
+    { id: 'gemini:Pulcherrima', provider: 'gemini', voice: 'Pulcherrima', name: 'Pulcherrima', gender: 'Female', badge: 'Expressive', desc: 'Forward, vivid studio female' },
+    { id: 'gemini:Vindemiatrix', provider: 'gemini', voice: 'Vindemiatrix', name: 'Vindemiatrix', gender: 'Female', badge: 'Calm Gentle', desc: 'Gentle, unhurried female voice' },
+    { id: 'gemini:Sulafat', provider: 'gemini', voice: 'Sulafat', name: 'Sulafat', gender: 'Female', badge: 'Warm Soothing', desc: 'Warm, empathetic female voice' },
+    // All 11 Official OpenAI Neural Voices
+    { id: 'openai:ballad', provider: 'openai', voice: 'ballad', name: 'Ballad', gender: 'Male', badge: 'British Warm', desc: 'Smooth, warm British male conversational voice' },
+    { id: 'openai:fable', provider: 'openai', voice: 'fable', name: 'Fable', gender: 'Male', badge: 'British Expressive', desc: 'Expressive British storyteller male voice' },
+    { id: 'openai:ash', provider: 'openai', voice: 'ash', name: 'Ash', gender: 'Male', badge: 'Clear Deep', desc: 'Grounded, clear deep male voice' },
+    { id: 'openai:onyx', provider: 'openai', voice: 'onyx', name: 'Onyx', gender: 'Male', badge: 'Deep Resonant', desc: 'Authoritative, rich bass male voice' },
+    { id: 'openai:echo', provider: 'openai', voice: 'echo', name: 'Echo', gender: 'Male', badge: 'Smooth', desc: 'Balanced, mellow male voice' },
+    { id: 'openai:verse', provider: 'openai', voice: 'verse', name: 'Verse', gender: 'Male', badge: 'Dynamic', desc: 'Natural, lively conversational male' },
+    { id: 'openai:alloy', provider: 'openai', voice: 'alloy', name: 'Alloy', gender: 'Neutral', badge: 'Balanced', desc: 'Clean, neutral studio voice' },
+    { id: 'openai:sage', provider: 'openai', voice: 'sage', name: 'Sage', gender: 'Female', badge: 'Calm Wise', desc: 'Calm, measured female voice' },
+    { id: 'openai:coral', provider: 'openai', voice: 'coral', name: 'Coral', gender: 'Female', badge: 'Warm Friendly', desc: 'Warm, inviting conversational female' },
+    { id: 'openai:nova', provider: 'openai', voice: 'nova', name: 'Nova', gender: 'Female', badge: 'Bright', desc: 'Energetic, crisp female voice' },
+    { id: 'openai:shimmer', provider: 'openai', voice: 'shimmer', name: 'Shimmer', gender: 'Female', badge: 'Soft Clear', desc: 'Gentle, clear female voice' },
+    // ElevenLabs Voices (Optional Key)
+    { id: 'elevenlabs:JBFqnCBsd6RMkjVDRZzb', provider: 'elevenlabs', voice: 'JBFqnCBsd6RMkjVDRZzb', name: 'George (ElevenLabs)', gender: 'Male', badge: 'British Gentleman', desc: 'Warm British male voice (requires ElevenLabs key)' },
+    { id: 'elevenlabs:onwK4e9ZLuTAKqWW03F9', provider: 'elevenlabs', voice: 'onwK4e9ZLuTAKqWW03F9', name: 'Daniel (ElevenLabs)', gender: 'Male', badge: 'British Studio', desc: 'Crisp British presenter (requires ElevenLabs key)' },
+    { id: 'elevenlabs:nPczCjzI2devNBz1zQrb', provider: 'elevenlabs', voice: 'nPczCjzI2devNBz1zQrb', name: 'Brian (ElevenLabs)', gender: 'Male', badge: 'Velvety Deep', desc: 'Deep velvety male voice (requires ElevenLabs key)' },
+    { id: 'elevenlabs:pNInz6obpgDQGcFmaJgB', provider: 'elevenlabs', voice: 'pNInz6obpgDQGcFmaJgB', name: 'Adam (ElevenLabs)', gender: 'Male', badge: 'Smooth Male', desc: 'Rich studio male voice (requires ElevenLabs key)' },
+    { id: 'elevenlabs:EXAVITQu4vr4xnSDxMaL', provider: 'elevenlabs', voice: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah (ElevenLabs)', gender: 'Female', badge: 'Soft Natural', desc: 'Warm natural female voice (requires ElevenLabs key)' }
+  ];
+
+  ipcMain.handle('live:voices-list', () => ({ ok: true, voices: BRIEF_VOICE_CATALOG }));
+
   ipcMain.handle('live:tts', async (_e, payload) => {
     const rawText = cleanLiveSpokenText(payload && payload.text);
     const langHint = String((payload && payload.langHint) || '').trim();
     if (!rawText) return { ok: false, error: 'Nothing to speak.' };
     const spokenText = rawText.slice(0, 1400);
+    const selectedVoiceRaw = String((payload && payload.voiceId) || settingsStore.get().selectedVoiceId || 'gemini:Orus').trim();
+    const [selProv, ...selRest] = selectedVoiceRaw.includes(':') ? selectedVoiceRaw.split(':') : ['', selectedVoiceRaw];
+    const selVoiceName = selRest.join(':').trim();
 
-    // Tier 1: Official ElevenLabs API (the engine powering Anthropic's Claude "Buttery" persona)
+    if (selProv === 'system' && selVoiceName) {
+      return { ok: false, fallback: 'browser-neural', preferredSystemVoice: selVoiceName, langHint };
+    }
+
+    // Tier 1: Official ElevenLabs API (if user explicitly picked an ElevenLabs voice or saved an ElevenLabs key)
     const elevenKey = await keyStore.getAsync('elevenlabs');
-    if (elevenKey) {
-      for (const [voiceId, elModel] of [['nPczCjzI2devNBz1zQrb', 'eleven_flash_v2_5'], ['JBFqnCBsd6RMkjVDRZzb', 'eleven_multilingual_v2']]) {
+    if (elevenKey && (selProv === 'elevenlabs' || !selProv)) {
+      const elOrder = (selProv === 'elevenlabs' && selVoiceName)
+        ? [[selVoiceName, 'eleven_flash_v2_5'], [selVoiceName, 'eleven_multilingual_v2']]
+        : [['JBFqnCBsd6RMkjVDRZzb', 'eleven_flash_v2_5'], ['nPczCjzI2devNBz1zQrb', 'eleven_multilingual_v2']];
+      for (const [voiceId, elModel] of elOrder) {
         try {
           const res = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + voiceId + '?output_format=mp3_44100_128', {
             method: 'POST',
@@ -2317,24 +2473,23 @@ function setupIpc() {
         ? primaryKey
         : await keyStore.getAsync('gemini');
       if (!geminiKey) return null;
-      const stylePrompt =
-        "Audio Profile: Warm, intimate, velvety Southern-British mid-low male conversational voice with soft chest resonance, gentle natural breath, calm relaxed cadence, and empathetic warmth like Claude's Buttery persona — never bright, shrill, or robotic. Read ONLY the text in its exact language:\n\n" +
-        spokenText;
       const discoveredTts = (Array.isArray(cachedModels) ? cachedModels : [])
         .map((m) => stripModelPrefix(m && m.id))
         .filter((id) => /tts/i.test(id));
-      const baseTts = ['gemini-2.5-flash-preview-tts', 'gemini-2.5-flash-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-pro-preview-tts', ...discoveredTts];
+      const baseTts = ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-tts', ...discoveredTts];
       const orderedBase = cachedTtsModel
         ? [cachedTtsModel, ...baseTts.filter((m) => m !== cachedTtsModel)]
         : baseTts;
       const ttsModels = [...new Set(orderedBase)];
+      const preferredGemVoice = (selProv === 'gemini' && selVoiceName) ? selVoiceName : 'Orus';
+      const voiceCandidates = [...new Set([preferredGemVoice, 'Orus', 'Umbriel', 'Enceladus', 'Charon'])].slice(0, 2);
       let errNote = '';
       for (const ttsModel of ttsModels) {
         let deadModel = false;
-        for (const voiceName of ['Orus', 'Umbriel', 'Enceladus', 'Charon']) {
+        for (const voiceName of voiceCandidates) {
           try {
             let { res, data: j } = await fetchGoogleGenAi(geminiKey, ttsModel, {
-              contents: [{ role: 'user', parts: [{ text: stylePrompt }] }],
+              contents: [{ role: 'user', parts: [{ text: spokenText }] }],
               generationConfig: {
                 responseModalities: ['AUDIO'],
                 speechConfig: {
@@ -2342,32 +2497,25 @@ function setupIpc() {
                 }
               }
             }, 12000);
-            if (!res.ok && res.status === 400) {
-              ({ res, data: j } = await fetchGoogleGenAi(geminiKey, ttsModel, {
-                contents: [{ role: 'user', parts: [{ text: spokenText }] }],
-                generationConfig: { responseModalities: ['AUDIO'] }
-              }, 12000));
+            if (!res.ok && res.status === 400 && /voice/i.test(JSON.stringify(j))) {
+              continue;
             }
             if (!res.ok) {
-              const eMsg = (j && j.error && j.error.message) || ('HTTP ' + res.status);
+              const eMsg = redactSecrets((j && j.error && j.error.message) || ('HTTP ' + res.status));
               errNote = eMsg;
               if (res.status === 429) {
-                await new Promise((r) => setTimeout(r, 650));
                 deadModel = true;
                 break;
               }
-              if (res.status === 404 || res.status === 400) {
+              if (res.status === 404 || res.status === 400 || res.status === 401 || res.status === 403) {
                 if (cachedTtsModel === ttsModel) cachedTtsModel = null;
-                deadModel = true;
-                break;
-              }
-              if (res.status === 401 || res.status === 403) {
                 deadModel = true;
                 break;
               }
               continue;
             }
-            const parts = ((((j && j.candidates) || [])[0] || {}).content || {}).parts || [];
+            const cand0 = (((j && j.candidates) || [])[0]) || {};
+            const parts = (cand0.content && cand0.content.parts) || [];
             const aud = parts.find((p) => p && p.inlineData && p.inlineData.data);
             if (aud && aud.inlineData && aud.inlineData.data) {
               cachedTtsModel = ttsModel;
@@ -2381,7 +2529,11 @@ function setupIpc() {
               }
               return { ok: true, audioBase64: rawB64, mimeType: aud.inlineData.mimeType || 'audio/wav', engine: 'gemini-buttery-tts:' + ttsModel + ':' + voiceName };
             }
-          } catch (e) { errNote = (e && e.message) || errNote; }
+            // Empty audio parts (e.g. finishReason OTHER) -> try next TTS model without burning quota on same model
+            errNote = cand0.finishReason ? ('finishReason ' + cand0.finishReason) : 'Empty audio response';
+            deadModel = true;
+            break;
+          } catch (e) { errNote = redactSecrets((e && e.message) || errNote); }
         }
         if (deadModel) continue;
       }
@@ -2393,8 +2545,14 @@ function setupIpc() {
         ? primaryKey
         : await keyStore.getAsync('openai');
       if (!openaiKey) return null;
+      const prefOai = (selProv === 'openai' && selVoiceName) ? selVoiceName : 'ballad';
+      const oaiPairs = [
+        ['gpt-4o-mini-tts', prefOai],
+        ...(prefOai !== 'ballad' ? [['gpt-4o-mini-tts', 'ballad']] : []),
+        ['tts-1', ['alloy', 'ash', 'coral', 'echo', 'fable', 'onyx', 'nova', 'sage', 'shimmer'].includes(prefOai) ? prefOai : 'fable']
+      ];
       let errNote = '';
-      for (const [ttsModel, voiceChoice] of [['gpt-4o-mini-tts', 'ballad'], ['gpt-4o-mini-tts', 'fable'], ['gpt-4o-mini-tts', 'onyx'], ['tts-1', 'fable']]) {
+      for (const [ttsModel, voiceChoice] of oaiPairs) {
         try {
           const bodyObj = {
             model: ttsModel,
@@ -2403,7 +2561,7 @@ function setupIpc() {
             response_format: 'mp3'
           };
           if (ttsModel === 'gpt-4o-mini-tts') {
-            bodyObj.instructions = "Warm, velvety, smooth, buttery Southern-British mid-low male conversational voice like Claude's Buttery persona; calm unhurried pacing in the exact language of the text.";
+            bodyObj.instructions = "Warm, clear, natural conversational cadence in the exact language of the text.";
           }
           const res = await fetch('https://api.openai.com/v1/audio/speech', {
             method: 'POST',
@@ -2423,7 +2581,7 @@ function setupIpc() {
             errNote = 'HTTP ' + res.status;
             if (res.status === 401 || res.status === 403 || res.status === 429) break;
           }
-        } catch (e) { errNote = (e && e.message) || errNote; }
+        } catch (e) { errNote = redactSecrets((e && e.message) || errNote); }
       }
       return errNote ? { ok: false, reason: 'OpenAI TTS: ' + errNote } : null;
     };
@@ -2433,6 +2591,7 @@ function setupIpc() {
         ? primaryKey
         : await keyStore.getAsync('openrouter');
       if (!openrouterKey) return null;
+      const orVoice = (selProv === 'openai' && selVoiceName) ? selVoiceName : 'ballad';
       let errNote = '';
       for (const orAudioModel of ['openai/gpt-4o-audio-preview', 'openai/gpt-4o-mini-audio-preview']) {
         try {
@@ -2448,11 +2607,11 @@ function setupIpc() {
             body: JSON.stringify({
               model: orAudioModel,
               modalities: ['text', 'audio'],
-              audio: { voice: 'ballad', format: 'wav' },
+              audio: { voice: orVoice, format: 'wav' },
               messages: [
                 {
                   role: 'system',
-                  content: "Speak verbatim only the user text in a warm, velvety Southern-British mid-low male conversational voice (Claude Buttery style)."
+                  content: "Speak verbatim only the user text in a warm, clear conversational voice."
                 },
                 { role: 'user', content: spokenText }
               ]
@@ -2467,14 +2626,15 @@ function setupIpc() {
           } else {
             errNote = 'HTTP ' + res.status;
           }
-        } catch (e) { errNote = (e && e.message) || errNote; }
+        } catch (e) { errNote = redactSecrets((e && e.message) || errNote); }
       }
       return errNote ? { ok: false, reason: 'OpenRouter TTS: ' + errNote } : null;
     };
 
-    const ttsRunners = primaryProv === 'openai'
+    const effectiveProv = (selProv === 'gemini' || selProv === 'openai') ? selProv : primaryProv;
+    const ttsRunners = effectiveProv === 'openai'
       ? [tryOpenAiTts, tryGeminiTts, tryOpenRouterTts]
-      : (primaryProv === 'openrouter'
+      : (effectiveProv === 'openrouter'
         ? [tryOpenRouterTts, tryGeminiTts, tryOpenAiTts]
         : [tryGeminiTts, tryOpenAiTts, tryOpenRouterTts]);
     let lastTtsReason = '';
@@ -2496,8 +2656,34 @@ function setupIpc() {
   ipcMain.handle('live:turn', async (_e, payload) => {
     const transcript = String((payload && payload.transcript) || '').trim();
     const history = Array.isArray(payload && payload.history) ? payload.history.slice(-10) : [];
-    const frameBase64 = payload && payload.frameBase64 ? String(payload.frameBase64) : '';
-    const frameMime = String((payload && payload.frameMime) || 'image/jpeg');
+    const sourceKind = String((payload && payload.sourceKind) || '').trim().toLowerCase();
+    let frameBase64 = payload && payload.frameBase64 ? String(payload.frameBase64) : '';
+    let frameMime = String((payload && payload.frameMime) || 'image/jpeg');
+    const isCameraTurn = sourceKind === 'camera' || !!liveSessionState.cameraOn;
+    const mainShrunkOrUnfocused = !mainWindow || mainWindow.isDestroyed() || mainWindow.isMinimized() || !mainWindow.isFocused();
+    let capturedDesktopDisplay = null;
+    let usedDesktopEyes = false;
+
+    // When Brief is shrunk/minimized/unfocused on Desktop (or Desktop Screen Highlight is enabled) and NOT using Camera,
+    // capture the user's real live desktop directly — zero WebRTC mirror loops inside the app!
+    if (!isCameraTurn && (mainShrunkOrUnfocused || liveSessionState.screenShareOn || sourceKind === 'desktop')) {
+      if (activeLiveDesktopHighlight) {
+        showLiveDesktopHighlight(null, null, true);
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      if (!frameBase64 || mainShrunkOrUnfocused) {
+        const deskShot = await screenSvc.capture({ maxWidth: 1600, format: 'jpeg' }).catch(() => null);
+        if (deskShot && deskShot.base64) {
+          frameBase64 = deskShot.base64;
+          frameMime = deskShot.mime || 'image/jpeg';
+          capturedDesktopDisplay = deskShot.display || null;
+          usedDesktopEyes = true;
+        }
+      } else {
+        usedDesktopEyes = true;
+      }
+    }
+
     if (!transcript && !frameBase64) {
       return { ok: false, error: 'Nothing heard yet.' };
     }
@@ -2513,10 +2699,12 @@ function setupIpc() {
       'Speak naturally, concisely (1 to 3 clear spoken sentences unless the user explicitly asks for deep detail), with ZERO markdown characters (*, #, $, backticks, bullet lists) so every sentence sounds smooth out loud.',
       'Always reply in the EXACT language the user spoke (English, Arabic, Hindi, Spanish, French, etc.).',
       frameBase64 ? [
-        'A live camera or shared screen frame is attached (you have live eyes on it right now).',
-        'Whenever the user asks where something is, asks to find/locate/point/highlight/show an item or UI control, asks what you see, or asks where to look/click visually, ONLY point it out visually with a single [[HIGHLIGHT:...]] tag at the very end using precise 0-1000 normalized coordinates (0=top/left edge, 500=center, 1000=bottom/right edge) — do NOT emit [[CONTROL:...]] for visual highlight questions:',
-        '[[HIGHLIGHT:{"label":"short item name","ymin":120,"xmin":220,"ymax":480,"xmax":540,"shape":"rect"}]]',
-        'Use "shape":"rect" for on-screen buttons, tabs, menus, links, windows, or icons, and "shape":"oval" for physical items in the camera. Carefully center the box directly on the exact pixels with tight margins so the white highlight cutout illuminates only that target against a faded gray surround.'
+        isCameraTurn
+          ? 'A live camera frame is attached (you are looking through the user\'s camera right now inside Brief).'
+          : 'A live desktop screen frame is attached (Brief is shrunk to the floating aura while watching the user\'s real desktop).',
+        'MANDATORY HIGHLIGHT RULE: Whenever the user asks where something is, asks which item/button to click or use, asks to find/locate/point/highlight/show/spot an object, text, icon, menu, tab, or UI element, OR asks what something in view is, you MUST append a single [[HIGHLIGHT:...]] tag at the very end using precise 0-1000 normalized coordinates (0=top/left edge, 500=center, 1000=bottom/right edge) — do NOT emit [[CONTROL:...]] for visual highlight questions:',
+        '[[HIGHLIGHT:{"label":"short item name","ymin":120,"xmin":220,"ymax":480,"xmax":540,"shape":"' + (isCameraTurn ? 'oval' : 'rect') + '"}]]',
+        'Use "shape":"rect" for on-screen buttons, tabs, menus, links, windows, or icons, and "shape":"oval" for physical items in the camera. Carefully center the box directly on the exact target pixels with tight margins so the white highlight cutout illuminates only that target against a faded gray surround.'
       ].join(' ') : '',
       'RESEARCH RULE: If the user asks you to search, look up, verify, or check online, OR asks for specific real-world facts you are not 100% certain about (hotline numbers, current prices, schedules, news, live events, local services, obscure product details, or recent updates), respond ONLY with [[SEARCH:concise search query]] and nothing else so Brief can run live multi-source web research with logos immediately.',
       "CONTROL RULE: ONLY if the user explicitly asks you to control their PC/phone, do work for them, take the lead, or take over (e.g. 'please work', 'can you please take the lead', 'take the lead', 'can you do the work', 'can you control it', 'take over'), give a short warm spoken reply and append [[CONTROL:concise actionable task description]] at the very end. Never emit [[CONTROL:...]] when they only ask where something is on camera or screen share."
@@ -2724,11 +2912,15 @@ function setupIpc() {
       const { text: strippedHl, highlight } = extractLiveHighlightFromText(rawReply);
       const { text: cleanText, controlTask } = extractLiveControlTask(strippedHl);
       const finalSpoken = cleanLiveSpokenText(cleanText);
+      if (highlight && usedDesktopEyes && !isCameraTurn) {
+        showLiveDesktopHighlight(highlight, capturedDesktopDisplay);
+      }
       return {
         ok: true,
         text: cleanText,
         spokenText: finalSpoken,
-        highlight,
+        highlight: isCameraTurn ? highlight : (mainShrunkOrUnfocused ? null : highlight),
+        desktopHighlighted: !!(highlight && usedDesktopEyes && !isCameraTurn),
         controlTask: controlTask || undefined,
         researched,
         searchQuery,
@@ -2738,7 +2930,7 @@ function setupIpc() {
       };
     } catch (err) {
       if (ac.signal.aborted) return { ok: false, aborted: true };
-      return { ok: false, error: err && err.message ? err.message : 'Live turn failed' };
+      return { ok: false, error: redactSecrets(err && err.message ? err.message : 'Live turn failed') };
     } finally {
       if (liveAbortController === ac) liveAbortController = null;
     }
@@ -2850,11 +3042,11 @@ app.whenReady().then(async () => {
     });
   }
   {
-    const legacyRe = /3\.7|2\.[05]|1\.[05]|gpt-?(?:3|4)|claude-(?:2|3)|pro-?3\.1|3\.1-?flash-?lite|gemini-?4-?carbon/i;
+    const legacyRe = /3\.7|2\.[05]|1\.[05]|gpt-?(?:3|4)|claude-(?:2|3)|pro-?3\.1|3\.1-?flash-?lite|gemini-?4-?argon/i;
     const fix = {};
     if (legacyRe.test(initialSettings.activeModel || '')) fix.activeModel = '';
     if (initialSettings.customModel) fix.customModel = '';
-    if (/flash37|flashlite31|pro31|carbon|gpt62sol/i.test(initialSettings.activePreset || '')) fix.activePreset = '';
+    if (/flash37|flashlite31|pro31|argon|gpt62sol/i.test(initialSettings.activePreset || '')) fix.activePreset = '';
     if (initialSettings.roles && typeof initialSettings.roles === 'object') {
       const nextR = Object.assign({}, initialSettings.roles);
       let rMod = false;

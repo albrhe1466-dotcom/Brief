@@ -188,9 +188,16 @@ class ApiError extends Error {
   }
 }
 
+function redactKeyFromMsg(s) {
+  return String(s || '')
+    .replace(/\b(AIza[0-9A-Za-z_-]{16,})\b/g, 'AIza••••[COVERED]••••')
+    .replace(/\b(AQ\.[0-9A-Za-z_.~-]{16,})\b/g, 'AQ.••••[COVERED]••••')
+    .replace(/\b(sk-[0-9A-Za-z_-]{16,})\b/g, 'sk-••••[COVERED]••••');
+}
+
 function classify(status, body, context) {
   const err = (body && body.error) || {};
-  const msg = err.message || (typeof body === 'string' ? body : '') || ('HTTP ' + status);
+  const msg = redactKeyFromMsg(err.message || (typeof body === 'string' ? body : '') || ('HTTP ' + status));
   const apiStatus = err.status || '';
   const details = Array.isArray(err.details) ? err.details : [];
   const reasons = details.map((d) => d.reason || '').join(' ');

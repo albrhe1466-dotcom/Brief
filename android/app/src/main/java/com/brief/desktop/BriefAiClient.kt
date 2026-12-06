@@ -256,7 +256,8 @@ class BriefAiClient {
 
         fun executeOnce(bodyObj: JSONObject): String {
             val req = Request.Builder()
-                .url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=${URLEncoder.encode(apiKey, "UTF-8")}")
+                .url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
+                .header("x-goog-api-key", apiKey)
                 .post(bodyObj.toString().toRequestBody(jsonMedia))
                 .build()
             http.newCall(req).execute().use { resp ->
@@ -692,7 +693,8 @@ class BriefAiClient {
                                 put("generationConfig", JSONObject().put("temperature", 0))
                             }
                             val req = Request.Builder()
-                                .url("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=${URLEncoder.encode(key, "UTF-8")}")
+                                .url("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent")
+                                .header("x-goog-api-key", key)
                                 .post(payload.toString().toRequestBody(jsonMedia))
                                 .build()
                             http.newCall(req).execute().use { resp ->

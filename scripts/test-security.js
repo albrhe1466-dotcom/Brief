@@ -10,9 +10,14 @@ const main = fs.readFileSync(path.join(root, 'src/main/main.js'), 'utf8');
 const preload = fs.readFileSync(path.join(root, 'src/preload/preload.js'), 'utf8');
 const agent = fs.readFileSync(path.join(root, 'src/main/agent.js'), 'utf8');
 const android = fs.readFileSync(path.join(root, 'android/app/src/main/java/com/brief/desktop/MainActivity.kt'), 'utf8');
+const androidClient = fs.readFileSync(path.join(root, 'android/app/src/main/java/com/brief/desktop/BriefAiClient.kt'), 'utf8');
 const overlay = fs.readFileSync(path.join(root, 'src/renderer/cursor-overlay.html'), 'utf8');
 
 assert(!preload.includes('peekKey') && !main.includes("'key:peek'"), 'The renderer must never receive a saved API key');
+assert(main.includes('function redactSecrets(') && appHtml.includes('function redactUiSecrets('), 'Both main process and UI must redact raw API keys from logs, errors, and chats');
+assert(appHtml.includes('-webkit-text-security: disc !important;') && appHtml.includes('looksLikeStandaloneKey'), 'API key inputs must stay permanently covered and standalone key pastes in chat must always be intercepted & masked');
+assert(!main.includes('?key=') && !android.includes('?key=') && !androidClient.includes('?key='), 'API keys must be transmitted via HTTP headers rather than URL query parameters');
+assert(main.includes("ipcMain.handle('security:content-shield'"), 'Main process must expose OS screen-capture content shield for sensitive key/auth views');
 assert(main.includes("setWindowOpenHandler(() => ({ action: 'deny' }))"), 'Unexpected Electron windows/tabs must be denied');
 assert(main.includes("on('will-navigate'") && main.includes('event.preventDefault()'), 'The Brief renderer must not navigate to an untrusted page');
 assert(main.includes('wc === mainWindow.webContents'), 'Microphone permissions must be limited to Brief’s own web contents');

@@ -286,14 +286,14 @@ async function runFunctionalTests(screen, automation) {
     fail('typing-foreground-enforcement-v103', e);
   }
 
-  // 10. Neon (Strong) + Argon (Strongest) ordering, Carbon removed, GPT-6.2 Astra & serious High thinking
+  // 10. Neon (Strong) + Carbon (Flagship) ordering, Argon migrated to Carbon, GPT-6.2 Astra & serious High thinking
   try {
-    assert(!GEMINI_PRESETS.some((p) => p.key === 'carbon'), 'Gemini 4 Carbon must be removed from GEMINI_PRESETS');
+    assert(!GEMINI_PRESETS.some((p) => p.key === 'argon'), 'Legacy Argon must be migrated to Carbon in GEMINI_PRESETS');
     const neonIdx = GEMINI_PRESETS.findIndex((p) => p.key === 'neon');
-    const argonIdx = GEMINI_PRESETS.findIndex((p) => p.key === 'argon');
-    assert(neonIdx >= 0 && argonIdx > neonIdx, 'Gemini 4 Neon must exist and precede Gemini 4 Argon');
+    const carbonIdx = GEMINI_PRESETS.findIndex((p) => p.key === 'carbon');
+    assert(neonIdx >= 0 && carbonIdx > neonIdx, 'Gemini 4 Neon must exist and precede Gemini 4 Carbon');
     assert.strictEqual(GEMINI_PRESETS[neonIdx].hint, 'Strong', 'Gemini 4 Neon must be Strong');
-    assert.strictEqual(GEMINI_PRESETS[argonIdx].hint, 'Flagship', 'Gemini 4 Argon must be Flagship');
+    assert.strictEqual(GEMINI_PRESETS[carbonIdx].hint, 'Flagship', 'Gemini 4 Carbon must be Flagship');
     const astraPreset = OPENAI_PRESETS.find((p) => p.key === 'gpt62astra');
     assert(astraPreset && astraPreset.base === 'gpt-6.2-astra' && astraPreset.hint === 'Flagship', 'GPT-6.2 Astra must be in OPENAI_PRESETS as Flagship');
 

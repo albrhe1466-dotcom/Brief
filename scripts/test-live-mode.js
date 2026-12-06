@@ -134,7 +134,12 @@ assert(mainJs.includes("ipcMain.handle('live:orb-state'") && mainJs.includes("ip
 assert(toolsJs.includes('en.wikipedia.org/w/api.php') && toolsJs.includes('www.bing.com/search') && toolsJs.includes('commons.wikimedia.org/w/api.php'), 'tools.js runLiveWebSearch must query Wikipedia, Bing, and Wikimedia Commons images in parallel');
 assert(toolsJs.includes('runLiveWebSearch') && toolsJs.indexOf('runLiveWebSearch', toolsJs.indexOf('module.exports')) > 0, 'tools.js must export runLiveWebSearch');
 
-// 6. Floating circular live-orb.html checks
+// 6. Floating circular live-orb.html + Shrunk Desktop Highlighter + Voice Studio + 3D Modeling Power checks
+const cursorOverlayHtml = fs.readFileSync(path.join(root, 'src/renderer/cursor-overlay.html'), 'utf8');
+const agentJs = fs.readFileSync(path.join(root, 'src/main/agent.js'), 'utf8');
+assert(cursorOverlayHtml.includes('id="live-desktop-hl-canvas"') && cursorOverlayHtml.includes('onLiveHighlight') && mainJs.includes('showLiveDesktopHighlight') && mainJs.includes('usedDesktopEyes'), 'Desktop highlighter must render white cutout over faded gray surround on cursorWindow when Brief is shrunk');
+assert(mainJs.includes('autoplay-policy') && mainJs.includes("ipcMain.handle('live:voices-list'") && appHtml.includes('id="settings-tab-voice"') && appHtml.includes('DEFAULT_VOICE_CATALOG') && appHtml.includes('URL.createObjectURL(blob)'), 'Brief must unlock autoplay, expose full Voice & Speech picker catalog, and play speaker audio via dedicated Blob HTMLAudioElement');
+assert(toolsJs.includes("name: 'create_3d_model'") && agentJs.includes('isBackgroundSafeTool') && appHtml.includes('id="studio-3d-wrap"') && appHtml.includes('id="attach-opt-3d-power"') && appHtml.includes('<brief_3d'), 'Brief must include silent background 3D Modeling Studio Power with WebGL viewport and STL/OBJ/GLTF/Blender export');
 assert(orbHtml.includes('id="orb-canvas"') && orbHtml.includes('id="orb-caption-box"') && orbHtml.includes('orb-share-btn') && orbHtml.includes('orb-cam-btn') && orbHtml.includes('orb-mic-btn') && orbHtml.includes('orb-close-btn'), 'live-orb.html must render the top subtitle box, 5-button expanded orb & canvas');
 assert(orbHtml.includes('moveLiveOrb') && orbHtml.includes('devicePixelRatio') && orbHtml.includes("globalCompositeOperation = 'lighter'") && orbHtml.includes('orbMorph'), 'live-orb.html must support pointer dragging, radial circle-fade morphing, and HiDPI 4K optical glass rendering');
 

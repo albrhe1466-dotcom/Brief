@@ -249,9 +249,15 @@ function matchPresetsForProvider(provider, models) {
 }
 
 function classifyHttpError(provider, status, parsed) {
-  const msg = (parsed && parsed.error && parsed.error.message) ||
+  const rawMsg = (parsed && parsed.error && parsed.error.message) ||
     (typeof parsed === 'string' ? parsed : '') ||
     ('HTTP ' + status);
+  const msg = String(rawMsg)
+    .replace(/\b(AIza[0-9A-Za-z_-]{16,})\b/g, 'AIza••••[COVERED]••••')
+    .replace(/\b(AQ\.[0-9A-Za-z_.~-]{16,})\b/g, 'AQ.••••[COVERED]••••')
+    .replace(/\b(sk-ant-[0-9A-Za-z_-]{12,})\b/g, 'sk-ant-••••[COVERED]••••')
+    .replace(/\b(sk-or-[0-9A-Za-z_-]{12,})\b/g, 'sk-or-••••[COVERED]••••')
+    .replace(/\b(sk-(?:proj-|live-|svcacct-)?[0-9A-Za-z_-]{18,})\b/g, 'sk-••••[COVERED]••••');
   let kind = 'error';
   if (status === 401 || /invalid.*api.?key|incorrect api key|authentication_error/i.test(msg)) kind = 'invalid';
   else if (status === 403) kind = 'noaccess';

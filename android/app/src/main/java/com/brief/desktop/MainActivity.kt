@@ -1234,24 +1234,32 @@ class MainActivity : AppCompatActivity() {
             val payload = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
             val text = cleanLiveSpokenText(payload.optString("text")).take(1400)
             val langHint = payload.optString("langHint")
+            val rawVoiceId = payload.optString("voiceId").trim()
+            val selProv = if (rawVoiceId.contains(":")) rawVoiceId.substringBefore(":").lowercase() else ""
+            val selVoice = if (rawVoiceId.contains(":")) rawVoiceId.substringAfter(":").trim() else rawVoiceId
             if (text.isBlank()) {
                 resolveJsCall(callId, JSONObject().put("ok", false).put("error", "Nothing to speak"))
+                return
+            }
+            if (selProv == "system" && selVoice.isNotBlank()) {
+                resolveJsCall(callId, JSONObject().put("ok", false).put("fallback", "browser-neural").put("preferredSystemVoice", selVoice).put("langHint", langHint))
                 return
             }
             lifecycleScope.launch {
                 val resObj = withContext(Dispatchers.IO) {
                     val geminiKey = vault.getKey(ProviderId.GEMINI)
-                    if (!geminiKey.isNullOrBlank()) {
+                    if (!geminiKey.isNullOrBlank() && (selProv.isBlank() || selProv == "gemini")) {
                         val trimmedGem = geminiKey.trim()
-                        val stylePrompt = "Speak in a warm, velvety, smooth, buttery Southern-British mid-low conversational voice (like Claude's Buttery persona) with calm unhurried pacing and natural expression, in the exact language of the text below (English, Arabic, Hindi, or any language). Read ONLY the text:\n\n$text"
                         val isVertex = trimmedGem.startsWith("AQ.", ignoreCase = true)
-                        for (ttsModel in listOf("gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts")) {
+                        val prefGemVoice = if (selProv == "gemini" && selVoice.isNotBlank()) selVoice else "Orus"
+                        val gemVoices = listOf(prefGemVoice, "Orus", "Umbriel", "Enceladus", "Charon").distinct().take(2)
+                        for (ttsModel in listOf("gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts", "gemini-3.1-flash-tts-preview")) {
                             var deadModel = false
-                            for (voiceName in listOf("Umbriel", "Enceladus", "Charon")) {
+                            for (voiceName in gemVoices) {
                                 val bodyJson = JSONObject().apply {
                                     put("contents", JSONArray().put(JSONObject().apply {
                                         put("role", "user")
-                                        put("parts", JSONArray().put(JSONObject().put("text", stylePrompt)))
+                                        put("parts", JSONArray().put(JSONObject().put("text", text)))
                                     }))
                                     put("generationConfig", JSONObject().apply {
                                         put("responseModalities", JSONArray().put("AUDIO"))
@@ -1278,9 +1286,10 @@ class MainActivity : AppCompatActivity() {
                                     }
                                 }
                                 if (!succeeded && isVertex && (gotCode == 403 || gotCode == 404 || gotCode == 400)) {
-                                    val vxUrl = "https://aiplatform.googleapis.com/v1/publishers/google/models/$ttsModel:generateContent?key=${URLEncoder.encode(trimmedGem, "UTF-8")}"
+                                    val vxUrl = "https://aiplatform.googleapis.com/v1/publishers/google/models/$ttsModel:generateContent"
                                     val vxReq = Request.Builder()
                                         .url(vxUrl)
+                                        .header("x-goog-api-key", trimmedGem)
                                         .post(bodyStr.toRequestBody("application/json; charset=utf-8".toMediaType()))
                                         .build()
                                     runCatching {
@@ -1321,7 +1330,9 @@ class MainActivity : AppCompatActivity() {
                                             }
                                         }
                                     }
-                                } else if (gotCode == 400 || gotCode == 404) {
+                                    deadModel = true
+                                    break
+                                } else if (gotCode == 400 || gotCode == 404 || gotCode == 429) {
                                     deadModel = true
                                     break
                                 }
@@ -1332,7 +1343,8 @@ class MainActivity : AppCompatActivity() {
 
                     val openaiKey = vault.getKey(ProviderId.OPENAI)
                     if (!openaiKey.isNullOrBlank()) {
-                        for ((ttsModel, voiceChoice) in listOf("gpt-4o-mini-tts" to "ballad", "gpt-4o-mini-tts" to "ash", "gpt-4o-mini-tts" to "onyx", "tts-1" to "onyx")) {
+                        val prefOai = if (selProv == "openai" && selVoice.isNotBlank()) selVoice else "ballad"
+                        for ((ttsModel, voiceChoice) in listOf("gpt-4o-mini-tts" to prefOai, "gpt-4o-mini-tts" to "ballad", "gpt-4o-mini-tts" to "ash", "tts-1" to "onyx").distinct()) {
                             val bodyObj = JSONObject().apply {
                                 put("model", ttsModel)
                                 put("voice", voiceChoice)
@@ -1432,9 +1444,9 @@ class MainActivity : AppCompatActivity() {
                         append("Speak naturally and concisely (1 to 3 clear spoken sentences unless more detail is asked), with ZERO markdown characters (*, #, $, backticks) so text sounds smooth out loud.\n")
                         append("Always reply in the EXACT language the user spoke (English, Arabic, Hindi, etc.).\n")
                         if (frameBase64.isNotBlank()) {
-                            append("A live camera or shared screen frame is attached. If the user asks where something is, asks to find/locate/point/highlight an object or UI element, or asks where to click visually, append at the very end using precise 0-1000 grid coordinates (0=top/left, 500=center, 1000=bottom/right):\n")
-                            append("[[HIGHLIGHT:{\"label\":\"item name\",\"ymin\":120,\"xmin\":220,\"ymax\":480,\"xmax\":540,\"shape\":\"rect\"}]]\n")
-                            append("Use \"shape\":\"rect\" for on-screen buttons, menus, icons, or windows, and \"shape\":\"oval\" for physical objects. Center tightly on the exact target.\n")
+                            append("A live camera or screen frame is attached inside Brief. MANDATORY HIGHLIGHT RULE: Whenever the user asks where something is, asks which item/button to use, asks to find/locate/point/highlight/show/spot an object or UI element, or asks what something in view is, you MUST append at the very end using precise 0-1000 grid coordinates (0=top/left, 500=center, 1000=bottom/right):\n")
+                            append("[[HIGHLIGHT:{\"label\":\"item name\",\"ymin\":120,\"xmin\":220,\"ymax\":480,\"xmax\":540,\"shape\":\"oval\"}]]\n")
+                            append("Use \"shape\":\"rect\" for on-screen buttons, menus, icons, or windows, and \"shape\":\"oval\" for physical camera objects. Center tightly on the exact target so the white highlight cutout illuminates only that target against a faded gray surround.\n")
                         }
                         append("RESEARCH RULE: If the question asks for specific facts you are not 100% certain about (hotline numbers, prices, live events, unknown terms), reply ONLY with [[SEARCH:concise query]] so Brief can research live immediately.\n")
                         append("CONTROL RULE: If the user asks you to control their PC/phone, do work for them, take the lead, navigate/open apps or websites, click/type, or complete a real task (e.g. 'please work', 'can you please take the lead', 'take the lead', 'can you do the work', 'can you control it', 'take over', 'show me where do I go' when asking you to act rather than just visually pointing on screen), give a short warm spoken reply letting them know you are ready once they approve the permission prompt, and append [[CONTROL:concise actionable task description]] at the very end.")
@@ -1497,9 +1509,10 @@ class MainActivity : AppCompatActivity() {
                                         }
                                     }
                                     if (!ok && isVertex && (code == 403 || code == 404 || code == 400)) {
-                                        val vxUrl = "https://aiplatform.googleapis.com/v1/publishers/google/models/$mId:generateContent?key=${URLEncoder.encode(trimmedGem, "UTF-8")}"
+                                        val vxUrl = "https://aiplatform.googleapis.com/v1/publishers/google/models/$mId:generateContent"
                                         val vxReq = Request.Builder()
                                             .url(vxUrl)
+                                            .header("x-goog-api-key", trimmedGem)
                                             .post(bodyStr.toRequestBody("application/json; charset=utf-8".toMediaType()))
                                             .build()
                                         runCatching {

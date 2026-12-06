@@ -218,7 +218,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v2.2.3-beta"
-          NOTES="Brief v2.2.3-beta build 246 (Latest Release) for Windows, Linux and Android. Clear British male voice restored (1999 SAPI removed), Gemini 3.5 Flash-Lite Medium thinking for visual highlights vs control, pure opacity fade-in words, instant clickable Allow/Deny during speech, update sign-in preservation, and streamlined Settings."
+          NOTES="Brief v2.2.3-beta build 246 (Latest Release) for Windows, Linux and Android. Shrunk desktop highlighter over faded gray surround (zero screen-share mirror loops), in-app Camera highlighting on phones & computers, full Voice & Speech Studio (all 30 Gemini + 11 OpenAI + ElevenLabs + system voices with live preview & dedicated speaker audio), silent background WebGL 3D Modeling Studio Power (.STL/.OBJ/.GLTF/.py across Fastest to Challenger models), and permanent API Cover & Secret Redaction Shield."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --prerelease=false --latest
           fi

@@ -705,8 +705,9 @@ class AgentRunner extends EventEmitter {
     const requiresBrowserConfirmation = String(toolName || '').toLowerCase() === 'open_url' ||
       (browserAction === 'new' || browserAction === 'navigate');
     const forceConfirm = !!dangerReason || !!requiresBrowserConfirmation || (cuSafety && cuSafety.decision === 'require_confirmation');
+    const isBackgroundSafeTool = String(toolName || '').toLowerCase() === 'create_3d_model';
     const mode = s.permissionMode || 'full';
-    if (!forceConfirm && mode === 'full') {
+    if (!forceConfirm && (mode === 'full' || isBackgroundSafeTool)) {
       return { allowed: true, autoApproved: true };
     }
     if (!forceConfirm && chatId && this.conversationAutoApproveChats.has(chatId)) {
@@ -2981,6 +2982,11 @@ class AgentRunner extends EventEmitter {
         const sCand = sumRes && (sumRes.candidates || [])[0];
         finalAnswer = (sCand && sCand.content && sCand.content.parts.map((x) => x.text || '').join('\n').trim()) ||
           `Completed session after ${finalElapsedLabel} (${finalMutCount} edits, ${finalTestCount} verified test actions).`;
+      }
+
+      const last3dStep = [...stepLog].reverse().find((st) => st && st.ok && st.tool === 'create_3d_model' && st.result && st.result.brief3dTag);
+      if (last3dStep && !finalAnswer.includes('<brief_3d')) {
+        finalAnswer = last3dStep.result.brief3dTag + '\n\n' + finalAnswer;
       }
 
       const reportBanner = `\n\n---\n⏱️ **Time Worked:** ${finalElapsedLabel} · **Real Edits:** ${finalMutCount} · **Tests Run:** ${finalTestCount} · **Crew:** ${usedCrewModels.join(', ')}`;

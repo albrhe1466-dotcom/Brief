@@ -22,5 +22,10 @@ contextBridge.exposeInMainWorld('overlayAPI', {
     const h = (_e, p) => fn(p);
     ipcRenderer.on('cursor:event', h);
     return () => ipcRenderer.removeListener('cursor:event', h);
+  },
+  onLiveHighlight: (fn) => {
+    const h = (_e, p) => fn(p);
+    ipcRenderer.on('live:highlight', h);
+    return () => ipcRenderer.removeListener('live:highlight', h);
   }
 });

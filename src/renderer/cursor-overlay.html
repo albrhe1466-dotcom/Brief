@@ -291,6 +291,7 @@
 </div>
 
 <div id="stage">
+  <canvas id="live-desktop-hl-canvas" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:99985;"></canvas>
   <div class="target-spotlight" id="target-spotlight"></div>
   <div id="cursor-wrap">
     <!-- Provider fallback cursors (zero particles, shown only if native OS cursor is inactive) -->
@@ -545,6 +546,152 @@
         }, 6000);
       }
     });
+
+    const hlCanvas = document.getElementById('live-desktop-hl-canvas');
+    let liveHlState = null;
+    let liveHlRaf = 0;
+
+    function drawDesktopHighlightLoop(now) {
+      if (!hlCanvas) { liveHlRaf = 0; return; }
+      const dpr = Math.max(1, Math.min(2.5, window.devicePixelRatio || 1));
+      const lw = Math.max(1, window.innerWidth);
+      const lh = Math.max(1, window.innerHeight);
+      const pw = Math.round(lw * dpr);
+      const ph = Math.round(lh * dpr);
+      if (hlCanvas.width !== pw || hlCanvas.height !== ph) {
+        hlCanvas.width = pw;
+        hlCanvas.height = ph;
+      }
+      const ctx = hlCanvas.getContext('2d');
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, lw, lh);
+
+      if (!liveHlState) {
+        ctx.restore();
+        liveHlRaf = 0;
+        return;
+      }
+
+      const st = liveHlState;
+      let alpha = 1;
+      if (st.fadingOut) {
+        const ft = Math.min(1, Math.max(0, (now - st.fadeStart) / 260));
+        alpha = 1 - ft;
+        if (ft >= 1) {
+          liveHlState = null;
+          ctx.restore();
+          liveHlRaf = 0;
+          return;
+        }
+      } else {
+        const et = Math.min(1, Math.max(0, (now - st.startAt) / 280));
+        alpha = et;
+      }
+
+      const morphT = Math.min(1, Math.max(0, (now - st.startAt) / 360));
+      const ease = 1 - Math.pow(1 - morphT, 3);
+      const scale = 1.32 + (1 - 1.32) * ease;
+
+      const cx = ((st.xmin + st.xmax) * 0.5 / 1000) * lw;
+      const cy = ((st.ymin + st.ymax) * 0.5 / 1000) * lh;
+      const baseW = Math.max(54, ((st.xmax - st.xmin) / 1000) * lw * 1.10);
+      const baseH = Math.max(44, ((st.ymax - st.ymin) / 1000) * lh * 1.12);
+      const w = baseW * scale;
+      const h = baseH * scale;
+      const rad = Math.min(w, h) * (st.shape === 'oval' ? 0.48 : 0.22);
+
+      const traceCutout = () => {
+        ctx.moveTo(cx - w / 2 + rad, cy - h / 2);
+        ctx.lineTo(cx + w / 2 - rad, cy - h / 2);
+        ctx.quadraticCurveTo(cx + w / 2, cy - h / 2, cx + w / 2, cy - h / 2 + rad);
+        ctx.lineTo(cx + w / 2, cy + h / 2 - rad);
+        ctx.quadraticCurveTo(cx + w / 2, cy + h / 2, cx + w / 2 - rad, cy + h / 2);
+        ctx.lineTo(cx - w / 2 + rad, cy + h / 2);
+        ctx.quadraticCurveTo(cx - w / 2, cy + h / 2, cx - w / 2, cy + h / 2 - rad);
+        ctx.lineTo(cx - w / 2, cy - h / 2 + rad);
+        ctx.quadraticCurveTo(cx - w / 2, cy - h / 2, cx - w / 2 + rad, cy - h / 2);
+        ctx.closePath();
+      };
+
+      // Faded gray dim surround across desktop EXCEPT the clear target cutout
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.rect(0, 0, lw, lh);
+      traceCutout();
+      ctx.fillStyle = 'rgba(15, 18, 26, 0.58)';
+      ctx.fill('evenodd');
+
+      // Pure crisp luminous WHITE border around target
+      const pulse = 0.88 + 0.12 * Math.sin((now - st.startAt) * 0.0045);
+      ctx.beginPath();
+      traceCutout();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.8;
+      ctx.shadowColor = 'rgba(255, 255, 255, ' + (0.94 * pulse).toFixed(2) + ')';
+      ctx.shadowBlur = 24;
+      ctx.stroke();
+      ctx.restore();
+
+      if (st.label) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = '600 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        const padX = 12;
+        const tw = Math.ceil(ctx.measureText(st.label).width) + padX * 2;
+        const th = 26;
+        const lx = Math.max(12, Math.min(lw - tw - 12, cx - tw / 2));
+        const aboveY = cy - h / 2 - th - 10;
+        const ly = aboveY >= 12 ? aboveY : Math.min(lh - th - 12, cy + h / 2 + 10);
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(lx, ly, tw, th, 999);
+        else ctx.rect(lx, ly, tw, th);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#090d16';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(st.label, lx + tw / 2, ly + th / 2 + 0.5);
+        ctx.restore();
+      }
+
+      ctx.restore();
+      liveHlRaf = requestAnimationFrame(drawDesktopHighlightLoop);
+    }
+
+    if (typeof window.overlayAPI.onLiveHighlight === 'function') {
+      window.overlayAPI.onLiveHighlight((payload) => {
+        if (!payload || payload.clear) {
+          if (liveHlState && !liveHlState.fadingOut) {
+            liveHlState.fadingOut = true;
+            liveHlState.fadeStart = performance.now();
+            if (!liveHlRaf) liveHlRaf = requestAnimationFrame(drawDesktopHighlightLoop);
+          }
+          return;
+        }
+        const ymin = Number(payload.ymin);
+        const xmin = Number(payload.xmin);
+        const ymax = Number(payload.ymax);
+        const xmax = Number(payload.xmax);
+        if (!isFinite(ymin) || !isFinite(xmin) || !isFinite(ymax) || !isFinite(xmax)) return;
+        liveHlState = {
+          label: String(payload.label || 'Target').slice(0, 60),
+          ymin: Math.max(0, Math.min(990, ymin)),
+          xmin: Math.max(0, Math.min(990, xmin)),
+          ymax: Math.max(ymin + 15, Math.min(1000, ymax)),
+          xmax: Math.max(xmin + 15, Math.min(1000, xmax)),
+          shape: payload.shape === 'oval' ? 'oval' : 'rect',
+          startAt: performance.now(),
+          fadingOut: false,
+          fadeStart: 0
+        };
+        if (!liveHlRaf) liveHlRaf = requestAnimationFrame(drawDesktopHighlightLoop);
+      });
+    }
   }
 </script>
 </body>

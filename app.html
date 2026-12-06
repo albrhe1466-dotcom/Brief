@@ -9608,6 +9608,231 @@
       #live-bottom-dock { gap: 6px; padding: 6px 8px max(16px, env(safe-area-inset-bottom, 16px)); }
       .auth-card { padding: 18px 14px !important; border-radius: 18px !important; }
     }
+
+    /* API Key Permanent Cover Shield */
+    #gate-key-input,
+    #settings-key-input {
+      -webkit-text-security: disc !important;
+      letter-spacing: 0.06em;
+    }
+    .api-shield-banner {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      color: #d1fae5;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    /* Voice & Speech Studio */
+    .voice-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 12px;
+    }
+    .voice-filter-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .voice-filter-btn:hover { background: rgba(255, 255, 255, 0.11); color: #fff; }
+    .voice-filter-btn.active {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+    .voice-studio-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
+      gap: 10px;
+      max-height: 410px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .voice-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 13px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .voice-card.active {
+      background: rgba(37, 99, 235, 0.16);
+      border-color: rgba(96, 165, 250, 0.72);
+      box-shadow: 0 0 18px rgba(37, 99, 235, 0.18);
+    }
+    .voice-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .voice-card-name {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: #ffffff;
+    }
+    .voice-card-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    .voice-card.active .voice-card-badge {
+      background: rgba(96, 165, 250, 0.25);
+      color: #dbeafe;
+    }
+    .voice-card-desc {
+      font-size: 11.8px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    .voice-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .voice-card-actions button {
+      flex: 1;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    #live-voice-popover {
+      position: fixed;
+      bottom: 92px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(350px, calc(100vw - 24px));
+      max-height: 340px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px;
+      border-radius: 20px;
+      background: rgba(12, 16, 26, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
+      z-index: 26;
+    }
+    #live-voice-popover.open { display: flex; }
+    #live-voice-popover-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+      max-height: 270px;
+    }
+
+    /* 3D Modeling Studio Power & Interactive WebGL Viewport */
+    #composer-3d-power-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.24), rgba(124, 58, 237, 0.24));
+      border-color: rgba(129, 140, 248, 0.65);
+      color: #e0e7ff;
+    }
+    #composer-3d-power-pill.active { display: inline-flex; }
+    #studio-3d-wrap {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      min-height: 420px;
+      position: relative;
+      background: #070b16;
+      overflow: hidden;
+    }
+    #studio-3d-canvas {
+      width: 100%;
+      flex: 1;
+      min-height: 340px;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #studio-3d-canvas:active { cursor: grabbing; }
+    .studio-3d-hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+    .studio-3d-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(10, 14, 26, 0.84);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 600;
+      backdrop-filter: blur(12px);
+    }
+    .studio-3d-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 9px 12px;
+      background: rgba(11, 15, 27, 0.96);
+      border-top: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    .studio-3d-btn-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .studio-3d-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f1f5f9;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .studio-3d-btn:hover { background: rgba(255, 255, 255, 0.14); }
+    .studio-3d-btn.active {
+      background: rgba(37, 99, 235, 0.34);
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+    .studio-3d-btn.export-accent {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      border-color: #818cf8;
+      color: #ffffff;
+    }
   </style>
 </head>
 <body>
@@ -10086,8 +10311,8 @@
 
                   <div class="field-group">
                     <div class="input-row">
-                      <input class="text-input mono" id="gate-key-input" type="password" placeholder="Paste any API key (Gemini, OpenAI, Claude, OpenRouter)…" autocomplete="off" spellcheck="false">
-                      <button class="btn-secondary" id="gate-key-reveal" type="button">Show</button>
+                      <input class="text-input mono" id="gate-key-input" type="password" placeholder="Paste any API key (Gemini, OpenAI, Claude, OpenRouter)…" autocomplete="new-password" data-lpignore="true" spellcheck="false">
+                      <button class="btn-secondary" id="gate-key-reveal" type="button" title="API key stays permanently covered for your security">Covered</button>
                     </div>
                   </div>
 
@@ -10233,6 +10458,26 @@
                   <input class="text-input doc-title-input" id="doc-title-input" type="text" placeholder="Document title…">
                   <textarea class="doc-editor-textarea" id="doc-editor-textarea" dir="auto" spellcheck="true" placeholder="Edit your document inline…"></textarea>
                 </div>
+                <div id="studio-3d-wrap">
+                  <canvas id="studio-3d-canvas" width="900" height="640"></canvas>
+                  <div class="studio-3d-hud">
+                    <span class="studio-3d-pill" id="studio-3d-stats">3D Studio · Drag to Orbit · Scroll to Zoom</span>
+                  </div>
+                  <div class="studio-3d-toolbar">
+                    <div class="studio-3d-btn-group">
+                      <button class="studio-3d-btn active" id="studio-3d-spin-btn" type="button">Auto-Spin</button>
+                      <button class="studio-3d-btn" id="studio-3d-wire-btn" type="button">Wireframe</button>
+                      <button class="studio-3d-btn active" id="studio-3d-grid-btn" type="button">Grid</button>
+                      <button class="studio-3d-btn" id="studio-3d-reset-btn" type="button">Reset View</button>
+                    </div>
+                    <div class="studio-3d-btn-group">
+                      <button class="studio-3d-btn export-accent" id="studio-3d-dl-stl" type="button" title="Export 3D-printable STL mesh">.STL</button>
+                      <button class="studio-3d-btn export-accent" id="studio-3d-dl-obj" type="button" title="Export Wavefront OBJ mesh for Blender/Roblox/Unity">.OBJ</button>
+                      <button class="studio-3d-btn export-accent" id="studio-3d-dl-gltf" type="button" title="Export standard glTF 2.0 scene">.GLTF</button>
+                      <button class="studio-3d-btn" id="studio-3d-dl-py" type="button" title="Export Python bpy builder script for Blender">Blender .py</button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </aside>
           </div>
@@ -10270,6 +10515,13 @@
                 <span class="attach-menu-meta">
                   <span class="attach-menu-title">Capture Desktop Screenshot</span>
                   <span class="attach-menu-sub">Snap your current screen and attach it</span>
+                </span>
+              </button>
+              <button class="attach-menu-btn" id="attach-opt-3d-power" type="button">
+                <span class="attach-menu-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" fill="#172554" stroke="#60a5fa" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 7l9 5 9-5M12 22V12" stroke="#93c5fd" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span class="attach-menu-meta">
+                  <span class="attach-menu-title">3D Modeling Studio Power</span>
+                  <span class="attach-menu-sub">Silent background PBR 3D modeling (.STL · .OBJ · .GLTF · Fastest to Challenger models)</span>
                 </span>
               </button>
             </div>
@@ -10442,6 +10694,11 @@
                 <!-- Brief Code Inline Background vs Live Photos Quick Switch -->
                 <button class="selector-pill" id="brief-code-inline-toggle" type="button" title="Switch Brief Work between Background execution and Live Photos">
                   <span id="brief-code-inline-label" style="display:inline-flex;align-items:center;gap:6px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="3.5" fill="#1e1530" stroke="#c084fc" stroke-width="2"/><circle cx="8.5" cy="9" r="1.9" fill="#d8b4fe"/><path d="M4.5 17.5l4.8-5.1 3.2 3.3 2.7-2.9 4.3 4.7" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Live Photos</span></span>
+                </button>
+
+                <button class="selector-pill" id="composer-3d-power-pill" type="button" title="3D Modeling Studio Power active in background (click to toggle off)">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/><path d="M3 7l9 5 9-5M12 22V12"/></svg>
+                  <span>3D Power · Background</span>
                 </button>
               </div>
 
@@ -10672,6 +10929,7 @@
       <div class="settings-layout">
         <nav class="settings-nav" aria-label="Settings Sections">
           <button class="settings-tab-btn active" data-settings-tab="key" type="button">API Key &amp; Privacy</button>
+          <button class="settings-tab-btn" data-settings-tab="voice" type="button">Voice &amp; Speech</button>
           <button class="settings-tab-btn" data-settings-tab="mcp" type="button">MCP Servers</button>
           <button class="settings-tab-btn" data-settings-tab="os" type="button">OS Permissions &amp; Displays</button>
           <button class="settings-tab-btn" data-settings-tab="safety" type="button">Safety &amp; Automation</button>
@@ -10696,8 +10954,11 @@
               <div class="field-group">
                 <label class="field-label" for="settings-key-input">Paste API Key — auto-detects provider (Gemini <code class="mono">AIza/AQ.</code>, OpenAI <code class="mono">sk-</code>, Claude <code class="mono">sk-ant-</code>, OpenRouter <code class="mono">sk-or-</code>)</label>
                 <div class="input-row">
-                  <input class="text-input mono" id="settings-key-input" type="password" placeholder="Paste Gemini, OpenAI, Claude, or OpenRouter API key…" autocomplete="off" spellcheck="false">
-                  <button class="btn-secondary" id="settings-key-reveal" type="button">Show</button>
+                  <input class="text-input mono" id="settings-key-input" type="password" placeholder="Paste Gemini, OpenAI, Claude, or OpenRouter API key…" autocomplete="new-password" data-lpignore="true" spellcheck="false">
+                  <button class="btn-secondary" id="settings-key-reveal" type="button" title="API key stays permanently covered for your security">Covered</button>
+                </div>
+                <div class="api-shield-banner">
+                  <strong>API Cover &amp; Local Vault Shield Active:</strong> Raw API keys are permanently covered in the UI, encrypted via OS hardware-backed <code class="mono">safeStorage</code> + AES-256-GCM, sent strictly via secure HTTP headers directly to the official provider endpoint you selected, and automatically redacted from chats, logs, screenshots, and error traces.
                 </div>
               </div>
               <div class="field-group">
@@ -10743,6 +11004,35 @@
               </div>
               <div id="settings-usage-summary" style="font-size: 13px; color: var(--text-primary); margin-bottom: 10px;"></div>
               <button class="btn-secondary" id="settings-reset-usage-btn" type="button">Reset Session Token Counter</button>
+            </div>
+          </div>
+
+          <!-- TAB: VOICE & SPEECH STUDIO (ALL VOICES + LIVE PREVIEW) -->
+          <div class="settings-pane" id="settings-tab-voice">
+            <div class="settings-card">
+              <div class="settings-card-title">Choose Brief’s Voice — Every Voice Available</div>
+              <div class="settings-card-desc">
+                Audition and pick from all 30 Gemini neural voices, 11 OpenAI voices, ElevenLabs studio voices, and installed device voices. Click <strong>Preview</strong> on any card to hear how it sounds right now.
+              </div>
+              <div class="perm-check-row" style="margin-bottom:10px;">
+                <div>
+                  <div style="font-size:11.5px;color:var(--text-muted);">Currently Selected Voice</div>
+                  <div id="voice-active-summary" style="font-weight:700;color:#fff;font-size:14px;">Orus (Gemini · British-Style Male)</div>
+                </div>
+                <button class="btn-primary" id="voice-test-active-btn" type="button" style="padding:7px 14px;font-size:12.5px;">Preview Active Voice</button>
+              </div>
+              <div class="field-group" style="margin-bottom:8px;">
+                <label class="field-label" for="voice-sample-input">Preview Sentence</label>
+                <input class="text-input" id="voice-sample-input" type="text" value="Hello! I am Brief, ready to help you build, highlight, and work smoothly.">
+              </div>
+              <div class="voice-filter-bar" id="voice-filter-bar">
+                <button class="voice-filter-btn active" type="button" data-voice-filter="all">All Voices</button>
+                <button class="voice-filter-btn" type="button" data-voice-filter="gemini">Gemini Neural (30)</button>
+                <button class="voice-filter-btn" type="button" data-voice-filter="openai">OpenAI Neural (11)</button>
+                <button class="voice-filter-btn" type="button" data-voice-filter="elevenlabs">ElevenLabs (5)</button>
+                <button class="voice-filter-btn" type="button" data-voice-filter="system">System Voices</button>
+              </div>
+              <div class="voice-studio-grid" id="voice-studio-grid"></div>
             </div>
           </div>
 
@@ -11440,6 +11730,19 @@
         </svg>
         <span>Clear Highlight</span>
       </button>
+      <button class="live-tray-item" id="live-tray-voice-picker" type="button">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <span>Choose Voice</span>
+      </button>
+    </div>
+
+    <div id="live-voice-popover" role="dialog" aria-label="Choose Brief Voice">
+      <div class="live-mic-popover-title">Choose Brief Voice</div>
+      <div id="live-voice-popover-list"></div>
     </div>
 
     <div id="live-mic-popover" role="dialog" aria-label="Select Live Microphone">
@@ -11596,6 +11899,9 @@
           synthesizeLiveVoice: (payload) => callAndroidAsync('synthesizeLiveVoiceAsync', payload),
           saveElevenLabsVoiceKey: async () => ({ ok: false }),
           abortLiveMode: async () => JSON.parse(window.BriefAndroidBridge.abortLiveMode()),
+          clearLiveDesktopHighlight: async () => ({ ok: true }),
+          listLiveVoices: async () => ({ ok: true, voices: null }),
+          setSensitiveScreenShield: async () => ({ ok: true }),
           syncLiveOrbState: async (st) => {
             try { window.BriefAndroidBridge.setLiveModeActive(!!(st && st.active)); } catch (_) {}
             return { ok: true };
@@ -11922,10 +12228,28 @@
         return (prefix || 'id') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
       }
 
+      function redactUiSecrets(raw) {
+        return String(raw || '')
+          .replace(/\b(AIza[0-9A-Za-z_-]{16,})\b/g, 'AIza••••[COVERED]••••')
+          .replace(/\b(AQ\.[0-9A-Za-z_.~-]{16,})\b/g, 'AQ.••••[COVERED]••••')
+          .replace(/\b(sk-ant-[0-9A-Za-z_-]{12,})\b/g, 'sk-ant-••••[COVERED]••••')
+          .replace(/\b(sk-or-[0-9A-Za-z_-]{12,})\b/g, 'sk-or-••••[COVERED]••••')
+          .replace(/\b(sk-(?:proj-|live-|svcacct-)?[0-9A-Za-z_-]{18,})\b/g, 'sk-••••[COVERED]••••')
+          .replace(/\b(re_[0-9A-Za-z_-]{14,})\b/g, 're_••••[COVERED]••••');
+      }
+
+      function syncSensitiveScreenShield() {
+        if (!api || !api.setSensitiveScreenShield) return;
+        const sensitiveOpen = State.ui.activeView === 'key-gate' ||
+          State.ui.activeView === 'auth' ||
+          State.ui.activeModal === 'modal-settings';
+        api.setSensitiveScreenShield(sensitiveOpen).catch(() => {});
+      }
+
       function showToast(message, kind) {
         const toast = createElement('div', {
           className: 'toast ' + (kind || 'info'),
-          text: message
+          text: redactUiSecrets(message)
         });
         DOM.toastStack.appendChild(toast);
         setTimeout(() => {
@@ -13493,6 +13817,7 @@
         document.body.classList.toggle('is-welcome', name === 'welcome');
         document.body.classList.toggle('is-key-gate', name === 'key-gate');
         document.documentElement.classList.toggle('is-key-gate-root', name === 'key-gate' || name === 'auth');
+        syncSensitiveScreenShield();
         if (name === 'welcome') {
           renderWelcomeView({ triggerLogoAnim: !noAnim && (prev !== 'welcome' || !!forcedDir) });
         } else {
@@ -14578,7 +14903,7 @@
           if (p.hint && p.id !== 'auto') {
             right.appendChild(createElement('span', {
               className: 'model-choice-tier-pill',
-              text: p.hint
+              text: p.hint === 'Flagship' ? 'Challenger · Flagship' : p.hint
             }));
           }
           right.appendChild(createElement('span', {
@@ -14592,8 +14917,38 @@
 
         DOM.modelAllList.innerHTML = '';
         const allHeading = $('model-all-heading');
-        if (allHeading) allHeading.style.display = 'none';
-        DOM.modelAllList.style.display = 'none';
+        const extraChallengers = genModels.filter((m) => m && m.id && !shownIds.has(m.id));
+        if (extraChallengers.length > 0) {
+          if (allHeading) {
+            allHeading.textContent = 'Challenger & Detected Models on This Key';
+            allHeading.style.display = 'block';
+          }
+          DOM.modelAllList.style.display = 'flex';
+          for (const m of extraChallengers) {
+            const isSel = active === m.id;
+            const cBtn = createElement('button', {
+              className: 'model-choice' + (isSel ? ' active' : ''),
+              type: 'button',
+              onClick: (ev) => {
+                ev.stopPropagation();
+                selectActiveModel(m.id, '', m.displayName || m.id);
+              }
+            });
+            const cLeft = createElement('div', { style: 'min-width:0;' });
+            cLeft.appendChild(createElement('div', { className: 'model-choice-title', text: m.displayName || m.id }));
+            cLeft.appendChild(createElement('div', { className: 'model-choice-sub mono', text: m.id }));
+            cBtn.appendChild(cLeft);
+            const cRight = createElement('div', { className: 'model-choice-right' });
+            const isChal = /pro|carbon|neon|astra|sol|opus|fable|o3|o4|thinking|exp|preview/i.test(m.id);
+            cRight.appendChild(createElement('span', { className: 'model-choice-tier-pill', text: isChal ? 'Challenger' : 'Fast' }));
+            cRight.appendChild(createElement('span', { className: 'model-choice-check', text: isSel ? '✓' : '' }));
+            cBtn.appendChild(cRight);
+            DOM.modelAllList.appendChild(cBtn);
+          }
+        } else {
+          if (allHeading) allHeading.style.display = 'none';
+          DOM.modelAllList.style.display = 'none';
+        }
 
         if (State.match && State.match.computerUse) {
           DOM.modelCuSummary.textContent = 'Screen vision & aligned desktop control ready';
@@ -14897,43 +15252,47 @@
         return 'Brief Docs';
       }
 
-      // Extracts complete and in-progress <brief_doc title="..." action="create|update">...</brief_doc> blocks from chat replies.
+      // Extracts complete and in-progress <brief_doc> AND <brief_3d> studio blocks from replies.
       function extractBriefDocsFromText(rawText) {
         const raw = String(rawText || '');
-        if (!raw.includes('<brief_doc')) {
+        if (!raw.includes('<brief_doc') && !raw.includes('<brief_3d')) {
           return { cleanChatText: raw, docs: [] };
         }
         const docs = [];
         let clean = '';
         let last = 0;
-        const completeRe = /<brief_doc(?:\s+([^>]*))?>([\s\S]*?)<\/brief_doc>/gi;
+        const completeRe = /<(brief_doc|brief_3d)(?:\s+([^>]*))?>([\s\S]*?)<\/\1>/gi;
         let m;
         let guard = 0;
         while ((m = completeRe.exec(raw)) && guard++ < 25) {
           clean += raw.slice(last, m.index);
-          const attrs = m[1] || '';
+          const tagKind = String(m[1] || '').toLowerCase() === 'brief_3d' ? '3d' : 'doc';
+          const attrs = m[2] || '';
           const tM = /title=["']([^"']+)["']/i.exec(attrs);
           const aM = /action=["']([^"']+)["']/i.exec(attrs);
           docs.push({
-            title: (tM && tM[1]) ? tM[1].trim() : 'Brief Document',
+            kind: tagKind,
+            title: (tM && tM[1]) ? tM[1].trim() : (tagKind === '3d' ? 'Brief 3D Model' : 'Brief Document'),
             action: (aM && aM[1]) ? aM[1].trim().toLowerCase() : 'create',
-            content: String(m[2] || '').trim(),
+            content: String(m[3] || '').trim(),
             complete: true
           });
           last = m.index + m[0].length;
         }
         let tail = raw.slice(last);
-        const openIdx = tail.search(/<brief_doc\b/i);
+        const openIdx = tail.search(/<(?:brief_doc|brief_3d)\b/i);
         if (openIdx >= 0) {
           clean += tail.slice(0, openIdx);
           const afterOpen = tail.slice(openIdx);
+          const is3dOpen = /^<brief_3d\b/i.test(afterOpen);
           const gtIdx = afterOpen.indexOf('>');
           if (gtIdx >= 0) {
             const attrs = afterOpen.slice(0, gtIdx);
             const tM = /title=["']([^"']+)["']/i.exec(attrs);
             const aM = /action=["']([^"']+)["']/i.exec(attrs);
             docs.push({
-              title: (tM && tM[1]) ? tM[1].trim() : 'Drafting Document…',
+              kind: is3dOpen ? '3d' : 'doc',
+              title: (tM && tM[1]) ? tM[1].trim() : (is3dOpen ? 'Sculpting 3D Model…' : 'Drafting Document…'),
               action: (aM && aM[1]) ? aM[1].trim().toLowerCase() : 'create',
               content: afterOpen.slice(gtIdx + 1).trim(),
               complete: false
@@ -14965,7 +15324,8 @@
         if (!targetDoc) {
           targetDoc = {
             id: msg.docId || uid('doc'),
-            title: docInfo.title || 'Brief Document',
+            kind: docInfo.kind || 'doc',
+            title: docInfo.title || (docInfo.kind === '3d' ? 'Brief 3D Model' : 'Brief Document'),
             content: docInfo.content || '',
             provider: getActiveUiProvider(),
             createdAt: new Date().toISOString(),
@@ -14973,7 +15333,8 @@
           };
           chat.documents.push(targetDoc);
         } else {
-          if (docInfo.title && docInfo.title !== 'Drafting Document…') targetDoc.title = docInfo.title;
+          if (docInfo.kind) targetDoc.kind = docInfo.kind;
+          if (docInfo.title && docInfo.title !== 'Drafting Document…' && docInfo.title !== 'Sculpting 3D Model…') targetDoc.title = docInfo.title;
           targetDoc.content = docInfo.content || targetDoc.content;
           targetDoc.updatedAt = new Date().toISOString();
           targetDoc.provider = getActiveUiProvider();
@@ -15045,13 +15406,17 @@
         const area = $('doc-editor-textarea');
         const prevBtn = $('doc-mode-preview-btn');
         const editBtn = $('doc-mode-edit-btn');
+        const wrap3d = $('studio-3d-wrap');
         const chat = getActiveChat();
         const doc = getActiveDocument();
         if (vc) vc.classList.toggle('has-open-doc', !!doc);
-        if (!doc) return;
-        if (pill) pill.textContent = docBrandLabel(doc.provider);
-        const st = countDocStats(doc.content);
-        if (stats) stats.textContent = formatNumber(st.words) + ' words · ' + formatNumber(st.sentences) + ' sentences';
+        if (!doc) {
+          stopStudio3dLoop();
+          return;
+        }
+        const is3d = doc.kind === '3d';
+        const actionsBar = document.querySelector('.doc-pane-actions');
+        if (actionsBar) actionsBar.style.display = is3d ? 'none' : 'flex';
         if (strip && chat && Array.isArray(chat.documents)) {
           strip.innerHTML = '';
           for (const d of chat.documents) {
@@ -15059,11 +15424,24 @@
               className: 'doc-tab-btn' + (d.id === doc.id ? ' active' : ''),
               type: 'button',
               title: d.title,
-              text: d.title,
+              text: (d.kind === '3d' ? '[3D] ' : '') + d.title,
               onClick: () => openDocumentTab(d.id)
             }));
           }
         }
+        if (is3d) {
+          if (pill) pill.textContent = 'Brief 3D Studio';
+          if (prevScroll) prevScroll.style.display = 'none';
+          if (editWrap) editWrap.style.display = 'none';
+          if (wrap3d) wrap3d.style.display = 'flex';
+          loadSceneIntoStudio3d(doc);
+          return;
+        }
+        stopStudio3dLoop();
+        if (wrap3d) wrap3d.style.display = 'none';
+        if (pill) pill.textContent = docBrandLabel(doc.provider);
+        const st = countDocStats(doc.content);
+        if (stats) stats.textContent = formatNumber(st.words) + ' words · ' + formatNumber(st.sentences) + ' sentences';
         const isEdit = !!State.docEditMode;
         if (prevBtn) prevBtn.classList.toggle('active', !isEdit);
         if (editBtn) editBtn.classList.toggle('active', isEdit);
@@ -15073,6 +15451,855 @@
         if (prevBody && !isEdit) renderMarkdownInto(prevBody, doc.content || '');
         if (titleInp && document.activeElement !== titleInp) titleInp.value = doc.title || '';
         if (area && document.activeElement !== area) area.value = doc.content || '';
+      }
+
+      /* ===================================================================
+         BRIEF 3D MODELING STUDIO ENGINE (WEBGL PBR + STL/OBJ/GLTF/BLENDER)
+      ==================================================================== */
+      const Studio3D = {
+        activeDocId: '',
+        lastRaw: '',
+        scene: null,
+        mesh: null,
+        yaw: 0.62,
+        pitch: 0.42,
+        dist: 7.5,
+        panX: 0,
+        panY: 0.6,
+        autoSpin: true,
+        wireframe: false,
+        showGrid: true,
+        rafId: 0,
+        gl: null,
+        prog: null,
+        bufs: null,
+        boundEvents: false
+      };
+
+      function hexToRgb01(hex, fallback) {
+        const s = String(hex || '').trim().replace(/^#/, '');
+        if (/^[0-9a-fA-F]{6}$/.test(s)) {
+          return [
+            parseInt(s.slice(0, 2), 16) / 255,
+            parseInt(s.slice(2, 4), 16) / 255,
+            parseInt(s.slice(4, 6), 16) / 255
+          ];
+        }
+        if (/^[0-9a-fA-F]{3}$/.test(s)) {
+          return [
+            parseInt(s[0] + s[0], 16) / 255,
+            parseInt(s[1] + s[1], 16) / 255,
+            parseInt(s[2] + s[2], 16) / 255
+          ];
+        }
+        return fallback || [0.35, 0.65, 0.96];
+      }
+
+      function parseScene3dJson(rawContent) {
+        let s = String(rawContent || '').trim();
+        s = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        const firstBrace = s.indexOf('{');
+        const lastBrace = s.lastIndexOf('}');
+        if (firstBrace >= 0 && lastBrace > firstBrace) s = s.slice(firstBrace, lastBrace + 1);
+        try {
+          const parsed = JSON.parse(s);
+          if (Array.isArray(parsed)) return { background: '#090e1c', objects: parsed };
+          if (parsed && Array.isArray(parsed.objects)) return parsed;
+        } catch (_) {}
+        return null;
+      }
+
+      function generatePrimitiveUnitGeometry(type, obj) {
+        const pos = [];
+        const tris = [];
+        const t = String(type || 'box').toLowerCase();
+        const addQuad = (i0, i1, i2, i3) => { tris.push(i0, i1, i2, i0, i2, i3); };
+        if (t === 'sphere' || t === 'capsule') {
+          const lat = 16;
+          const lon = 24;
+          const halfH = t === 'capsule' ? 0.35 : 0;
+          const rad = t === 'capsule' ? 0.35 : 0.5;
+          for (let i = 0; i <= lat; i++) {
+            const th = (i / lat) * Math.PI;
+            const sinT = Math.sin(th);
+            const cosT = Math.cos(th);
+            const yOff = t === 'capsule' ? (cosT >= 0 ? halfH : -halfH) : 0;
+            for (let j = 0; j <= lon; j++) {
+              const ph = (j / lon) * Math.PI * 2;
+              pos.push(rad * sinT * Math.cos(ph), rad * cosT + yOff, rad * sinT * Math.sin(ph));
+            }
+          }
+          for (let i = 0; i < lat; i++) {
+            for (let j = 0; j < lon; j++) {
+              const a = i * (lon + 1) + j;
+              const b = a + lon + 1;
+              tris.push(a, b, a + 1, b, b + 1, a + 1);
+            }
+          }
+        } else if (t === 'cylinder' || t === 'cone' || t === 'prism' || t === 'pyramid') {
+          const seg = t === 'prism' ? 6 : (t === 'pyramid' ? 4 : 24);
+          const topR = (t === 'cone' || t === 'pyramid') ? 0.001 : 0.5;
+          const botR = 0.5;
+          const topCenter = pos.length / 3; pos.push(0, 0.5, 0);
+          const botCenter = pos.length / 3; pos.push(0, -0.5, 0);
+          const ringStart = pos.length / 3;
+          for (let i = 0; i <= seg; i++) {
+            const a = (i / seg) * Math.PI * 2 + (t === 'pyramid' ? Math.PI * 0.25 : 0);
+            const ca = Math.cos(a), sa = Math.sin(a);
+            pos.push(ca * topR, 0.5, sa * topR);
+            pos.push(ca * botR, -0.5, sa * botR);
+          }
+          for (let i = 0; i < seg; i++) {
+            const t0 = ringStart + i * 2, b0 = t0 + 1, t1 = t0 + 2, b1 = t0 + 3;
+            tris.push(t0, b0, b1, t0, b1, t1);
+            if (topR > 0.01) tris.push(topCenter, t1, t0);
+            tris.push(botCenter, b0, b1);
+          }
+        } else if (t === 'torus' || t === 'ring') {
+          const R = 0.38, r = t === 'ring' ? 0.07 : 0.13;
+          const uSeg = 26, vSeg = 14;
+          for (let i = 0; i <= uSeg; i++) {
+            const u = (i / uSeg) * Math.PI * 2;
+            const cu = Math.cos(u), su = Math.sin(u);
+            for (let j = 0; j <= vSeg; j++) {
+              const v = (j / vSeg) * Math.PI * 2;
+              const cv = Math.cos(v), sv = Math.sin(v);
+              pos.push((R + r * cv) * cu, r * sv, (R + r * cv) * su);
+            }
+          }
+          for (let i = 0; i < uSeg; i++) {
+            for (let j = 0; j < vSeg; j++) {
+              const a = i * (vSeg + 1) + j;
+              const b = a + vSeg + 1;
+              tris.push(a, b, a + 1, b, b + 1, a + 1);
+            }
+          }
+        } else if (t === 'lathe' && Array.isArray(obj && obj.points) && obj.points.length >= 2) {
+          const pts = obj.points.map((p) => [Math.max(0.001, Number(p[0]) || 0.2), Number(p[1]) || 0]);
+          const seg = 24;
+          for (let i = 0; i < pts.length; i++) {
+            for (let j = 0; j <= seg; j++) {
+              const a = (j / seg) * Math.PI * 2;
+              pos.push(pts[i][0] * Math.cos(a), pts[i][1], pts[i][0] * Math.sin(a));
+            }
+          }
+          for (let i = 0; i < pts.length - 1; i++) {
+            for (let j = 0; j < seg; j++) {
+              const a = i * (seg + 1) + j;
+              const b = a + seg + 1;
+              tris.push(a, a + 1, b, a + 1, b + 1, b);
+            }
+          }
+        } else if (t === 'extrude' && Array.isArray(obj && obj.points) && obj.points.length >= 3) {
+          const pts = obj.points.map((p) => [Number(p[0]) || 0, Number(p[1]) || 0]);
+          const hd = (Number(obj.depth) || 0.3) * 0.5;
+          const n = pts.length;
+          for (let i = 0; i < n; i++) pos.push(pts[i][0], pts[i][1], hd);
+          for (let i = 0; i < n; i++) pos.push(pts[i][0], pts[i][1], -hd);
+          for (let i = 1; i < n - 1; i++) {
+            tris.push(0, i, i + 1);
+            tris.push(n, n + i + 1, n + i);
+          }
+          for (let i = 0; i < n; i++) {
+            const ni = (i + 1) % n;
+            addQuad(i, ni, n + ni, n + i);
+          }
+        } else if (t === 'terrain') {
+          const g = 16;
+          for (let z = 0; z <= g; z++) {
+            for (let x = 0; x <= g; x++) {
+              const nx = x / g - 0.5;
+              const nz = z / g - 0.5;
+              const d = Math.hypot(nx, nz);
+              const h = Math.max(-0.08, (0.28 - d * 0.55) + 0.08 * Math.sin(nx * 9) * Math.cos(nz * 9));
+              pos.push(nx, h, nz);
+            }
+          }
+          for (let z = 0; z < g; z++) {
+            for (let x = 0; x < g; x++) {
+              const a = z * (g + 1) + x;
+              const b = a + g + 1;
+              tris.push(a, b, a + 1, b, b + 1, a + 1);
+            }
+          }
+        } else {
+          // Box / rounded_box (beveled 3x3x3 sub-grid when rounded_box)
+          if (t === 'rounded_box') {
+            const b = 0.42, c = 0.5;
+            const xs = [-c, -b, b, c];
+            const faces = [
+              (u, v) => [xs[u], xs[v], c],
+              (u, v) => [xs[3 - u], xs[v], -c],
+              (u, v) => [c, xs[v], xs[3 - u]],
+              (u, v) => [-c, xs[v], xs[u]],
+              (u, v) => [xs[u], c, xs[3 - v]],
+              (u, v) => [xs[u], -c, xs[v]]
+            ];
+            for (const fn of faces) {
+              const base = pos.length / 3;
+              for (let v = 0; v < 4; v++) {
+                for (let u = 0; u < 4; u++) {
+                  const p = fn(u, v);
+                  const ax = Math.max(0, Math.abs(p[0]) - b);
+                  const ay = Math.max(0, Math.abs(p[1]) - b);
+                  const az = Math.max(0, Math.abs(p[2]) - b);
+                  const len = Math.hypot(ax, ay, az);
+                  if (len > 1e-5) {
+                    const r = 0.08;
+                    p[0] = Math.sign(p[0]) * (Math.min(Math.abs(p[0]), b) + (ax / len) * r);
+                    p[1] = Math.sign(p[1]) * (Math.min(Math.abs(p[1]), b) + (ay / len) * r);
+                    p[2] = Math.sign(p[2]) * (Math.min(Math.abs(p[2]), b) + (az / len) * r);
+                  }
+                  pos.push(p[0], p[1], p[2]);
+                }
+              }
+              for (let v = 0; v < 3; v++) {
+                for (let u = 0; u < 3; u++) {
+                  const a = base + v * 4 + u;
+                  addQuad(a, a + 1, a + 5, a + 4);
+                }
+              }
+            }
+          } else {
+            const c = 0.5;
+            const v8 = [
+              [-c, -c,  c], [ c, -c,  c], [ c,  c,  c], [-c,  c,  c],
+              [-c, -c, -c], [ c, -c, -c], [ c,  c, -c], [-c,  c, -c]
+            ];
+            const f6 = [[0,1,2,3],[5,4,7,6],[1,5,6,2],[4,0,3,7],[3,2,6,7],[4,5,1,0]];
+            for (const f of f6) {
+              const b = pos.length / 3;
+              for (const vi of f) pos.push(v8[vi][0], v8[vi][1], v8[vi][2]);
+              addQuad(b, b + 1, b + 2, b + 3);
+            }
+          }
+        }
+        return { pos, tris };
+      }
+
+      function expandSceneObjects(rawObjects) {
+        const out = [];
+        for (const o of (rawObjects || [])) {
+          if (!o || typeof o !== 'object') continue;
+          const rep = o.repeat;
+          if (rep && Number(rep.count) > 1) {
+            const cnt = Math.min(48, Math.max(2, Math.round(Number(rep.count))));
+            const basePos = Array.isArray(o.pos) ? o.pos : (Array.isArray(o.position) ? o.position : [0, 0, 0]);
+            const baseRot = Array.isArray(o.rot) ? o.rot : (Array.isArray(o.rotation) ? o.rotation : [0, 0, 0]);
+            if (String(rep.mode || '').toLowerCase() === 'radial') {
+              const rad = Number(rep.radius) || 1.2;
+              for (let k = 0; k < cnt; k++) {
+                const ang = (k / cnt) * Math.PI * 2;
+                const degY = -(ang * 180) / Math.PI;
+                out.push(Object.assign({}, o, {
+                  repeat: null,
+                  pos: [(Number(basePos[0]) || 0) + Math.cos(ang) * rad, Number(basePos[1]) || 0, (Number(basePos[2]) || 0) + Math.sin(ang) * rad],
+                  rot: [Number(baseRot[0]) || 0, (Number(baseRot[1]) || 0) + degY, Number(baseRot[2]) || 0]
+                }));
+              }
+              continue;
+            }
+            const st = Array.isArray(rep.step) ? rep.step : [1, 0, 0];
+            for (let k = 0; k < cnt; k++) {
+              out.push(Object.assign({}, o, {
+                repeat: null,
+                pos: [
+                  (Number(basePos[0]) || 0) + k * (Number(st[0]) || 0),
+                  (Number(basePos[1]) || 0) + k * (Number(st[1]) || 0),
+                  (Number(basePos[2]) || 0) + k * (Number(st[2]) || 0)
+                ]
+              }));
+            }
+            continue;
+          }
+          out.push(o);
+        }
+        return out;
+      }
+
+      function buildMeshFromScene(scene) {
+        const objects = expandSceneObjects((scene && scene.objects) || []);
+        const positions = [];
+        const normals = [];
+        const colors = [];
+        const matProps = [];
+        const faceCenters = [];
+        const rawVerts = [];
+        const rawFaces = [];
+        let minY = Infinity, maxY = -Infinity, maxRadius = 1.2;
+
+        for (const obj of objects) {
+          const prim = generatePrimitiveUnitGeometry(obj.type || 'box', obj);
+          const pArr = Array.isArray(obj.pos) ? obj.pos : (Array.isArray(obj.position) ? obj.position : [0, 0, 0]);
+          const rArr = Array.isArray(obj.rot) ? obj.rot : (Array.isArray(obj.rotation) ? obj.rotation : [0, 0, 0]);
+          const sArr = Array.isArray(obj.scale) ? obj.scale : (typeof obj.scale === 'number' ? [obj.scale, obj.scale, obj.scale] : [1, 1, 1]);
+          const tx = Number(pArr[0]) || 0, ty = Number(pArr[1]) || 0, tz = Number(pArr[2]) || 0;
+          const rx = ((Number(rArr[0]) || 0) * Math.PI) / 180;
+          const ry = ((Number(rArr[1]) || 0) * Math.PI) / 180;
+          const rz = ((Number(rArr[2]) || 0) * Math.PI) / 180;
+          const sx = Number(sArr[0]) || 1, sy = Number(sArr[1]) || 1, sz = Number(sArr[2]) || 1;
+          const cx = Math.cos(rx), sxn = Math.sin(rx);
+          const cy = Math.cos(ry), syn = Math.sin(ry);
+          const cz = Math.cos(rz), szn = Math.sin(rz);
+
+          const xform = (vx, vy, vz) => {
+            let x = vx * sx, y = vy * sy, z = vz * sz;
+            let x1 = x * cz - y * szn, y1 = x * szn + y * cz;
+            let y2 = y1 * cx - z * sxn, z2 = y1 * sxn + z * cx;
+            let x3 = x1 * cy + z2 * syn, z3 = -x1 * syn + z2 * cy;
+            return [x3 + tx, y2 + ty, z3 + tz];
+          };
+
+          const col = hexToRgb01(obj.color || '#38bdf8', [0.22, 0.74, 0.97]);
+          const em = hexToRgb01(obj.emissive || '#000000', [0, 0, 0]);
+          const met = Math.max(0, Math.min(1, Number(obj.metalness !== undefined ? obj.metalness : 0.35)));
+          const rgh = Math.max(0.05, Math.min(1, Number(obj.roughness !== undefined ? obj.roughness : 0.38)));
+          const effCol = [
+            Math.min(1, col[0] + em[0] * 0.65),
+            Math.min(1, col[1] + em[1] * 0.65),
+            Math.min(1, col[2] + em[2] * 0.65)
+          ];
+
+          const worldV = [];
+          const baseVIdx = rawVerts.length;
+          for (let i = 0; i < prim.pos.length; i += 3) {
+            const wp = xform(prim.pos[i], prim.pos[i + 1], prim.pos[i + 2]);
+            worldV.push(wp);
+            rawVerts.push({ p: wp, c: effCol });
+            if (wp[1] < minY) minY = wp[1];
+            if (wp[1] > maxY) maxY = wp[1];
+            const hr = Math.hypot(wp[0], wp[1], wp[2]);
+            if (hr > maxRadius) maxRadius = hr;
+          }
+
+          for (let t = 0; t < prim.tris.length; t += 3) {
+            const i0 = prim.tris[t], i1 = prim.tris[t + 1], i2 = prim.tris[t + 2];
+            const a = worldV[i0], b = worldV[i1], c = worldV[i2];
+            if (!a || !b || !c) continue;
+            const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+            const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+            let nx = uy * vz - uz * vy;
+            let ny = uz * vx - ux * vz;
+            let nz = ux * vy - uy * vx;
+            const nl = Math.hypot(nx, ny, nz) || 1;
+            nx /= nl; ny /= nl; nz /= nl;
+            for (const p of [a, b, c]) {
+              positions.push(p[0], p[1], p[2]);
+              normals.push(nx, ny, nz);
+              colors.push(effCol[0], effCol[1], effCol[2]);
+              matProps.push(met, rgh);
+            }
+            faceCenters.push({ a, b, c, n: [nx, ny, nz], col: effCol });
+            rawFaces.push({ i0: baseVIdx + i0, i1: baseVIdx + i1, i2: baseVIdx + i2, n: [nx, ny, nz] });
+          }
+        }
+        if (!isFinite(minY)) { minY = 0; maxY = 1; }
+        return {
+          objectCount: objects.length,
+          triCount: faceCenters.length,
+          positions: new Float32Array(positions),
+          normals: new Float32Array(normals),
+          colors: new Float32Array(colors),
+          matProps: new Float32Array(matProps),
+          faceCenters,
+          rawVerts,
+          rawFaces,
+          centerY: (minY + maxY) * 0.5,
+          radius: Math.max(1.2, maxRadius)
+        };
+      }
+
+      function initStudio3dWebGl(cvs) {
+        if (Studio3D.gl && Studio3D.gl.canvas === cvs) return true;
+        let gl = null;
+        try {
+          gl = cvs.getContext('webgl', { antialias: true, alpha: false, depth: true });
+        } catch (_) {}
+        if (!gl) return false;
+        const vsSrc = [
+          'attribute vec3 aPos;',
+          'attribute vec3 aNorm;',
+          'attribute vec3 aCol;',
+          'attribute vec2 aMat;',
+          'uniform mat4 uMVP;',
+          'varying vec3 vPos;',
+          'varying vec3 vNorm;',
+          'varying vec3 vCol;',
+          'varying vec2 vMat;',
+          'void main() {',
+          '  vPos = aPos;',
+          '  vNorm = aNorm;',
+          '  vCol = aCol;',
+          '  vMat = aMat;',
+          '  gl_Position = uMVP * vec4(aPos, 1.0);',
+          '}'
+        ].join('\n');
+        const fsSrc = [
+          'precision mediump float;',
+          'varying vec3 vPos;',
+          'varying vec3 vNorm;',
+          'varying vec3 vCol;',
+          'varying vec2 vMat;',
+          'uniform vec3 uCamPos;',
+          'uniform float uWire;',
+          'void main() {',
+          '  if (uWire > 0.5) { gl_FragColor = vec4(0.58, 0.78, 1.0, 1.0); return; }',
+          '  vec3 N = normalize(vNorm);',
+          '  vec3 V = normalize(uCamPos - vPos);',
+          '  vec3 L1 = normalize(vec3(0.62, 0.88, 0.54));',
+          '  vec3 L2 = normalize(vec3(-0.68, 0.35, -0.58));',
+          '  float diff1 = max(dot(N, L1), 0.0);',
+          '  float diff2 = max(dot(N, L2), 0.0) * 0.38;',
+          '  float hemi = 0.32 + 0.22 * (N.y * 0.5 + 0.5);',
+          '  vec3 H = normalize(L1 + V);',
+          '  float shininess = mix(96.0, 12.0, vMat.y);',
+          '  float spec = pow(max(dot(N, H), 0.0), shininess) * mix(0.22, 0.85, vMat.x);',
+          '  float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.18;',
+          '  vec3 base = vCol * (hemi + diff1 * 0.78 + diff2);',
+          '  vec3 specCol = mix(vec3(1.0), vCol, vMat.x * 0.65) * spec + vec3(0.38, 0.62, 1.0) * rim;',
+          '  gl_FragColor = vec4(clamp(base + specCol, 0.0, 1.0), 1.0);',
+          '}'
+        ].join('\n');
+        const compile = (type, src) => {
+          const sh = gl.createShader(type);
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
+        };
+        const vs = compile(gl.VERTEX_SHADER, vsSrc);
+        const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+        if (!vs || !fs) return false;
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+        Studio3D.gl = gl;
+        Studio3D.prog = prog;
+        Studio3D.bufs = {
+          pos: gl.createBuffer(),
+          norm: gl.createBuffer(),
+          col: gl.createBuffer(),
+          mat: gl.createBuffer(),
+          grid: gl.createBuffer(),
+          gridCount: 0
+        };
+        const gLines = [];
+        for (let i = -8; i <= 8; i++) {
+          gLines.push(i, 0, -8, i, 0, 8, -8, 0, i, 8, 0, i);
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, Studio3D.bufs.grid);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(gLines), gl.STATIC_DRAW);
+        Studio3D.bufs.gridCount = gLines.length / 3;
+        return true;
+      }
+
+      function uploadMeshToGl() {
+        const gl = Studio3D.gl;
+        const m = Studio3D.mesh;
+        if (!gl || !m || !Studio3D.bufs) return;
+        gl.bindBuffer(gl.ARRAY_BUFFER, Studio3D.bufs.pos);
+        gl.bufferData(gl.ARRAY_BUFFER, m.positions, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, Studio3D.bufs.norm);
+        gl.bufferData(gl.ARRAY_BUFFER, m.normals, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, Studio3D.bufs.col);
+        gl.bufferData(gl.ARRAY_BUFFER, m.colors, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, Studio3D.bufs.mat);
+        gl.bufferData(gl.ARRAY_BUFFER, m.matProps, gl.STATIC_DRAW);
+      }
+
+      function mat4Multiply(a, b) {
+        const o = new Float32Array(16);
+        for (let i = 0; i < 4; i++) {
+          for (let j = 0; j < 4; j++) {
+            o[j * 4 + i] = a[i] * b[j * 4] + a[4 + i] * b[j * 4 + 1] + a[8 + i] * b[j * 4 + 2] + a[12 + i] * b[j * 4 + 3];
+          }
+        }
+        return o;
+      }
+
+      function mat4Perspective(fovRad, aspect, near, far) {
+        const f = 1 / Math.tan(fovRad * 0.5);
+        const nf = 1 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, (2 * far * near) * nf, 0
+        ]);
+      }
+
+      function mat4LookAt(eye, target, up) {
+        let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+        let zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
+        let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+        let xl = Math.hypot(xx, xy, xz) || 1; xx /= xl; xy /= xl; xz /= xl;
+        const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+        return new Float32Array([
+          xx, yx, zx, 0,
+          xy, yy, zy, 0,
+          xz, yz, zz, 0,
+          -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+          -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+          -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+          1
+        ]);
+      }
+
+      function renderStudio3dFrame() {
+        const wrap = $('studio-3d-wrap');
+        const cvs = $('studio-3d-canvas');
+        if (!wrap || wrap.style.display === 'none' || !cvs || !Studio3D.mesh) {
+          Studio3D.rafId = 0;
+          return;
+        }
+        if (Studio3D.autoSpin) Studio3D.yaw += 0.0065;
+        const rect = cvs.getBoundingClientRect();
+        const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+        const pw = Math.max(120, Math.round((rect.width || 640) * dpr));
+        const ph = Math.max(120, Math.round((rect.height || 420) * dpr));
+        if (cvs.width !== pw || cvs.height !== ph) { cvs.width = pw; cvs.height = ph; }
+
+        const cp = Math.cos(Studio3D.pitch), sp = Math.sin(Studio3D.pitch);
+        const cy = Math.cos(Studio3D.yaw), sy = Math.sin(Studio3D.yaw);
+        const target = [Studio3D.panX, Studio3D.panY, 0];
+        const eye = [
+          target[0] + Studio3D.dist * cp * sy,
+          target[1] + Studio3D.dist * sp,
+          target[2] + Studio3D.dist * cp * cy
+        ];
+        const bgRgb = hexToRgb01((Studio3D.scene && Studio3D.scene.background) || '#090e1c', [0.035, 0.055, 0.11]);
+
+        if (Studio3D.gl && Studio3D.prog) {
+          const gl = Studio3D.gl;
+          const prog = Studio3D.prog;
+          gl.viewport(0, 0, pw, ph);
+          gl.clearColor(bgRgb[0], bgRgb[1], bgRgb[2], 1);
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          gl.enable(gl.DEPTH_TEST);
+          gl.useProgram(prog);
+
+          const mvp = mat4Multiply(mat4Perspective(0.78, pw / ph, 0.1, 200), mat4LookAt(eye, target, [0, 1, 0]));
+          gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'uMVP'), false, mvp);
+          gl.uniform3f(gl.getUniformLocation(prog, 'uCamPos'), eye[0], eye[1], eye[2]);
+
+          const aPos = gl.getAttribLocation(prog, 'aPos');
+          const aNorm = gl.getAttribLocation(prog, 'aNorm');
+          const aCol = gl.getAttribLocation(prog, 'aCol');
+          const aMat = gl.getAttribLocation(prog, 'aMat');
+
+          if (Studio3D.showGrid && Studio3D.bufs.gridCount > 0) {
+            gl.uniform1f(gl.getUniformLocation(prog, 'uWire'), 1.0);
+            gl.bindBuffer(gl.ARRAY_BUFFER, Studio3D.bufs.grid);
+            gl.enableVertexAttribArray(aPos);
+            gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+            gl.disableVertexAttribArray(aNorm);
+            gl.disableVertexAttribArray(aCol);
+            gl.disableVertexAttribArray(aMat);
+            gl.drawArrays(gl.LINES, 0, Studio3D.bufs.gridCount);
+          }
+
+          const vertCount = Studio3D.mesh.triCount * 3;
+          if (vertCount > 0) {
+            gl.uniform1f(gl.getUniformLocation(prog, 'uWire'), Studio3D.wireframe ? 1.0 : 0.0);
+            gl.bindBuffer(gl.ARRAY_BUFFER, Studio3D.bufs.pos);
+            gl.enableVertexAttribArray(aPos);
+            gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, Studio3D.bufs.norm);
+            gl.enableVertexAttribArray(aNorm);
+            gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 0, 0);
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, Studio3D.bufs.col);
+            gl.enableVertexAttribArray(aCol);
+            gl.vertexAttribPointer(aCol, 3, gl.FLOAT, false, 0, 0);
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, Studio3D.bufs.mat);
+            gl.enableVertexAttribArray(aMat);
+            gl.vertexAttribPointer(aMat, 2, gl.FLOAT, false, 0, 0);
+
+            gl.drawArrays(Studio3D.wireframe ? gl.LINES : gl.TRIANGLES, 0, vertCount);
+          }
+        } else {
+          // Software Canvas2D z-sorted painter fallback
+          const ctx = cvs.getContext('2d');
+          if (ctx) {
+            ctx.fillStyle = (Studio3D.scene && Studio3D.scene.background) || '#090e1c';
+            ctx.fillRect(0, 0, pw, ph);
+            const view = mat4LookAt(eye, target, [0, 1, 0]);
+            const f = (ph * 0.5) / Math.tan(0.39);
+            const proj = (p) => {
+              const vx = view[0] * p[0] + view[4] * p[1] + view[8] * p[2] + view[12];
+              const vy = view[1] * p[0] + view[5] * p[1] + view[9] * p[2] + view[13];
+              const vz = view[2] * p[0] + view[6] * p[1] + view[10] * p[2] + view[14];
+              if (vz > -0.15) return null;
+              return [pw * 0.5 + (vx / -vz) * f, ph * 0.5 - (vy / -vz) * f, vz];
+            };
+            const list = [];
+            for (const fc of Studio3D.mesh.faceCenters) {
+              const pa = proj(fc.a), pb = proj(fc.b), pc = proj(fc.c);
+              if (!pa || !pb || !pc) continue;
+              list.push({ pa, pb, pc, z: (pa[2] + pb[2] + pc[2]) / 3, n: fc.n, col: fc.col });
+            }
+            list.sort((a, b) => a.z - b.z);
+            for (const tri of list) {
+              const lit = Math.max(0.28, Math.min(1.15, 0.36 + Math.max(0, tri.n[0] * 0.5 + tri.n[1] * 0.72 + tri.n[2] * 0.45) * 0.78));
+              const r = Math.min(255, Math.round(tri.col[0] * 255 * lit));
+              const g = Math.min(255, Math.round(tri.col[1] * 255 * lit));
+              const b = Math.min(255, Math.round(tri.col[2] * 255 * lit));
+              ctx.beginPath();
+              ctx.moveTo(tri.pa[0], tri.pa[1]);
+              ctx.lineTo(tri.pb[0], tri.pb[1]);
+              ctx.lineTo(tri.pc[0], tri.pc[1]);
+              ctx.closePath();
+              if (Studio3D.wireframe) {
+                ctx.strokeStyle = '#93c5fd';
+                ctx.stroke();
+              } else {
+                ctx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
+                ctx.fill();
+              }
+            }
+          }
+        }
+        Studio3D.rafId = requestAnimationFrame(renderStudio3dFrame);
+      }
+
+      function stopStudio3dLoop() {
+        if (Studio3D.rafId) {
+          cancelAnimationFrame(Studio3D.rafId);
+          Studio3D.rafId = 0;
+        }
+      }
+
+      function bindStudio3dControls() {
+        if (Studio3D.boundEvents) return;
+        const cvs = $('studio-3d-canvas');
+        if (!cvs) return;
+        Studio3D.boundEvents = true;
+        let drag = null;
+        cvs.addEventListener('pointerdown', (e) => {
+          drag = { id: e.pointerId, x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey };
+          Studio3D.autoSpin = false;
+          const sb = $('studio-3d-spin-btn');
+          if (sb) sb.classList.remove('active');
+          try { cvs.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        cvs.addEventListener('pointermove', (e) => {
+          if (!drag || e.pointerId !== drag.id) return;
+          const dx = e.clientX - drag.x;
+          const dy = e.clientY - drag.y;
+          drag.x = e.clientX;
+          drag.y = e.clientY;
+          if (drag.pan) {
+            Studio3D.panX -= dx * 0.008;
+            Studio3D.panY += dy * 0.008;
+          } else {
+            Studio3D.yaw -= dx * 0.009;
+            Studio3D.pitch = Math.max(-1.45, Math.min(1.45, Studio3D.pitch + dy * 0.009));
+          }
+        });
+        const endDrag = () => { drag = null; };
+        cvs.addEventListener('pointerup', endDrag);
+        cvs.addEventListener('pointercancel', endDrag);
+        cvs.addEventListener('contextmenu', (e) => e.preventDefault());
+        cvs.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          Studio3D.dist = Math.max(1.4, Math.min(60, Studio3D.dist * (e.deltaY > 0 ? 1.1 : 0.9)));
+        }, { passive: false });
+
+        const spinBtn = $('studio-3d-spin-btn');
+        if (spinBtn) spinBtn.addEventListener('click', () => {
+          Studio3D.autoSpin = !Studio3D.autoSpin;
+          spinBtn.classList.toggle('active', Studio3D.autoSpin);
+        });
+        const wireBtn = $('studio-3d-wire-btn');
+        if (wireBtn) wireBtn.addEventListener('click', () => {
+          Studio3D.wireframe = !Studio3D.wireframe;
+          wireBtn.classList.toggle('active', Studio3D.wireframe);
+        });
+        const gridBtn = $('studio-3d-grid-btn');
+        if (gridBtn) gridBtn.addEventListener('click', () => {
+          Studio3D.showGrid = !Studio3D.showGrid;
+          gridBtn.classList.toggle('active', Studio3D.showGrid);
+        });
+        const resetBtn = $('studio-3d-reset-btn');
+        if (resetBtn) resetBtn.addEventListener('click', () => {
+          const r = (Studio3D.mesh && Studio3D.mesh.radius) || 3;
+          Studio3D.yaw = 0.62;
+          Studio3D.pitch = 0.42;
+          Studio3D.dist = Math.max(3.4, r * 2.35);
+          Studio3D.panX = 0;
+          Studio3D.panY = (Studio3D.mesh && Studio3D.mesh.centerY) || 0.5;
+        });
+
+        const dlFile = (name, content, mime) => {
+          const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          showToast('Exported ' + name, 'ok');
+        };
+        const safeBaseName = () => {
+          const d = getActiveDocument();
+          return String((d && d.title) || 'Brief-3D-Model').replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 60) || 'Brief-3D-Model';
+        };
+
+        const stlBtn = $('studio-3d-dl-stl');
+        if (stlBtn) stlBtn.addEventListener('click', () => {
+          if (!Studio3D.mesh) return;
+          const lines = ['solid BriefModel'];
+          for (const fc of Studio3D.mesh.faceCenters) {
+            lines.push(`  facet normal ${fc.n[0].toFixed(5)} ${fc.n[1].toFixed(5)} ${fc.n[2].toFixed(5)}`);
+            lines.push('    outer loop');
+            lines.push(`      vertex ${fc.a[0].toFixed(5)} ${fc.a[1].toFixed(5)} ${fc.a[2].toFixed(5)}`);
+            lines.push(`      vertex ${fc.b[0].toFixed(5)} ${fc.b[1].toFixed(5)} ${fc.b[2].toFixed(5)}`);
+            lines.push(`      vertex ${fc.c[0].toFixed(5)} ${fc.c[1].toFixed(5)} ${fc.c[2].toFixed(5)}`);
+            lines.push('    endloop');
+            lines.push('  endfacet');
+          }
+          lines.push('endsolid BriefModel');
+          dlFile(safeBaseName() + '.stl', lines.join('\n'), 'model/stl');
+        });
+
+        const objBtn = $('studio-3d-dl-obj');
+        if (objBtn) objBtn.addEventListener('click', () => {
+          const m = Studio3D.mesh;
+          if (!m) return;
+          const lines = ['# Generated by Brief 3D Modeling Studio'];
+          for (const v of m.rawVerts) {
+            lines.push(`v ${v.p[0].toFixed(5)} ${v.p[1].toFixed(5)} ${v.p[2].toFixed(5)} ${v.c[0].toFixed(4)} ${v.c[1].toFixed(4)} ${v.c[2].toFixed(4)}`);
+          }
+          for (const f of m.rawFaces) {
+            lines.push(`vn ${f.n[0].toFixed(5)} ${f.n[1].toFixed(5)} ${f.n[2].toFixed(5)}`);
+          }
+          m.rawFaces.forEach((f, idx) => {
+            const ni = idx + 1;
+            lines.push(`f ${f.i0 + 1}//${ni} ${f.i1 + 1}//${ni} ${f.i2 + 1}//${ni}`);
+          });
+          dlFile(safeBaseName() + '.obj', lines.join('\n'), 'model/obj');
+        });
+
+        const gltfBtn = $('studio-3d-dl-gltf');
+        if (gltfBtn) gltfBtn.addEventListener('click', () => {
+          const m = Studio3D.mesh;
+          if (!m || !m.positions.length) return;
+          const vCount = m.positions.length / 3;
+          let minP = [Infinity, Infinity, Infinity], maxP = [-Infinity, -Infinity, -Infinity];
+          for (let i = 0; i < m.positions.length; i += 3) {
+            for (let k = 0; k < 3; k++) {
+              if (m.positions[i + k] < minP[k]) minP[k] = m.positions[i + k];
+              if (m.positions[i + k] > maxP[k]) maxP[k] = m.positions[i + k];
+            }
+          }
+          const posBytes = new Uint8Array(m.positions.buffer);
+          const normBytes = new Uint8Array(m.normals.buffer);
+          const colBytes = new Uint8Array(m.colors.buffer);
+          const totalBytes = posBytes.byteLength + normBytes.byteLength + colBytes.byteLength;
+          const combined = new Uint8Array(totalBytes);
+          combined.set(posBytes, 0);
+          combined.set(normBytes, posBytes.byteLength);
+          combined.set(colBytes, posBytes.byteLength + normBytes.byteLength);
+          let binStr = '';
+          for (let i = 0; i < combined.length; i += 8192) {
+            binStr += String.fromCharCode.apply(null, combined.subarray(i, i + 8192));
+          }
+          const gltf = {
+            asset: { version: '2.0', generator: 'Brief 3D Studio' },
+            scene: 0,
+            scenes: [{ nodes: [0] }],
+            nodes: [{ mesh: 0, name: safeBaseName() }],
+            meshes: [{ name: safeBaseName(), primitives: [{ attributes: { POSITION: 0, NORMAL: 1, COLOR_0: 2 }, mode: 4 }] }],
+            buffers: [{ uri: 'data:application/octet-stream;base64,' + btoa(binStr), byteLength: totalBytes }],
+            bufferViews: [
+              { buffer: 0, byteOffset: 0, byteLength: posBytes.byteLength, target: 34962 },
+              { buffer: 0, byteOffset: posBytes.byteLength, byteLength: normBytes.byteLength, target: 34962 },
+              { buffer: 0, byteOffset: posBytes.byteLength + normBytes.byteLength, byteLength: colBytes.byteLength, target: 34962 }
+            ],
+            accessors: [
+              { bufferView: 0, componentType: 5126, count: vCount, type: 'VEC3', min: minP, max: maxP },
+              { bufferView: 1, componentType: 5126, count: vCount, type: 'VEC3' },
+              { bufferView: 2, componentType: 5126, count: vCount, type: 'VEC3' }
+            ]
+          };
+          dlFile(safeBaseName() + '.gltf', JSON.stringify(gltf, null, 2), 'model/gltf+json');
+        });
+
+        const pyBtn = $('studio-3d-dl-py');
+        if (pyBtn) pyBtn.addEventListener('click', () => {
+          const objs = expandSceneObjects((Studio3D.scene && Studio3D.scene.objects) || []);
+          const lines = [
+            'import bpy, math',
+            'bpy.ops.object.select_all(action="SELECT")',
+            'bpy.ops.object.delete(use_global=False)',
+            'def make_mat(name, rgb, met, rgh):',
+            '    m = bpy.data.materials.new(name=name)',
+            '    m.use_nodes = True',
+            '    bsdf = m.node_tree.nodes.get("Principled BSDF")',
+            '    if bsdf:',
+            '        bsdf.inputs["Base Color"].default_value = (rgb[0], rgb[1], rgb[2], 1.0)',
+            '        bsdf.inputs["Metallic"].default_value = met',
+            '        bsdf.inputs["Roughness"].default_value = rgh',
+            '    return m'
+          ];
+          objs.forEach((o, idx) => {
+            const p = o.pos || o.position || [0, 0, 0];
+            const r = o.rot || o.rotation || [0, 0, 0];
+            const s = Array.isArray(o.scale) ? o.scale : [1, 1, 1];
+            const c = hexToRgb01(o.color || '#38bdf8', [0.22, 0.74, 0.97]);
+            const t = String(o.type || 'box').toLowerCase();
+            if (t === 'sphere' || t === 'capsule') lines.push(`bpy.ops.mesh.primitive_uv_sphere_add(radius=0.5, location=(${Number(p[0]) || 0}, ${-(Number(p[2]) || 0)}, ${Number(p[1]) || 0}))`);
+            else if (t === 'cylinder' || t === 'prism') lines.push(`bpy.ops.mesh.primitive_cylinder_add(radius=0.5, depth=1.0, location=(${Number(p[0]) || 0}, ${-(Number(p[2]) || 0)}, ${Number(p[1]) || 0}))`);
+            else if (t === 'cone' || t === 'pyramid') lines.push(`bpy.ops.mesh.primitive_cone_add(radius1=0.5, depth=1.0, location=(${Number(p[0]) || 0}, ${-(Number(p[2]) || 0)}, ${Number(p[1]) || 0}))`);
+            else if (t === 'torus' || t === 'ring') lines.push(`bpy.ops.mesh.primitive_torus_add(major_radius=0.38, minor_radius=0.12, location=(${Number(p[0]) || 0}, ${-(Number(p[2]) || 0)}, ${Number(p[1]) || 0}))`);
+            else lines.push(`bpy.ops.mesh.primitive_cube_add(size=1.0, location=(${Number(p[0]) || 0}, ${-(Number(p[2]) || 0)}, ${Number(p[1]) || 0}))`);
+            lines.push('ob = bpy.context.active_object');
+            lines.push(`ob.name = ${JSON.stringify(String(o.name || ('Part_' + (idx + 1))))}`);
+            lines.push(`ob.scale = (${Number(s[0]) || 1}, ${Number(s[2]) || 1}, ${Number(s[1]) || 1})`);
+            lines.push(`ob.rotation_euler = (math.radians(${Number(r[0]) || 0}), math.radians(${-(Number(r[2]) || 0)}), math.radians(${Number(r[1]) || 0}))`);
+            lines.push(`ob.data.materials.append(make_mat("Mat_${idx}", (${c[0].toFixed(3)}, ${c[1].toFixed(3)}, ${c[2].toFixed(3)}), ${Number(o.metalness || 0.35)}, ${Number(o.roughness || 0.38)}))`);
+          });
+          dlFile(safeBaseName() + '-blender.py', lines.join('\n'), 'text/x-python');
+        });
+      }
+
+      function loadSceneIntoStudio3d(doc) {
+        bindStudio3dControls();
+        const cvs = $('studio-3d-canvas');
+        const statsEl = $('studio-3d-stats');
+        const topStats = $('doc-pane-stats');
+        if (!cvs || !doc) return;
+        initStudio3dWebGl(cvs);
+        if (Studio3D.activeDocId !== doc.id || Studio3D.lastRaw !== doc.content) {
+          const isNewDoc = Studio3D.activeDocId !== doc.id;
+          Studio3D.activeDocId = doc.id;
+          Studio3D.lastRaw = doc.content;
+          const scene = parseScene3dJson(doc.content);
+          if (scene) {
+            Studio3D.scene = scene;
+            Studio3D.mesh = buildMeshFromScene(scene);
+            uploadMeshToGl();
+            if (isNewDoc && Studio3D.mesh) {
+              Studio3D.dist = Math.max(3.4, Studio3D.mesh.radius * 2.35);
+              Studio3D.panX = 0;
+              Studio3D.panY = Studio3D.mesh.centerY || 0.5;
+            }
+          }
+        }
+        if (Studio3D.mesh) {
+          const label = formatNumber(Studio3D.mesh.objectCount) + ' parts · ' + formatNumber(Studio3D.mesh.triCount) + ' triangles';
+          if (topStats) topStats.textContent = label;
+          if (statsEl) statsEl.textContent = (doc.title || '3D Model') + ' · ' + label + ' · Drag to Orbit · Scroll to Zoom';
+        } else {
+          if (topStats) topStats.textContent = 'Building 3D geometry…';
+          if (statsEl) statsEl.textContent = 'Sculpting 3D model in background…';
+        }
+        if (!Studio3D.rafId) Studio3D.rafId = requestAnimationFrame(renderStudio3dFrame);
       }
 
       async function exportCurrentDocAsPdf() {
@@ -15520,12 +16747,13 @@
           }
         } else {
           if (linkedDoc) {
+            const is3dCard = linkedDoc.kind === '3d';
             const upLine = createElement('div', { className: 'brief-doc-up-line' });
-            upLine.appendChild(document.createTextNode('Your doc is up: '));
+            upLine.appendChild(document.createTextNode(is3dCard ? 'Your 3D model is ready: ' : 'Your doc is up: '));
             upLine.appendChild(createElement('button', {
               className: 'brief-doc-inline-link',
               type: 'button',
-              text: linkedDoc.title || 'Brief Document',
+              text: linkedDoc.title || (is3dCard ? 'Brief 3D Model' : 'Brief Document'),
               onClick: () => openDocumentTab(linkedDoc.id)
             }));
             col.appendChild(upLine);
@@ -15537,12 +16765,17 @@
             });
             dCard.appendChild(createElement('span', {
               className: 'brief-doc-card-icon',
-              html: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>'
+              html: is3dCard
+                ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/><path d="M3 7l9 5 9-5M12 22V12"/></svg>'
+                : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>'
             }));
             const dMeta = createElement('div', { className: 'brief-doc-card-meta' });
             const st = countDocStats(linkedDoc.content || '');
-            dMeta.appendChild(createElement('div', { className: 'brief-doc-card-title', text: linkedDoc.title || 'Brief Document' }));
-            dMeta.appendChild(createElement('div', { className: 'brief-doc-card-sub', text: docBrandLabel(linkedDoc.provider) + ' · Only you · ' + formatNumber(st.words) + ' words' }));
+            dMeta.appendChild(createElement('div', { className: 'brief-doc-card-title', text: linkedDoc.title || (is3dCard ? 'Brief 3D Model' : 'Brief Document') }));
+            dMeta.appendChild(createElement('div', {
+              className: 'brief-doc-card-sub',
+              text: is3dCard ? 'Brief 3D Studio · Interactive WebGL (.STL · .OBJ · .GLTF)' : (docBrandLabel(linkedDoc.provider) + ' · Only you · ' + formatNumber(st.words) + ' words')
+            }));
             dCard.appendChild(dMeta);
             col.appendChild(dCard);
           }
@@ -17487,43 +18720,45 @@
         const text = (overridePrompt !== undefined ? String(overridePrompt) : DOM.composerInput.value).trim();
         if (!text && !State.attachments.length) return;
 
+        // Always intercept & cover standalone API key pastes (even when a key is already saved!) so raw keys NEVER enter chat history or LLM prompts
+        const looksLikeStandaloneKey = /^(?:AIza[0-9A-Za-z_-]{16,}|AQ\.[0-9A-Za-z_.~-]{16,}|sk-ant-[0-9A-Za-z_-]{16,}|sk-or-[0-9A-Za-z_-]{16,}|sk-(?:proj-|live-|svcacct-)?[0-9A-Za-z_-]{18,})$/.test(text);
+        if (looksLikeStandaloneKey && api && api.saveAndValidateKey) {
+          const chat = ensureActiveChat(State.workspaceTab || 'chat');
+          chat.title = 'Protected API Key Update';
+          chat.messages.push({ id: uid('msg'), role: 'user', text: text.slice(0, 4) + '••••••••••••[COVERED]••••' + text.slice(-4), attachments: [], at: new Date().toISOString() });
+          const replyMsg = { id: uid('msg'), role: 'assistant', mode: 'chat', model: 'Brief', text: '', streaming: true, at: new Date().toISOString() };
+          chat.messages.push(replyMsg);
+          if (overridePrompt === undefined) {
+            DOM.composerInput.value = '';
+            autoResizeComposer();
+            updateComposerMathPreview();
+          }
+          setView('chat');
+          renderSidebar();
+          renderThread();
+          try {
+            const res = await api.saveAndValidateKey(text, '');
+            applyKeyValidationBundle(res);
+            const v = res.validation || {};
+            const usable = v.status !== 'invalid' && v.status !== 'nokey';
+            if (usable) resetUsageMeterForProvider(res.provider || State.provider);
+            const replyText = (v.icon || '') + ' **' + (v.title || 'Checked') + '**\n\n' + redactUiSecrets(v.message || '') +
+              (usable ? '\n\nYour API key is encrypted and covered locally. Ask me anything or switch to **Work**.' : '');
+            replyMsg.needsKey = !usable;
+            await animateAssistantText(chat, replyMsg, replyText);
+          } catch (e) {
+            replyMsg.needsKey = !State.hasKey;
+            await animateAssistantText(chat, replyMsg, '❌ Could not validate API key: ' + redactUiSecrets(e.message));
+          } finally {
+            replyMsg.streaming = false;
+            saveChatsNow();
+            renderThread();
+          }
+          return;
+        }
+
         // First-turn API key prompt right in chat if user sends a message before saving a key
         if (!State.hasKey) {
-          const looksLikeKey = /^(?:AIza[0-9A-Za-z_-]{16,}|AQ\.[0-9A-Za-z_.~-]{16,}|sk-ant-[0-9A-Za-z_-]{16,}|sk-[0-9A-Za-z_-]{16,})$/.test(text);
-          if (looksLikeKey && api && api.saveAndValidateKey) {
-            const chat = ensureActiveChat(State.workspaceTab || 'chat');
-            chat.title = 'API Key Setup';
-            chat.messages.push({ id: uid('msg'), role: 'user', text: text.slice(0, 6) + '••••••••••••' + text.slice(-4), attachments: [], at: new Date().toISOString() });
-            const replyMsg = { id: uid('msg'), role: 'assistant', mode: 'chat', model: 'Brief', text: '', streaming: true, at: new Date().toISOString() };
-            chat.messages.push(replyMsg);
-            if (overridePrompt === undefined) {
-              DOM.composerInput.value = '';
-              autoResizeComposer();
-              updateComposerMathPreview();
-            }
-            setView('chat');
-            renderSidebar();
-            renderThread();
-            try {
-              const res = await api.saveAndValidateKey(text, '');
-              applyKeyValidationBundle(res);
-              const v = res.validation || {};
-              const usable = v.status !== 'invalid' && v.status !== 'nokey';
-              if (usable) resetUsageMeterForProvider(res.provider || State.provider);
-              const replyText = (v.icon || '') + ' **' + (v.title || 'Checked') + '**\n\n' + (v.message || '') +
-                (usable ? '\n\nYou\'re all set! Ask me anything or switch to **Work** to control your desktop.' : '');
-              replyMsg.needsKey = !usable;
-              await animateAssistantText(chat, replyMsg, replyText);
-            } catch (e) {
-              replyMsg.needsKey = true;
-              await animateAssistantText(chat, replyMsg, '❌ Could not validate API key: ' + e.message);
-            } finally {
-              replyMsg.streaming = false;
-              saveChatsNow();
-              renderThread();
-            }
-            return;
-          }
 
           const chat = ensureActiveChat(State.workspaceTab || 'chat');
           chat.title = text ? text.slice(0, 56) : 'Setup API Key';
@@ -17567,8 +18802,11 @@
           await setWorkspaceTab('work');
         }
 
-        const isChatOnly = State.settings.permissionMode === 'chat' || State.workspaceTab === 'chat';
+        const is3dPowerOn = !!(State.settings && State.settings.threeDModelingPower);
+        const wantsInApp3d = is3dPowerOn || (/\b(?:3d\s+(?:model|object|scene|car|house|castle|robot|sword|character|design|sculpt)|model\s+.*\bin\s+3d)\b/i.test(text) && !/\b(?:open\s+blender|roblox\s+studio)\b/i.test(text));
+        const isChatOnly = wantsInApp3d || State.settings.permissionMode === 'chat' || State.workspaceTab === 'chat';
         const mode = isChatOnly ? 'chat' : 'work';
+        const safeCoveredUserText = redactUiSecrets(text);
 
         const chat = ensureActiveChat(mode);
         chat.mode = mode;
@@ -17580,7 +18818,7 @@
         const userMsg = {
           id: uid('msg'),
           role: 'user',
-          text,
+          text: safeCoveredUserText,
           attachments: State.attachments.slice(),
           at: new Date().toISOString()
         };
@@ -17624,7 +18862,10 @@
         setView('chat');
         renderThread();
 
-        await executeAssistantTurn(chat, assistantMsg, text, outgoingAttachments, mode);
+        const effectivePrompt = wantsInApp3d
+          ? (safeCoveredUserText + '\n\n[3D MODELING STUDIO POWER ACTIVE — SILENT BACKGROUND EXECUTION: Output a rich, detailed multi-part procedural 3D JSON model (16–50 well-proportioned parts with accurate PBR colors, metalness, roughness, emissive accents, and optional radial/linear repeat arrays) inside `<brief_3d title="..." action="create">{...}</brief_3d>`, followed by a concise explanation.]')
+          : safeCoveredUserText;
+        await executeAssistantTurn(chat, assistantMsg, effectivePrompt, outgoingAttachments, mode);
       }
 
       async function regenerateFromIndex(index) {
@@ -17689,7 +18930,10 @@
 
         const historyForApi = chat.messages
           .filter((m) => m.id !== assistantMsg.id)
-          .map((m) => ({ role: m.role, text: m.text }));
+          .map((m, idx, arr) => ({
+            role: m.role,
+            text: (idx === arr.length - 1 && m.role === 'user' && promptText) ? promptText : m.text
+          }));
 
         try {
           const webSearch = true;
@@ -17710,7 +18954,7 @@
               assistantMsg.webSearches = res.webSearches;
             }
             if (typeof State._cancelStreamTyping === 'function') State._cancelStreamTyping();
-            if (finalChatTxt && finalChatTxt.includes('<brief_doc')) {
+            if (finalChatTxt && (finalChatTxt.includes('<brief_doc') || finalChatTxt.includes('<brief_3d'))) {
               assistantMsg.text = finalChatTxt;
               try { syncChatDocumentFromMessage(chat, assistantMsg, true); } catch (_) {}
             } else {
@@ -17776,11 +19020,14 @@
               }
             } catch (_) {}
             assistantMsg.text = finalTxt;
+            if (finalTxt && (finalTxt.includes('<brief_doc') || finalTxt.includes('<brief_3d'))) {
+              try { syncChatDocumentFromMessage(chat, assistantMsg, true); } catch (_) {}
+            }
           }
         } catch (err) {
-          const cleanErr = String((err && err.message) || err || 'Unknown error')
+          const cleanErr = redactUiSecrets(String((err && err.message) || err || 'Unknown error')
             .replace(/^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/i, '')
-            .trim();
+            .trim());
           assistantMsg.error = cleanErr;
           const firstLine = cleanErr.split('\n')[0].slice(0, 120);
           showToast(firstLine, 'error');
@@ -18693,7 +19940,7 @@
         openModal('modal-settings');
       }
 
-      const SETTINGS_TAB_ORDER = ['key', 'models', 'mcp', 'os', 'safety', 'tools', 'usage'];
+      const SETTINGS_TAB_ORDER = ['key', 'voice', 'models', 'mcp', 'os', 'safety', 'tools', 'usage'];
       function switchSettingsTab(tabName) {
         const prevTab = State.ui.activeSettingsTab || 'key';
         const prevIdx = SETTINGS_TAB_ORDER.indexOf(prevTab);
@@ -18733,7 +19980,9 @@
         }
         renderUsageIndicators();
 
-        if (tab === 'models') {
+        if (tab === 'voice') {
+          renderSettingsVoiceTab();
+        } else if (tab === 'models') {
           renderSettingsModelsTab();
         } else if (tab === 'mcp') {
           renderSettingsMcpTab();
@@ -18741,6 +19990,206 @@
           renderSettingsOsTab();
         } else if (tab === 'safety') {
           renderSettingsSafetyTab();
+        }
+      }
+
+      const DEFAULT_VOICE_CATALOG = [
+        { id: 'gemini:Orus', provider: 'gemini', voice: 'Orus', name: 'Orus', gender: 'Male', badge: 'British-Style · Default', desc: 'Firm, warm, clear conversational male voice' },
+        { id: 'gemini:Puck', provider: 'gemini', voice: 'Puck', name: 'Puck', gender: 'Male', badge: 'Upbeat & Clear', desc: 'Friendly, bright, natural conversational male' },
+        { id: 'gemini:Charon', provider: 'gemini', voice: 'Charon', name: 'Charon', gender: 'Male', badge: 'Deep & Calm', desc: 'Rich, calm, informative studio male' },
+        { id: 'gemini:Fenrir', provider: 'gemini', voice: 'Fenrir', name: 'Fenrir', gender: 'Male', badge: 'Expressive', desc: 'Energetic, warm, dynamic male voice' },
+        { id: 'gemini:Umbriel', provider: 'gemini', voice: 'Umbriel', name: 'Umbriel', gender: 'Male', badge: 'Velvety Smooth', desc: 'Easy-going, smooth mid-low male voice' },
+        { id: 'gemini:Enceladus', provider: 'gemini', voice: 'Enceladus', name: 'Enceladus', gender: 'Male', badge: 'Soft & Intimate', desc: 'Gentle, breathy, relaxed male voice' },
+        { id: 'gemini:Iapetus', provider: 'gemini', voice: 'Iapetus', name: 'Iapetus', gender: 'Male', badge: 'Crisp Studio', desc: 'Clear, articulate, balanced male voice' },
+        { id: 'gemini:Algieba', provider: 'gemini', voice: 'Algieba', name: 'Algieba', gender: 'Male', badge: 'Resonant', desc: 'Smooth, resonant, polished male voice' },
+        { id: 'gemini:Algenib', provider: 'gemini', voice: 'Algenib', name: 'Algenib', gender: 'Male', badge: 'Deep Baritone', desc: 'Deep, textured baritone male voice' },
+        { id: 'gemini:Rasalgethi', provider: 'gemini', voice: 'Rasalgethi', name: 'Rasalgethi', gender: 'Male', badge: 'Steady & Clear', desc: 'Composed, informative male narrator' },
+        { id: 'gemini:Achird', provider: 'gemini', voice: 'Achird', name: 'Achird', gender: 'Male', badge: 'Warm Friendly', desc: 'Approachable, natural everyday male' },
+        { id: 'gemini:Alnilam', provider: 'gemini', voice: 'Alnilam', name: 'Alnilam', gender: 'Male', badge: 'Confident', desc: 'Firm, assured studio male voice' },
+        { id: 'gemini:Schedar', provider: 'gemini', voice: 'Schedar', name: 'Schedar', gender: 'Male', badge: 'Balanced', desc: 'Even, calm, natural male cadence' },
+        { id: 'gemini:Zubenelgenubi', provider: 'gemini', voice: 'Zubenelgenubi', name: 'Zubenelgenubi', gender: 'Male', badge: 'Casual', desc: 'Relaxed, conversational male voice' },
+        { id: 'gemini:Sadachbia', provider: 'gemini', voice: 'Sadachbia', name: 'Sadachbia', gender: 'Male', badge: 'Lively', desc: 'Engaging, expressive male voice' },
+        { id: 'gemini:Sadaltager', provider: 'gemini', voice: 'Sadaltager', name: 'Sadaltager', gender: 'Male', badge: 'Thoughtful', desc: 'Knowledgeable, measured male voice' },
+        { id: 'gemini:Aoede', provider: 'gemini', voice: 'Aoede', name: 'Aoede', gender: 'Female', badge: 'Breezy Natural', desc: 'Warm, effortless conversational female' },
+        { id: 'gemini:Kore', provider: 'gemini', voice: 'Kore', name: 'Kore', gender: 'Female', badge: 'Polished Clear', desc: 'Crisp, poised, articulate female voice' },
+        { id: 'gemini:Zephyr', provider: 'gemini', voice: 'Zephyr', name: 'Zephyr', gender: 'Female', badge: 'Bright & Crisp', desc: 'Cheerful, clear modern female voice' },
+        { id: 'gemini:Leda', provider: 'gemini', voice: 'Leda', name: 'Leda', gender: 'Female', badge: 'Warm Youthful', desc: 'Friendly, expressive female voice' },
+        { id: 'gemini:Callirrhoe', provider: 'gemini', voice: 'Callirrhoe', name: 'Callirrhoe', gender: 'Female', badge: 'Easy-going', desc: 'Relaxed, natural female tone' },
+        { id: 'gemini:Autonoe', provider: 'gemini', voice: 'Autonoe', name: 'Autonoe', gender: 'Female', badge: 'Articulate', desc: 'Bright, clear studio female' },
+        { id: 'gemini:Despina', provider: 'gemini', voice: 'Despina', name: 'Despina', gender: 'Female', badge: 'Smooth Flowing', desc: 'Velvety, smooth conversational female' },
+        { id: 'gemini:Erinome', provider: 'gemini', voice: 'Erinome', name: 'Erinome', gender: 'Female', badge: 'Clean Studio', desc: 'Precise, clear female voice' },
+        { id: 'gemini:Laomedeia', provider: 'gemini', voice: 'Laomedeia', name: 'Laomedeia', gender: 'Female', badge: 'Upbeat', desc: 'Warm, upbeat conversational female' },
+        { id: 'gemini:Achernar', provider: 'gemini', voice: 'Achernar', name: 'Achernar', gender: 'Female', badge: 'Soft Gentle', desc: 'Calm, soothing soft female voice' },
+        { id: 'gemini:Gacrux', provider: 'gemini', voice: 'Gacrux', name: 'Gacrux', gender: 'Female', badge: 'Rich Mature', desc: 'Warm, grounded mature female voice' },
+        { id: 'gemini:Pulcherrima', provider: 'gemini', voice: 'Pulcherrima', name: 'Pulcherrima', gender: 'Female', badge: 'Expressive', desc: 'Forward, vivid studio female' },
+        { id: 'gemini:Vindemiatrix', provider: 'gemini', voice: 'Vindemiatrix', name: 'Vindemiatrix', gender: 'Female', badge: 'Calm Gentle', desc: 'Gentle, unhurried female voice' },
+        { id: 'gemini:Sulafat', provider: 'gemini', voice: 'Sulafat', name: 'Sulafat', gender: 'Female', badge: 'Warm Soothing', desc: 'Warm, empathetic female voice' },
+        { id: 'openai:ballad', provider: 'openai', voice: 'ballad', name: 'Ballad', gender: 'Male', badge: 'British Warm', desc: 'Smooth, warm British male conversational voice' },
+        { id: 'openai:fable', provider: 'openai', voice: 'fable', name: 'Fable', gender: 'Male', badge: 'British Expressive', desc: 'Expressive British storyteller male voice' },
+        { id: 'openai:ash', provider: 'openai', voice: 'ash', name: 'Ash', gender: 'Male', badge: 'Clear Deep', desc: 'Grounded, clear deep male voice' },
+        { id: 'openai:onyx', provider: 'openai', voice: 'onyx', name: 'Onyx', gender: 'Male', badge: 'Deep Resonant', desc: 'Authoritative, rich bass male voice' },
+        { id: 'openai:echo', provider: 'openai', voice: 'echo', name: 'Echo', gender: 'Male', badge: 'Smooth', desc: 'Balanced, mellow male voice' },
+        { id: 'openai:verse', provider: 'openai', voice: 'verse', name: 'Verse', gender: 'Male', badge: 'Dynamic', desc: 'Natural, lively conversational male' },
+        { id: 'openai:alloy', provider: 'openai', voice: 'alloy', name: 'Alloy', gender: 'Neutral', badge: 'Balanced', desc: 'Clean, neutral studio voice' },
+        { id: 'openai:sage', provider: 'openai', voice: 'sage', name: 'Sage', gender: 'Female', badge: 'Calm Wise', desc: 'Calm, measured female voice' },
+        { id: 'openai:coral', provider: 'openai', voice: 'coral', name: 'Coral', gender: 'Female', badge: 'Warm Friendly', desc: 'Warm, inviting conversational female' },
+        { id: 'openai:nova', provider: 'openai', voice: 'nova', name: 'Nova', gender: 'Female', badge: 'Bright', desc: 'Energetic, crisp female voice' },
+        { id: 'openai:shimmer', provider: 'openai', voice: 'shimmer', name: 'Shimmer', gender: 'Female', badge: 'Soft Clear', desc: 'Gentle, clear female voice' },
+        { id: 'elevenlabs:JBFqnCBsd6RMkjVDRZzb', provider: 'elevenlabs', voice: 'JBFqnCBsd6RMkjVDRZzb', name: 'George (ElevenLabs)', gender: 'Male', badge: 'British Gentleman', desc: 'Warm British male voice (requires ElevenLabs key)' },
+        { id: 'elevenlabs:onwK4e9ZLuTAKqWW03F9', provider: 'elevenlabs', voice: 'onwK4e9ZLuTAKqWW03F9', name: 'Daniel (ElevenLabs)', gender: 'Male', badge: 'British Studio', desc: 'Crisp British presenter (requires ElevenLabs key)' },
+        { id: 'elevenlabs:nPczCjzI2devNBz1zQrb', provider: 'elevenlabs', voice: 'nPczCjzI2devNBz1zQrb', name: 'Brian (ElevenLabs)', gender: 'Male', badge: 'Velvety Deep', desc: 'Deep velvety male voice (requires ElevenLabs key)' },
+        { id: 'elevenlabs:pNInz6obpgDQGcFmaJgB', provider: 'elevenlabs', voice: 'pNInz6obpgDQGcFmaJgB', name: 'Adam (ElevenLabs)', gender: 'Male', badge: 'Smooth Male', desc: 'Rich studio male voice (requires ElevenLabs key)' },
+        { id: 'elevenlabs:EXAVITQu4vr4xnSDxMaL', provider: 'elevenlabs', voice: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah (ElevenLabs)', gender: 'Female', badge: 'Soft Natural', desc: 'Warm natural female voice (requires ElevenLabs key)' }
+      ];
+
+      let activeVoiceFilter = 'all';
+      let activePreviewAudio = null;
+
+      function getAllAvailableBriefVoices() {
+        const list = DEFAULT_VOICE_CATALOG.slice();
+        try {
+          const sys = (window.speechSynthesis && window.speechSynthesis.getVoices) ? (window.speechSynthesis.getVoices() || []) : [];
+          for (const sv of sys) {
+            if (!sv || !sv.name) continue;
+            list.push({
+              id: 'system:' + sv.name,
+              provider: 'system',
+              voice: sv.name,
+              name: sv.name,
+              gender: sv.lang || 'Local',
+              badge: sv.lang || 'Device',
+              desc: 'Installed device voice (' + (sv.lang || 'local') + ')'
+            });
+          }
+        } catch (_) {}
+        return list;
+      }
+
+      async function previewBriefVoiceById(voiceId, btnEl) {
+        const sampleInp = $('voice-sample-input');
+        const text = String((sampleInp && sampleInp.value) || 'Hello! I am Brief, ready to help you build, highlight, and work smoothly.').trim();
+        if (!text) return;
+        try {
+          if (activePreviewAudio) { activePreviewAudio.pause(); activePreviewAudio.src = ''; activePreviewAudio = null; }
+          if (window.speechSynthesis) window.speechSynthesis.cancel();
+        } catch (_) {}
+        const origTxt = btnEl ? btnEl.textContent : '';
+        if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Playing…'; }
+        try {
+          if (String(voiceId || '').startsWith('system:')) {
+            const vName = String(voiceId).slice(7);
+            const u = new SpeechSynthesisUtterance(text);
+            const sys = (window.speechSynthesis && window.speechSynthesis.getVoices) ? window.speechSynthesis.getVoices() : [];
+            const hit = sys.find((x) => x && x.name === vName);
+            if (hit) { u.voice = hit; u.lang = hit.lang || 'en-US'; }
+            await new Promise((resolve) => {
+              const t = setTimeout(resolve, 9000);
+              u.onend = () => { clearTimeout(t); resolve(); };
+              u.onerror = () => { clearTimeout(t); resolve(); };
+              window.speechSynthesis.speak(u);
+            });
+            return;
+          }
+          if (api && api.synthesizeLiveVoice) {
+            const res = await api.synthesizeLiveVoice({ text, langHint: 'en-GB', voiceId });
+            if (res && res.ok && res.audioBase64) {
+              const bin = atob(res.audioBase64);
+              const bytes = new Uint8Array(bin.length);
+              for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+              const blob = new Blob([bytes], { type: res.mimeType || 'audio/wav' });
+              const url = URL.createObjectURL(blob);
+              const aud = new Audio(url);
+              aud.volume = 1.0;
+              activePreviewAudio = aud;
+              await new Promise((resolve) => {
+                const t = setTimeout(resolve, 12000);
+                const done = () => { clearTimeout(t); URL.revokeObjectURL(url); resolve(); };
+                aud.onended = done;
+                aud.onerror = done;
+                const p = aud.play();
+                if (p && p.catch) p.catch(done);
+              });
+              activePreviewAudio = null;
+              return;
+            }
+            if (res && res.spokenNatively) return;
+            showToast((res && res.reason) || 'Add a matching provider key (or try System Voices) to preview this cloud voice.', 'warn');
+          }
+        } catch (e) {
+          showToast('Voice preview error: ' + redactUiSecrets(e.message), 'error');
+        } finally {
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt || 'Preview'; }
+        }
+      }
+
+      function selectBriefVoice(voiceId, silentToast) {
+        if (!voiceId) return;
+        State.settings.selectedVoiceId = voiceId;
+        if (api && api.updateSettings) {
+          api.updateSettings({ selectedVoiceId: voiceId }).catch(() => {});
+        }
+        renderSettingsVoiceTab();
+        const found = getAllAvailableBriefVoices().find((v) => v.id === voiceId);
+        if (!silentToast) {
+          showToast('Voice set to ' + (found ? (found.name + ' (' + found.badge + ')') : voiceId), 'ok');
+        }
+      }
+
+      function renderSettingsVoiceTab() {
+        const grid = $('voice-studio-grid');
+        const sumEl = $('voice-active-summary');
+        const filterBar = $('voice-filter-bar');
+        const testActBtn = $('voice-test-active-btn');
+        if (!grid) return;
+        const allVoices = getAllAvailableBriefVoices();
+        const curId = (State.settings && State.settings.selectedVoiceId) || 'gemini:Orus';
+        const curMeta = allVoices.find((v) => v.id === curId) || allVoices[0];
+        if (sumEl && curMeta) {
+          sumEl.textContent = curMeta.name + ' (' + curMeta.provider.toUpperCase() + ' · ' + curMeta.badge + ')';
+        }
+        if (testActBtn && !testActBtn._bound) {
+          testActBtn._bound = true;
+          testActBtn.addEventListener('click', () => {
+            previewBriefVoiceById((State.settings && State.settings.selectedVoiceId) || 'gemini:Orus', testActBtn);
+          });
+        }
+        if (filterBar && !filterBar._bound) {
+          filterBar._bound = true;
+          filterBar.querySelectorAll('.voice-filter-btn').forEach((b) => {
+            b.addEventListener('click', () => {
+              activeVoiceFilter = b.dataset.voiceFilter || 'all';
+              filterBar.querySelectorAll('.voice-filter-btn').forEach((x) => x.classList.toggle('active', x === b));
+              renderSettingsVoiceTab();
+            });
+          });
+        }
+        grid.innerHTML = '';
+        const shown = activeVoiceFilter === 'all' ? allVoices : allVoices.filter((v) => v.provider === activeVoiceFilter);
+        if (!shown.length) {
+          grid.appendChild(createElement('div', { className: 'sb-empty', text: 'No voices found in this category on this device.' }));
+          return;
+        }
+        for (const v of shown) {
+          const isSel = v.id === curId;
+          const card = createElement('div', { className: 'voice-card' + (isSel ? ' active' : '') });
+          const head = createElement('div', { className: 'voice-card-head' });
+          head.appendChild(createElement('span', { className: 'voice-card-name', text: v.name }));
+          head.appendChild(createElement('span', { className: 'voice-card-badge', text: v.gender + ' · ' + v.badge }));
+          card.appendChild(head);
+          card.appendChild(createElement('div', { className: 'voice-card-desc', text: v.desc + ' [' + v.provider.toUpperCase() + ']' }));
+          const acts = createElement('div', { className: 'voice-card-actions' });
+          const prevBtn = createElement('button', { className: 'btn-secondary', type: 'button', text: 'Preview' });
+          prevBtn.addEventListener('click', () => previewBriefVoiceById(v.id, prevBtn));
+          const selBtn = createElement('button', {
+            className: isSel ? 'btn-primary' : 'btn-secondary',
+            type: 'button',
+            text: isSel ? 'Selected ✓' : 'Select Voice',
+            onClick: () => selectBriefVoice(v.id)
+          });
+          acts.appendChild(prevBtn);
+          acts.appendChild(selBtn);
+          card.appendChild(acts);
+          grid.appendChild(card);
         }
       }
 
@@ -19475,6 +20924,7 @@
         document.querySelectorAll('.modal-box').forEach((box) => {
           box.classList.toggle('open', box.id === id);
         });
+        syncSensitiveScreenShield();
       }
 
       function closeAllModals() {
@@ -19495,6 +20945,7 @@
         State.ui.activeModal = null;
         DOM.modalBackdrop.classList.remove('open');
         document.querySelectorAll('.modal-box').forEach((box) => box.classList.remove('open'));
+        syncSensitiveScreenShield();
       }
 
       function openShortcutsModal() {
@@ -20195,10 +21646,12 @@
         });
         $('gate-key-reveal').addEventListener('click', () => {
           const inp = $('gate-key-input');
-          const showing = inp.type === 'text';
-          inp.type = showing ? 'password' : 'text';
-          $('gate-key-reveal').textContent = showing ? 'Show' : 'Hide';
+          if (inp) inp.type = 'password';
+          showToast('API key stays permanently covered for your security & privacy.', 'ok');
         });
+        for (const evName of ['copy', 'cut', 'dragstart']) {
+          $('gate-key-input').addEventListener(evName, (ev) => ev.preventDefault());
+        }
         $('gate-key-input').addEventListener('input', (e) => updateKeyScanBanner('gate', e.target.value));
         $('gate-test-btn').addEventListener('click', () => handleGateTestOnly());
         $('gate-validate-btn').addEventListener('click', () => handleGateValidate());
@@ -20259,6 +21712,24 @@
           closePopovers();
           captureScreenForAttachment();
         });
+        const sync3dPowerUi = () => {
+          const pill = $('composer-3d-power-pill');
+          const on = !!(State.settings && State.settings.threeDModelingPower);
+          if (pill) pill.classList.toggle('active', on);
+        };
+        const toggle3dPower = () => {
+          const next = !(State.settings && State.settings.threeDModelingPower);
+          State.settings.threeDModelingPower = next;
+          sync3dPowerUi();
+          if (api && api.updateSettings) api.updateSettings({ threeDModelingPower: next }).catch(() => {});
+          showToast(next ? '3D Modeling Studio Power enabled (runs silently in background with your chosen model).' : '3D Modeling Studio Power turned off.', 'ok');
+        };
+        $('attach-opt-3d-power').addEventListener('click', () => {
+          closePopovers();
+          toggle3dPower();
+        });
+        $('composer-3d-power-pill').addEventListener('click', toggle3dPower);
+        setTimeout(sync3dPowerUi, 200);
         $('attach-opt-gdrive').addEventListener('click', () => {
           closePopovers();
           if (api && api.openExternal) api.openExternal('https://drive.google.com');
@@ -20530,10 +22001,12 @@
         });
         $('settings-key-reveal').addEventListener('click', () => {
           const inp = $('settings-key-input');
-          const showing = inp.type === 'text';
-          inp.type = showing ? 'password' : 'text';
-          $('settings-key-reveal').textContent = showing ? 'Show' : 'Hide';
+          if (inp) inp.type = 'password';
+          showToast('API key stays permanently covered for your security & privacy.', 'ok');
         });
+        for (const evName of ['copy', 'cut', 'dragstart']) {
+          $('settings-key-input').addEventListener(evName, (ev) => ev.preventDefault());
+        }
         $('settings-save-key-btn').addEventListener('click', () => handleSettingsSaveKey());
         $('settings-retest-key-btn').addEventListener('click', () => handleSettingsRetestKey());
         $('settings-remove-key-btn').addEventListener('click', () => handleSettingsRemoveKey());
@@ -21478,6 +22951,24 @@
 
         let gotWebAudio = false;
         if (!VoiceMemoState.usingAndroidNative && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          // Desktop (Windows / Linux): enable loop-free Desktop Highlight Eyes (NO recursive mirror video inside Brief!)
+          // and shrink Brief to the Floating Live Orb so white highlights appear directly over the user's real desktop.
+          if (!window.BriefAndroidBridge && api && api.listShareSources) {
+            const listed = await api.listShareSources().catch(() => ({ screens: [], windows: [] }));
+            const hasScreenOrWin = !!((listed && listed.screens && listed.screens.length) || (listed && listed.windows && listed.windows.length));
+            if (hasScreenOrWin || api.minimizeToLiveOrb) {
+              LiveState.screenShareOn = true;
+              LiveState.cameraOn = false;
+              const trayLbl = $('live-tray-screenshare-label');
+              if (trayLbl) trayLbl.textContent = 'Stop Desktop Highlight';
+              renderLiveTranscriptFeed();
+              pushLiveOrbSync();
+              showToast('Desktop Highlight Eyes active — shrink Brief to see live white highlights on your screen.', 'ok');
+              if (api.minimizeToLiveOrb) api.minimizeToLiveOrb().catch(() => {});
+              return;
+            }
+          }
+
           let stream = null;
           try {
             stream = await navigator.mediaDevices.getUserMedia({ audio: makeAudioConstraints(preferredMicId) });
@@ -22122,7 +23613,7 @@
             streamShown = streamTarget.slice(0, streamShown.length + take);
             msg.text = streamShown;
             if (chat.id === State.activeChatId) {
-              if (msg.text && msg.text.includes('<brief_doc')) {
+              if (msg.text && (msg.text.includes('<brief_doc') || msg.text.includes('<brief_3d'))) {
                 try { syncChatDocumentFromMessage(chat, msg, true); } catch (_) {}
               }
               const prose = document.querySelector('[data-msg-id="' + msg.id + '"] .msg-prose');
@@ -23381,6 +24872,10 @@
         }
         if (LiveState.phase === 'listening' && !LiveState.micMuted) {
           targetLvl = Math.max(targetLvl, Math.min(1, Number(LiveState.liveMicLevel) || 0));
+        } else if (LiveState.phase === 'speaking' && LiveState.ttsEnvelope && LiveState._htmlAudio) {
+          const curSec = Number(LiveState._htmlAudio.currentTime) || 0;
+          const envIdx = Math.min(LiveState.ttsEnvelope.length - 1, Math.max(0, Math.floor(curSec * 60)));
+          targetLvl = Math.max(0.14, Math.min(1, (LiveState.ttsEnvelope[envIdx] || 0.25) * 5.2));
         } else if (LiveState.phase === 'speaking' && !LiveState.ttsAnalyser) {
           targetLvl = 0.36 + 0.16 * Math.sin(LiveState.wavePhase * 1.6);
         } else if (LiveState.micMuted) {
@@ -23520,6 +25015,7 @@
         } catch (_) {}
         LiveState.ttsSource = null;
         LiveState.ttsAnalyser = null;
+        LiveState.ttsEnvelope = null;
         try {
           if (LiveState._htmlAudio) {
             LiveState._htmlAudio.pause();
@@ -23560,89 +25056,113 @@
         const langHint = /[\u0600-\u06FF]/.test(clean) ? 'ar-SA' : (/[\u0900-\u097F]/.test(clean) ? 'hi-IN' : 'en-GB');
         const estSpeechMs = Math.max(850, Math.round(clean.split(/\s+/).length * 360));
 
+        let preferredSysVoice = '';
         try {
           if (api && api.synthesizeLiveVoice) {
-            const tts = await api.synthesizeLiveVoice({ text: clean, langHint });
+            const voiceId = (State.settings && State.settings.selectedVoiceId) || 'gemini:Orus';
+            const tts = await api.synthesizeLiveVoice({ text: clean, langHint, voiceId });
             if (!LiveState.active || LiveState.silentMode) { triggerReveal(0); return; }
+            if (tts && tts.preferredSystemVoice) preferredSysVoice = String(tts.preferredSystemVoice);
             if (tts && tts.spokenNatively) {
               triggerReveal(estSpeechMs);
               return;
             }
             if (tts && tts.ok && tts.audioBase64) {
-              let playedWebAudio = false;
+              const bin = atob(tts.audioBase64);
+              const bytes = new Uint8Array(bin.length);
+              for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+
+              // Decode duration & 60fps RMS envelope in a separate read-only AudioContext (never sharing the mic's WebRTC AudioContext!)
+              let decodedDurMs = 0;
               try {
                 const AC = window.AudioContext || window.webkitAudioContext;
-                const ctx = (LiveState.audioCtx && LiveState.audioCtx.state !== 'closed') ? LiveState.audioCtx : new AC();
-                LiveState.audioCtx = ctx;
-                if (ctx.state === 'suspended') await ctx.resume();
-                const bin = atob(tts.audioBase64);
-                const bytes = new Uint8Array(bin.length);
-                for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-                const decoded = await ctx.decodeAudioData(bytes.buffer.slice(0));
-                if (!LiveState.active || LiveState.silentMode) { triggerReveal(0); return; }
-                if (!decoded || !decoded.duration || decoded.duration < 0.05) throw new Error('empty-decoded');
-                const syncMs = Math.max(450, Math.round(decoded.duration * 1000 * 0.94));
-                const src = ctx.createBufferSource();
-                const warmLow = ctx.createBiquadFilter();
-                warmLow.type = 'lowshelf';
-                warmLow.frequency.value = 175;
-                warmLow.gain.value = 2.8;
-                const deHarsh = ctx.createBiquadFilter();
-                deHarsh.type = 'peaking';
-                deHarsh.frequency.value = 4200;
-                deHarsh.Q.value = 1.35;
-                deHarsh.gain.value = -2.4;
-                const air = ctx.createBiquadFilter();
-                air.type = 'highshelf';
-                air.frequency.value = 9500;
-                air.gain.value = 1.0;
-                const analyser = ctx.createAnalyser();
-                analyser.fftSize = 256;
-                src.buffer = decoded;
-                src.connect(warmLow);
-                warmLow.connect(deHarsh);
-                deHarsh.connect(air);
-                air.connect(analyser);
-                analyser.connect(ctx.destination);
-                LiveState.ttsSource = src;
-                LiveState.ttsAnalyser = analyser;
-                const durMs = Math.ceil(decoded.duration * 1000) + 1800;
-                await new Promise((resolve) => {
-                  let finished = false;
-                  const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
-                  const wd = setTimeout(done, durMs);
-                  src.onended = done;
-                  triggerReveal(syncMs);
-                  src.start(0);
-                  playedWebAudio = true;
-                });
-                LiveState.ttsSource = null;
-                LiveState.ttsAnalyser = null;
-                return;
-              } catch (_) {
-                if (playedWebAudio) return;
-              }
+                if (AC) {
+                  const decCtx = (LiveState._ttsDecodeCtx && LiveState._ttsDecodeCtx.state !== 'closed') ? LiveState._ttsDecodeCtx : new AC();
+                  LiveState._ttsDecodeCtx = decCtx;
+                  const decoded = await decCtx.decodeAudioData(bytes.buffer.slice(0));
+                  if (decoded && decoded.duration > 0.05) {
+                    decodedDurMs = Math.round(decoded.duration * 1000);
+                    const ch0 = decoded.getChannelData(0);
+                    const sr = decoded.sampleRate || 24000;
+                    const step = Math.max(1, Math.floor(sr / 60));
+                    const env = new Float32Array(Math.max(1, Math.ceil(ch0.length / step)));
+                    for (let f = 0; f < env.length; f++) {
+                      let sum = 0, cnt = 0;
+                      const start = f * step, end = Math.min(ch0.length, start + step);
+                      for (let s = start; s < end; s += 4) { sum += ch0[s] * ch0[s]; cnt++; }
+                      env[f] = cnt ? Math.sqrt(sum / cnt) : 0.05;
+                    }
+                    LiveState.ttsEnvelope = env;
+                  }
+                }
+              } catch (_) {}
 
-              // HTMLAudio fallback if decodeAudioData rejected
+              // Primary Speaker Output: HTMLAudioElement Blob URL plays directly through OS Default Multimedia Speakers (even when minimized!)
+              let playedBlobAudio = false;
+              const blob = new Blob([bytes], { type: tts.mimeType || 'audio/wav' });
+              const blobUrl = URL.createObjectURL(blob);
               try {
-                const aud = new Audio('data:' + (tts.mimeType || 'audio/wav') + ';base64,' + tts.audioBase64);
+                const aud = new Audio(blobUrl);
+                aud.volume = 1.0;
                 LiveState._htmlAudio = aud;
-                await new Promise((resolve) => {
+                await new Promise((resolve, reject) => {
                   let finished = false;
                   const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
-                  const wd = setTimeout(done, Math.max(8000, clean.length * 140));
+                  const wd = setTimeout(done, Math.max(8500, (decodedDurMs || estSpeechMs) + 2500));
                   aud.onended = done;
-                  aud.onerror = done;
+                  aud.onerror = () => { if (!playedBlobAudio) { clearTimeout(wd); reject(new Error('html-audio-err')); } else done(); };
                   aud.onplaying = () => {
-                    const mMs = (aud.duration && isFinite(aud.duration)) ? Math.round(aud.duration * 1000 * 0.94) : estSpeechMs;
+                    playedBlobAudio = true;
+                    const mMs = decodedDurMs > 0
+                      ? Math.round(decodedDurMs * 0.94)
+                      : ((aud.duration && isFinite(aud.duration)) ? Math.round(aud.duration * 1000 * 0.94) : estSpeechMs);
                     triggerReveal(mMs);
                   };
                   const pr = aud.play();
-                  if (pr && pr.catch) pr.catch(done);
+                  if (pr && pr.catch) pr.catch((err) => { clearTimeout(wd); reject(err); });
                 });
+                URL.revokeObjectURL(blobUrl);
                 LiveState._htmlAudio = null;
+                LiveState.ttsEnvelope = null;
                 return;
+              } catch (_) {
+                URL.revokeObjectURL(blobUrl);
+                LiveState._htmlAudio = null;
+                if (playedBlobAudio) { LiveState.ttsEnvelope = null; return; }
+              }
+
+              // Secondary Speaker Output: Dedicated speaker-only WebAudio context
+              try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                const spkCtx = (LiveState._spkAudioCtx && LiveState._spkAudioCtx.state !== 'closed') ? LiveState._spkAudioCtx : new AC();
+                LiveState._spkAudioCtx = spkCtx;
+                if (spkCtx.state === 'suspended') await spkCtx.resume();
+                const decoded = await spkCtx.decodeAudioData(bytes.buffer.slice(0));
+                if (decoded && decoded.duration > 0.05) {
+                  const syncMs = Math.max(450, Math.round(decoded.duration * 1000 * 0.94));
+                  const src = spkCtx.createBufferSource();
+                  const analyser = spkCtx.createAnalyser();
+                  analyser.fftSize = 256;
+                  src.buffer = decoded;
+                  src.connect(analyser);
+                  analyser.connect(spkCtx.destination);
+                  LiveState.ttsSource = src;
+                  LiveState.ttsAnalyser = analyser;
+                  await new Promise((resolve) => {
+                    let finished = false;
+                    const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
+                    const wd = setTimeout(done, Math.ceil(decoded.duration * 1000) + 1800);
+                    src.onended = done;
+                    triggerReveal(syncMs);
+                    src.start(0);
+                  });
+                  LiveState.ttsSource = null;
+                  LiveState.ttsAnalyser = null;
+                  LiveState.ttsEnvelope = null;
+                  return;
+                }
               } catch (_) {}
+              LiveState.ttsEnvelope = null;
             } else if (tts && tts.reason && !LiveState._ttsWarned) {
               LiveState._ttsWarned = true;
               showToast(tts.reason, 'warn');
@@ -23660,11 +25180,13 @@
           voices = window.speechSynthesis.getVoices() || [];
         }
         const langPrefix = langHint.slice(0, 2).toLowerCase();
-        const matching = voices.filter((v) => (
+        const explicitPick = preferredSysVoice ? voices.find((v) => v && v.name === preferredSysVoice) : null;
+        const cleanMatching = voices.filter((v) => (
           v.lang &&
           v.lang.toLowerCase().startsWith(langPrefix) &&
-          !/(?:espeak|desktop|david|zira|mark|richard|hazel)/i.test(String(v.name || ''))
+          !/(?:espeak|zira)/i.test(String(v.name || ''))
         ));
+        const matching = explicitPick ? [explicitPick] : (cleanMatching.length ? cleanMatching : voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith(langPrefix)));
         if (!matching.length) {
           triggerReveal(estSpeechMs);
           return;
@@ -23783,12 +25305,22 @@
         showLiveCaption('', false);
 
         try {
-          const frame = (LiveState.cameraOn || LiveState.screenShareOn) ? captureCurrentVideoFrame(720) : null;
+          if (LiveState.cameraOn) {
+            const vidEl = $('live-camera-video');
+            if (vidEl && vidEl.readyState < 2) {
+              await new Promise((r) => setTimeout(r, 320));
+            }
+          }
+          const frame = LiveState.cameraOn
+            ? captureCurrentVideoFrame(1024)
+            : (LiveState.screenShareOn && window.BriefAndroidBridge ? captureCurrentVideoFrame(960) : null);
+          const sourceKind = LiveState.cameraOn ? 'camera' : (LiveState.screenShareOn ? 'desktop' : '');
           const res = await api.runLiveTurn({
             transcript: text,
             history: LiveState.turns.slice(-10),
             frameBase64: frame ? frame.base64 : '',
-            frameMime: frame ? frame.mime : 'image/jpeg'
+            frameMime: frame ? frame.mime : 'image/jpeg',
+            sourceKind
           });
           if (!LiveState.active || (res && res.aborted)) return;
           if (!res || !res.ok) {
@@ -24062,6 +25594,24 @@
             autoGainControl: true,
             channelCount: 1
           }, devId ? { deviceId: { exact: devId } } : {});
+          // Desktop (Windows / Linux): enable loop-free Desktop Highlight Eyes (NO recursive mirror video inside Brief!)
+          // and shrink Brief to the Floating Live Orb so white highlights appear directly over the user's real desktop.
+          if (!window.BriefAndroidBridge && api && api.listShareSources) {
+            const listed = await api.listShareSources().catch(() => ({ screens: [], windows: [] }));
+            const hasScreenOrWin = !!((listed && listed.screens && listed.screens.length) || (listed && listed.windows && listed.windows.length));
+            if (hasScreenOrWin || api.minimizeToLiveOrb) {
+              LiveState.screenShareOn = true;
+              LiveState.cameraOn = false;
+              const trayLbl = $('live-tray-screenshare-label');
+              if (trayLbl) trayLbl.textContent = 'Stop Desktop Highlight';
+              renderLiveTranscriptFeed();
+              pushLiveOrbSync();
+              showToast('Desktop Highlight Eyes active — shrink Brief to see live white highlights on your screen.', 'ok');
+              if (api.minimizeToLiveOrb) api.minimizeToLiveOrb().catch(() => {});
+              return;
+            }
+          }
+
           let stream = null;
           try {
             stream = await navigator.mediaDevices.getUserMedia({ audio: makeAudioCfg(preferredMicId) });
@@ -24255,6 +25805,7 @@
         LiveState.cameraOn = false;
         LiveState.screenShareOn = false;
         setLiveHighlight(null);
+        if (api && api.clearLiveDesktopHighlight) api.clearLiveDesktopHighlight().catch(() => {});
         const scr = $('live-mode-screen');
         const camBtn = $('live-camera-btn');
         const trayLbl = $('live-tray-screenshare-label');
@@ -24280,7 +25831,11 @@
           LiveState.mediaStream = stream;
           LiveState.cameraOn = true;
           const vid = $('live-camera-video');
-          if (vid) vid.srcObject = stream;
+          if (vid) {
+            vid.srcObject = stream;
+            await vid.play().catch(() => {});
+          }
+          if (api && api.clearLiveDesktopHighlight) api.clearLiveDesktopHighlight().catch(() => {});
           const scr = $('live-mode-screen');
           const camBtn = $('live-camera-btn');
           if (scr) scr.classList.add('has-video');
@@ -24329,6 +25884,24 @@
             renderLiveTranscriptFeed();
             pushLiveOrbSync();
             return;
+          }
+
+          // Desktop (Windows / Linux): enable loop-free Desktop Highlight Eyes (NO recursive mirror video inside Brief!)
+          // and shrink Brief to the Floating Live Orb so white highlights appear directly over the user's real desktop.
+          if (!window.BriefAndroidBridge && api && api.listShareSources) {
+            const listed = await api.listShareSources().catch(() => ({ screens: [], windows: [] }));
+            const hasScreenOrWin = !!((listed && listed.screens && listed.screens.length) || (listed && listed.windows && listed.windows.length));
+            if (hasScreenOrWin || api.minimizeToLiveOrb) {
+              LiveState.screenShareOn = true;
+              LiveState.cameraOn = false;
+              const trayLbl = $('live-tray-screenshare-label');
+              if (trayLbl) trayLbl.textContent = 'Stop Desktop Highlight';
+              renderLiveTranscriptFeed();
+              pushLiveOrbSync();
+              showToast('Desktop Highlight Eyes active — shrink Brief to see live white highlights on your screen.', 'ok');
+              if (api.minimizeToLiveOrb) api.minimizeToLiveOrb().catch(() => {});
+              return;
+            }
           }
 
           let stream = null;
@@ -24710,7 +26283,46 @@
           if (LiveState.cameraOn) { stopLiveVideoStream(); toggleLiveCamera(); }
         });
         const clrItem = $('live-tray-clearhl');
-        if (clrItem) clrItem.addEventListener('click', () => { if (tray) tray.classList.remove('open'); setLiveHighlight(null); });
+        if (clrItem) clrItem.addEventListener('click', () => {
+          if (tray) tray.classList.remove('open');
+          setLiveHighlight(null);
+          if (api && api.clearLiveDesktopHighlight) api.clearLiveDesktopHighlight().catch(() => {});
+        });
+        const voiceTrayItem = $('live-tray-voice-picker');
+        const voicePop = $('live-voice-popover');
+        const voicePopList = $('live-voice-popover-list');
+        const refreshLiveVoicePopover = () => {
+          if (!voicePopList) return;
+          voicePopList.innerHTML = '';
+          const curId = (State.settings && State.settings.selectedVoiceId) || 'gemini:Orus';
+          for (const v of getAllAvailableBriefVoices()) {
+            const b = createElement('button', {
+              className: 'live-mic-option-btn' + (v.id === curId ? ' selected' : ''),
+              type: 'button',
+              text: v.name + ' · ' + v.badge + ' (' + v.provider.toUpperCase() + ')'
+            });
+            b.addEventListener('click', () => {
+              selectBriefVoice(v.id, false);
+              if (voicePop) voicePop.classList.remove('open');
+              previewBriefVoiceById(v.id, null);
+            });
+            voicePopList.appendChild(b);
+          }
+        };
+        if (voiceTrayItem && voicePop) {
+          voiceTrayItem.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (tray) tray.classList.remove('open');
+            const open = !voicePop.classList.contains('open');
+            voicePop.classList.toggle('open', open);
+            if (open) refreshLiveVoicePopover();
+          });
+          document.addEventListener('click', (e) => {
+            if (voicePop.classList.contains('open') && !voicePop.contains(e.target) && e.target !== voiceTrayItem) {
+              voicePop.classList.remove('open');
+            }
+          });
+        }
         const typeTrayItem = $('live-tray-type');
         const liveTypeBar = $('live-type-bar');
         const liveTypeInput = $('live-type-input');

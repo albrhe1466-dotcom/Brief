@@ -3064,6 +3064,51 @@ const TOOLS = [
     async run(a) {
       return await fetchWebPageText(a.url, Math.max(500, Math.min(40000, Number(a.max_chars) || 12000)));
     }
+  },
+  {
+    name: 'create_3d_model', kind: 'info', readOnly: true,
+    description: 'Build an interactive multi-part 3D model or scene silently in the background (zero permission prompt, zero cursor focus stealing) and open it live in Brief\'s 3D Modeling Studio Viewport with .STL, .OBJ, .GLTF, and Blender .py export.',
+    parameters: { type: 'object', properties: {
+      title: { type: 'string', description: 'Clear descriptive title for the 3D model (e.g. "Futuristic Cyber Sports Car", "Medieval Stone Castle").' },
+      action: { type: 'string', enum: ['create', 'update'], description: 'Use "create" for a new 3D model or "update" when refining an existing 3D model in the chat.' },
+      background: { type: 'string', description: 'Hex background color for the 3D viewport (default "#090e1c").' },
+      objects: {
+        type: 'array',
+        description: 'Rich articulated 3D scene objects (12 to 60 parts recommended for strong realistic detail). Each object supports type ("box", "rounded_box", "sphere", "cylinder", "cone", "torus", "capsule", "pyramid", "prism", "ring", "lathe", "extrude", "terrain"), pos [x,y,z], rot [rx,ry,rz] in degrees, scale [sx,sy,sz], color "#rrggbb", metalness (0..1), roughness (0..1), emissive "#rrggbb", opacity (0.1..1), points (for lathe/extrude), and optional repeat { mode: "radial"|"linear", count, radius, step: [dx,dy,dz] }.',
+        items: { type: 'object', properties: {
+          name: { type: 'string' },
+          type: { type: 'string' },
+          pos: { type: 'array', items: { type: 'number' } },
+          rot: { type: 'array', items: { type: 'number' } },
+          scale: { type: 'array', items: { type: 'number' } },
+          color: { type: 'string' },
+          metalness: { type: 'number' },
+          roughness: { type: 'number' },
+          emissive: { type: 'string' },
+          opacity: { type: 'number' }
+        } }
+      }
+    }, required: ['title', 'objects'] },
+    describe: (a) => 'Model 3D scene "' + (a.title || '3D Model') + '" in background',
+    async run(a) {
+      const title = String(a.title || 'Brief 3D Model').trim().slice(0, 80) || 'Brief 3D Model';
+      const action = a.action === 'update' ? 'update' : 'create';
+      const objects = Array.isArray(a.objects) ? a.objects : [];
+      const scene = {
+        background: String(a.background || '#090e1c'),
+        objects
+      };
+      const jsonStr = JSON.stringify(scene);
+      const brief3dTag = `<brief_3d title="${title.replace(/"/g, '&quot;')}" action="${action}">\n${jsonStr}\n</brief_3d>`;
+      return {
+        ok: true,
+        title,
+        action,
+        objectCount: objects.length,
+        brief3dTag,
+        note: '3D model generated silently in background and attached to Brief 3D Studio Viewport.'
+      };
+    }
   }
 ];
 

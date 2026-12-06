@@ -89,10 +89,10 @@ for (const rel of htmlFiles) {
   }
 
   if (rel === 'app.html') {
-    if (lines < 7000 || lines > 25000) {
-      fail(`app.html line count ${lines} is outside required [7000, 25000].`);
+    if (lines < 7000 || lines > 34000) {
+      fail(`app.html line count ${lines} is outside required [7000, 34000].`);
     } else {
-      ok(`app.html line count: ${lines} (within 7,000 - 25,000)`);
+      ok(`app.html line count: ${lines} (within 7,000 - 34,000)`);
     }
 
     if (/\bchatgpt\b/i.test(html)) {

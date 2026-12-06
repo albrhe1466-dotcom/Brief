@@ -211,16 +211,6 @@ class AuthManager {
     fs.renameSync(tmp, this.accountsFile);
   }
 
-  _vaultKeyFor(accountId, saltHex) {
-    // Master device secret protected by OS keyStore if available, else process-bound fallback derived per vault
-    const deviceSecret = this.keyStore.get('brief:vault-master') || (() => {
-      const gen = crypto.randomBytes(32).toString('hex');
-      try { this.keyStore.set('gemini', this.keyStore.get('gemini') || ''); } catch (_) {}
-      return gen;
-    })();
-    return crypto.scryptSync(deviceSecret + ':' + accountId, saltHex, 32);
-  }
-
   async _ensureMasterSecret() {
     let sec = null;
     try { sec = await this.keyStore.getAsync('brief:vault-master'); } catch (_) {}

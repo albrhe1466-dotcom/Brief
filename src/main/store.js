@@ -199,6 +199,8 @@ const DEFAULT_SETTINGS = {
   soundChime: false,
   selectedMicDeviceId: '',
   selectedMicLabel: '',
+  selectedVoiceId: 'gemini:Orus',
+  threeDModelingPower: false,
   provider: 'gemini',
   userName: '',
   onboardingCompleted: false,

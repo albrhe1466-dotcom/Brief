@@ -1,37 +1,37 @@
 {
   "version": "2.2.3-beta",
   "build": 246,
-  "releasedAt": "2026-12-05",
+  "releasedAt": "2026-12-06",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
   "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.3-beta/Brief-Android-v2.2.3-beta.apk",
   "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.3-beta/Brief-Setup.exe",
   "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.3-beta/Brief-Linux-x64.deb",
-  "headline": "Brief v2.2.3-beta — Clear British Male Voice, Pure Fade Subtitles & Instant Control Selection",
+  "headline": "Brief v2.2.3-beta — Shrunk Desktop Highlighter, Full Voice Studio, Silent 3D Modeling Power & API Cover Shield",
   "bullets": [
-    "Clear British Male Voice Restored: Removes legacy 1999 Windows SAPI voices completely and restores the clear Orus / British neural voice profile powered by your saved API key.",
-    "Visual Highlight Only + Gemini 3.5 Flash-Lite (Medium): Camera and screen share location questions trigger pure-white highlights over desaturated gray surrounds without hijacking PC control, locked to Gemini 3.5 Flash-Lite on Medium thinking.",
-    "Pure Fade-In Words & Instant Control Selection: Replaced pop/resize word animations with silky opacity fade-in, and made Allow Control / Deny clickable immediately before or during speech.",
-    "Seamless Update Sign-In & Streamlined Settings (Build 246): Updating Brief preserves existing signed-in accounts automatically and removes the Models & Job Routing clutter from Settings."
+    "Shrunk Desktop Highlighter & Loop-Free Camera Vision: When Brief is shrunk to the Floating Aura, glowing white highlights over a faded gray surround render directly on your real desktop without infinity-mirror screen-share loops, while Camera highlights render cleanly inside the app on phones and computers.",
+    "Full Voice & Speech Studio + Guaranteed Speaker Output: Audition and pick from all 30 Gemini neural voices, 11 OpenAI voices, ElevenLabs voices, and system voices with instant live preview and dedicated multimedia speaker routing.",
+    "Silent Background 3D Modeling Studio Power: Build detailed PBR 3D models silently in the background with zero permission popups using any model from Fastest to Challenger, complete with an interactive WebGL viewport and .STL, .OBJ, .GLTF, and Blender .py export.",
+    "Permanent API Cover & Zero-Leak Security Shield (Build 246): Permanently covers API key inputs, blocks clipboard scraping, transmits keys strictly via HTTP headers, enables OS screen-capture protection on key/auth views, and redacts secrets across chats, logs, and errors."
   ],
   "photos": [
     {
       "src": "assets/news-v107-themes.png",
-      "tag": "Brief Live Mode · v2.2.0-beta",
-      "title": "Ocean Wave Aura, Buttery Voice & Floating Orb",
-      "caption": "Slow ocean wave aura (blue idle/speaking, white & gray listening), live mic selector arrow, Silent captions, Screen Share, and Floating Circular Orb."
+      "tag": "Brief Live Mode · v2.2.3-beta",
+      "title": "Shrunk Desktop Highlighter, Voice Studio & Floating Orb",
+      "caption": "Live white desktop cutout highlights when shrunk alongside the Floating Aura, plus 46+ selectable neural voices."
     },
     {
       "src": "assets/news-v213-web-search.svg",
-      "tag": "Camera Highlight & Research · Build 237",
-      "title": "Spotlight Lock-On & Visual Multi-Source Search",
-      "caption": "Ask where objects are to lock a glowing spotlight onto them in real time, or see live multi-source research cards with photos."
+      "tag": "3D Studio & Camera Vision · Build 246",
+      "title": "Silent Background WebGL 3D Modeling & Camera Spotlight",
+      "caption": "Interactive WebGL PBR 3D Studio (.STL/.OBJ/.GLTF/.py) running silently in the background across Fastest to Challenger models."
     },
     {
       "src": "assets/news-v213-voice-memo.svg",
-      "tag": "Buttery Multilingual · v2.2.0-beta",
-      "title": "English, Arabic, Hindi & More",
-      "caption": "Warm, velvety neural voice responds naturally in your spoken language with reliable hands-free turn detection."
+      "tag": "API Cover Shield · v2.2.3-beta",
+      "title": "Permanent API Covering & Local DPAPI/AES-256 Vault",
+      "caption": "Covered API inputs, header-only TLS transport, automatic chat/log secret redaction, and encrypted local account lock."
     }
   ]
 }
