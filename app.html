@@ -9612,7 +9612,6 @@
     /* API Key Permanent Cover Shield */
     #gate-key-input,
     #settings-key-input {
-      -webkit-text-security: disc !important;
       letter-spacing: 0.06em;
     }
     .api-shield-banner {
@@ -19098,17 +19097,8 @@
         const risk = $('power-saving-risk');
         if (risk) risk.hidden = enabled;
         renderPowerSavingProviderUsage();
-        const liveFill = $('live-usage-ring-fill');
-        const liveTxt = $('live-usage-ring-text');
         const liveBtn = $('live-usage-ring-btn');
-        if (liveFill && liveTxt) {
-          liveFill.setAttribute('stroke-dashoffset', String(circ * (1 - p / 100)));
-          liveFill.setAttribute('stroke', usageColor(p));
-          liveTxt.textContent = p + '%';
-        }
-        if (liveBtn) {
-          liveBtn.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' local usage: ' + p + '%' + waitInfo;
-        }
+        if (liveBtn) liveBtn.hidden = !enabled;
       }
 
       async function setPowerSavingMode(enabled, opts) {
@@ -19305,6 +19295,7 @@
           liveTxt.textContent = p + '%';
         }
         if (liveBtn) {
+          liveBtn.hidden = false;
           liveBtn.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' local usage: ' + p + '%' + waitInfo;
         }
       }
@@ -25594,24 +25585,6 @@
             autoGainControl: true,
             channelCount: 1
           }, devId ? { deviceId: { exact: devId } } : {});
-          // Desktop (Windows / Linux): enable loop-free Desktop Highlight Eyes (NO recursive mirror video inside Brief!)
-          // and shrink Brief to the Floating Live Orb so white highlights appear directly over the user's real desktop.
-          if (!window.BriefAndroidBridge && api && api.listShareSources) {
-            const listed = await api.listShareSources().catch(() => ({ screens: [], windows: [] }));
-            const hasScreenOrWin = !!((listed && listed.screens && listed.screens.length) || (listed && listed.windows && listed.windows.length));
-            if (hasScreenOrWin || api.minimizeToLiveOrb) {
-              LiveState.screenShareOn = true;
-              LiveState.cameraOn = false;
-              const trayLbl = $('live-tray-screenshare-label');
-              if (trayLbl) trayLbl.textContent = 'Stop Desktop Highlight';
-              renderLiveTranscriptFeed();
-              pushLiveOrbSync();
-              showToast('Desktop Highlight Eyes active — shrink Brief to see live white highlights on your screen.', 'ok');
-              if (api.minimizeToLiveOrb) api.minimizeToLiveOrb().catch(() => {});
-              return;
-            }
-          }
-
           let stream = null;
           try {
             stream = await navigator.mediaDevices.getUserMedia({ audio: makeAudioCfg(preferredMicId) });

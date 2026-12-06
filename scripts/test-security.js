@@ -15,7 +15,7 @@ const overlay = fs.readFileSync(path.join(root, 'src/renderer/cursor-overlay.htm
 
 assert(!preload.includes('peekKey') && !main.includes("'key:peek'"), 'The renderer must never receive a saved API key');
 assert(main.includes('function redactSecrets(') && appHtml.includes('function redactUiSecrets('), 'Both main process and UI must redact raw API keys from logs, errors, and chats');
-assert(appHtml.includes('-webkit-text-security: disc !important;') && appHtml.includes('looksLikeStandaloneKey'), 'API key inputs must stay permanently covered and standalone key pastes in chat must always be intercepted & masked');
+assert(appHtml.includes('id="gate-key-input" type="password"') && appHtml.includes('looksLikeStandaloneKey'), 'API key inputs must stay permanently covered and standalone key pastes in chat must always be intercepted & masked');
 assert(!main.includes('?key=') && !android.includes('?key=') && !androidClient.includes('?key='), 'API keys must be transmitted via HTTP headers rather than URL query parameters');
 assert(main.includes("ipcMain.handle('security:content-shield'"), 'Main process must expose OS screen-capture content shield for sensitive key/auth views');
 assert(main.includes("setWindowOpenHandler(() => ({ action: 'deny' }))"), 'Unexpected Electron windows/tabs must be denied');
