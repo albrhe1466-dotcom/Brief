@@ -1,13 +1,13 @@
 {
-  "version": "2.2.3-beta",
-  "build": 246,
+  "version": "2.2.4",
+  "build": 247,
   "releasedAt": "2026-12-06",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.3-beta/Brief-Android-v2.2.3-beta.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.3-beta/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.3-beta/Brief-Linux-x64.deb",
-  "headline": "Brief v2.2.3-beta — Shrunk Desktop Highlighter, Full Voice Studio, Silent 3D Modeling Power & API Cover Shield",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.4/Brief-Android-v2.2.4.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.4/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.4/Brief-Linux-x64.deb",
+  "headline": "Brief v2.2.4 — Shrunk Desktop Highlighter, Full Voice Studio, Silent 3D Modeling Power & API Cover Shield",
   "bullets": [
     "Shrunk Desktop Highlighter & Loop-Free Camera Vision: When Brief is shrunk to the Floating Aura, glowing white highlights over a faded gray surround render directly on your real desktop without infinity-mirror screen-share loops, while Camera highlights render cleanly inside the app on phones and computers.",
     "Full Voice & Speech Studio + Guaranteed Speaker Output: Audition and pick from all 30 Gemini neural voices, 11 OpenAI voices, ElevenLabs voices, and system voices with instant live preview and dedicated multimedia speaker routing.",
@@ -17,7 +17,7 @@
   "photos": [
     {
       "src": "assets/news-v107-themes.png",
-      "tag": "Brief Live Mode · v2.2.3-beta",
+      "tag": "Brief Live Mode · v2.2.4",
       "title": "Shrunk Desktop Highlighter, Voice Studio & Floating Orb",
       "caption": "Live white desktop cutout highlights when shrunk alongside the Floating Aura, plus 46+ selectable neural voices."
     },
@@ -29,7 +29,7 @@
     },
     {
       "src": "assets/news-v213-voice-memo.svg",
-      "tag": "API Cover Shield · v2.2.3-beta",
+      "tag": "API Cover Shield · v2.2.4",
       "title": "Permanent API Covering & Local DPAPI/AES-256 Vault",
       "caption": "Covered API inputs, header-only TLS transport, automatic chat/log secret redaction, and encrypted local account lock."
     }

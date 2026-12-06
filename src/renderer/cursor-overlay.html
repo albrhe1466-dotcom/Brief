@@ -589,9 +589,9 @@
         alpha = et;
       }
 
-      const morphT = Math.min(1, Math.max(0, (now - st.startAt) / 360));
+      const morphT = Math.min(1, Math.max(0, (now - st.startAt) / 460));
       const ease = 1 - Math.pow(1 - morphT, 3);
-      const scale = 1.32 + (1 - 1.32) * ease;
+      const scale = 2.65 + (1 - 2.65) * ease;
 
       const cx = ((st.xmin + st.xmax) * 0.5 / 1000) * lw;
       const cy = ((st.ymin + st.ymax) * 0.5 / 1000) * lh;

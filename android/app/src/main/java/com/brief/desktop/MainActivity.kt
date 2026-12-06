@@ -235,7 +235,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=246")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=247")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -493,7 +493,7 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.2.3-beta"
+        val actualVersionName = pkgInfo?.versionName ?: "2.2.4"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
@@ -672,7 +672,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.3-beta")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.4")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()
@@ -1480,9 +1480,9 @@ class MainActivity : AppCompatActivity() {
                                     val genCfg = JSONObject().put("temperature", 0.52).put("maxOutputTokens", 512)
                                     if (withThinking) {
                                         if (mId.contains("3.")) {
-                                            genCfg.put("thinkingConfig", JSONObject().put("thinkingLevel", if (needsDeepVision) "MEDIUM" else "LOW"))
+                                            genCfg.put("thinkingConfig", JSONObject().put("thinkingLevel", "LOW"))
                                         } else if (mId.contains("2.5")) {
-                                            genCfg.put("thinkingConfig", JSONObject().put("thinkingBudget", if (needsDeepVision) 1024 else 0))
+                                            genCfg.put("thinkingConfig", JSONObject().put("thinkingBudget", 0))
                                         }
                                     }
                                     val bodyStr = JSONObject()

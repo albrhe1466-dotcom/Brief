@@ -1057,7 +1057,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 246,
+      buildNumber: 247,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1220,7 +1220,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.3-beta', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.4', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -2798,9 +2798,9 @@ function setupIpc() {
             const genCfg = { temperature: 0.52, maxOutputTokens: 512 };
             if (withThinking) {
               if (mId.includes('3.5') || mId.includes('3.')) {
-                genCfg.thinkingConfig = { thinkingLevel: 'MEDIUM' };
+                genCfg.thinkingConfig = { thinkingLevel: 'LOW' };
               } else if (mId.includes('2.5')) {
-                genCfg.thinkingConfig = { thinkingBudget: 2048 };
+                genCfg.thinkingConfig = { thinkingBudget: 0 };
               }
             }
             return await fetchGoogleGenAi(geminiKey, mId, {
