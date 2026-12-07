@@ -8,6 +8,9 @@ val keystorePass: String = System.getenv("BRIEF_KEYSTORE_PASS") ?: ""
 val keystoreAlias: String = System.getenv("BRIEF_KEY_ALIAS") ?: "brief"
 val keystoreKeyPass: String = System.getenv("BRIEF_KEY_PASS") ?: keystorePass
 
+val googleOAuthClientId: String = System.getenv("BRIEF_GOOGLE_CLIENT_ID") ?: ""
+val googleOAuthClientSecret: String = System.getenv("BRIEF_GOOGLE_CLIENT_SECRET") ?: ""
+
 android {
     namespace = "com.brief.desktop"
     compileSdk = 34
@@ -16,8 +19,10 @@ android {
         applicationId = "com.brief.desktop"
         minSdk = 26
         targetSdk = 34
-        versionCode = 251
+        versionCode = 252
         versionName = "2.2.6"
+        resValue("string", "brief_google_oauth_client_id", googleOAuthClientId)
+        resValue("string", "brief_google_oauth_client_secret", googleOAuthClientSecret)
     }
 
     dependenciesInfo {

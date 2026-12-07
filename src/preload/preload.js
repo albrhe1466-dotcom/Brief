@@ -48,7 +48,7 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   authGoogleOAuthStatus: () => ipcRenderer.invoke('auth:google-oauth-status'),
   authConfigureGoogleOAuth: (payload) => ipcRenderer.invoke('auth:google-oauth-configure', payload),
   authClearGoogleOAuth: () => ipcRenderer.invoke('auth:google-oauth-clear'),
-  authSignInGoogle: (payload) => ipcRenderer.invoke('auth:google-signin', payload || {}),
+  authSignInGoogle: () => ipcRenderer.invoke('auth:google-signin'),
   authCancelGoogle: () => ipcRenderer.invoke('auth:google-cancel'),
   authSignOut: () => ipcRenderer.invoke('auth:signout'),
   authMailerStatus: () => ipcRenderer.invoke('auth:mailer-status'),

@@ -6,6 +6,7 @@ node_modules/
 # Environment / local secrets
 .env
 .env.*
+assets/google-oauth.json
 
 # Large binaries & local built downloads (published via GitHub Releases)
 download-site/public/downloads/

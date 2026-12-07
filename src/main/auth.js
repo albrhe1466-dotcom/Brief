@@ -670,7 +670,7 @@ class AuthManager {
     if (!cfg.configured || !cfg.clientId) {
       return {
         ok: false,
-        useInstantGooglePanel: true
+        error: 'Google Sign-In is not configured in this build.'
       };
     }
     this.cancelGoogleOAuth();

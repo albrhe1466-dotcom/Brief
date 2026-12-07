@@ -55,9 +55,14 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
-import java.io.ByteArrayInputStream
+import java.io.InputStreamReader
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -102,6 +107,8 @@ class MainActivity : AppCompatActivity() {
     private var pendingGoogleOAuthState: String = ""
     @Volatile
     private var pendingGoogleOAuthDeferred: CompletableDeferred<JSONObject>? = null
+    @Volatile
+    private var pendingGoogleLoopbackServer: ServerSocket? = null
     private val ttsPreviewCache = java.util.Collections.synchronizedMap(
         object : LinkedHashMap<String, JSONObject>(32, 0.75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, JSONObject>?): Boolean = size > 32
@@ -259,7 +266,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=251")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=252")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -326,6 +333,8 @@ class MainActivity : AppCompatActivity() {
         runCatching { liveActiveCall?.cancel() }
         runCatching { liveTtsCall?.cancel() }
         pendingGoogleOAuthDeferred?.cancel()
+        runCatching { pendingGoogleLoopbackServer?.close() }
+        pendingGoogleLoopbackServer = null
         super.onDestroy()
     }
 
@@ -548,7 +557,7 @@ class MainActivity : AppCompatActivity() {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 251
+            pkgInfo?.versionCode ?: 252
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -1377,66 +1386,121 @@ class MainActivity : AppCompatActivity() {
         fun cancelGoogleOAuthJson(): String {
             pendingGoogleOAuthDeferred?.complete(JSONObject().put("ok", false).put("canceled", true).put("error", "Google sign-in canceled."))
             pendingGoogleOAuthDeferred = null
+            runCatching { pendingGoogleLoopbackServer?.close() }
+            pendingGoogleLoopbackServer = null
             return JSONObject().put("ok", true).toString()
         }
 
         @JavascriptInterface
         fun startGoogleOAuthAsync(callId: String, payloadJson: String) {
-            val cid = (uiPrefs.getString("google_oauth_client_id", "") ?: "").trim()
-            val csec = (uiPrefs.getString("google_oauth_client_secret", "") ?: "").trim()
+            val cidRes = runCatching { getString(R.string.brief_google_oauth_client_id) }.getOrNull().orEmpty().trim()
+            val csecRes = runCatching { getString(R.string.brief_google_oauth_client_secret) }.getOrNull().orEmpty().trim()
+            val cid = cidRes.ifBlank { (uiPrefs.getString("google_oauth_client_id", "") ?: "").trim() }
+            val csec = csecRes.ifBlank { (uiPrefs.getString("google_oauth_client_secret", "") ?: "").trim() }
             val validCid = Regex("^\\d+-[a-zA-Z0-9_-]+\\.apps\\.googleusercontent\\.com$", RegexOption.IGNORE_CASE).matches(cid)
             if (!validCid) {
                 resolveJsCall(
                     callId,
                     JSONObject()
                         .put("ok", false)
-                        .put("useInstantGooglePanel", true)
+                        .put("error", "Google Sign-In OAuth client is not configured in this build.")
                 )
                 return
             }
+
+            runCatching { pendingGoogleLoopbackServer?.close() }
+            pendingGoogleLoopbackServer = null
+            pendingGoogleOAuthDeferred?.complete(JSONObject().put("ok", false).put("canceled", true).put("error", "Replaced by new Google sign-in attempt."))
+            pendingGoogleOAuthDeferred = null
+
             val verifierBytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
             val verifier = Base64.encodeToString(verifierBytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
             val challengeBytes = MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII))
             val challenge = Base64.encodeToString(challengeBytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
             val stateBytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
             val stateToken = Base64.encodeToString(stateBytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
-            val redirectUri = "com.brief.desktop://oauth2callback"
-
-            pendingGoogleOAuthVerifier = verifier
-            pendingGoogleOAuthState = stateToken
-            val deferred = CompletableDeferred<JSONObject>()
-            pendingGoogleOAuthDeferred?.complete(JSONObject().put("ok", false).put("canceled", true).put("error", "Replaced by new Google sign-in attempt."))
-            pendingGoogleOAuthDeferred = deferred
-
-            val authUrl = Uri.parse("https://accounts.google.com/o/oauth2/v2/auth").buildUpon()
-                .appendQueryParameter("client_id", cid)
-                .appendQueryParameter("redirect_uri", redirectUri)
-                .appendQueryParameter("response_type", "code")
-                .appendQueryParameter("scope", "openid email profile")
-                .appendQueryParameter("code_challenge", challenge)
-                .appendQueryParameter("code_challenge_method", "S256")
-                .appendQueryParameter("state", stateToken)
-                .appendQueryParameter("prompt", "select_account")
-                .build()
-                .toString()
-
-            runOnUiThread {
-                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl))) }
-                    .onFailure {
-                        deferred.complete(JSONObject().put("ok", false).put("error", "Could not open browser for Google sign-in."))
-                    }
-            }
 
             lifecycleScope.launch {
-                val callbackRes = withTimeoutOrNull(180_000L) { deferred.await() }
-                    ?: JSONObject().put("ok", false).put("error", "Google sign-in timed out. Please try again.")
-                if (pendingGoogleOAuthDeferred === deferred) pendingGoogleOAuthDeferred = null
-                if (!callbackRes.optBoolean("ok", false)) {
-                    resolveJsCall(callId, callbackRes)
-                    return@launch
-                }
-                val code = callbackRes.optString("code")
                 val out = withContext(Dispatchers.IO) {
+                    val server = runCatching { ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")) }.getOrNull()
+                        ?: return@withContext JSONObject().put("ok", false).put("error", "Could not open local OAuth callback listener.")
+                    pendingGoogleLoopbackServer = server
+                    runCatching { server.soTimeout = 180_000 }
+                    val port = server.localPort
+                    val redirectUri = "http://127.0.0.1:$port/oauth2/callback"
+                    val authUrl = Uri.parse("https://accounts.google.com/o/oauth2/v2/auth").buildUpon()
+                        .appendQueryParameter("client_id", cid)
+                        .appendQueryParameter("redirect_uri", redirectUri)
+                        .appendQueryParameter("response_type", "code")
+                        .appendQueryParameter("scope", "openid email profile")
+                        .appendQueryParameter("code_challenge", challenge)
+                        .appendQueryParameter("code_challenge_method", "S256")
+                        .appendQueryParameter("state", stateToken)
+                        .appendQueryParameter("prompt", "select_account")
+                        .build()
+                        .toString()
+
+                    runOnUiThread {
+                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl))) }
+                            .onFailure { runCatching { server.close() } }
+                    }
+
+                    var code = ""
+                    var errMsg = ""
+                    var wasCanceled = false
+                    try {
+                        while (true) {
+                            val sock = server.accept()
+                            sock.use { s ->
+                                val reader = BufferedReader(InputStreamReader(s.getInputStream()))
+                                val reqLine = reader.readLine().orEmpty()
+                                val reqPath = reqLine.split(" ").getOrNull(1).orEmpty()
+                                if (!reqPath.startsWith("/oauth2/callback")) {
+                                    val nf = "HTTP/1.1 404 Not Found\r\nContent-Length: 9\r\nConnection: close\r\n\r\nNot found"
+                                    s.getOutputStream().write(nf.toByteArray(Charsets.UTF_8))
+                                    return@use
+                                }
+                                val queryStr = reqPath.substringAfter("?", "")
+                                val params = mutableMapOf<String, String>()
+                                for (pair in queryStr.split("&")) {
+                                    val idx = pair.indexOf("=")
+                                    if (idx > 0) {
+                                        val k = URLDecoder.decode(pair.substring(0, idx), "UTF-8")
+                                        val v = URLDecoder.decode(pair.substring(idx + 1), "UTF-8")
+                                        params[k] = v
+                                    }
+                                }
+                                val errParam = params["error"].orEmpty()
+                                val gotCode = params["code"].orEmpty()
+                                val gotState = params["state"].orEmpty()
+                                val htmlBody = if (errParam.isNotBlank()) {
+                                    wasCanceled = true
+                                    errMsg = "Google Sign-In was canceled."
+                                    "<!DOCTYPE html><html><body style='margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070a12;color:#f8fafc;font-family:sans-serif;'><div style='text-align:center;padding:28px;border-radius:20px;background:#111827;'><h2>Google Sign-In Canceled</h2><p>Return to Brief to try again.</p></div></body></html>"
+                                } else if (gotCode.isBlank() || gotState != stateToken) {
+                                    errMsg = "Google OAuth state verification failed."
+                                    "<!DOCTYPE html><html><body style='margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070a12;color:#f8fafc;font-family:sans-serif;'><div style='text-align:center;padding:28px;border-radius:20px;background:#111827;'><h2>Verification Failed</h2><p>Return to Brief and try again.</p></div></body></html>"
+                                } else {
+                                    code = gotCode
+                                    "<!DOCTYPE html><html><body style='margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070a12;color:#f8fafc;font-family:sans-serif;'><div style='text-align:center;padding:28px;border-radius:20px;background:#111827;'><h2>Signed in to Brief!</h2><p>You can close this tab and return to Brief.</p></div></body></html>"
+                                }
+                                val hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${htmlBody.toByteArray(Charsets.UTF_8).size}\r\nConnection: close\r\n\r\n"
+                                s.getOutputStream().write((hdr + htmlBody).toByteArray(Charsets.UTF_8))
+                            }
+                            if (code.isNotBlank() || errMsg.isNotBlank()) break
+                        }
+                    } catch (_: Exception) {
+                        if (errMsg.isBlank()) errMsg = "Google Sign-In was canceled or timed out."
+                        wasCanceled = true
+                    } finally {
+                        runCatching { server.close() }
+                        if (pendingGoogleLoopbackServer === server) pendingGoogleLoopbackServer = null
+                    }
+
+                    if (code.isBlank()) {
+                        return@withContext JSONObject().put("ok", false).put("canceled", wasCanceled).put("error", errMsg.ifBlank { "Google Sign-In failed." })
+                    }
+
                     val form = buildString {
                         append("code=").append(URLEncoder.encode(code, "UTF-8"))
                         append("&client_id=").append(URLEncoder.encode(cid, "UTF-8"))
@@ -1481,6 +1545,14 @@ class MainActivity : AppCompatActivity() {
                     val email = profile?.optString("email").orEmpty().trim().lowercase()
                     if (email.isBlank()) {
                         return@withContext JSONObject().put("ok", false).put("error", "Could not read your Google email profile.")
+                    }
+                    runOnUiThread {
+                        runCatching {
+                            val bringFront = Intent(this@MainActivity, MainActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            }
+                            startActivity(bringFront)
+                        }
                     }
                     JSONObject().put("ok", true).put(
                         "profile",

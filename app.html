@@ -11214,16 +11214,6 @@
                   Pick your Google account in the browser window that just opened — whether new or returning, Brief will unlock right away.
                 </div>
 
-                <div class="auth-google-setup-box" id="auth-google-instant-box" style="display:none;">
-                  <div style="font-weight:700;color:#ffffff;margin-bottom:4px;">Continue with Your Google Account</div>
-                  <div>
-                    Enter your Google Gmail below to create your Brief account or sign back in — no developer API needed. Your AI API keys &amp; chats sync automatically.
-                  </div>
-                  <input id="auth-google-gmail-input" type="email" placeholder="you@gmail.com" autocomplete="email" />
-                  <input id="auth-google-name-input" type="text" placeholder="Your display name (first-time setup)" maxlength="40" autocomplete="name" />
-                  <button class="auth-submit-btn" id="auth-google-instant-btn" type="button" style="margin-top:10px;min-height:42px;font-size:14px;">Continue with Google →</button>
-                </div>
-
                 <div class="auth-error-msg" id="auth-google-error" style="margin-top:4px;"></div>
                 <button class="btn-secondary" id="auth-google-cancel-btn" type="button" style="width:100%;margin-top:4px;">Cancel &amp; Go Back</button>
                 <button class="auth-link-blue" id="auth-google-to-email-btn" type="button" style="margin-top:4px;">Use Regular Email &amp; Password</button>
@@ -13009,22 +12999,12 @@
             } catch (_) {}
             return { ok: true };
           },
-          authSignInGoogle: async (payload) => {
-            const p = payload && typeof payload === 'object' ? payload : {};
-            let prof = null;
-            if (p.email) {
-              const rawEmail = String(p.email || '').trim().toLowerCase();
-              if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(rawEmail)) {
-                return { ok: false, error: 'Please enter a valid Gmail or Google email address.' };
-              }
-              prof = { email: rawEmail, name: String(p.name || '').trim() || rawEmail.split('@')[0], sub: '' };
-            } else {
-              const oauthRes = await callAndroidAsync('startGoogleOAuthAsync', {});
-              if (!oauthRes || !oauthRes.ok || !oauthRes.profile || !oauthRes.profile.email) {
-                return oauthRes || { ok: false, error: 'Google sign-in failed.' };
-              }
-              prof = oauthRes.profile;
+          authSignInGoogle: async () => {
+            const oauthRes = await callAndroidAsync('startGoogleOAuthAsync', {});
+            if (!oauthRes || !oauthRes.ok || !oauthRes.profile || !oauthRes.profile.email) {
+              return oauthRes || { ok: false, error: 'Google sign-in failed.' };
             }
+            const prof = oauthRes.profile;
             const cleanEmail = String(prof.email || '').trim().toLowerCase();
             const cleanName = String(prof.name || '').trim() || cleanEmail.split('@')[0];
             _syncCurrentAndroidAccount();
@@ -25677,30 +25657,21 @@
           }
         };
 
-        const runGoogleBrowserSignIn = async (directPayload) => {
+        const runGoogleBrowserSignIn = async () => {
           setAuthChannelMode('google');
           setAuthPanel('google-wait');
-          const instantBox = $('auth-google-instant-box');
           const errG = $('auth-google-error');
           const waitTitle = $('auth-google-wait-title');
           const waitSub = $('auth-google-wait-sub');
           if (errG) errG.classList.remove('visible');
-          if (instantBox) instantBox.style.display = 'none';
-          if (waitTitle) waitTitle.textContent = directPayload ? 'Signing in with Google…' : 'Continue in Google Browser…';
-          if (waitSub) waitSub.textContent = 'Whether new or returning, Brief will unlock your account right away.';
+          if (waitTitle) waitTitle.textContent = 'Continue in Google Browser…';
+          if (waitSub) waitSub.textContent = 'Pick or create your Google account in the real Google tab that just opened — Brief will unlock right away.';
           if (!api || !api.authSignInGoogle) {
-            if (errG) { errG.textContent = 'Google sign-in is unavailable on this platform.'; errG.classList.add('visible'); }
+            if (errG) { errG.textContent = 'Google OAuth is unavailable on this platform.'; errG.classList.add('visible'); }
             return;
           }
-          const res = await api.authSignInGoogle(directPayload || {}).catch((e) => ({ ok: false, error: e.message }));
+          const res = await api.authSignInGoogle().catch((e) => ({ ok: false, error: e.message }));
           if (_authCurrentMode !== 'google-wait') return;
-          if (res && (res.useInstantGooglePanel || res.needsOAuthSetup || res.needsGoogleOAuthSetup)) {
-            if (waitTitle) waitTitle.textContent = 'Sign in with Google';
-            if (waitSub) waitSub.textContent = 'Enter your Gmail to sign in or create a new Brief account — only your AI API key goes inside the app later.';
-            if (instantBox) instantBox.style.display = 'block';
-            if ($('auth-google-gmail-input')) $('auth-google-gmail-input').focus();
-            return;
-          }
           if (!res || !res.ok) {
             if (res && res.canceled) {
               setAuthPanel('signin');
@@ -25710,7 +25681,6 @@
               errG.textContent = (res && res.error) || 'Could not complete Google sign-in.';
               errG.classList.add('visible');
             }
-            if (directPayload && instantBox) instantBox.style.display = 'block';
             return;
           }
           const accName = (res.account && res.account.name) || 'Google User';
@@ -25720,20 +25690,6 @@
             accName,
             isNewAcc
           );
-        };
-
-        const submitInstantGoogle = async () => {
-          const gmailEl = $('auth-google-gmail-input');
-          const nameEl = $('auth-google-name-input');
-          const errG = $('auth-google-error');
-          const email = gmailEl ? gmailEl.value.trim() : '';
-          const name = nameEl ? nameEl.value.trim() : '';
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-            if (errG) { errG.textContent = 'Please enter a valid Gmail or Google email address.'; errG.classList.add('visible'); }
-            if (gmailEl) gmailEl.focus();
-            return;
-          }
-          await runGoogleBrowserSignIn({ email, name });
         };
 
         const topBack = $('auth-top-back-btn');
@@ -25754,15 +25710,6 @@
             if (api && api.authCancelGoogle) api.authCancelGoogle().catch(() => {});
             setAuthPanel('signin');
           });
-        }
-        if ($('auth-google-instant-btn')) {
-          $('auth-google-instant-btn').addEventListener('click', submitInstantGoogle);
-        }
-        if ($('auth-google-gmail-input')) {
-          $('auth-google-gmail-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitInstantGoogle(); });
-        }
-        if ($('auth-google-name-input')) {
-          $('auth-google-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitInstantGoogle(); });
         }
         if ($('auth-google-to-email-btn')) {
           $('auth-google-to-email-btn').addEventListener('click', () => {

@@ -57,6 +57,15 @@ jobs:
       - name: Verify forced cross-platform release news
         run: npm run test:release-news
 
+      - name: Configure Google OAuth Credentials (CI Secrets)
+        if: env.BRIEF_GOOGLE_CLIENT_ID != ''
+        env:
+          BRIEF_GOOGLE_CLIENT_ID: ${{ secrets.BRIEF_GOOGLE_CLIENT_ID }}
+          BRIEF_GOOGLE_CLIENT_SECRET: ${{ secrets.BRIEF_GOOGLE_CLIENT_SECRET }}
+        shell: pwsh
+        run: |
+          @{ clientId = $env:BRIEF_GOOGLE_CLIENT_ID.Trim(); clientSecret = ($env:BRIEF_GOOGLE_CLIENT_SECRET ?? "").Trim() } | ConvertTo-Json | Set-Content -Path assets/google-oauth.json -Encoding UTF8
+
       - name: Build Brief Windows Setup & Archive
         env:
           BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.6/brief-package.zip
@@ -120,6 +129,15 @@ jobs:
           curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage || true
           if [ -s /tmp/appimagetool ]; then chmod +x /tmp/appimagetool; fi
 
+      - name: Configure Google OAuth Credentials (CI Secrets)
+        env:
+          BRIEF_GOOGLE_CLIENT_ID: ${{ secrets.BRIEF_GOOGLE_CLIENT_ID }}
+          BRIEF_GOOGLE_CLIENT_SECRET: ${{ secrets.BRIEF_GOOGLE_CLIENT_SECRET }}
+        run: |
+          if [ -n "$BRIEF_GOOGLE_CLIENT_ID" ]; then
+            node -e "const fs=require('fs');fs.writeFileSync('assets/google-oauth.json',JSON.stringify({clientId:process.env.BRIEF_GOOGLE_CLIENT_ID||'',clientSecret:process.env.BRIEF_GOOGLE_CLIENT_SECRET||''}));"
+          fi
+
       - name: Build Brief Linux packages (.tar.gz, .deb, .AppImage)
         env:
           APPIMAGETOOL: /tmp/appimagetool
@@ -182,10 +200,14 @@ jobs:
           echo "BRIEF_KEY_PASS=$KS_PASS" >> "$GITHUB_ENV"
 
       - name: Build Signed Brief-Android.apk
+        env:
+          BRIEF_GOOGLE_CLIENT_ID: ${{ secrets.BRIEF_GOOGLE_CLIENT_ID }}
+          BRIEF_GOOGLE_CLIENT_SECRET: ${{ secrets.BRIEF_GOOGLE_CLIENT_SECRET }}
         run: |
           mkdir -p android/app/src/main/assets/assets
           cp app.html android/app/src/main/assets/app.html
           cp -r assets/* android/app/src/main/assets/assets/
+          rm -f android/app/src/main/assets/assets/google-oauth.json
           gradle -p android assembleRelease --no-daemon
           mkdir -p download-site/public/downloads
           cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android.apk
