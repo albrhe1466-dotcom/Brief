@@ -1,37 +1,37 @@
 {
-  "version": "2.2.6",
-  "build": 252,
+  "version": "2.2.7",
+  "build": 253,
   "releasedAt": "2026-12-07",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.6/Brief-Android-v2.2.6.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.6/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.6/Brief-Linux-x64.deb",
-  "headline": "Brief v2.2.6 (Official Release) — Rounded-Square Android Phone UI, Claude Code on Phones, Real Google Browser OAuth & Fast Live Work",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.7/Brief-Android-v2.2.7.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.7/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.7/Brief-Linux-x64.deb",
+  "headline": "Brief v2.2.7 (Official Release) — Google Welcome Showcase, Dedicated Account Profile, Surgical 1600px Highlighting & Echo-Free Fast Live Mode",
   "bullets": [
-    "Rounded-Square Android Phone UI + Claude Code on Phones: Clean 2-row rounded-square composer fits every phone with zero clipping, always-clickable Send & X buttons, a [Chat | </> Code] switcher in the phone header, and 60–120fps animations across phones and tablets.",
-    "Official Google Browser OAuth 2.0 + Mandatory Cloud Gate: Clicking Google opens real Google sign-in directly in your browser for new and returning users while keeping your saved keys protected behind Brief Cloud on launch and updates.",
-    "Instant Cancellable Voice Previews: Flash-first voice synthesis with short-phrase caching plays smoothly in Settings and stops immediately when you close Settings or switch tabs.",
-    "Fixed Interrupt Brief & Upgraded Live Work: Removed the square icon so it reads 'Interrupt Brief', fixed microphone auto-restart after interrupting, and upgraded Live Mode & Live Work to act fast and smart without multi-minute thinking stalls."
+    "Rich Google OAuth Welcome Landing Page: Displays Brief’s logo, your Google profile avatar & name, a subscription-free API key welcome message, and embedded visual showcase cards right when you log in.",
+    "Dedicated Account Profile Modal + Session Persistence: Clicking your account opens your profile card (join date & exact time, Brief Vault status, Switch Account & Log Out) instead of signing you out — and signed-in accounts stay logged in across updates while keeping keys encrypted in Brief Vault.",
+    "Surgical Live Eye Upgrade: Captures your desktop at 1600px HD with a 0..1000 coordinate grid, live UI bounding boxes, and Medium vision thinking so desktop highlights lock cleanly onto the exact requested app or button.",
+    "Zero Self-Voice Echo + Faster Replies: Blocks speaker tail and echo transcripts so Brief never hears his own voice (even while screen sharing), paired with a 580ms fast end-of-speech trigger."
   ],
   "photos": [
     {
-      "src": "assets/news-v226-android-ui.svg",
-      "tag": "Phone UI & Animations · v2.2.6",
-      "title": "Rounded-Square Android Phone UI & Claude Code",
-      "caption": "Fits cleanly on every phone with always-clickable Send & X controls, topbar [Chat | </> Code] toggle, and smooth 60–120fps animations."
+      "src": "assets/news-v227-oauth-welcome.svg",
+      "tag": "Google OAuth Showcase · v2.2.7",
+      "title": "Rich Google Welcome Page",
+      "caption": "Shows Brief’s logo, your Google photo & name, a subscription-free welcome message, and visual showcase cards after logging in."
     },
     {
-      "src": "assets/news-v226-google-oauth.svg",
-      "tag": "Google OAuth 2.0 · Build 250",
-      "title": "Real Google Browser Sign-In & Cloud Vault Gate",
-      "caption": "Opens official Google sign-in directly in your browser for new or returning users and locks Brief Cloud behind mandatory authentication."
+      "src": "assets/news-v227-eye-surgery.svg",
+      "tag": "Eye Surgery · Build 253",
+      "title": "Surgical 1600px Live Highlighting",
+      "caption": "Uses 1600px HD desktop eyes, 0..1000 vision grid lines, and live UI bounding boxes so apps like Audacity are highlighted accurately."
     },
     {
-      "src": "assets/news-v226-live-fast.svg",
-      "tag": "Live Speed & Voice · v2.2.6",
-      "title": "Fast Live Work, Interrupt Brief & Cancellable Previews",
-      "caption": "Instant Live replies, upgraded fast Live Work execution, clean Interrupt Brief mic recovery, and zero late voice previews after closing Settings."
+      "src": "assets/news-v227-account-echo.svg",
+      "tag": "Account & Live Speed · v2.2.7",
+      "title": "Account Profile & Echo-Free Fast Mic",
+      "caption": "Tap your account to see join date & time or Log Out, while Live Mode blocks self-echo and responds immediately once you finish speaking."
     }
   ]
 }

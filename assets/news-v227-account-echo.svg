@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" rx="20" fill="#070a12"/>
+  <!-- Account Card Left -->
+  <rect x="44" y="54" width="256" height="252" rx="20" fill="#111827" stroke="#334155" stroke-width="2"/>
+  <circle cx="172" cy="112" r="28" fill="#2563eb"/>
+  <text x="172" y="121" fill="#ffffff" font-family="system-ui,sans-serif" font-size="22" font-weight="800" text-anchor="middle">B</text>
+  <text x="172" y="160" fill="#ffffff" font-family="system-ui,sans-serif" font-size="14" font-weight="700" text-anchor="middle">Account Profile</text>
+  <text x="172" y="182" fill="#93c5fd" font-family="system-ui,sans-serif" font-size="11" text-anchor="middle">Joined Date &amp; Exact Time</text>
+  <rect x="76" y="204" width="192" height="30" rx="10" fill="#1e293b"/>
+  <text x="172" y="223" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="11" font-weight="600" text-anchor="middle">Switch Account</text>
+  <rect x="76" y="244" width="192" height="32" rx="10" fill="#dc2626"/>
+  <text x="172" y="264" fill="#ffffff" font-family="system-ui,sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">Log Out</text>
+  <!-- Acoustic Echo Gate Right -->
+  <rect x="336" y="54" width="260" height="252" rx="20" fill="#111827" stroke="#334155" stroke-width="2"/>
+  <circle cx="466" cy="144" r="46" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+  <path d="M446 144v-12M456 144v-22M466 144v-28M476 144v-18M486 144v-10" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M446 144v12M456 144v22M466 144v28M476 144v18M486 144v10" stroke="#60a5fa" stroke-width="3.5" stroke-linecap="round"/>
+  <text x="466" y="224" fill="#ffffff" font-family="system-ui,sans-serif" font-size="14" font-weight="700" text-anchor="middle">Zero Self-Voice Echo</text>
+  <text x="466" y="248" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11" text-anchor="middle">Mic mutes own voice + 580ms fast reply</text>
+</svg>

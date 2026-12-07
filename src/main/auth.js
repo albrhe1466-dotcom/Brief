@@ -480,7 +480,7 @@ class AuthManager {
     return {
       signedIn: !!acc,
       hasAccounts: this.data.accounts.length > 0,
-      account: acc ? { id: acc.id, name: acc.name, email: acc.email, channel: acc.channel || detectEmailChannel(acc.email) } : null
+      account: acc ? { id: acc.id, name: acc.name, email: acc.email, channel: acc.channel || detectEmailChannel(acc.email), createdAt: acc.createdAt || Date.now(), picture: acc.picture || '' } : null
     };
   }
 
@@ -557,7 +557,7 @@ class AuthManager {
     }
     this.settingsStore.set({ userName: cleanName });
     await this.syncCurrentAccountVault();
-    return { ok: true, needsOnboarding: !isFirstAccount, account: { id, name: cleanName, email: cleanEmail, channel: resolvedChannel } };
+    return { ok: true, needsOnboarding: !isFirstAccount, account: { id, name: cleanName, email: cleanEmail, channel: resolvedChannel, createdAt: acc.createdAt, picture: '' } };
   }
 
   async getGoogleOAuthConfig() {
@@ -648,7 +648,7 @@ class AuthManager {
     return {
       ok: true,
       isNew,
-      account: { id: acc.id, name: acc.name, email: acc.email, channel: 'google', picture: acc.picture || '' }
+      account: { id: acc.id, name: acc.name, email: acc.email, channel: 'google', createdAt: acc.createdAt || Date.now(), picture: acc.picture || '' }
     };
   }
 
@@ -678,7 +678,61 @@ class AuthManager {
     const codeVerifier = b64Url(crypto.randomBytes(32));
     const codeChallenge = b64Url(crypto.createHash('sha256').update(codeVerifier).digest());
 
-    const resultHtml = (title, msg, ok) => `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070a12;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;"><div style="max-width:420px;padding:32px;border-radius:22px;background:#111827;border:1px solid rgba(148,163,184,0.22);text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.65);"><div style="font-size:38px;margin-bottom:12px;">${ok ? '✓' : '!'}</div><h2 style="margin:0 0 10px;font-size:21px;color:#fff;">${title}</h2><p style="margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;">${msg}</p></div></body></html>`;
+    const readAssetUri = (relPath, mime) => {
+      try {
+        const p = path.join(__dirname, '..', '..', relPath);
+        if (!fs.existsSync(p)) return '';
+        return `data:${mime};base64,${fs.readFileSync(p).toString('base64')}`;
+      } catch (_) { return ''; }
+    };
+
+    const resultHtml = (title, msg, ok, profile) => {
+      const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      if (!ok) {
+        return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070a12;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;"><div style="max-width:440px;padding:34px;border-radius:24px;background:#111827;border:1px solid rgba(248,113,113,0.32);text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.68);"><div style="width:52px;height:52px;margin:0 auto 14px;border-radius:50%;background:rgba(239,68,68,0.16);color:#f87171;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;">!</div><h2 style="margin:0 0 10px;font-size:21px;color:#fff;">${esc(title)}</h2><p style="margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;">${esc(msg)}</p></div></body></html>`;
+      }
+      const logoUri = readAssetUri('assets/logo.png', 'image/png');
+      const wordmarkUri = readAssetUri('assets/brief-wordmark-white.png', 'image/png');
+      const p1Uri = readAssetUri('assets/news-v226-android-ui.svg', 'image/svg+xml');
+      const p2Uri = readAssetUri('assets/news-v226-live-fast.svg', 'image/svg+xml');
+      const p3Uri = readAssetUri('assets/news-v107-themes.png', 'image/png');
+      const userName = esc((profile && profile.name) || 'Friend');
+      const userEmail = esc((profile && profile.email) || '');
+      const avatarPic = profile && profile.picture && /^https:\/\//i.test(profile.picture) ? esc(profile.picture) : '';
+      const initial = esc((userName || 'B').trim().charAt(0).toUpperCase());
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Successfully logged into Brief</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse 75% 48% at 50% 0%,rgba(37,99,235,0.28),transparent 65%),radial-gradient(circle at 84% 82%,rgba(16,185,129,0.14),transparent 52%),#060913;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+  @keyframes cardPop{0%{opacity:0;transform:translateY(20px) scale(.96)}100%{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes checkGlow{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.4)}50%{box-shadow:0 0 26px 6px rgba(52,211,153,.24)}}
+  .card{width:100%;max-width:740px;padding:34px 30px;border-radius:28px;background:linear-gradient(180deg,rgba(16,23,41,.94),rgba(9,13,24,.97));border:1px solid rgba(148,163,184,.2);box-shadow:0 32px 84px rgba(0,0,0,.78);text-align:center;animation:cardPop .48s cubic-bezier(.22,1,.36,1) both}
+  .brand-row{display:inline-flex;align-items:center;gap:12px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);margin-bottom:20px}
+  .brand-row img.logo{width:28px;height:28px;border-radius:7px}
+  .brand-row img.word{height:20px;width:auto}
+  .user-hero{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:14px}
+  .avatar{width:62px;height:62px;border-radius:50%;border:2px solid #4ade80;object-fit:cover;background:linear-gradient(135deg,#2563eb,#4f46e5);display:inline-flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#fff;animation:checkGlow 2.4s ease-in-out infinite}
+  h1{margin:6px 0 8px;font-size:28px;font-weight:800;letter-spacing:-.02em;color:#fff}
+  .sub{margin:0 auto 22px;max-width:560px;font-size:15px;line-height:1.6;color:#cbd5e1}
+  .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:10px 0 22px}
+  .tile{border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:rgba(15,23,42,.85);text-align:left}
+  .tile img{width:100%;height:112px;object-fit:cover;display:block}
+  .tile-cap{padding:9px 11px;font-size:12px;font-weight:700;color:#e2e8f0}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:13.5px;font-weight:700;box-shadow:0 10px 26px rgba(37,99,235,.38)}
+  @media(max-width:640px){.gallery{grid-template-columns:1fr}.tile img{height:140px}h1{font-size:22px}}
+</style></head><body><div class="card">
+  <div class="brand-row">${logoUri ? `<img class="logo" src="${logoUri}" alt="Brief">` : ''}${wordmarkUri ? `<img class="word" src="${wordmarkUri}" alt="Brief">` : '<strong>Brief</strong>'}<span style="color:#4ade80;font-size:12px;font-weight:700;">● Authenticated</span></div>
+  <div class="user-hero">${avatarPic ? `<img class="avatar" src="${avatarPic}" alt="${userName}">` : `<span class="avatar">${initial}</span>`}</div>
+  <h1>Successfully logged into Brief!</h1>
+  <p class="sub">Welcome, <strong>${userName}</strong>${userEmail ? ` (${userEmail})` : ''} — enjoy the fantastic, work-free, and subscription-free work as long as you have quota in your API key.</p>
+  <div class="gallery">
+    <div class="tile">${p1Uri ? `<img src="${p1Uri}" alt="Brief Mobile & Code">` : ''}<div class="tile-cap">Brief Code on Desktop &amp; Phone</div></div>
+    <div class="tile">${p2Uri ? `<img src="${p2Uri}" alt="Brief Live Eyes & Voice">` : ''}<div class="tile-cap">HD Live Eyes &amp; Highlight</div></div>
+    <div class="tile">${p3Uri ? `<img src="${p3Uri}" alt="Multi-Provider Themes">` : ''}<div class="tile-cap">Bring Your Own API Key Vault</div></div>
+  </div>
+  <div class="pill">✓ Signed in as ${userName} · You can close this tab and return to Brief</div>
+</div></body></html>`;
+    };
 
     return await new Promise((resolve) => {
       let settled = false;
@@ -743,7 +797,7 @@ class AuthManager {
             sub: profile.sub || ''
           });
           res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-          res.end(resultHtml('Signed in to Brief!', 'Welcome, ' + String(profile.name || profile.email).replace(/</g, '') + '. You can close this browser tab and return to Brief.', true));
+          res.end(resultHtml('Successfully logged into Brief!', 'Welcome, ' + String(profile.name || profile.email) + '.', true, profile));
           if (typeof onFocusWindow === 'function') {
             try { onFocusWindow(); } catch (_) {}
           }
@@ -973,7 +1027,7 @@ class AuthManager {
     this.data.currentAccountId = acc.id;
     this._save();
     await this._restoreAccountVault(acc);
-    return { ok: true, account: { id: acc.id, name: acc.name, email: acc.email, channel: acc.channel || detectEmailChannel(acc.email) } };
+    return { ok: true, account: { id: acc.id, name: acc.name, email: acc.email, channel: acc.channel || detectEmailChannel(acc.email), createdAt: acc.createdAt || Date.now(), picture: acc.picture || '' } };
   }
 
   async verify2fa({ email, code }) {
@@ -1004,7 +1058,7 @@ class AuthManager {
     this.data.currentAccountId = acc.id;
     this._save();
     await this._restoreAccountVault(acc);
-    return { ok: true, account: { id: acc.id, name: acc.name, email: acc.email, channel: acc.channel || detectEmailChannel(acc.email) } };
+    return { ok: true, account: { id: acc.id, name: acc.name, email: acc.email, channel: acc.channel || detectEmailChannel(acc.email), createdAt: acc.createdAt || Date.now(), picture: acc.picture || '' } };
   }
 
   async signOut() {

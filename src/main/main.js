@@ -1088,7 +1088,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 252,
+      buildNumber: 253,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1251,7 +1251,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.6', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.7', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -2808,20 +2808,60 @@ function setupIpc() {
     let capturedDesktopDisplay = null;
     let usedDesktopEyes = false;
 
+    const wantsHighlight = /\b(where|highlight|show me|find|point|locate|spot|which|icon|button|tab|menu|window|app|audacity)\b/i.test(transcript);
+    let desktopUiMapNote = '';
+
     // When Brief is shrunk/minimized/unfocused on Desktop (or Desktop Screen Highlight is enabled) and NOT using Camera,
-    // capture the user's real live desktop directly — zero WebRTC mirror loops inside the app!
+    // capture the user's real live desktop directly at high-clarity 1600px + 0..1000 coordinate grid!
     if (!isCameraTurn && (mainShrunkOrUnfocused || liveSessionState.screenShareOn || sourceKind === 'desktop')) {
       if (activeLiveDesktopHighlight) {
         showLiveDesktopHighlight(null, null, true);
         await new Promise((r) => setTimeout(r, 40));
       }
       if (!frameBase64 || mainShrunkOrUnfocused) {
-        const deskShot = await screenSvc.capture({ maxWidth: 1024, format: 'jpeg' }).catch(() => null);
+        const deskShot = await screenSvc.capture({ maxWidth: 1600, format: 'jpeg' }).catch(() => null);
         if (deskShot && deskShot.base64) {
-          frameBase64 = deskShot.base64;
+          let griddedB64 = deskShot.base64;
+          if (automation && typeof automation.drawVisionGrid === 'function') {
+            try {
+              const g = await automation.drawVisionGrid(deskShot.base64);
+              if (g && typeof g === 'string' && g.length > 200) griddedB64 = g;
+            } catch (_) {}
+          }
+          frameBase64 = griddedB64;
           frameMime = deskShot.mime || 'image/jpeg';
           capturedDesktopDisplay = deskShot.display || null;
           usedDesktopEyes = true;
+          if (wantsHighlight && automation && typeof automation.inspectUi === 'function') {
+            try {
+              const dispB = (capturedDesktopDisplay && capturedDesktopDisplay.bounds) || screen.getPrimaryDisplay().bounds || { x: 0, y: 0, width: 1920, height: 1080 };
+              const elems = await Promise.race([
+                automation.inspectUi(60),
+                new Promise((r) => setTimeout(() => r([]), 900))
+              ]);
+              if (Array.isArray(elems) && elems.length && dispB.width > 0 && dispB.height > 0) {
+                const lines = [];
+                for (const el of elems.slice(0, 45)) {
+                  const name = String(el.name || el.title || '').trim();
+                  if (!name) continue;
+                  const r = el.bounds || el.rect || el;
+                  const rx = Number(r.x ?? r.left);
+                  const ry = Number(r.y ?? r.top);
+                  const rw = Number(r.width ?? ((r.right != null && rx != null) ? (r.right - rx) : 0));
+                  const rh = Number(r.height ?? ((r.bottom != null && ry != null) ? (r.bottom - ry) : 0));
+                  if (!Number.isFinite(rx) || !Number.isFinite(ry) || rw <= 0 || rh <= 0) continue;
+                  const xmin = Math.max(0, Math.min(990, Math.round(((rx - dispB.x) / dispB.width) * 1000)));
+                  const ymin = Math.max(0, Math.min(990, Math.round(((ry - dispB.y) / dispB.height) * 1000)));
+                  const xmax = Math.max(xmin + 10, Math.min(1000, Math.round(((rx + rw - dispB.x) / dispB.width) * 1000)));
+                  const ymax = Math.max(ymin + 10, Math.min(1000, Math.round(((ry + rh - dispB.y) / dispB.height) * 1000)));
+                  lines.push(`- "${name.slice(0, 40)}" (${el.type || 'ui'}) box=[ymin:${ymin},xmin:${xmin},ymax:${ymax},xmax:${xmax}]`);
+                }
+                if (lines.length) {
+                  desktopUiMapNote = '\n[Verified On-Screen UI Bounding Boxes (0-1000 grid) — ALWAYS prefer matching labels here instead of guessing unrelated top bars or random windows]:\n' + lines.slice(0, 32).join('\n');
+                }
+              }
+            } catch (_) {}
+          }
         }
       } else {
         usedDesktopEyes = true;
@@ -2846,9 +2886,9 @@ function setupIpc() {
         isCameraTurn
           ? 'A live camera frame is attached (you are looking through the user\'s camera right now inside Brief).'
           : 'A live desktop screen frame is attached (Brief is shrunk to the floating aura while watching the user\'s real desktop).',
-        'MANDATORY HIGHLIGHT RULE: Whenever the user asks where something is, asks which item/button to click or use, asks to find/locate/point/highlight/show/spot an object, text, icon, menu, tab, or UI element, OR asks what something in view is, you MUST append a single [[HIGHLIGHT:...]] tag at the very end using precise 0-1000 normalized coordinates (0=top/left edge, 500=center, 1000=bottom/right edge) — do NOT emit [[CONTROL:...]] for visual highlight questions:',
-        '[[HIGHLIGHT:{"label":"short item name","ymin":120,"xmin":220,"ymax":480,"xmax":540,"shape":"' + (isCameraTurn ? 'oval' : 'rect') + '"}]]',
-        'Use "shape":"rect" for on-screen buttons, tabs, menus, links, windows, or icons, and "shape":"oval" for physical items in the camera. Carefully center the box directly on the exact target pixels with tight margins so the white highlight cutout illuminates only that target against a faded gray surround.'
+        'MANDATORY HIGHLIGHT RULE: Whenever the user asks where something is, asks which item/button to click or use, asks to find/locate/point/highlight/show/spot an object, text, icon, menu, tab, window, or app UI element, OR asks what something in view is, read EVERY visible app/window title carefully (do NOT confuse an unrelated window/icon at the top with what the user asked for!) and use the 0-1000 coordinate grid overlay + UI Map to append ONE exact [[HIGHLIGHT:...]] tag at the very end:',
+        '[[HIGHLIGHT:{"label":"exact requested item","ymin":YMIN,"xmin":XMIN,"ymax":YMAX,"xmax":XMAX,"shape":"' + (isCameraTurn ? 'oval' : 'rect') + '"}]]',
+        'Use "shape":"rect" for on-screen buttons, tabs, menus, links, windows, or icons, and "shape":"oval" for physical items in the camera. Double-check ymin/xmin/ymax/xmax on the grid lines so the cutout tightly wraps ONLY the requested target.'
       ].join(' ') : '',
       'RESEARCH RULE: If the user asks you to search, look up, verify, or check online, OR asks for specific real-world facts you are not 100% certain about (hotline numbers, current prices, schedules, news, live events, local services, obscure product details, or recent updates), respond ONLY with [[SEARCH:concise search query]] and nothing else so Brief can run live multi-source web research with logos immediately.',
       "CONTROL RULE: ONLY if the user explicitly asks you to control their PC/phone, do work for them, take the lead, or take over (e.g. 'please work', 'can you please take the lead', 'take the lead', 'can you do the work', 'can you control it', 'take over'), give a short warm spoken reply and append [[CONTROL:concise actionable task description]] at the very end. Never emit [[CONTROL:...]] when they only ask where something is on camera or screen share."
@@ -2924,7 +2964,7 @@ function setupIpc() {
             parts: [{ text: String(h.text).slice(0, 1200) }]
           });
         }
-        const userParts = [{ text: turnUserText || 'What do you see right now?' }];
+        const userParts = [{ text: (turnUserText || 'What do you see right now?') + (desktopUiMapNote || '') }];
         if (includeFrame && frameBase64) {
           userParts.push({ inlineData: { mimeType: frameMime, data: frameBase64 } });
         }
@@ -2944,10 +2984,14 @@ function setupIpc() {
         for (const mId of liveModelOrder) {
           if (ac.signal.aborted) return { aborted: true };
           const tryGeminiOnce = async (withThinking) => {
-            const genCfg = { temperature: 0.52, maxOutputTokens: needsDeepVision ? 420 : 260 };
+            const genCfg = { temperature: wantsHighlight ? 0.35 : 0.52, maxOutputTokens: needsDeepVision ? 420 : 260 };
             if (withThinking) {
               if (mId.includes('3.5') || mId.includes('3.')) {
-                genCfg.thinkingConfig = { thinkingLevel: 'LOW' };
+                if (wantsHighlight && needsDeepVision) {
+                  genCfg.thinkingConfig = { thinkingLevel: 'MEDIUM' };
+                } else {
+                  genCfg.thinkingConfig = { thinkingLevel: 'LOW' };
+                }
               } else if (mId.includes('2.5')) {
                 genCfg.thinkingConfig = { thinkingBudget: 0 };
               }
@@ -2956,7 +3000,7 @@ function setupIpc() {
               systemInstruction: { parts: [{ text: systemPrompt }] },
               contents,
               generationConfig: genCfg
-            }, ac.signal, 9000);
+            }, ac.signal, (wantsHighlight && needsDeepVision) ? 11000 : 9000);
           };
           let { res, data } = await tryGeminiOnce(true);
           if (ac.signal.aborted) return { aborted: true };

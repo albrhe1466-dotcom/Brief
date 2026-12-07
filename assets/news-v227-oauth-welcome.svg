@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#060913"/>
+      <stop offset="100%" stop-color="#11192e"/>
+    </linearGradient>
+    <linearGradient id="card1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#182238"/>
+      <stop offset="100%" stop-color="#0d1322"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" rx="20" fill="url(#bg1)"/>
+  <rect x="64" y="28" width="512" height="304" rx="22" fill="url(#card1)" stroke="#334155" stroke-width="2"/>
+  <circle cx="320" cy="86" r="28" fill="#166534" fill-opacity="0.28" stroke="#4ade80" stroke-width="2.5"/>
+  <path d="M308 86l8 8 16-16" stroke="#4ade80" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="320" y="138" fill="#ffffff" font-family="system-ui,sans-serif" font-size="18" font-weight="800" text-anchor="middle">Successfully logged into Brief!</text>
+  <text x="320" y="160" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11.5" text-anchor="middle">Subscription-free work for as long as you have quota in your API key</text>
+  <rect x="96" y="186" width="136" height="96" rx="14" fill="#0b1220" stroke="#475569" stroke-width="1.2"/>
+  <rect x="252" y="186" width="136" height="96" rx="14" fill="#0b1220" stroke="#475569" stroke-width="1.2"/>
+  <rect x="408" y="186" width="136" height="96" rx="14" fill="#0b1220" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="164" cy="222" r="14" fill="#2563eb" fill-opacity="0.35"/>
+  <circle cx="320" cy="222" r="14" fill="#d97757" fill-opacity="0.35"/>
+  <circle cx="476" cy="222" r="14" fill="#34d399" fill-opacity="0.35"/>
+  <text x="164" y="258" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="10.5" font-weight="700" text-anchor="middle">Live Eyes</text>
+  <text x="320" y="258" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="10.5" font-weight="700" text-anchor="middle">Phone Code</text>
+  <text x="476" y="258" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="10.5" font-weight="700" text-anchor="middle">Brief Vault</text>
+  <rect x="220" y="294" width="200" height="24" rx="12" fill="#2563eb"/>
+  <text x="320" y="310" fill="#ffffff" font-family="system-ui,sans-serif" font-size="10.5" font-weight="700" text-anchor="middle">Welcome Back to Brief</text>
+</svg>

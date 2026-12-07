@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" rx="20" fill="#090d16"/>
+  <rect x="44" y="34" width="552" height="292" rx="16" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+  <!-- Taskbar & Audacity target vs unrelated top bar -->
+  <rect x="56" y="46" width="528" height="34" rx="8" fill="#1e293b"/>
+  <text x="80" y="67" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11">Other Windows (Ignored)</text>
+  <!-- 0..1000 Grid lines -->
+  <line x1="214" y1="34" x2="214" y2="326" stroke="#38bdf8" stroke-opacity="0.22" stroke-dasharray="4 4"/>
+  <line x1="426" y1="34" x2="426" y2="326" stroke="#38bdf8" stroke-opacity="0.22" stroke-dasharray="4 4"/>
+  <line x1="44" y1="180" x2="596" y2="180" stroke="#38bdf8" stroke-opacity="0.22" stroke-dasharray="4 4"/>
+  <!-- Precise Highlight Cutout Box on exact app -->
+  <rect x="224" y="138" width="192" height="92" rx="16" fill="#ffffff" fill-opacity="0.09" stroke="#ffffff" stroke-width="3.5"/>
+  <rect x="256" y="106" width="128" height="24" rx="12" fill="#ffffff"/>
+  <text x="320" y="122" fill="#090d16" font-family="system-ui,sans-serif" font-size="11" font-weight="800" text-anchor="middle">Audacity (Exact)</text>
+  <!-- Waveform inside -->
+  <path d="M248 184h14l10-20 12 40 12-30 12 22 12-26 12 32 10-18h20" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="320" y="294" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="12" font-weight="600" text-anchor="middle">1600px HD Eyes + 0..1000 Vision Grid + Live UI Bounding Boxes</text>
+</svg>
