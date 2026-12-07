@@ -831,15 +831,34 @@ function cleanLiveSpokenText(raw) {
 let cachedSttTarget = null;
 let cachedTtsModel = null;
 let cachedLiveTurnModel = null;
+let ttsAbortController = null;
+const deadTtsModels = new Set();
+const deadLiveModels = new Set();
+const deadSttModels = new Set();
+const ttsPreviewCache = new Map();
 
-async function fetchGoogleGenAi(apiKey, modelId, bodyObj, signalOrTimeoutMs) {
+async function fetchGoogleGenAi(apiKey, modelId, bodyObj, signalOrTimeoutMs, extraTimeoutMs = 0) {
   const key = String(apiKey || '').trim();
   const isAq = /^AQ\./i.test(key);
   let timeoutId = null;
   let ctrl = null;
   let signal = undefined;
+  let parentSignal = null;
+  let onParentAbort = null;
   if (signalOrTimeoutMs && typeof signalOrTimeoutMs === 'object' && 'aborted' in signalOrTimeoutMs) {
-    signal = signalOrTimeoutMs;
+    parentSignal = signalOrTimeoutMs;
+    if (extraTimeoutMs > 0) {
+      ctrl = new AbortController();
+      signal = ctrl.signal;
+      if (parentSignal.aborted) ctrl.abort();
+      else {
+        onParentAbort = () => { try { ctrl.abort(); } catch (_) {} };
+        parentSignal.addEventListener('abort', onParentAbort, { once: true });
+      }
+      timeoutId = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, extraTimeoutMs);
+    } else {
+      signal = parentSignal;
+    }
   } else if (typeof signalOrTimeoutMs === 'number' && signalOrTimeoutMs > 0) {
     ctrl = new AbortController();
     signal = ctrl.signal;
@@ -858,7 +877,7 @@ async function fetchGoogleGenAi(apiKey, modelId, bodyObj, signalOrTimeoutMs) {
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok) return { res, data };
-    if (isAq && (res.status === 403 || res.status === 404 || res.status === 400)) {
+    if (isAq && (res.status === 403 || res.status === 404 || res.status === 400) && !(parentSignal && parentSignal.aborted)) {
       try {
         const vxUrl = 'https://aiplatform.googleapis.com/v1/publishers/google/models/' + encodeURIComponent(modelId) + ':generateContent';
         const vRes = await fetch(vxUrl, {
@@ -874,6 +893,9 @@ async function fetchGoogleGenAi(apiKey, modelId, bodyObj, signalOrTimeoutMs) {
     return { res, data };
   } finally {
     if (timeoutId) clearTimeout(timeoutId);
+    if (parentSignal && onParentAbort) {
+      try { parentSignal.removeEventListener('abort', onParentAbort); } catch (_) {}
+    }
   }
 }
 
@@ -1066,7 +1088,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 248,
+      buildNumber: 250,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1229,7 +1251,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.5', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.6', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -1672,6 +1694,27 @@ function setupIpc() {
   });
   ipcMain.handle('auth:mailer-status', () => authManager.mailerStatus());
   ipcMain.handle('auth:configure-mailer', (_e, p) => authManager.configureMailer(p || {}));
+  ipcMain.handle('auth:google-oauth-status', () => authManager.getGoogleOAuthConfig());
+  ipcMain.handle('auth:google-oauth-configure', (_e, p) => authManager.configureGoogleOAuth(p || {}));
+  ipcMain.handle('auth:google-cancel', () => authManager.cancelGoogleOAuth());
+  ipcMain.handle('auth:google-signin', async () => {
+    const out = await authManager.startGoogleOAuthSignIn({
+      openExternal: (url) => shell.openExternal(url),
+      onFocusWindow: () => focusMainWindowForUser()
+    });
+    if (out && out.ok) {
+      agent.clearModelCooldowns();
+      const k = await keyStore.getAsync();
+      if (k) {
+        try {
+          const v = await gemini.validate(k, settingsStore.get().activeModel);
+          cachedModels = v.models || [];
+          cachedMatch = v.match || null;
+        } catch (_) {}
+      }
+    }
+    return out;
+  });
 
   ipcMain.handle('os:diagnostics', async () => ({
     displays: screenSvc.displays(),
@@ -2024,7 +2067,7 @@ function setupIpc() {
   ipcMain.handle('voice:transcribe', async (_e, payload) => {
     await keyStore.init();
     const isLivePreview = !!(payload && (payload.isLivePreview || payload.livePreview));
-    const liveTimeoutMs = isLivePreview ? 6000 : 15000;
+    const liveTimeoutMs = isLivePreview ? 4500 : 8500;
     const fetchWithLimit = async (url, opts) => {
       const ctrl = new AbortController();
       const tId = setTimeout(() => ctrl.abort(), liveTimeoutMs);
@@ -2091,15 +2134,16 @@ function setupIpc() {
         }
       } else if (prov === 'gemini') {
         hadCloudSttKey = true;
-        const baseGem = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.1-flash-lite-preview', 'gemini-3.5-flash-lite'];
-        const gModels = (cachedSttTarget && cachedSttTarget.prov === 'gemini')
+        const baseGem = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.1-flash-lite-preview', 'gemini-3.5-flash-lite']
+          .filter((m) => !deadSttModels.has(m));
+        const gModels = (cachedSttTarget && cachedSttTarget.prov === 'gemini' && !deadSttModels.has(cachedSttTarget.model))
           ? [cachedSttTarget.model, ...baseGem.filter((m) => m !== cachedSttTarget.model)]
           : baseGem;
         for (const gModel of gModels) {
           try {
             const genCfg = {
               temperature: 0,
-              maxOutputTokens: isLivePreview ? 512 : 2048
+              maxOutputTokens: isLivePreview ? 320 : 1400
             };
             if (/^gemini-2\.5-/i.test(gModel)) {
               genCfg.thinkingConfig = { thinkingBudget: 0 };
@@ -2108,7 +2152,7 @@ function setupIpc() {
               contents: [{
                 role: 'user',
                 parts: [
-                  { text: 'Transcribe ONLY the exact spoken words in this audio verbatim. Output ONLY the exact spoken words — no commentary, no labels, no quotes. If silent, output nothing.' },
+                  { text: 'Transcribe ONLY the exact spoken words verbatim. Output ONLY the spoken words, nothing else.' },
                   { inlineData: { mimeType: 'audio/wav', data: wavB64 } }
                 ]
               }],
@@ -2123,6 +2167,9 @@ function setupIpc() {
                 return { ok: true, text: '', silent: true, engine: 'gemini:' + gModel };
               }
             } else {
+              if (r.status === 404 || (r.status === 400 && /not found|unsupported|does not exist/i.test(JSON.stringify(j)))) {
+                deadSttModels.add(gModel);
+              }
               if (prov === activeProv || !lastHttpStatus) {
                 lastHttpStatus = r.status;
                 lastHttpErr = (j && j.error && j.error.message) || '';
@@ -2377,6 +2424,18 @@ function setupIpc() {
       try { liveAbortController.abort(); } catch (_) {}
       liveAbortController = null;
     }
+    if (ttsAbortController) {
+      try { ttsAbortController.abort(); } catch (_) {}
+      ttsAbortController = null;
+    }
+    return { ok: true };
+  });
+
+  ipcMain.handle('live:tts-abort', () => {
+    if (ttsAbortController) {
+      try { ttsAbortController.abort(); } catch (_) {}
+      ttsAbortController = null;
+    }
     return { ok: true };
   });
 
@@ -2456,6 +2515,26 @@ function setupIpc() {
     if (/^(?:system:)|(?:naayf|zira|david|desktop|espeak|hazel|mark|richard)/i.test(selectedVoiceRaw)) {
       selectedVoiceRaw = 'gemini:Orus';
     }
+    const cacheKey = selectedVoiceRaw + '|' + langHint + '|' + spokenText;
+    if (spokenText.length <= 240 && ttsPreviewCache.has(cacheKey)) {
+      return ttsPreviewCache.get(cacheKey);
+    }
+    if (ttsAbortController) {
+      try { ttsAbortController.abort(); } catch (_) {}
+    }
+    const ttsAc = new AbortController();
+    ttsAbortController = ttsAc;
+    const cacheAndReturn = (obj) => {
+      if (obj && obj.ok && spokenText.length <= 240 && obj.audioBase64) {
+        if (ttsPreviewCache.size >= 60) {
+          const oldest = ttsPreviewCache.keys().next().value;
+          if (oldest) ttsPreviewCache.delete(oldest);
+        }
+        ttsPreviewCache.set(cacheKey, obj);
+      }
+      return obj;
+    };
+
     const [selProv, ...selRest] = selectedVoiceRaw.includes(':') ? selectedVoiceRaw.split(':') : ['', selectedVoiceRaw];
     const selVoiceName = selRest.join(':').trim();
 
@@ -2476,6 +2555,7 @@ function setupIpc() {
         ? [[selVoiceName, 'eleven_flash_v2_5'], [selVoiceName, 'eleven_multilingual_v2']]
         : [['JBFqnCBsd6RMkjVDRZzb', 'eleven_flash_v2_5'], ['nPczCjzI2devNBz1zQrb', 'eleven_multilingual_v2']];
       for (const [voiceId, elModel] of elOrder) {
+        if (ttsAc.signal.aborted) return { ok: false, aborted: true };
         try {
           const res = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + voiceId + '?output_format=mp3_44100_128', {
             method: 'POST',
@@ -2484,7 +2564,7 @@ function setupIpc() {
               'xi-api-key': elevenKey.trim(),
               'Accept': 'audio/mpeg'
             },
-            signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined,
+            signal: ttsAc.signal,
             body: JSON.stringify({
               text: spokenText,
               model_id: elModel,
@@ -2494,12 +2574,12 @@ function setupIpc() {
           if (res.ok) {
             const buf = Buffer.from(await res.arrayBuffer());
             if (buf.length > 200) {
-              return { ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/mpeg', engine: 'elevenlabs-claude-buttery:' + voiceId };
+              return cacheAndReturn({ ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/mpeg', engine: 'elevenlabs-claude-buttery:' + voiceId });
             }
           } else if (res.status === 401 || res.status === 403 || res.status === 429) {
             break;
           }
-        } catch (_) { /* try next */ }
+        } catch (_) { if (ttsAc.signal.aborted) return { ok: false, aborted: true }; }
       }
     }
 
@@ -2514,17 +2594,21 @@ function setupIpc() {
       const discoveredTts = (Array.isArray(cachedModels) ? cachedModels : [])
         .map((m) => stripModelPrefix(m && m.id))
         .filter((id) => /tts/i.test(id));
-      const baseTts = ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-tts', ...discoveredTts];
-      const orderedBase = cachedTtsModel
+      // Flash-first for ultra-fast preview & live response latency; skip models known to 404/fail
+      const baseTts = ['gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-tts', ...discoveredTts, 'gemini-2.5-pro-preview-tts']
+        .filter((m) => !deadTtsModels.has(m));
+      const orderedBase = (cachedTtsModel && !deadTtsModels.has(cachedTtsModel))
         ? [cachedTtsModel, ...baseTts.filter((m) => m !== cachedTtsModel)]
         : baseTts;
       const ttsModels = [...new Set(orderedBase)];
       const preferredGemVoice = mappedGeminiVoice || 'Orus';
-      const voiceCandidates = [...new Set([preferredGemVoice, 'Orus', 'Umbriel', 'Enceladus', 'Charon'])].slice(0, 2);
+      const voiceCandidates = [...new Set([preferredGemVoice, 'Orus'])];
       let errNote = '';
       for (const ttsModel of ttsModels) {
+        if (ttsAc.signal.aborted) return { ok: false, aborted: true };
         let deadModel = false;
         for (const voiceName of voiceCandidates) {
+          if (ttsAc.signal.aborted) return { ok: false, aborted: true };
           try {
             let { res, data: j } = await fetchGoogleGenAi(geminiKey, ttsModel, {
               contents: [{ role: 'user', parts: [{ text: spokenText }] }],
@@ -2534,18 +2618,20 @@ function setupIpc() {
                   voiceConfig: { prebuiltVoiceConfig: { voiceName } }
                 }
               }
-            }, 12000);
+            }, ttsAc.signal, 6500);
             if (!res.ok && res.status === 400 && /voice/i.test(JSON.stringify(j))) {
               continue;
             }
             if (!res.ok) {
               const eMsg = redactSecrets((j && j.error && j.error.message) || ('HTTP ' + res.status));
               errNote = eMsg;
-              if (res.status === 429) {
+              if (res.status === 404 || res.status === 400) {
+                deadTtsModels.add(ttsModel);
+                if (cachedTtsModel === ttsModel) cachedTtsModel = null;
                 deadModel = true;
                 break;
               }
-              if (res.status === 404 || res.status === 400 || res.status === 401 || res.status === 403) {
+              if (res.status === 429 || res.status === 401 || res.status === 403) {
                 if (cachedTtsModel === ttsModel) cachedTtsModel = null;
                 deadModel = true;
                 break;
@@ -2566,15 +2652,17 @@ function setupIpc() {
                 const rateM = /rate=(\d+)/.exec(mime);
                 const sampleRate = rateM ? Math.max(8000, parseInt(rateM[1], 10) || 24000) : 24000;
                 const wavB64 = pcm24kToWavBase64(Buffer.from(rawB64, 'base64'), sampleRate);
-                return { ok: true, audioBase64: wavB64, mimeType: 'audio/wav', engine: 'gemini-buttery-tts:' + ttsModel + ':' + voiceName, crossProviderNote: note };
+                return cacheAndReturn({ ok: true, audioBase64: wavB64, mimeType: 'audio/wav', engine: 'gemini-buttery-tts:' + ttsModel + ':' + voiceName, crossProviderNote: note });
               }
-              return { ok: true, audioBase64: rawB64, mimeType: aud.inlineData.mimeType || 'audio/wav', engine: 'gemini-buttery-tts:' + ttsModel + ':' + voiceName, crossProviderNote: note };
+              return cacheAndReturn({ ok: true, audioBase64: rawB64, mimeType: aud.inlineData.mimeType || 'audio/wav', engine: 'gemini-buttery-tts:' + ttsModel + ':' + voiceName, crossProviderNote: note });
             }
-            // Empty audio parts (e.g. finishReason OTHER) -> try next TTS model without burning quota on same model
             errNote = cand0.finishReason ? ('finishReason ' + cand0.finishReason) : 'Empty audio response';
             deadModel = true;
             break;
-          } catch (e) { errNote = redactSecrets((e && e.message) || errNote); }
+          } catch (e) {
+            if (ttsAc.signal.aborted) return { ok: false, aborted: true };
+            errNote = redactSecrets((e && e.message) || errNote);
+          }
         }
         if (deadModel) continue;
       }
@@ -2594,6 +2682,7 @@ function setupIpc() {
       ];
       let errNote = '';
       for (const [ttsModel, voiceChoice] of oaiPairs) {
+        if (ttsAc.signal.aborted) return { ok: false, aborted: true };
         try {
           const bodyObj = {
             model: ttsModel,
@@ -2610,7 +2699,7 @@ function setupIpc() {
               'Content-Type': 'application/json',
               'Authorization': 'Bearer ' + openaiKey
             },
-            signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined,
+            signal: ttsAc.signal,
             body: JSON.stringify(bodyObj)
           });
           if (res.ok) {
@@ -2619,13 +2708,16 @@ function setupIpc() {
               const note = (selProv && selProv !== 'openai')
                 ? ('Playing via your active OpenAI neural voice (' + voiceChoice + ').')
                 : '';
-              return { ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/mpeg', engine: 'openai-buttery-tts:' + ttsModel + ':' + voiceChoice, crossProviderNote: note };
+              return cacheAndReturn({ ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/mpeg', engine: 'openai-buttery-tts:' + ttsModel + ':' + voiceChoice, crossProviderNote: note });
             }
           } else {
             errNote = 'HTTP ' + res.status;
             if (res.status === 401 || res.status === 403 || res.status === 429) break;
           }
-        } catch (e) { errNote = redactSecrets((e && e.message) || errNote); }
+        } catch (e) {
+          if (ttsAc.signal.aborted) return { ok: false, aborted: true };
+          errNote = redactSecrets((e && e.message) || errNote);
+        }
       }
       return errNote ? { ok: false, reason: 'OpenAI TTS: ' + errNote } : null;
     };
@@ -2638,6 +2730,7 @@ function setupIpc() {
       const orVoice = mappedOpenAiVoice || 'ballad';
       let errNote = '';
       for (const orAudioModel of ['openai/gpt-4o-audio-preview', 'openai/gpt-4o-mini-audio-preview']) {
+        if (ttsAc.signal.aborted) return { ok: false, aborted: true };
         try {
           const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
             method: 'POST',
@@ -2647,7 +2740,7 @@ function setupIpc() {
               'HTTP-Referer': 'https://locally.app',
               'X-Title': 'Brief'
             },
-            signal: AbortSignal.timeout ? AbortSignal.timeout(14000) : undefined,
+            signal: ttsAc.signal,
             body: JSON.stringify({
               model: orAudioModel,
               modalities: ['text', 'audio'],
@@ -2665,12 +2758,15 @@ function setupIpc() {
             const j = await res.json();
             const aud = ((((j && j.choices) || [])[0] || {}).message || {}).audio;
             if (aud && aud.data) {
-              return { ok: true, audioBase64: aud.data, mimeType: 'audio/wav', engine: 'openrouter-buttery-audio:' + orAudioModel };
+              return cacheAndReturn({ ok: true, audioBase64: aud.data, mimeType: 'audio/wav', engine: 'openrouter-buttery-audio:' + orAudioModel });
             }
           } else {
             errNote = 'HTTP ' + res.status;
           }
-        } catch (e) { errNote = redactSecrets((e && e.message) || errNote); }
+        } catch (e) {
+          if (ttsAc.signal.aborted) return { ok: false, aborted: true };
+          errNote = redactSecrets((e && e.message) || errNote);
+        }
       }
       return errNote ? { ok: false, reason: 'OpenRouter TTS: ' + errNote } : null;
     };
@@ -2683,13 +2779,16 @@ function setupIpc() {
         : [tryGeminiTts, tryOpenAiTts, tryOpenRouterTts]);
     let lastTtsReason = '';
     for (const runTts of ttsRunners) {
+      if (ttsAc.signal.aborted) return { ok: false, aborted: true };
       const out = await runTts().catch(() => null);
+      if (out && out.aborted) return out;
       if (out && out.ok) return out;
       if (out && out.reason) lastTtsReason = out.reason;
     }
 
+    if (ttsAc.signal.aborted) return { ok: false, aborted: true };
     const winRtOut = await synthesizeWinRtNeuralTts(spokenText, langHint).catch(() => null);
-    if (winRtOut && winRtOut.ok) return winRtOut;
+    if (winRtOut && winRtOut.ok) return cacheAndReturn(winRtOut);
 
     if (!lastTtsReason && primaryProv === 'anthropic') {
       lastTtsReason = 'Anthropic has no audio endpoint — add a Gemini, OpenAI, or ElevenLabs key for neural voice.';
@@ -2716,7 +2815,7 @@ function setupIpc() {
         await new Promise((r) => setTimeout(r, 40));
       }
       if (!frameBase64 || mainShrunkOrUnfocused) {
-        const deskShot = await screenSvc.capture({ maxWidth: 1600, format: 'jpeg' }).catch(() => null);
+        const deskShot = await screenSvc.capture({ maxWidth: 1024, format: 'jpeg' }).catch(() => null);
         if (deskShot && deskShot.base64) {
           frameBase64 = deskShot.base64;
           frameMime = deskShot.mime || 'image/jpeg';
@@ -2830,16 +2929,21 @@ function setupIpc() {
         }
         contents.push({ role: 'user', parts: userParts });
 
-        // Locked Live Mode model: Gemini 3.5 Flash-Lite (FAST LOW thinking on quick voice turns, MEDIUM when vision frame is attached)
+        // Locked Live Mode model: Gemini 3.5 Flash-Lite (FAST LOW thinking + 9s hard timeout + dead-model skip)
         const needsDeepVision = !!(includeFrame && frameBase64);
-        const baseLiveOrder = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
-        const liveModelOrder = cachedLiveTurnModel
+        const discoveredFast = (Array.isArray(cachedModels) ? cachedModels : [])
+          .map((m) => stripModelPrefix(m && m.id))
+          .filter((id) => /flash-lite|flash/i.test(id) && !/tts|image|audio|live|thinking/i.test(id));
+        const baseLiveOrder = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', ...discoveredFast]
+          .filter((m, idx, arr) => arr.indexOf(m) === idx && !deadLiveModels.has(m));
+        const liveModelOrder = (cachedLiveTurnModel && !deadLiveModels.has(cachedLiveTurnModel))
           ? [cachedLiveTurnModel, ...baseLiveOrder.filter((m) => m !== cachedLiveTurnModel)]
-          : baseLiveOrder;
+          : (baseLiveOrder.length ? baseLiveOrder : ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash']);
         let lastErr = null;
         for (const mId of liveModelOrder) {
+          if (ac.signal.aborted) return { aborted: true };
           const tryGeminiOnce = async (withThinking) => {
-            const genCfg = { temperature: 0.52, maxOutputTokens: 512 };
+            const genCfg = { temperature: 0.52, maxOutputTokens: needsDeepVision ? 420 : 260 };
             if (withThinking) {
               if (mId.includes('3.5') || mId.includes('3.')) {
                 genCfg.thinkingConfig = { thinkingLevel: 'LOW' };
@@ -2851,9 +2955,10 @@ function setupIpc() {
               systemInstruction: { parts: [{ text: systemPrompt }] },
               contents,
               generationConfig: genCfg
-            }, ac.signal);
+            }, ac.signal, 9000);
           };
           let { res, data } = await tryGeminiOnce(true);
+          if (ac.signal.aborted) return { aborted: true };
           if (!res.ok && res.status === 400 && /thinking/i.test(JSON.stringify(data))) {
             ({ res, data } = await tryGeminiOnce(false));
           }
@@ -2866,21 +2971,27 @@ function setupIpc() {
           if (cachedLiveTurnModel === mId) cachedLiveTurnModel = null;
           const errMsg = (data && data.error && data.error.message) || ('HTTP ' + res.status);
           lastErr = new Error(errMsg);
-          if (res.status === 400 || res.status === 403 || res.status === 404 || /not found|not supported|deprecated/i.test(errMsg)) continue;
+          if (res.status === 404 || (res.status === 400 && /not found|not supported|deprecated|does not exist/i.test(errMsg))) {
+            deadLiveModels.add(mId);
+            continue;
+          }
+          if (res.status === 400 || res.status === 403 || /not found|not supported|deprecated/i.test(errMsg)) continue;
           break;
         }
+        if (ac.signal.aborted) return { aborted: true };
         // Fallback through GeminiClient router (handles runtime candidate aliases + Vertex fallback cleanly)
         try {
           const routerResp = await gemini.gemini.generate('gemini-3.5-flash-lite', {
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents,
-            generationConfig: { temperature: 0.55, maxOutputTokens: 1024 }
-          }, { signal: ac.signal, key: geminiKey, timeoutMs: 45000 });
+            generationConfig: { temperature: 0.52, maxOutputTokens: 360 }
+          }, { signal: ac.signal, key: geminiKey, timeoutMs: 12000 });
           const rCand = (routerResp && Array.isArray(routerResp.candidates) && routerResp.candidates[0]) || {};
           const rParts = (rCand.content && Array.isArray(rCand.content.parts)) ? rCand.content.parts : [];
           const rTxt = rParts.filter((p) => p && !p.thought && p.text).map((p) => p.text).join('').trim();
           if (rTxt) return { text: rTxt, model: 'gemini-3.5-flash-lite' };
         } catch (e) {
+          if (ac.signal.aborted) return { aborted: true };
           lastErr = e || lastErr;
         }
         const fallbackOut = await callActiveProviderFallback(turnUserText, includeFrame, 'gemini').catch(() => null);

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b1020"/>
+      <stop offset="100%" stop-color="#141824"/>
+    </linearGradient>
+    <linearGradient id="accent1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d97757"/>
+      <stop offset="100%" stop-color="#60a5fa"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" rx="20" fill="url(#bg1)"/>
+  <!-- Phone Frame -->
+  <rect x="210" y="22" width="220" height="316" rx="28" fill="#141413" stroke="#334155" stroke-width="2.5"/>
+  <!-- Top Bar with [Chat | Code </>] -->
+  <circle cx="242" cy="54" r="13" fill="#232321" stroke="#475569" stroke-width="1"/>
+  <path d="M236 52h12M236 57h8" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round"/>
+  <rect x="278" y="41" width="84" height="26" rx="13" fill="#232321" stroke="#475569" stroke-width="1"/>
+  <rect x="321" y="44" width="38" height="20" rx="10" fill="#d97757"/>
+  <text x="299" y="58" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="10" font-weight="600" text-anchor="middle">Chat</text>
+  <text x="340" y="58" fill="#ffffff" font-family="system-ui,sans-serif" font-size="10" font-weight="700" text-anchor="middle">&lt;/&gt;</text>
+  <circle cx="398" cy="54" r="13" fill="#232321" stroke="#475569" stroke-width="1"/>
+  <path d="M394 54h8M398 50v8" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Claude Starburst & Greeting -->
+  <circle cx="320" cy="116" r="18" fill="#d97757" fill-opacity="0.16"/>
+  <path d="M320 103v26M307 116h26M311 107l18 18M329 107l-18 18" stroke="#d97757" stroke-width="2.8" stroke-linecap="round"/>
+  <text x="320" y="156" fill="#f4f1ea" font-family="Georgia,serif" font-size="15" font-weight="600" text-anchor="middle">Brief Code on Phone</text>
+  <!-- Motion Wave Arcs -->
+  <path d="M130 140c22-24 44-24 62 0" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
+  <path d="M448 140c18-24 40-24 62 0" stroke="#d97757" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
+  <!-- Rounded-Square Composer Card -->
+  <rect x="226" y="218" width="188" height="96" rx="18" fill="#1e1e1c" stroke="#475569" stroke-width="1.4"/>
+  <text x="242" y="244" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11.5">Ask Brief to code or fix...</text>
+  <!-- Bottom Action Row Inside Square -->
+  <circle cx="246" cy="292" r="13" fill="#2b2b28"/>
+  <path d="M246 287v10M241 292h10" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round"/>
+  <rect x="266" y="280" width="44" height="24" rx="12" fill="#2b2b28"/>
+  <text x="288" y="296" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="9.5" font-weight="600" text-anchor="middle">Mode</text>
+  <circle cx="332" cy="292" r="13" fill="#2b2b28"/>
+  <rect x="329" y="285" width="6" height="9" rx="3" stroke="#e2e8f0" stroke-width="1.6"/>
+  <circle cx="364" cy="292" r="13" fill="#2b2b28"/>
+  <path d="M360 290v4M364 287v10M368 290v4" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="395" cy="292" r="14" fill="#d97757"/>
+  <path d="M395 298v-11M390 292l5-5 5 5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

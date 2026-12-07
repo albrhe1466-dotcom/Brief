@@ -1,37 +1,37 @@
 {
-  "version": "2.2.5",
-  "build": 248,
+  "version": "2.2.6",
+  "build": 250,
   "releasedAt": "2026-12-07",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.5/Brief-Android-v2.2.5.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.5/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.5/Brief-Linux-x64.deb",
-  "headline": "Brief v2.2.5 (Official Release) — All Cloud Neural Voices, Multi-Line Dictation, Provider Phone UIs & Brief Cloud Vault",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.6/Brief-Android-v2.2.6.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.6/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.6/Brief-Linux-x64.deb",
+  "headline": "Brief v2.2.6 (Official Release) — Rounded-Square Android Phone UI, Claude Code on Phones, Real Google Browser OAuth & Fast Live Work",
   "bullets": [
-    "All 46 Cloud Neural Voices Audible (Microsoft Naayf Permanently Removed): Fixed Content-Security-Policy media playback and neural voice routing so every Gemini (30), OpenAI (11), and ElevenLabs (5) voice plays audibly in Settings Preview and Live Mode.",
-    "Multi-Line Downward Voice Dictation: Spoken paragraphs wrap and expand smoothly onto new lines inside the Chat/Code composer and Live subtitles without deleting earlier sentences.",
-    "Provider-Specific Phone UIs & Full Desktop Tablets: Clean native mobile layouts tailored for Claude, OpenAI, and Gemini on phones while tablets stay identical to Computer UI with touchscreen scrolling.",
-    "Brief Cloud Vault, Forgot Password & Dual 2FA + Windows Icon Fix: Sign in or recover passwords with Google or Regular Email without blocking, restore saved API keys automatically upon login, crisp multi-frame Windows icon, and 0 IDE diagnostics on app.html."
+    "Rounded-Square Android Phone UI + Claude Code on Phones: Clean 2-row rounded-square composer fits every phone with zero clipping, always-clickable Send & X buttons, a [Chat | </> Code] switcher in the phone header, and 60–120fps animations across phones and tablets.",
+    "Official Google Browser OAuth 2.0 + Mandatory Cloud Gate: Clicking Google opens real Google sign-in directly in your browser for new and returning users while keeping your saved keys protected behind Brief Cloud on launch and updates.",
+    "Instant Cancellable Voice Previews: Flash-first voice synthesis with short-phrase caching plays smoothly in Settings and stops immediately when you close Settings or switch tabs.",
+    "Fixed Interrupt Brief & Upgraded Live Work: Removed the square icon so it reads 'Interrupt Brief', fixed microphone auto-restart after interrupting, and upgraded Live Mode & Live Work to act fast and smart without multi-minute thinking stalls."
   ],
   "photos": [
     {
-      "src": "assets/news-v107-themes.png",
-      "tag": "Brief Official Release · v2.2.5",
-      "title": "All 46 Cloud Voices & Native Phone Provider Themes",
-      "caption": "Gemini, OpenAI, and ElevenLabs voices preview and speak crisply alongside dedicated Claude, OpenAI, and Gemini phone layouts."
+      "src": "assets/news-v226-android-ui.svg",
+      "tag": "Phone UI & Animations · v2.2.6",
+      "title": "Rounded-Square Android Phone UI & Claude Code",
+      "caption": "Fits cleanly on every phone with always-clickable Send & X controls, topbar [Chat | </> Code] toggle, and smooth 60–120fps animations."
     },
     {
-      "src": "assets/news-v213-voice-memo.svg",
-      "tag": "Voice Dictation · Build 248",
-      "title": "Multi-Line Expanding Speech-to-Text Composer",
-      "caption": "Speak long 50+ word paragraphs continuously with smooth downward line wrapping and live scrolling waveform."
+      "src": "assets/news-v226-google-oauth.svg",
+      "tag": "Google OAuth 2.0 · Build 250",
+      "title": "Real Google Browser Sign-In & Cloud Vault Gate",
+      "caption": "Opens official Google sign-in directly in your browser for new or returning users and locks Brief Cloud behind mandatory authentication."
     },
     {
-      "src": "assets/news-v213-web-search.svg",
-      "tag": "Brief Cloud Vault · v2.2.5",
-      "title": "Google & Regular Email 2FA + Saved API Key Sync",
-      "caption": "Encrypted local-first Brief Cloud Vault with non-blocking 6-digit verification, Forgot Password recovery, and instant API key restoration."
+      "src": "assets/news-v226-live-fast.svg",
+      "tag": "Live Speed & Voice · v2.2.6",
+      "title": "Fast Live Work, Interrupt Brief & Cancellable Previews",
+      "caption": "Instant Live replies, upgraded fast Live Work execution, clean Interrupt Brief mic recovery, and zero late voice previews after closing Settings."
     }
   ]
 }

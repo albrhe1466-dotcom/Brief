@@ -59,6 +59,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.ByteArrayInputStream
 import java.net.URLEncoder
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -87,12 +89,34 @@ class MainActivity : AppCompatActivity() {
     private var liveModeActive: Boolean = false
     @Volatile
     private var liveActiveCall: okhttp3.Call? = null
+    @Volatile
+    private var liveTtsCall: okhttp3.Call? = null
+    @Volatile
+    private var liveTtsSeq: Long = 0L
     private var androidTts: TextToSpeech? = null
     @Volatile
     private var liveTtsDone: CompletableDeferred<Boolean>? = null
+    @Volatile
+    private var pendingGoogleOAuthVerifier: String = ""
+    @Volatile
+    private var pendingGoogleOAuthState: String = ""
+    @Volatile
+    private var pendingGoogleOAuthDeferred: CompletableDeferred<JSONObject>? = null
+    private val ttsPreviewCache = java.util.Collections.synchronizedMap(
+        object : LinkedHashMap<String, JSONObject>(32, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, JSONObject>?): Boolean = size > 32
+        }
+    )
     private val updateHttp: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(120, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
+        .build()
+    private val fastHttp: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(6, TimeUnit.SECONDS)
+        .readTimeout(12, TimeUnit.SECONDS)
+        .callTimeout(14, TimeUnit.SECONDS)
         .followRedirects(true)
         .followSslRedirects(true)
         .build()
@@ -235,7 +259,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=248")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=250")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -300,7 +324,33 @@ class MainActivity : AppCompatActivity() {
         }
         androidTts = null
         runCatching { liveActiveCall?.cancel() }
+        runCatching { liveTtsCall?.cancel() }
+        pendingGoogleOAuthDeferred?.cancel()
         super.onDestroy()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleGoogleOAuthRedirectIntent(intent)
+    }
+
+    private fun handleGoogleOAuthRedirectIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme != "com.brief.desktop" || data.host != "oauth2callback") return
+        val err = data.getQueryParameter("error")
+        val code = data.getQueryParameter("code")
+        val st = data.getQueryParameter("state")
+        val def = pendingGoogleOAuthDeferred ?: return
+        if (!err.isNullOrBlank()) {
+            def.complete(JSONObject().put("ok", false).put("error", "Google sign-in was canceled ($err)."))
+            return
+        }
+        if (st != pendingGoogleOAuthState || code.isNullOrBlank()) {
+            def.complete(JSONObject().put("ok", false).put("error", "Invalid Google sign-in response state."))
+            return
+        }
+        def.complete(JSONObject().put("ok", true).put("code", code))
     }
 
     override fun onResume() {
@@ -493,12 +543,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.2.5"
+        val actualVersionName = pkgInfo?.versionName ?: "2.2.6"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 248
+            pkgInfo?.versionCode ?: 250
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -716,7 +766,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.5")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.6")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()
@@ -1259,6 +1309,7 @@ class MainActivity : AppCompatActivity() {
             liveModeActive = active
             if (!active) {
                 runCatching { liveActiveCall?.cancel() }
+                runCatching { liveTtsCall?.cancel() }
                 runCatching { androidTts?.stop() }
                 liveTtsDone?.complete(false)
             }
@@ -1268,9 +1319,171 @@ class MainActivity : AppCompatActivity() {
         fun abortLiveMode(): String {
             runCatching { liveActiveCall?.cancel() }
             liveActiveCall = null
+            runCatching { liveTtsCall?.cancel() }
+            liveTtsCall = null
             runCatching { androidTts?.stop() }
             liveTtsDone?.complete(false)
             return JSONObject().put("ok", true).toString()
+        }
+
+        @JavascriptInterface
+        fun abortLiveTts(): String {
+            liveTtsSeq++
+            runCatching { liveTtsCall?.cancel() }
+            liveTtsCall = null
+            runCatching { androidTts?.stop() }
+            liveTtsDone?.complete(false)
+            return JSONObject().put("ok", true).toString()
+        }
+
+        @JavascriptInterface
+        fun getGoogleOAuthStatusJson(): String {
+            val cid = (uiPrefs.getString("google_oauth_client_id", "") ?: "").trim()
+            val csec = (uiPrefs.getString("google_oauth_client_secret", "") ?: "").trim()
+            val masked = if (cid.length > 14) "${cid.take(8)}...${cid.takeLast(8)}" else cid
+            return JSONObject()
+                .put("configured", cid.isNotBlank())
+                .put("clientIdMasked", masked)
+                .put("hasSecret", csec.isNotBlank())
+                .put("redirectUri", "com.brief.desktop://oauth2callback")
+                .toString()
+        }
+
+        @JavascriptInterface
+        fun configureGoogleOAuthJson(payloadJson: String): String {
+            val p = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
+            val cid = p.optString("clientId").trim()
+            val csec = p.optString("clientSecret").trim()
+            if (cid.isBlank() || !cid.contains(".apps.googleusercontent.com")) {
+                return JSONObject().put("ok", false).put("error", "Please enter a valid Google OAuth Client ID ending in .apps.googleusercontent.com").toString()
+            }
+            uiPrefs.edit()
+                .putString("google_oauth_client_id", cid)
+                .putString("google_oauth_client_secret", csec)
+                .apply()
+            return JSONObject().put("ok", true).toString()
+        }
+
+        @JavascriptInterface
+        fun cancelGoogleOAuthJson(): String {
+            pendingGoogleOAuthDeferred?.complete(JSONObject().put("ok", false).put("canceled", true).put("error", "Google sign-in canceled."))
+            pendingGoogleOAuthDeferred = null
+            return JSONObject().put("ok", true).toString()
+        }
+
+        @JavascriptInterface
+        fun startGoogleOAuthAsync(callId: String, payloadJson: String) {
+            val cid = (uiPrefs.getString("google_oauth_client_id", "") ?: "").trim()
+            val csec = (uiPrefs.getString("google_oauth_client_secret", "") ?: "").trim()
+            if (cid.isBlank()) {
+                resolveJsCall(
+                    callId,
+                    JSONObject()
+                        .put("ok", false)
+                        .put("needsOAuthSetup", true)
+                        .put("error", "Add your Google OAuth Desktop Client ID once to enable instant real Google browser sign-in.")
+                )
+                return
+            }
+            val verifierBytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
+            val verifier = Base64.encodeToString(verifierBytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+            val challengeBytes = MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII))
+            val challenge = Base64.encodeToString(challengeBytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+            val stateBytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
+            val stateToken = Base64.encodeToString(stateBytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+            val redirectUri = "com.brief.desktop://oauth2callback"
+
+            pendingGoogleOAuthVerifier = verifier
+            pendingGoogleOAuthState = stateToken
+            val deferred = CompletableDeferred<JSONObject>()
+            pendingGoogleOAuthDeferred?.complete(JSONObject().put("ok", false).put("canceled", true).put("error", "Replaced by new Google sign-in attempt."))
+            pendingGoogleOAuthDeferred = deferred
+
+            val authUrl = Uri.parse("https://accounts.google.com/o/oauth2/v2/auth").buildUpon()
+                .appendQueryParameter("client_id", cid)
+                .appendQueryParameter("redirect_uri", redirectUri)
+                .appendQueryParameter("response_type", "code")
+                .appendQueryParameter("scope", "openid email profile")
+                .appendQueryParameter("code_challenge", challenge)
+                .appendQueryParameter("code_challenge_method", "S256")
+                .appendQueryParameter("state", stateToken)
+                .appendQueryParameter("prompt", "select_account")
+                .build()
+                .toString()
+
+            runOnUiThread {
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl))) }
+                    .onFailure {
+                        deferred.complete(JSONObject().put("ok", false).put("error", "Could not open browser for Google sign-in."))
+                    }
+            }
+
+            lifecycleScope.launch {
+                val callbackRes = withTimeoutOrNull(180_000L) { deferred.await() }
+                    ?: JSONObject().put("ok", false).put("error", "Google sign-in timed out. Please try again.")
+                if (pendingGoogleOAuthDeferred === deferred) pendingGoogleOAuthDeferred = null
+                if (!callbackRes.optBoolean("ok", false)) {
+                    resolveJsCall(callId, callbackRes)
+                    return@launch
+                }
+                val code = callbackRes.optString("code")
+                val out = withContext(Dispatchers.IO) {
+                    val form = buildString {
+                        append("code=").append(URLEncoder.encode(code, "UTF-8"))
+                        append("&client_id=").append(URLEncoder.encode(cid, "UTF-8"))
+                        append("&redirect_uri=").append(URLEncoder.encode(redirectUri, "UTF-8"))
+                        append("&grant_type=authorization_code")
+                        append("&code_verifier=").append(URLEncoder.encode(verifier, "UTF-8"))
+                        if (csec.isNotBlank()) {
+                            append("&client_secret=").append(URLEncoder.encode(csec, "UTF-8"))
+                        }
+                    }
+                    val tokReq = Request.Builder()
+                        .url("https://oauth2.googleapis.com/token")
+                        .post(form.toRequestBody("application/x-www-form-urlencoded".toMediaType()))
+                        .build()
+                    var accessToken = ""
+                    var tokErr = ""
+                    runCatching {
+                        fastHttp.newCall(tokReq).execute().use { resp ->
+                            val j = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
+                            if (resp.isSuccessful && j != null) {
+                                accessToken = j.optString("access_token")
+                            } else {
+                                tokErr = j?.optString("error_description").orEmpty().ifBlank { j?.optString("error").orEmpty() }
+                            }
+                        }
+                    }
+                    if (accessToken.isBlank()) {
+                        return@withContext JSONObject().put("ok", false).put("error", tokErr.ifBlank { "Google token exchange failed." })
+                    }
+                    val infoReq = Request.Builder()
+                        .url("https://openidconnect.googleapis.com/v1/userinfo")
+                        .header("Authorization", "Bearer $accessToken")
+                        .build()
+                    var profile: JSONObject? = null
+                    runCatching {
+                        fastHttp.newCall(infoReq).execute().use { resp ->
+                            if (resp.isSuccessful) {
+                                profile = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
+                            }
+                        }
+                    }
+                    val email = profile?.optString("email").orEmpty().trim().lowercase()
+                    if (email.isBlank()) {
+                        return@withContext JSONObject().put("ok", false).put("error", "Could not read your Google email profile.")
+                    }
+                    JSONObject().put("ok", true).put(
+                        "profile",
+                        JSONObject()
+                            .put("email", email)
+                            .put("name", profile?.optString("name").orEmpty().ifBlank { email.substringBefore("@") })
+                            .put("picture", profile?.optString("picture").orEmpty())
+                            .put("sub", profile?.optString("sub").orEmpty())
+                    )
+                }
+                resolveJsCall(callId, out)
+            }
         }
 
         @JavascriptInterface
@@ -1301,8 +1514,23 @@ class MainActivity : AppCompatActivity() {
                 isFemaleWanted -> "nova"
                 else -> "ballad"
             }
+            val isShortPreview = text.length <= 160
+            val cacheKey = "$rawVoiceId|$text"
+            if (isShortPreview) {
+                ttsPreviewCache[cacheKey]?.let { cached ->
+                    resolveJsCall(callId, JSONObject(cached.toString()))
+                    return
+                }
+            }
+            val myTtsSeq = ++liveTtsSeq
             lifecycleScope.launch {
                 val resObj = withContext(Dispatchers.IO) {
+                    fun cacheAndReturn(obj: JSONObject): JSONObject {
+                        if (isShortPreview && obj.optBoolean("ok", false) && obj.optString("audioBase64").isNotBlank()) {
+                            ttsPreviewCache[cacheKey] = JSONObject(obj.toString())
+                        }
+                        return obj
+                    }
                     val elevenKey = vault.getAux("elevenlabs")
                     if (!elevenKey.isNullOrBlank() && (selProv.isBlank() || selProv == "elevenlabs")) {
                         val elOrder = if (selProv == "elevenlabs" && selVoice.isNotBlank()) {
@@ -1311,6 +1539,7 @@ class MainActivity : AppCompatActivity() {
                             listOf("JBFqnCBsd6RMkjVDRZzb" to "eleven_flash_v2_5", "nPczCjzI2devNBz1zQrb" to "eleven_multilingual_v2")
                         }
                         for ((voiceId, elModel) in elOrder) {
+                            if (myTtsSeq != liveTtsSeq) return@withContext JSONObject().put("ok", false).put("aborted", true)
                             val elBody = JSONObject().apply {
                                 put("text", text)
                                 put("model_id", elModel)
@@ -1323,19 +1552,21 @@ class MainActivity : AppCompatActivity() {
                                 .header("Accept", "audio/mpeg")
                                 .post(elBody.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
                                 .build()
-                            val call = updateHttp.newCall(req)
-                            liveActiveCall = call
+                            val call = fastHttp.newCall(req)
+                            liveTtsCall = call
                             val r = runCatching { call.execute() }.getOrNull()
                             if (r != null) {
                                 r.use { resp ->
                                     if (resp.isSuccessful) {
                                         val bytes = resp.body?.bytes()
                                         if (bytes != null && bytes.size > 200) {
-                                            return@withContext JSONObject()
-                                                .put("ok", true)
-                                                .put("audioBase64", Base64.encodeToString(bytes, Base64.NO_WRAP))
-                                                .put("mimeType", "audio/mpeg")
-                                                .put("engine", "elevenlabs-claude-buttery:$voiceId")
+                                            return@withContext cacheAndReturn(
+                                                JSONObject()
+                                                    .put("ok", true)
+                                                    .put("audioBase64", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                                                    .put("mimeType", "audio/mpeg")
+                                                    .put("engine", "elevenlabs-claude-buttery:$voiceId")
+                                            )
                                         }
                                     }
                                 }
@@ -1348,6 +1579,7 @@ class MainActivity : AppCompatActivity() {
                         if (openaiKey.isNullOrBlank()) return null
                         var outObj: JSONObject? = null
                         for ((ttsModel, voiceChoice) in listOf("gpt-4o-mini-tts" to mappedOpenAiVoice, "gpt-4o-mini-tts" to "ballad", "gpt-4o-mini-tts" to "ash", "tts-1" to (if (mappedOpenAiVoice in listOf("alloy", "ash", "coral", "echo", "fable", "onyx", "nova", "sage", "shimmer")) mappedOpenAiVoice else "fable")).distinct()) {
+                            if (myTtsSeq != liveTtsSeq) return null
                             val bodyObj = JSONObject().apply {
                                 put("model", ttsModel)
                                 put("voice", voiceChoice)
@@ -1362,8 +1594,8 @@ class MainActivity : AppCompatActivity() {
                                 .header("Authorization", "Bearer $openaiKey")
                                 .post(bodyObj.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
                                 .build()
-                            val call = updateHttp.newCall(req)
-                            liveActiveCall = call
+                            val call = fastHttp.newCall(req)
+                            liveTtsCall = call
                             val r = runCatching { call.execute() }.getOrNull()
                             if (r != null) {
                                 r.use { resp ->
@@ -1371,12 +1603,14 @@ class MainActivity : AppCompatActivity() {
                                         val bytes = resp.body?.bytes()
                                         if (bytes != null && bytes.size > 100) {
                                             val note = if (selProv.isNotBlank() && selProv != "openai") "Playing via your active OpenAI neural voice ($voiceChoice)." else ""
-                                            outObj = JSONObject()
-                                                .put("ok", true)
-                                                .put("audioBase64", Base64.encodeToString(bytes, Base64.NO_WRAP))
-                                                .put("mimeType", "audio/mpeg")
-                                                .put("engine", "openai-buttery-tts:$ttsModel:$voiceChoice")
-                                                .put("crossProviderNote", note)
+                                            outObj = cacheAndReturn(
+                                                JSONObject()
+                                                    .put("ok", true)
+                                                    .put("audioBase64", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                                                    .put("mimeType", "audio/mpeg")
+                                                    .put("engine", "openai-buttery-tts:$ttsModel:$voiceChoice")
+                                                    .put("crossProviderNote", note)
+                                            )
                                         }
                                     }
                                 }
@@ -1395,9 +1629,10 @@ class MainActivity : AppCompatActivity() {
                         val trimmedGem = geminiKey.trim()
                         val isVertex = trimmedGem.startsWith("AQ.", ignoreCase = true)
                         val gemVoices = listOf(mappedGeminiVoice, "Orus", "Umbriel", "Enceladus", "Charon").distinct().take(2)
-                        for (ttsModel in listOf("gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts", "gemini-3.1-flash-tts-preview")) {
+                        for (ttsModel in listOf("gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts")) {
                             var deadModel = false
                             for (voiceName in gemVoices) {
+                                if (myTtsSeq != liveTtsSeq) return@withContext JSONObject().put("ok", false).put("aborted", true)
                                 val bodyJson = JSONObject().apply {
                                     put("contents", JSONArray().put(JSONObject().apply {
                                         put("role", "user")
@@ -1415,8 +1650,8 @@ class MainActivity : AppCompatActivity() {
                                     .header("x-goog-api-key", trimmedGem)
                                     .post(bodyStr.toRequestBody("application/json; charset=utf-8".toMediaType()))
                                     .build()
-                                val call = updateHttp.newCall(req)
-                                liveActiveCall = call
+                                val call = fastHttp.newCall(req)
+                                liveTtsCall = call
                                 var gotCode = 0
                                 var gotBody = ""
                                 var succeeded = false
@@ -1434,8 +1669,10 @@ class MainActivity : AppCompatActivity() {
                                         .header("x-goog-api-key", trimmedGem)
                                         .post(bodyStr.toRequestBody("application/json; charset=utf-8".toMediaType()))
                                         .build()
+                                    val vxCall = fastHttp.newCall(vxReq)
+                                    liveTtsCall = vxCall
                                     runCatching {
-                                        updateHttp.newCall(vxReq).execute().use { vResp ->
+                                        vxCall.execute().use { vResp ->
                                             if (vResp.isSuccessful) {
                                                 gotCode = vResp.code
                                                 gotBody = vResp.body?.string().orEmpty()
@@ -1454,24 +1691,26 @@ class MainActivity : AppCompatActivity() {
                                             if (rawB64.isNotBlank()) {
                                                 val note = if (selProv.isNotBlank() && selProv != "gemini") "Playing via your active Gemini neural voice ($voiceName)." else ""
                                                 val mime = inlineData?.optString("mimeType", "audio/L16").orEmpty().lowercase()
-                                                return@withContext if (mime.contains("l16") || mime.contains("pcm")) {
-                                                    val rateM = Regex("rate=(\\d+)").find(mime)
-                                                    val sr = rateM?.groupValues?.get(1)?.toIntOrNull()?.coerceAtLeast(8000) ?: 24000
-                                                    val wavBytes = pcm24kToWavBytes(Base64.decode(rawB64, Base64.DEFAULT), sr)
-                                                    JSONObject()
-                                                        .put("ok", true)
-                                                        .put("audioBase64", Base64.encodeToString(wavBytes, Base64.NO_WRAP))
-                                                        .put("mimeType", "audio/wav")
-                                                        .put("engine", "gemini-buttery-tts:$ttsModel:$voiceName")
-                                                        .put("crossProviderNote", note)
-                                                } else {
-                                                    JSONObject()
-                                                        .put("ok", true)
-                                                        .put("audioBase64", rawB64)
-                                                        .put("mimeType", inlineData?.optString("mimeType") ?: "audio/wav")
-                                                        .put("engine", "gemini-buttery-tts:$ttsModel:$voiceName")
-                                                        .put("crossProviderNote", note)
-                                                }
+                                                return@withContext cacheAndReturn(
+                                                    if (mime.contains("l16") || mime.contains("pcm")) {
+                                                        val rateM = Regex("rate=(\\d+)").find(mime)
+                                                        val sr = rateM?.groupValues?.get(1)?.toIntOrNull()?.coerceAtLeast(8000) ?: 24000
+                                                        val wavBytes = pcm24kToWavBytes(Base64.decode(rawB64, Base64.DEFAULT), sr)
+                                                        JSONObject()
+                                                            .put("ok", true)
+                                                            .put("audioBase64", Base64.encodeToString(wavBytes, Base64.NO_WRAP))
+                                                            .put("mimeType", "audio/wav")
+                                                            .put("engine", "gemini-buttery-tts:$ttsModel:$voiceName")
+                                                            .put("crossProviderNote", note)
+                                                    } else {
+                                                        JSONObject()
+                                                            .put("ok", true)
+                                                            .put("audioBase64", rawB64)
+                                                            .put("mimeType", inlineData?.optString("mimeType") ?: "audio/wav")
+                                                            .put("engine", "gemini-buttery-tts:$ttsModel:$voiceName")
+                                                            .put("crossProviderNote", note)
+                                                    }
+                                                )
                                             }
                                         }
                                     }
@@ -1493,6 +1732,7 @@ class MainActivity : AppCompatActivity() {
                     val openrouterKey = vault.getKey(ProviderId.OPENROUTER)
                     if (!openrouterKey.isNullOrBlank()) {
                         for (orAudioModel in listOf("openai/gpt-4o-audio-preview", "openai/gpt-4o-mini-audio-preview")) {
+                            if (myTtsSeq != liveTtsSeq) return@withContext JSONObject().put("ok", false).put("aborted", true)
                             val bodyObj = JSONObject().apply {
                                 put("model", orAudioModel)
                                 put("modalities", JSONArray().put("text").put("audio"))
@@ -1508,8 +1748,8 @@ class MainActivity : AppCompatActivity() {
                                 .header("X-Title", "Brief")
                                 .post(bodyObj.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
                                 .build()
-                            val call = updateHttp.newCall(req)
-                            liveActiveCall = call
+                            val call = fastHttp.newCall(req)
+                            liveTtsCall = call
                             val r = runCatching { call.execute() }.getOrNull()
                             if (r != null) {
                                 r.use { resp ->
@@ -1517,11 +1757,13 @@ class MainActivity : AppCompatActivity() {
                                         val j = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
                                         val audData = j?.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optJSONObject("audio")?.optString("data").orEmpty()
                                         if (audData.isNotBlank()) {
-                                            return@withContext JSONObject()
-                                                .put("ok", true)
-                                                .put("audioBase64", audData)
-                                                .put("mimeType", "audio/wav")
-                                                .put("engine", "openrouter-buttery-audio:$orAudioModel")
+                                            return@withContext cacheAndReturn(
+                                                JSONObject()
+                                                    .put("ok", true)
+                                                    .put("audioBase64", audData)
+                                                    .put("mimeType", "audio/wav")
+                                                    .put("engine", "openrouter-buttery-audio:$orAudioModel")
+                                            )
                                         }
                                     }
                                 }
@@ -1529,8 +1771,12 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
 
-                    val spoke = speakAndroidButteryTts(text, langHint)
-                    JSONObject().put("ok", spoke).put("spokenNatively", spoke).put("engine", "android-buttery-tts").put("langHint", langHint)
+                    if (myTtsSeq != liveTtsSeq) {
+                        JSONObject().put("ok", false).put("aborted", true)
+                    } else {
+                        val spoke = speakAndroidButteryTts(text, langHint)
+                        JSONObject().put("ok", spoke).put("spokenNatively", spoke).put("engine", "android-buttery-tts").put("langHint", langHint)
+                    }
                 }
                 resolveJsCall(callId, resObj)
             }
@@ -1588,7 +1834,7 @@ class MainActivity : AppCompatActivity() {
                             val needsDeepVision = frameBase64.isNotBlank()
                             for (mId in listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-2.5-flash-lite", "gemini-2.5-flash")) {
                                 fun postOnce(withThinking: Boolean): Pair<Int, String> {
-                                    val genCfg = JSONObject().put("temperature", 0.52).put("maxOutputTokens", 512)
+                                    val genCfg = JSONObject().put("temperature", 0.52).put("maxOutputTokens", if (needsDeepVision) 420 else 260)
                                     if (withThinking) {
                                         if (mId.contains("3.")) {
                                             genCfg.put("thinkingConfig", JSONObject().put("thinkingLevel", "LOW"))
@@ -1607,7 +1853,7 @@ class MainActivity : AppCompatActivity() {
                                         .header("x-goog-api-key", trimmedGem)
                                         .post(bodyStr.toRequestBody("application/json; charset=utf-8".toMediaType()))
                                         .build()
-                                    val c = updateHttp.newCall(req)
+                                    val c = fastHttp.newCall(req)
                                     liveActiveCall = c
                                     var code = 0
                                     var bodyTxt = ""

@@ -16,6 +16,11 @@ const path = require('path');
 const crypto = require('crypto');
 const tls = require('tls');
 const net = require('net');
+const http = require('http');
+
+function b64Url(buf) {
+  return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
 
 function normEmail(raw) {
   return String(raw || '').trim().toLowerCase();
@@ -320,6 +325,8 @@ class AuthManager {
     this.logoPath = logoPath;
     this.data = { currentAccountId: null, accounts: [] };
     this.pendingOtps = new Map();
+    this._pendingOAuthServer = null;
+    this._pendingOAuthCancel = null;
     this.loaded = false;
   }
 
@@ -532,6 +539,7 @@ class AuthManager {
     if (this.data.accounts.some((a) => a.email === cleanEmail)) {
       return { ok: false, error: 'An account with this email already exists. Please sign in instead.' };
     }
+    const isFirstAccount = this.data.accounts.length === 0;
     const { salt, hash } = hashPassword(pwd);
     const id = 'acc_' + crypto.randomBytes(8).toString('hex');
     const resolvedChannel = channel === 'google' || channel === 'email' ? channel : detectEmailChannel(cleanEmail);
@@ -539,15 +547,253 @@ class AuthManager {
     this.data.accounts.push(acc);
     this.data.currentAccountId = id;
     this._save();
-    // Fresh profile starts with clean chats/keys and goes into Welcome tutorial
-    for (const p of ['gemini', 'openai', 'anthropic', 'openrouter']) {
-      try { this.keyStore.remove(p); } catch (_) {}
+    if (!isFirstAccount) {
+      // Subsequent new profiles start with isolated clean chats & API keys
+      for (const p of ['gemini', 'openai', 'anthropic', 'openrouter']) {
+        try { this.keyStore.remove(p); } catch (_) {}
+      }
+      try { this.keyStore.removeAuxiliary('elevenlabs'); } catch (_) {}
+      this.chatsStore.replace({ chats: [], projects: [], activeChatId: null });
     }
-    try { this.keyStore.removeAuxiliary('elevenlabs'); } catch (_) {}
-    this.chatsStore.replace({ chats: [], projects: [], activeChatId: null });
     this.settingsStore.set({ userName: cleanName });
     await this.syncCurrentAccountVault();
-    return { ok: true, needsOnboarding: true, account: { id, name: cleanName, email: cleanEmail, channel: resolvedChannel } };
+    return { ok: true, needsOnboarding: !isFirstAccount, account: { id, name: cleanName, email: cleanEmail, channel: resolvedChannel } };
+  }
+
+  async getGoogleOAuthConfig() {
+    let parsed = {};
+    try {
+      const raw = await this.keyStore.getAsync('brief-google-oauth');
+      if (raw) parsed = JSON.parse(raw);
+    } catch (_) {}
+    let bundled = {};
+    try {
+      const cfgPath = path.join(__dirname, '..', '..', 'assets', 'google-oauth.json');
+      if (fs.existsSync(cfgPath)) bundled = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    } catch (_) {}
+    const clientId = String(
+      parsed.clientId ||
+      process.env.BRIEF_GOOGLE_CLIENT_ID ||
+      bundled.clientId ||
+      (bundled.installed && bundled.installed.client_id) ||
+      ''
+    ).trim();
+    const clientSecret = String(
+      parsed.clientSecret ||
+      process.env.BRIEF_GOOGLE_CLIENT_SECRET ||
+      bundled.clientSecret ||
+      (bundled.installed && bundled.installed.client_secret) ||
+      ''
+    ).trim();
+    return { clientId, clientSecret, configured: !!clientId };
+  }
+
+  async configureGoogleOAuth({ clientId, clientSecret }) {
+    const cid = String(clientId || '').trim();
+    const csec = String(clientSecret || '').trim();
+    if (!cid || (!cid.includes('.apps.googleusercontent.com') && cid.length < 16)) {
+      return { ok: false, error: 'Enter a valid Google OAuth Desktop Client ID (ending in .apps.googleusercontent.com).' };
+    }
+    await this.keyStore.setAuxiliary('brief-google-oauth', JSON.stringify({ clientId: cid, clientSecret: csec }));
+    return { ok: true, status: await this.getGoogleOAuthConfig() };
+  }
+
+  async signInOrUpWithGoogleProfile({ email, name, picture, sub }) {
+    this._load();
+    const cleanEmail = normEmail(email);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+      return { ok: false, error: 'Google did not return a valid email address.' };
+    }
+    const cleanName = String(name || cleanEmail.split('@')[0] || 'User').trim().slice(0, 48);
+    let acc = this.data.accounts.find((a) => a.email === cleanEmail);
+    const isNew = !acc;
+    if (acc) {
+      await this.syncCurrentAccountVault().catch(() => {});
+      acc.name = cleanName || acc.name;
+      acc.channel = 'google';
+      if (sub) acc.googleSub = String(sub);
+      if (picture) acc.picture = String(picture);
+      acc.updatedAt = Date.now();
+      this.data.currentAccountId = acc.id;
+      this._save();
+      await this._restoreAccountVault(acc);
+    } else {
+      const isFirstAccount = this.data.accounts.length === 0;
+      const { salt, hash } = hashPassword(crypto.randomBytes(24).toString('hex'));
+      const id = 'acc_' + crypto.randomBytes(8).toString('hex');
+      acc = {
+        id,
+        email: cleanEmail,
+        name: cleanName,
+        channel: 'google',
+        googleSub: String(sub || ''),
+        picture: String(picture || ''),
+        salt,
+        hash,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      this.data.accounts.push(acc);
+      this.data.currentAccountId = id;
+      this._save();
+      if (!isFirstAccount) {
+        for (const p of ['gemini', 'openai', 'anthropic', 'openrouter']) {
+          try { this.keyStore.remove(p); } catch (_) {}
+        }
+        try { this.keyStore.removeAuxiliary('elevenlabs'); } catch (_) {}
+        this.chatsStore.replace({ chats: [], projects: [], activeChatId: null });
+      }
+      this.settingsStore.set({ userName: cleanName });
+      await this.syncCurrentAccountVault();
+    }
+    return {
+      ok: true,
+      isNew,
+      account: { id: acc.id, name: acc.name, email: acc.email, channel: 'google', picture: acc.picture || '' }
+    };
+  }
+
+  cancelGoogleOAuth() {
+    if (typeof this._pendingOAuthCancel === 'function') {
+      const fn = this._pendingOAuthCancel;
+      this._pendingOAuthCancel = null;
+      try { fn(); } catch (_) {}
+    }
+    if (this._pendingOAuthServer) {
+      try { this._pendingOAuthServer.close(); } catch (_) {}
+      this._pendingOAuthServer = null;
+    }
+    return { ok: true };
+  }
+
+  async startGoogleOAuthSignIn({ openExternal, onFocusWindow }) {
+    const cfg = await this.getGoogleOAuthConfig();
+    if (!cfg.configured || !cfg.clientId) {
+      return {
+        ok: false,
+        needsGoogleOAuthSetup: true,
+        error: 'Connect a Google OAuth Client ID once so Brief can open real Google Sign-In directly in your browser.'
+      };
+    }
+    this.cancelGoogleOAuth();
+    const state = crypto.randomBytes(16).toString('hex');
+    const codeVerifier = b64Url(crypto.randomBytes(32));
+    const codeChallenge = b64Url(crypto.createHash('sha256').update(codeVerifier).digest());
+
+    const resultHtml = (title, msg, ok) => `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070a12;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;"><div style="max-width:420px;padding:32px;border-radius:22px;background:#111827;border:1px solid rgba(148,163,184,0.22);text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.65);"><div style="font-size:38px;margin-bottom:12px;">${ok ? '✓' : '!'}</div><h2 style="margin:0 0 10px;font-size:21px;color:#fff;">${title}</h2><p style="margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;">${msg}</p></div></body></html>`;
+
+    return await new Promise((resolve) => {
+      let settled = false;
+      let timeoutId = null;
+      const server = http.createServer(async (req, res) => {
+        try {
+          const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
+          if (reqUrl.pathname !== '/oauth2/callback') {
+            res.writeHead(404);
+            res.end('Not found');
+            return;
+          }
+          const errParam = reqUrl.searchParams.get('error');
+          const code = reqUrl.searchParams.get('code');
+          const gotState = reqUrl.searchParams.get('state');
+          if (errParam) {
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end(resultHtml('Google Sign-In Canceled', 'Authentication was canceled (' + errParam.replace(/</g, '') + '). You can close this tab and return to Brief.', false));
+            return finish({ ok: false, canceled: true, error: 'Google Sign-In was canceled.' });
+          }
+          if (!code || gotState !== state) {
+            res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end(resultHtml('Verification Mismatch', 'Invalid OAuth callback state. Please close this tab and try again inside Brief.', false));
+            return finish({ ok: false, error: 'Google OAuth state verification failed.' });
+          }
+          const addr = server.address();
+          const port = addr && typeof addr === 'object' ? addr.port : 0;
+          const redirectUri = 'http://127.0.0.1:' + port + '/oauth2/callback';
+          const tokenBody = new URLSearchParams({
+            code,
+            client_id: cfg.clientId,
+            redirect_uri: redirectUri,
+            grant_type: 'authorization_code',
+            code_verifier: codeVerifier
+          });
+          if (cfg.clientSecret) tokenBody.set('client_secret', cfg.clientSecret);
+          const tokRes = await fetch('https://oauth2.googleapis.com/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: tokenBody.toString()
+          });
+          const tokData = await tokRes.json().catch(() => ({}));
+          if (!tokRes.ok || !tokData.access_token) {
+            const em = tokData.error_description || tokData.error || ('Token exchange HTTP ' + tokRes.status);
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end(resultHtml('Google Sign-In Failed', em, false));
+            return finish({ ok: false, error: em });
+          }
+          const uiRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+            headers: { 'Authorization': 'Bearer ' + tokData.access_token }
+          });
+          const profile = await uiRes.json().catch(() => ({}));
+          if (!uiRes.ok || !profile.email) {
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end(resultHtml('Google Profile Unavailable', 'Could not read your Google email profile.', false));
+            return finish({ ok: false, error: 'Could not read Google account profile.' });
+          }
+          const authOut = await this.signInOrUpWithGoogleProfile({
+            email: profile.email,
+            name: profile.name || profile.given_name || profile.email.split('@')[0],
+            picture: profile.picture || '',
+            sub: profile.sub || ''
+          });
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.end(resultHtml('Signed in to Brief!', 'Welcome, ' + String(profile.name || profile.email).replace(/</g, '') + '. You can close this browser tab and return to Brief.', true));
+          if (typeof onFocusWindow === 'function') {
+            try { onFocusWindow(); } catch (_) {}
+          }
+          return finish(authOut);
+        } catch (e) {
+          try {
+            res.writeHead(500, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end(resultHtml('Sign-In Error', String(e && e.message || e), false));
+          } catch (_) {}
+          return finish({ ok: false, error: e && e.message ? e.message : 'Google OAuth callback error.' });
+        }
+      });
+
+      const finish = (out) => {
+        if (settled) return;
+        settled = true;
+        if (timeoutId) clearTimeout(timeoutId);
+        this._pendingOAuthCancel = null;
+        if (this._pendingOAuthServer === server) this._pendingOAuthServer = null;
+        try { server.close(); } catch (_) {}
+        resolve(out);
+      };
+
+      this._pendingOAuthServer = server;
+      this._pendingOAuthCancel = () => finish({ ok: false, canceled: true, error: 'Google Sign-In canceled.' });
+
+      server.listen(0, '127.0.0.1', () => {
+        const addr = server.address();
+        const port = addr && typeof addr === 'object' ? addr.port : 0;
+        const redirectUri = 'http://127.0.0.1:' + port + '/oauth2/callback';
+        const authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+          client_id: cfg.clientId,
+          redirect_uri: redirectUri,
+          response_type: 'code',
+          scope: 'openid email profile',
+          code_challenge: codeChallenge,
+          code_challenge_method: 'S256',
+          state,
+          prompt: 'select_account'
+        }).toString();
+        Promise.resolve(openExternal(authUrl)).catch((err) => {
+          finish({ ok: false, error: 'Could not open browser for Google Sign-In: ' + (err && err.message ? err.message : err) });
+        });
+      });
+
+      server.on('error', (err) => finish({ ok: false, error: 'Loopback server failed: ' + err.message }));
+      timeoutId = setTimeout(() => finish({ ok: false, canceled: true, error: 'Google Sign-In timed out. Please try again.' }), 180000);
+    });
   }
 
   async _send2faEmail(toEmail, userName, code, purpose = 'signin') {

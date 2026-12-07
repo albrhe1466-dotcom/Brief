@@ -38,13 +38,17 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   testCustomModel: (modelId) => ipcRenderer.invoke('models:test', { modelId }),
   refreshModels: () => ipcRenderer.invoke('models:refresh'),
 
-  // Encrypted Accounts & Dual Google / Regular Email 2FA
+  // Encrypted Accounts, Dual 2FA & Official Google OAuth
   authStatus: () => ipcRenderer.invoke('auth:status'),
   authSignUp: (payload) => ipcRenderer.invoke('auth:signup', payload),
   authSignInStep1: (payload) => ipcRenderer.invoke('auth:signin-step1', payload),
   authVerify2fa: (payload) => ipcRenderer.invoke('auth:verify-2fa', payload),
   authForgotStep1: (payload) => ipcRenderer.invoke('auth:forgot-step1', payload),
   authForgotReset: (payload) => ipcRenderer.invoke('auth:forgot-reset', payload),
+  authGoogleOAuthStatus: () => ipcRenderer.invoke('auth:google-oauth-status'),
+  authConfigureGoogleOAuth: (payload) => ipcRenderer.invoke('auth:google-oauth-configure', payload),
+  authSignInGoogle: () => ipcRenderer.invoke('auth:google-signin'),
+  authCancelGoogle: () => ipcRenderer.invoke('auth:google-cancel'),
   authSignOut: () => ipcRenderer.invoke('auth:signout'),
   authMailerStatus: () => ipcRenderer.invoke('auth:mailer-status'),
   authConfigureMailer: (payload) => ipcRenderer.invoke('auth:configure-mailer', payload),
@@ -73,6 +77,7 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   runWork: (payload) => ipcRenderer.invoke('agent:work', payload),
   runLiveTurn: (payload) => ipcRenderer.invoke('live:turn', payload),
   synthesizeLiveVoice: (payload) => ipcRenderer.invoke('live:tts', payload),
+  abortLiveTts: () => ipcRenderer.invoke('live:tts-abort'),
   saveElevenLabsVoiceKey: (key) => ipcRenderer.invoke('live:elevenlabs-key', { key }),
   abortLiveMode: () => ipcRenderer.invoke('live:abort'),
   clearLiveDesktopHighlight: () => ipcRenderer.invoke('live:clear-highlight'),

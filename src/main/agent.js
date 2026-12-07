@@ -1705,7 +1705,7 @@ class AgentRunner extends EventEmitter {
   /**
    * Runs the full real multi-agent desktop pipeline (Strategist + Scout + Specialist + Precision Executor + QA Verifier).
    */
-  async runWork({ chatId, messages, task, attachments, webSearch, screenShare, workVisualMode, _testMinWorkMs, _testMaxWorkMs }) {
+  async runWork({ chatId, messages, task, attachments, webSearch, screenShare, workVisualMode, liveApprovedControl, _testMinWorkMs, _testMaxWorkMs }) {
     if (this.running) throw new Error('An agent task is already running. Press Stop first.');
     this.running = true;
     this.stopped = false;
@@ -1719,7 +1719,9 @@ class AgentRunner extends EventEmitter {
       ? 'background'
       : 'photos';
     const isBackgroundVisualMode = effectiveVisualMode === 'background';
+    const isLiveWork = !!liveApprovedControl;
     const configuredMax = Math.max(5, Math.min(400, Number(settings.maxSteps) || 240));
+    const maxStepsCap = isLiveWork ? Math.min(configuredMax, 12) : configuredMax;
     const agentModel = this.resolveModelForJob('agent');
     if (agentModel.id === 'auto') agentModel.id = 'gpt-6.1-terra';
     const fastModel = this.resolveModelForJob('fast');
@@ -1744,7 +1746,7 @@ class AgentRunner extends EventEmitter {
     const workRedirectMemory = buildRedirectMemoryReminder(messages);
     let finalAnswer = '';
     let errorNote = null;
-    let maxSteps = configuredMax;
+    let maxSteps = maxStepsCap;
 
     const elapsedNowLabel = () => formatWorkedTime(Date.now() - workStartMs);
 
@@ -1921,7 +1923,7 @@ class AgentRunner extends EventEmitter {
       const specialistModelId = (roster.specialist && !/computer-use/i.test(roster.specialist)) ? roster.specialist : (plannerModel.id || agentModel.id);
       const scoutModelId = (roster.scout && !/computer-use/i.test(roster.scout)) ? roster.scout : (fastModel.id || agentModel.id);
       const criticModelId = (roster.critic && !/computer-use/i.test(roster.critic)) ? roster.critic : specialistModelId;
-      const runParallelSpecialist = enableParallel && settings.usePlanner !== false && taskProfile.isDeepBuildTask && specialistModelId && specialistModelId !== agentModel.id && !this.isModelCoolingDown(specialistModelId);
+      const runParallelSpecialist = !isLiveWork && enableParallel && settings.usePlanner !== false && taskProfile.isDeepBuildTask && specialistModelId && specialistModelId !== agentModel.id && !this.isModelCoolingDown(specialistModelId);
       const crewList = runParallelSpecialist
         ? [
             this.gemini.generate(specialistModelId, {
@@ -2182,7 +2184,8 @@ class AgentRunner extends EventEmitter {
 
         let json;
         let streamedAnyThought = false;
-        const workTCfg = buildThinkingConfig(activeStepModel, settings.thinkingLevel || 'medium', this.getModels());
+        const tNormWork = isLiveWork ? 'low' : String(settings.thinkingLevel || 'medium').toLowerCase();
+        const workTCfg = buildThinkingConfig(activeStepModel, tNormWork, this.getModels());
         const workPayload = {
           systemInstruction: { parts: [{ text: sysPrompt }] },
           contents: compactHistoryForLongRun(pruneHistoryScreenshots(contents, 2)),
@@ -2194,9 +2197,10 @@ class AgentRunner extends EventEmitter {
         forceToolNextTurn = false;
         if (workTCfg) workPayload.generationConfig = { thinkingConfig: workTCfg };
 
-        const tNormWork = String(settings.thinkingLevel || 'medium').toLowerCase();
-        const workTimeoutMs = tNormWork === 'ultra' ? 150000 : (tNormWork === 'extra' ? 95000 : (isFastWork ? 20000 : 55000));
-        let workUseDirectGenerate = isFastWork; // Flash-Lite / Flash / Low use direct generateContent for fastest zero-stall tool calls!
+        const workTimeoutMs = isLiveWork
+          ? 14000
+          : (tNormWork === 'ultra' ? 120000 : (tNormWork === 'extra' ? 75000 : (isFastWork ? 16000 : 30000)));
+        let workUseDirectGenerate = isFastWork || isLiveWork; // Flash-Lite / Flash / Live Work use direct generateContent for fastest zero-stall tool calls!
         for (let transientTry = 0; transientTry < 4; transientTry++) {
           if (this.stopped) throw abortError();
           try {

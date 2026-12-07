@@ -9477,6 +9477,34 @@
         #070a12;
     }
     #view-auth.active { display: block !important; }
+    body.auth-locked #sidebar,
+    body.auth-locked #icon-rail,
+    body.auth-locked #mobile-top-bar {
+      pointer-events: none;
+    }
+    body.auth-locked #auth-top-back-btn.is-root-signin {
+      display: none !important;
+    }
+    @keyframes authCardEntrance {
+      0% { opacity: 0; transform: translateY(22px) scale(0.965); filter: blur(6px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    @keyframes authPanelFadeSlide {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes authGoogleSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes authGooglePulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(66, 133, 244, 0.35); }
+      50% { transform: scale(1.05); box-shadow: 0 0 28px 6px rgba(66, 133, 244, 0.28); }
+    }
+    @keyframes authUnlockExit {
+      0% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.03); filter: blur(5px); }
+    }
     .auth-card {
       width: 100%;
       max-width: 446px;
@@ -9489,6 +9517,13 @@
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
       color: #f8fafc;
+      animation: authCardEntrance 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .auth-card.is-unlocking {
+      animation: authUnlockExit 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+    .auth-panel-anim {
+      animation: authPanelFadeSlide 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .auth-top-bar {
       display: flex;
@@ -9722,6 +9757,58 @@
       color: #cbd5e1;
     }
     .auth-mailer-details summary { cursor: pointer; font-weight: 600; color: #93c5fd; }
+    .auth-google-orbital-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 12px 6px 4px;
+      gap: 12px;
+    }
+    .auth-google-orbital {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.85);
+      animation: authGooglePulse 2.1s ease-in-out infinite;
+    }
+    .auth-google-orbital::before {
+      content: "";
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      background: conic-gradient(#4285F4 0deg 90deg, #EA4335 90deg 180deg, #FBBC05 180deg 270deg, #34A853 270deg 360deg);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2.5px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2.5px));
+      animation: authGoogleSpin 1.4s linear infinite;
+    }
+    .auth-google-setup-box {
+      width: 100%;
+      text-align: left;
+      margin-top: 4px;
+      padding: 13px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(96, 165, 250, 0.28);
+      background: rgba(30, 58, 138, 0.14);
+      font-size: 12.2px;
+      color: #dbeafe;
+      line-height: 1.5;
+    }
+    .auth-google-setup-box input {
+      width: 100%;
+      margin-top: 7px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(9, 13, 24, 0.9);
+      color: #ffffff;
+      font-size: 12.8px;
+      outline: none;
+    }
     .sidebar-account-btn {
       width: 100%;
       display: flex;
@@ -9754,13 +9841,69 @@
     .sidebar-account-name { font-size: 12.5px; font-weight: 600; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sidebar-account-sub { font-size: 10.5px; color: #93c5fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* Portrait phone compact scaling & touchscreen tablet fit (v2.2.5) */
+    /* Portrait phone compact scaling & touchscreen tablet fit + 60fps Phone/Tablet animations (v2.2.6) */
     @media (max-width: 900px) {
       .modal-card { width: min(94vw, 560px) !important; max-height: 90dvh !important; }
       .gate-card, .auth-card { width: min(94vw, 480px) !important; max-width: calc(100vw - 20px) !important; padding: 20px 16px !important; }
       #top-header { gap: 4px !important; padding: 0 8px !important; overflow-x: auto; scrollbar-width: none; }
       #top-header::-webkit-scrollbar { display: none; }
       .header-pill-btn { padding: 5px 8px !important; font-size: 11.5px !important; flex: 0 0 auto; }
+    }
+    @keyframes phoneMsgIn {
+      0% { opacity: 0; transform: translateY(12px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes phoneModalSpring {
+      0% { opacity: 0; transform: translateY(20px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes phonePopoverUp {
+      0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    html[data-device="phone"] .msg-row,
+    html[data-device="tablet"] .msg-row {
+      animation: phoneMsgIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    html[data-device="phone"] .modal-box.open,
+    html[data-device="tablet"] .modal-box.open {
+      animation: phoneModalSpring 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    html[data-device="phone"] #model-popover.open,
+    html[data-device="phone"] #perm-popover.open,
+    html[data-device="phone"] #attach-popover.open,
+    html[data-device="tablet"] #model-popover.open,
+    html[data-device="tablet"] #perm-popover.open,
+    html[data-device="tablet"] #attach-popover.open {
+      animation: phonePopoverUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    html[data-device="phone"] .modal-box {
+      width: calc(100vw - 14px) !important;
+      max-width: calc(100vw - 14px) !important;
+      max-height: calc(100dvh - 24px) !important;
+      border-radius: 20px !important;
+    }
+    html[data-device="phone"] .modal-head {
+      padding: 12px 14px !important;
+      position: relative;
+      z-index: 4;
+      flex-shrink: 0;
+    }
+    html[data-device="phone"] .modal-title {
+      font-size: 15.5px !important;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    html[data-device="phone"] .modal-head .icon-btn,
+    html[data-device="phone"] .modal-head .modal-close-btn {
+      width: 40px !important;
+      height: 40px !important;
+      min-width: 40px !important;
+      min-height: 40px !important;
+      flex-shrink: 0 !important;
+      position: relative !important;
+      z-index: 8 !important;
+      touch-action: manipulation !important;
     }
     html[data-device="tablet"] .modal-card,
     html[data-device="phone"] .modal-card { width: min(94vw, 560px) !important; max-height: 90dvh !important; }
@@ -9864,8 +10007,8 @@
       background: transparent;
     }
     .phone-top-circle-btn {
-      width: 40px;
-      height: 40px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.12);
       background: rgba(255, 255, 255, 0.08);
@@ -9875,8 +10018,46 @@
       justify-content: center;
       cursor: pointer;
       flex: 0 0 auto;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease;
     }
-    .phone-top-circle-btn:active { transform: scale(0.94); }
+    .phone-top-circle-btn:active { transform: scale(0.91); }
+    .phone-mode-switch {
+      display: none;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      flex: 0 0 auto;
+    }
+    html[data-device="phone"] .phone-mode-switch {
+      display: inline-flex;
+    }
+    .phone-mode-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .phone-mode-btn:active { transform: scale(0.93); }
+    .phone-mode-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.38);
+    }
+    html[data-device="phone"] body[data-provider="anthropic"] .phone-mode-btn.active {
+      background: #d97757;
+      box-shadow: 0 2px 10px rgba(217, 119, 87, 0.38);
+    }
     .phone-model-trigger {
       display: none;
       align-items: center;
@@ -9941,125 +10122,147 @@
       color: #9ca3af;
     }
 
-    /* Phone Common Pill Bar Behavior (preserves full multi-line dictation when .is-recording-memo is active!) */
+    /* Phone Rounded-Square Claude-Style Composer Card (fits 100% cleanly on every phone, Send & X always clickable!) */
     html[data-device="phone"] #composer-dock {
       padding: 4px 10px max(12px, env(safe-area-inset-bottom, 12px)) !important;
       margin: 0 !important;
     }
     html[data-device="phone"] #composer-capsule:not(.is-recording-memo) {
       display: flex !important;
-      flex-direction: row !important;
-      align-items: center !important;
-      flex-wrap: nowrap !important;
-      gap: 6px !important;
-      padding: 6px 8px !important;
-      border-radius: 999px !important;
-      min-height: 54px !important;
-      border: 1px solid rgba(255, 255, 255, 0.10) !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 8px !important;
+      padding: 10px 12px 9px !important;
+      border-radius: 22px !important;
+      min-height: 88px !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42) !important;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    html[data-device="phone"] #composer-capsule:not(.is-recording-memo):focus-within {
+      border-color: rgba(96, 165, 250, 0.55) !important;
+      box-shadow: 0 12px 32px rgba(37, 99, 235, 0.20) !important;
     }
     html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #brief-code-clawd,
-    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #perm-trigger-btn,
     html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #brief-code-inline-toggle,
     html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #composer-3d-power-pill,
-    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #emergency-stop-btn,
-    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #model-trigger-btn,
     html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #voice-mic-arrow-btn,
     html[data-device="phone"] #composer-capsule:not(.is-recording-memo) .voice-mic-divider {
       display: none !important;
     }
-    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) .composer-bottom-bar {
-      display: contents !important;
-    }
-    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) .composer-controls-left,
-    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) .composer-controls-right,
-    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) .voice-mic-group {
-      display: contents !important;
-    }
     html[data-device="phone"] #composer-capsule:not(.is-recording-memo) .composer-input-row {
-      order: 2 !important;
-      flex: 1 1 auto !important;
+      width: 100% !important;
       min-width: 0 !important;
-      padding: 0 4px !important;
+      padding: 0 2px !important;
     }
     html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #composer-input {
+      width: 100% !important;
       font-size: 16px !important;
-      min-height: 24px !important;
-      max-height: 110px !important;
-      padding: 4px 2px !important;
-      line-height: 1.38 !important;
+      min-height: 26px !important;
+      max-height: 118px !important;
+      padding: 2px !important;
+      line-height: 1.4 !important;
+    }
+    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) .composer-bottom-bar {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px !important;
+      width: 100% !important;
+      flex-wrap: nowrap !important;
+    }
+    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) .composer-controls-left {
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      min-width: 0 !important;
+      flex: 1 1 auto !important;
+    }
+    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) .composer-controls-right {
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      flex-shrink: 0 !important;
+    }
+    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) .voice-mic-group {
+      display: inline-flex !important;
+      padding: 0 !important;
+      background: transparent !important;
+      border: none !important;
+    }
+    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #attach-btn,
+    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #voice-mic-btn,
+    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #live-mode-open-btn,
+    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #send-btn {
+      width: 36px !important;
+      height: 36px !important;
+      border-radius: 12px !important;
+      flex-shrink: 0 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease !important;
+    }
+    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #attach-btn:active,
+    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #voice-mic-btn:active,
+    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #live-mode-open-btn:active,
+    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #send-btn:active {
+      transform: scale(0.91) !important;
     }
     html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #attach-btn {
-      order: 1 !important;
-      width: 40px !important;
-      height: 40px !important;
-      border-radius: 50% !important;
       background: rgba(255, 255, 255, 0.08) !important;
       color: #f3f4f6 !important;
-      flex-shrink: 0 !important;
     }
     html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #voice-mic-btn {
-      order: 3 !important;
-      width: 38px !important;
-      height: 38px !important;
-      border-radius: 50% !important;
-      background: transparent !important;
-      color: #d1d5db !important;
-      flex-shrink: 0 !important;
+      background: rgba(255, 255, 255, 0.08) !important;
+      color: #e5e7eb !important;
     }
-    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #live-mode-open-btn {
-      order: 4 !important;
-      width: 42px !important;
-      height: 42px !important;
-      border-radius: 50% !important;
-      flex-shrink: 0 !important;
+    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #model-trigger-btn {
+      max-width: 112px !important;
+      padding: 5px 8px !important;
+      font-size: 11px !important;
+      border-radius: 10px !important;
     }
-    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #send-btn {
-      order: 5 !important;
-      width: 40px !important;
-      height: 40px !important;
-      border-radius: 50% !important;
-      flex-shrink: 0 !important;
-      display: none !important;
-    }
-    html[data-device="phone"] #composer-capsule.has-draft:not(.is-recording-memo) #send-btn {
-      display: inline-flex !important;
-    }
-    html[data-device="phone"] #composer-capsule.has-draft:not(.is-recording-memo) #live-mode-open-btn {
-      display: none !important;
+    html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #perm-trigger-btn {
+      max-width: 96px !important;
+      padding: 5px 8px !important;
+      font-size: 11px !important;
+      border-radius: 10px !important;
     }
     html[data-device="phone"] #composer-capsule.is-recording-memo {
       flex-direction: column !important;
-      border-radius: 26px !important;
+      border-radius: 22px !important;
       padding: 12px 12px 10px !important;
     }
 
-    /* 1) CLAUDE PHONE UI (Warm dark #141413, centered starburst + serif "Back at it", pill bar) */
+    /* 1) CLAUDE PHONE UI (Warm dark #141413, centered starburst + serif "Back at it", rounded-square card) */
     html[data-device="phone"] body[data-provider="anthropic"] #main-area {
       background: #141413 !important;
     }
-    html[data-device="phone"] body[data-provider="anthropic"] #phone-newchat-btn { order: 1; }
-    html[data-device="phone"] body[data-provider="anthropic"] #phone-spacer { order: 2; }
-    html[data-device="phone"] body[data-provider="anthropic"] #phone-menu-btn { order: 3; }
+    html[data-device="phone"] body[data-provider="anthropic"] #phone-newchat-btn { order: 4; }
+    html[data-device="phone"] body[data-provider="anthropic"] #phone-spacer { order: 3; }
+    html[data-device="phone"] body[data-provider="anthropic"] #phone-menu-btn { order: 1; }
+    html[data-device="phone"] body[data-provider="anthropic"] #phone-mode-switch { order: 2; }
     html[data-device="phone"] body[data-provider="anthropic"].is-welcome #view-welcome {
       flex: 1 1 auto !important;
       display: flex !important;
       flex-direction: column !important;
       justify-content: center !important;
       align-items: center !important;
-      padding-bottom: 18px !important;
+      padding-bottom: 14px !important;
     }
     html[data-device="phone"] body[data-provider="anthropic"].is-welcome .welcome-title-row {
       flex-direction: column !important;
       align-items: center !important;
-      gap: 14px !important;
+      gap: 12px !important;
     }
     html[data-device="phone"] body[data-provider="anthropic"].is-welcome #welcome-starburst {
-      width: 52px !important;
-      height: 52px !important;
+      width: 50px !important;
+      height: 50px !important;
     }
     html[data-device="phone"] body[data-provider="anthropic"].is-welcome #welcome-heading {
       font-family: "Newsreader", Georgia, "Times New Roman", serif !important;
-      font-size: 27px !important;
+      font-size: 26px !important;
       font-weight: 500 !important;
       letter-spacing: -0.015em !important;
       color: #f4f1ea !important;
@@ -10069,41 +10272,30 @@
     }
     html[data-device="phone"] body[data-provider="anthropic"] #composer-capsule:not(.is-recording-memo) {
       background: #1e1e1c !important;
-      border-color: rgba(255, 255, 255, 0.08) !important;
+      border-color: rgba(255, 255, 255, 0.10) !important;
     }
     html[data-device="phone"] body[data-provider="anthropic"] #composer-capsule:not(.is-recording-memo) #live-mode-open-btn {
-      order: 1 !important;
       background: #f5f5f0 !important;
       color: #141413 !important;
     }
-    html[data-device="phone"] body[data-provider="anthropic"] #composer-capsule:not(.is-recording-memo) #voice-mic-btn {
-      order: 2 !important;
+    html[data-device="phone"] body[data-provider="anthropic"] #composer-capsule:not(.is-recording-memo) #voice-mic-btn,
+    html[data-device="phone"] body[data-provider="anthropic"] #composer-capsule:not(.is-recording-memo) #attach-btn {
       background: #2b2b28 !important;
       color: #e7e5df !important;
     }
-    html[data-device="phone"] body[data-provider="anthropic"] #composer-capsule:not(.is-recording-memo) .composer-input-row {
-      order: 3 !important;
-    }
-    html[data-device="phone"] body[data-provider="anthropic"] #composer-capsule:not(.is-recording-memo) #attach-btn {
-      order: 4 !important;
-      background: #2b2b28 !important;
-    }
     html[data-device="phone"] body[data-provider="anthropic"] #composer-capsule:not(.is-recording-memo) #send-btn {
-      order: 5 !important;
       background: #d97757 !important;
       color: #ffffff !important;
     }
-    html[data-device="phone"] body[data-provider="anthropic"].is-welcome #composer-capsule.has-draft:not(.is-recording-memo) #attach-btn {
-      order: 1 !important;
-    }
 
-    /* 2) OPENAI PHONE UI (Pitch dark #050505, starter list rows + blue circular Live button on right) */
+    /* 2) OPENAI PHONE UI (Pitch dark #050505, starter list rows + blue Live & Send inside rounded-square) */
     html[data-device="phone"] body[data-provider="openai"] #main-area {
       background: #050505 !important;
     }
-    html[data-device="phone"] body[data-provider="openai"] #phone-newchat-btn { order: 1; }
-    html[data-device="phone"] body[data-provider="openai"] #phone-spacer { order: 2; }
-    html[data-device="phone"] body[data-provider="openai"] #phone-menu-btn { order: 3; }
+    html[data-device="phone"] body[data-provider="openai"] #phone-menu-btn { order: 1; }
+    html[data-device="phone"] body[data-provider="openai"] #phone-mode-switch { order: 2; }
+    html[data-device="phone"] body[data-provider="openai"] #phone-spacer { order: 3; }
+    html[data-device="phone"] body[data-provider="openai"] #phone-newchat-btn { order: 4; }
     html[data-device="phone"] body[data-provider="openai"].is-welcome #workspace-body {
       flex: 1 1 auto !important;
       justify-content: flex-end !important;
@@ -10112,7 +10304,7 @@
       display: flex !important;
       flex-direction: column !important;
       justify-content: flex-end !important;
-      padding-bottom: 10px !important;
+      padding-bottom: 8px !important;
     }
     html[data-device="phone"] body[data-provider="openai"].is-welcome .welcome-title-row {
       opacity: 0.92;
@@ -10123,14 +10315,14 @@
     }
     html[data-device="phone"] body[data-provider="openai"] #composer-capsule:not(.is-recording-memo) {
       background: #1b1b1d !important;
-      border-color: rgba(255, 255, 255, 0.10) !important;
+      border-color: rgba(255, 255, 255, 0.12) !important;
     }
     html[data-device="phone"] body[data-provider="openai"] #composer-capsule:not(.is-recording-memo) #live-mode-open-btn {
       background: #3b82f6 !important;
       color: #ffffff !important;
     }
 
-    /* 3) GEMINI PHONE UI (Deep midnight indigo glow, top model switcher + avatar, [Chat | Task] above rounded bar) */
+    /* 3) GEMINI PHONE UI (Deep midnight indigo glow, top model switcher + avatar, [Chat | Task] above rounded-square card) */
     html[data-device="phone"] body[data-provider="gemini"] #main-area {
       background:
         radial-gradient(ellipse 85% 44% at 50% 42%, rgba(30, 58, 138, 0.36) 0%, rgba(12, 20, 48, 0.16) 58%, transparent 80%),
@@ -10145,15 +10337,16 @@
       display: inline-flex !important;
       order: 2;
     }
-    html[data-device="phone"] body[data-provider="gemini"] #phone-spacer { order: 3; }
+    html[data-device="phone"] body[data-provider="gemini"] #phone-mode-switch { order: 3; }
+    html[data-device="phone"] body[data-provider="gemini"] #phone-spacer { order: 4; }
     html[data-device="phone"] body[data-provider="gemini"] #phone-newchat-btn {
-      order: 4;
+      order: 5;
       background: transparent !important;
       border-color: transparent !important;
     }
     html[data-device="phone"] body[data-provider="gemini"] #phone-account-btn {
       display: inline-flex !important;
-      order: 5;
+      order: 6;
     }
     html[data-device="phone"] body[data-provider="gemini"].is-welcome #workspace-body {
       flex: 1 1 auto !important;
@@ -10177,17 +10370,11 @@
     }
     html[data-device="phone"] body[data-provider="gemini"] #gemini-mode-bar {
       order: -1 !important;
-      margin: 2px auto 10px !important;
+      margin: 2px auto 8px !important;
     }
     html[data-device="phone"] body[data-provider="gemini"] #composer-capsule:not(.is-recording-memo) {
       background: #151824 !important;
-      border-radius: 30px !important;
-      border-color: rgba(148, 163, 184, 0.14) !important;
-      min-height: 58px !important;
-      padding: 7px 10px !important;
-    }
-    html[data-device="phone"] body[data-provider="gemini"] #composer-capsule:not(.is-recording-memo) #attach-btn {
-      background: transparent !important;
+      border-color: rgba(148, 163, 184, 0.16) !important;
     }
     html[data-device="phone"] body[data-provider="gemini"] #composer-capsule:not(.is-recording-memo) #live-mode-open-btn {
       background: #28459c !important;
@@ -10654,6 +10841,10 @@
             <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
         </button>
+        <div class="phone-mode-switch" id="phone-mode-switch" role="tablist" aria-label="Brief Chat or Brief Code">
+          <button class="phone-mode-btn" id="phone-chat-tab-btn" type="button">Chat</button>
+          <button class="phone-mode-btn active" id="phone-code-tab-btn" type="button">&lt;/&gt; Code</button>
+        </div>
         <div id="phone-spacer" style="flex:1;"></div>
         <button class="phone-top-circle-btn" id="phone-newchat-btn" type="button" title="New chat">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -10734,7 +10925,7 @@
             <span id="header-update-label">Update</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.2.5">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.2.6">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -10835,9 +11026,6 @@
               <div class="auth-switch-row">
                 <span>Don’t have an account?</span>
                 <button class="auth-link-blue" id="auth-to-signup-btn" type="button">Create a new account</button>
-              </div>
-              <div class="auth-switch-row" style="margin-top:9px;">
-                <button id="auth-continue-guest-btn" type="button" style="background:none;border:none;color:#94a3b8;font-size:12.5px;cursor:pointer;">Continue without account</button>
               </div>
             </div>
 
@@ -10946,6 +11134,40 @@
               <div class="auth-switch-row">
                 <span>Remembered your password?</span>
                 <button class="auth-link-blue" id="auth-forgot-back-btn" type="button">Sign in</button>
+              </div>
+            </div>
+
+            <!-- Panel E: Real Google Browser OAuth Sign-In (Animated) -->
+            <div id="auth-google-wait-panel" style="display:none;">
+              <div class="auth-google-orbital-wrap">
+                <div class="auth-google-orbital" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="32" height="32">
+                    <path fill="#4285F4" d="M23.5 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3.01h3.87c2.27-2.09 3.57-5.17 3.57-8.66z"/>
+                    <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.9l-3.87-3.01c-1.07.72-2.45 1.15-4.08 1.15-3.13 0-5.79-2.11-6.74-4.96H1.26v3.11A12 12 0 0 0 12 24z"/>
+                    <path fill="#FBBC05" d="M5.26 14.28A7.2 7.2 0 0 1 4.88 12c0-.79.14-1.56.38-2.28V6.61H1.26A12 12 0 0 0 0 12c0 1.94.46 3.77 1.26 5.39l4-3.11z"/>
+                    <path fill="#EA4335" d="M12 4.77c1.76 0 3.35.61 4.6 1.8l3.45-3.45C17.95 1.19 15.23 0 12 0A12 12 0 0 0 1.26 6.61l4 3.11C6.21 6.88 8.87 4.77 12 4.77z"/>
+                  </svg>
+                </div>
+                <div style="font-size:15px;font-weight:700;color:#ffffff;" id="auth-google-wait-title">Continue in Google Browser…</div>
+                <div style="font-size:12.5px;color:#94a3b8;max-width:340px;line-height:1.5;" id="auth-google-wait-sub">
+                  Pick your Google account in the browser window that just opened — whether new or returning, Brief will unlock right away.
+                </div>
+
+                <div class="auth-google-setup-box" id="auth-google-setup-box" style="display:none;">
+                  <div style="font-weight:700;color:#ffffff;margin-bottom:4px;">One-time Google OAuth Client ID</div>
+                  <div>
+                    Brief uses official Google OAuth 2.0 PKCE so your real Google browser opens cleanly. Paste a free OAuth Desktop Client ID from Google Cloud Console once:
+                  </div>
+                  <div id="auth-google-redirect-hint" style="margin-top:5px;font-size:11px;color:#93c5fd;"></div>
+                  <button class="btn-secondary" id="auth-google-open-console-btn" type="button" style="width:100%;margin-top:8px;font-size:12px;">Open Google Cloud Credentials</button>
+                  <input id="auth-google-cid-input" type="text" placeholder="Paste Google Client ID (...apps.googleusercontent.com)" />
+                  <input id="auth-google-csec-input" type="password" placeholder="Optional Client Secret (if required by your Client)" />
+                  <button class="auth-submit-btn" id="auth-google-save-btn" type="button" style="margin-top:9px;min-height:40px;font-size:13.5px;">Save &amp; Open Google Browser</button>
+                </div>
+
+                <div class="auth-error-msg" id="auth-google-error" style="margin-top:4px;"></div>
+                <button class="btn-secondary" id="auth-google-cancel-btn" type="button" style="width:100%;margin-top:4px;">Cancel &amp; Go Back</button>
+                <button class="auth-link-blue" id="auth-google-to-email-btn" type="button" style="margin-top:2px;">Or sign in with Email &amp; Password</button>
               </div>
             </div>
 
@@ -11764,7 +11986,7 @@
               </div>
               <div class="field-group" style="margin-bottom:8px;">
                 <label class="field-label" for="voice-sample-input">Preview Sentence</label>
-                <input class="text-input" id="voice-sample-input" type="text" value="Hello! I am Brief, ready to help you build, highlight, and work smoothly.">
+                <input class="text-input" id="voice-sample-input" type="text" value="Hi! I'm Brief, ready to help you right now.">
               </div>
               <div class="field-group" style="margin-bottom:10px;">
                 <label class="field-label" for="settings-elevenlabs-key-input">ElevenLabs API Key (Optional — unlocks native ElevenLabs voices)</label>
@@ -12193,7 +12415,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">News · v2.2.5</span>
+          <span class="news-version-pill" id="news-live-version-pill">News · v2.2.6</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -12201,10 +12423,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.2.5 (Official Release) — All Cloud Neural Voices, Multi-Line Dictation, Provider Phone UIs &amp; Brief Cloud Vault
+              Brief v2.2.6 (Official Release) — Rounded-Square Android Phone UI, Claude Code on Phones, Real Google Browser OAuth &amp; Fast Live Work
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              You are on <strong>v2.2.5</strong> (Official Stable, out of Beta!) · Fixes Gemini, OpenAI &amp; ElevenLabs voice previews and Live Mode (permanently removes Microsoft Naayf), expands dictated paragraphs onto new lines without erasing earlier words, introduces native Claude/OpenAI/Gemini phone UIs while keeping Tablets equal to Desktop, adds Google &amp; Regular Email dual 2FA with Brief Cloud API key vault sync, and fixes the Windows app icon.
+              You are on <strong>v2.2.6</strong> (Official Stable!) · Adds a rounded-square Android Phone UI with clickable Send &amp; X controls, Claude Code [&lt;/&gt;] on phones, 60–120fps phone/tablet animations, real Google Browser OAuth 2.0, instant cancellable voice previews, fixed Live Interrupt &amp; faster Live Work.
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -12214,27 +12436,27 @@
         </div>
 
         <div class="news-gallery-grid" id="whats-new-gallery">
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v214-stay-watch.svg" data-news-caption="Brief v2.1.4-beta Stay, Watch &amp; Verify Engine (5 Min – 4 Hours Endurance) — Stays patiently for terminals, OS flashers/validators, AI video generators &amp; other AI agents with wholesome 👀🍿 / 👀🍕 / 👀☕ cursor labels">
-            <img class="news-photo-thumb" src="assets/news-v214-stay-watch.svg" alt="Brief v2.1.4-beta Stay Watch and Verify Engine with 5m to 4h endurance">
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v226-android-ui.svg" data-news-caption="Brief v2.2.6 Rounded-Square Android Phone UI, Claude Code [&lt;/&gt;] on Phones &amp; 60fps Phone/Tablet Animations">
+            <img class="news-photo-thumb" src="assets/news-v226-android-ui.svg" alt="Brief v2.2.6 Android Phone Rounded-Square UI and Claude Code">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Stay, Watch &amp; Verify (5 Min – 4 Hours)</div>
-              <div class="news-photo-sub">Never quits while a terminal, OS flasher/validator, video generator, or another AI agent is loading — shows 👀🍿 watching cursor, catches errors/denials &amp; verifies final outputs!</div>
+              <div class="news-photo-title">Rounded-Square Phone UI &amp; Code</div>
+              <div class="news-photo-sub">Everything fits cleanly on every phone with always-clickable Send &amp; X buttons, [&lt;/&gt;] Code switcher, and 60fps spring animations.</div>
             </div>
           </button>
 
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v213-voice-memo.svg" data-news-caption="Brief Voice Memo &amp; Instant Speech-to-Text Across All 4 LLMs (Gemini, OpenAI, Claude &amp; OpenRouter) + PC Inserted Mic Selector">
-            <img class="news-photo-thumb" src="assets/news-v213-voice-memo.svg" alt="Brief Voice Memo Waveform and Speech-to-Text across all 4 LLMs">
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v226-google-oauth.svg" data-news-caption="Official Google Browser OAuth 2.0 PKCE Sign-In &amp; Mandatory Brief Cloud Vault Gate">
+            <img class="news-photo-thumb" src="assets/news-v226-google-oauth.svg" alt="Brief v2.2.6 Official Google Browser OAuth Sign-In">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Voice Memo &amp; PC Mic Selector</div>
-              <div class="news-photo-sub">Tap the Microphone next to Send for live waveform speech-to-text across Gemini, OpenAI, Claude &amp; OpenRouter (plus PC/laptop mic switcher).</div>
+              <div class="news-photo-title">Real Google Browser OAuth</div>
+              <div class="news-photo-sub">Tap Google to open your real Google sign-in in the browser for new &amp; returning accounts while protecting your keys behind Brief Cloud.</div>
             </div>
           </button>
 
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v213-web-search.svg" data-news-caption="Brief Live Web Search Website Favicon Logos &amp; Expandable Visited Links Drawer (▾) — See where Brief searches, inspect every link, and click the blue Open button">
-            <img class="news-photo-thumb" src="assets/news-v213-web-search.svg" alt="Brief Live Web Search Website Logos and Expandable Sources">
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v226-live-fast.svg" data-news-caption="Blazing-Fast Live Mode, Instant Cancellable Voice Previews, Interrupt Brief &amp; Upgraded Live Work">
+            <img class="news-photo-thumb" src="assets/news-v226-live-fast.svg" alt="Brief v2.2.6 Fast Live Mode, Voice Previews, and Interrupt Brief">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Web Search Logos &amp; ▾ Visited Links</div>
-              <div class="news-photo-sub">Shows real website logos on the right while searching the web, with an expandable ▾ drawer of queries, visited websites, and a blue Open Link button.</div>
+              <div class="news-photo-title">Fast Live Mode &amp; Interrupt Brief</div>
+              <div class="news-photo-sub">Replies in seconds, voice previews cancel immediately on close, Interrupt Brief resumes mic cleanly, and Live Work acts briefly.</div>
             </div>
           </button>
         </div>
@@ -12243,13 +12465,13 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.2.5</span>
+              <span id="news-col-ver-label">What’s New in v2.2.6</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>All 46 Cloud Neural Voices Audible:</strong> Fixed CSP media playback so every Gemini, OpenAI &amp; ElevenLabs voice plays in both Settings Preview and Live Mode — and permanently removed Microsoft Naayf.</li>
-              <li><strong>Multi-Line Voice Dictation:</strong> Spoken sentences wrap smoothly onto new lines downward inside the composer &amp; Live subtitles without deleting your earlier words.</li>
-              <li><strong>Provider Phone UIs &amp; Desktop-Grade Tablets:</strong> Tailored clean mobile layouts for Claude, OpenAI &amp; Gemini on phones while tablets retain full Computer UI with touchscreen scrolling.</li>
-              <li><strong>Brief Cloud Vault + Dual 2FA:</strong> Sign In, Create Account, or Reset Password with Google or Regular Email (2FA without blocking) and automatically restore your saved API keys.</li>
+              <li><strong>Rounded-Square Android Phone UI + Claude Code:</strong> Fits every phone cleanly with always-clickable Send &amp; X buttons, a [&lt;/&gt;] Code toggle in the phone header, and 60–120fps phone/tablet animations.</li>
+              <li><strong>Official Google Browser OAuth + Mandatory Gate:</strong> Tapping Google opens real Google account sign-in in your browser for new &amp; returning users and protects your Brief Cloud Vault on launch and updates.</li>
+              <li><strong>Instant Cancellable Voice Previews:</strong> Flash-first TTS + preview cache plays crisply and stops immediately the moment you close Settings or switch tabs.</li>
+              <li><strong>Fixed Interrupt Brief &amp; Upgraded Live Work:</strong> Clean &ldquo;Interrupt Brief&rdquo; button immediately unlocks and restarts the mic, while Live Mode &amp; Live Work execute fast without multi-minute stalls.</li>
             </ul>
           </div>
 
@@ -12405,10 +12627,7 @@
       </div>
 
       <button id="live-interrupt-btn" type="button" title="Stop Brief speaking &amp; take over immediately">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-          <rect x="6" y="6" width="12" height="12" rx="2.5"></rect>
-        </svg>
-        <span>Interrupt</span>
+        <span>Interrupt Brief</span>
       </button>
 
       <div id="live-control-perm-card" role="alertdialog" aria-labelledby="live-perm-title">
@@ -12698,20 +12917,92 @@
             if (pwd.length < 6) return { ok: false, error: 'Password must be at least 6 characters.' };
             const st = _loadAndroidAuthStore();
             if (st.accounts.some((a) => a.email === cleanEmail)) return { ok: false, error: 'An account with this email already exists. Please sign in instead.' };
+            const isFirstAccount = st.accounts.length === 0;
+            let initialVault = { primaryProvider: 'gemini', keys: {} };
+            if (isFirstAccount && window.BriefAndroidBridge.exportVaultKeysForAccountJson) {
+              try {
+                const cur = JSON.parse(window.BriefAndroidBridge.exportVaultKeysForAccountJson());
+                if (cur && cur.keys) initialVault = cur;
+              } catch (_) {}
+            }
             const acc = {
               id: 'acc_' + Date.now().toString(36),
               name: cleanName,
               email: cleanEmail,
               channel: channel || (/@(?:gmail|googlemail)\.com$/i.test(cleanEmail) ? 'google' : 'email'),
               passHash: await _hashAndroidPass(pwd),
-              vaultKeys: { primaryProvider: 'gemini', keys: {} }
+              vaultKeys: initialVault
             };
             st.accounts.push(acc);
             st.currentAccountId = acc.id;
             _saveAndroidAuthStore(st);
             try { if (window.BriefAndroidBridge.importVaultKeysForAccountJson) window.BriefAndroidBridge.importVaultKeysForAccountJson(JSON.stringify(acc.vaultKeys)); } catch (_) {}
             try { window.BriefAndroidBridge.updateSettingsJson(JSON.stringify({ userName: cleanName })); } catch (_) {}
-            return { ok: true, needsOnboarding: true, account: { id: acc.id, name: acc.name, email: acc.email, channel: acc.channel } };
+            const hasSavedKey = Object.keys(initialVault.keys || {}).length > 0;
+            return { ok: true, needsOnboarding: !hasSavedKey, account: { id: acc.id, name: acc.name, email: acc.email, channel: acc.channel } };
+          },
+          authGoogleOAuthStatus: async () => {
+            try {
+              if (window.BriefAndroidBridge.getGoogleOAuthStatusJson) {
+                return JSON.parse(window.BriefAndroidBridge.getGoogleOAuthStatusJson());
+              }
+            } catch (_) {}
+            return { configured: false, platform: 'android' };
+          },
+          authConfigureGoogleOAuth: async (payload) => {
+            try {
+              if (window.BriefAndroidBridge.configureGoogleOAuthJson) {
+                return JSON.parse(window.BriefAndroidBridge.configureGoogleOAuthJson(JSON.stringify(payload || {})));
+              }
+            } catch (e) { return { ok: false, error: e.message }; }
+            return { ok: false, error: 'Google OAuth configuration is unavailable on this build.' };
+          },
+          authSignInGoogle: async () => {
+            const oauthRes = await callAndroidAsync('startGoogleOAuthAsync', {});
+            if (!oauthRes || !oauthRes.ok || !oauthRes.profile || !oauthRes.profile.email) return oauthRes || { ok: false, error: 'Google sign-in failed.' };
+            const cleanEmail = String(oauthRes.profile.email || '').trim().toLowerCase();
+            const cleanName = String(oauthRes.profile.name || '').trim() || cleanEmail.split('@')[0];
+            _syncCurrentAndroidAccount();
+            const st = _loadAndroidAuthStore();
+            let acc = st.accounts.find((a) => a.email === cleanEmail);
+            let isNewUser = false;
+            if (!acc) {
+              isNewUser = true;
+              const isFirstAccount = st.accounts.length === 0;
+              let initialVault = { primaryProvider: 'gemini', keys: {} };
+              if (isFirstAccount && window.BriefAndroidBridge.exportVaultKeysForAccountJson) {
+                try {
+                  const cur = JSON.parse(window.BriefAndroidBridge.exportVaultKeysForAccountJson());
+                  if (cur && cur.keys) initialVault = cur;
+                } catch (_) {}
+              }
+              acc = {
+                id: 'acc_' + Date.now().toString(36),
+                name: cleanName,
+                email: cleanEmail,
+                channel: 'google',
+                googleSub: String(oauthRes.profile.sub || ''),
+                passHash: '',
+                vaultKeys: initialVault
+              };
+              st.accounts.push(acc);
+            } else {
+              acc.channel = 'google';
+              if (!acc.name && cleanName) acc.name = cleanName;
+            }
+            st.currentAccountId = acc.id;
+            _saveAndroidAuthStore(st);
+            try {
+              if (window.BriefAndroidBridge.importVaultKeysForAccountJson && acc.vaultKeys) {
+                window.BriefAndroidBridge.importVaultKeysForAccountJson(JSON.stringify(acc.vaultKeys));
+              }
+              window.BriefAndroidBridge.updateSettingsJson(JSON.stringify({ userName: acc.name }));
+            } catch (_) {}
+            return { ok: true, isNewUser, account: { id: acc.id, name: acc.name, email: acc.email, channel: 'google' } };
+          },
+          authCancelGoogle: async () => {
+            try { if (window.BriefAndroidBridge.cancelGoogleOAuthJson) return JSON.parse(window.BriefAndroidBridge.cancelGoogleOAuthJson()); } catch (_) {}
+            return { ok: true };
           },
           authSignInStep1: async ({ email, password, channel }) => {
             const cleanEmail = String(email || '').trim().toLowerCase();
@@ -12823,6 +13114,12 @@
           synthesizeLiveVoice: (payload) => callAndroidAsync('synthesizeLiveVoiceAsync', payload),
           saveElevenLabsVoiceKey: (rawKey) => JSON.parse(window.BriefAndroidBridge.saveElevenLabsVoiceKeyJson(String(rawKey || ''))),
           abortLiveMode: async () => JSON.parse(window.BriefAndroidBridge.abortLiveMode()),
+          abortLiveTts: async () => {
+            try {
+              if (window.BriefAndroidBridge.abortLiveTts) return JSON.parse(window.BriefAndroidBridge.abortLiveTts());
+            } catch (_) {}
+            return { ok: true };
+          },
           clearLiveDesktopHighlight: async () => ({ ok: true }),
           listLiveVoices: async () => ({ ok: true, voices: null }),
           setSensitiveScreenShield: async () => ({ ok: true }),
@@ -16069,14 +16366,14 @@
         DOM.modeSegWork.setAttribute('aria-selected', String(!isChat));
 
         // Sync Claude top-left [ Chat | </> ] buttons & Gemini [ Chat | Task ] bar
-        for (const id of ['claude-corner-chat-btn', 'claude-header-chat-btn', 'gemini-seg-chat']) {
+        for (const id of ['claude-corner-chat-btn', 'claude-header-chat-btn', 'gemini-seg-chat', 'phone-chat-tab-btn']) {
           const el = $(id);
           if (el) {
             el.classList.toggle('active', isChat);
             el.setAttribute('aria-selected', String(isChat));
           }
         }
-        for (const id of ['claude-corner-code-btn', 'claude-header-code-btn', 'gemini-seg-task']) {
+        for (const id of ['claude-corner-code-btn', 'claude-header-code-btn', 'gemini-seg-task', 'phone-code-tab-btn']) {
           const el = $(id);
           if (el) {
             el.classList.toggle('active', !isChat);
@@ -20947,6 +21244,9 @@
         const prevIdx = SETTINGS_TAB_ORDER.indexOf(prevTab);
         const nextIdx = SETTINGS_TAB_ORDER.indexOf(tabName);
         const dir = nextIdx >= prevIdx ? 'right' : 'left';
+        if (prevTab === 'voice' && tabName !== 'voice') {
+          if (typeof stopVoicePreviewPlayback === 'function') stopVoicePreviewPlayback();
+        }
         State.ui.activeSettingsTab = tabName;
         document.querySelectorAll('.settings-tab-btn').forEach((btn) => {
           btn.classList.toggle('active', btn.dataset.settingsTab === tabName);
@@ -21046,16 +21346,40 @@
       let activeVoiceFilter = 'all';
       let activePreviewAudio = null;
       let activePreviewBufferSource = null;
+      let activePreviewUnblock = null;
+      let previewVoiceSeq = 0;
+
+      function stopVoicePreviewPlayback() {
+        previewVoiceSeq += 1;
+        try {
+          if (typeof activePreviewUnblock === 'function') {
+            const u = activePreviewUnblock;
+            activePreviewUnblock = null;
+            u();
+          }
+        } catch (_) {}
+        try {
+          if (activePreviewAudio) { activePreviewAudio.pause(); activePreviewAudio.src = ''; activePreviewAudio = null; }
+          if (activePreviewBufferSource) { activePreviewBufferSource.stop(); activePreviewBufferSource.disconnect(); activePreviewBufferSource = null; }
+          if (window.speechSynthesis) window.speechSynthesis.cancel();
+        } catch (_) {}
+        try {
+          if (api && api.abortLiveTts) api.abortLiveTts().catch(() => {});
+        } catch (_) {}
+      }
 
       function getAllAvailableBriefVoices() {
         return DEFAULT_VOICE_CATALOG.slice();
       }
 
-      async function playBase64AudioWithSpeakerFallback(base64Str, mimeType) {
+      async function playBase64AudioWithSpeakerFallback(base64Str, mimeType, expectedSeq) {
+        const mySeq = expectedSeq || previewVoiceSeq;
+        if (mySeq !== previewVoiceSeq) return true;
         const bin = atob(base64Str);
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         let playedHtml = false;
+        let canceledByStop = false;
         const blob = new Blob([bytes], { type: mimeType || 'audio/wav' });
         const url = URL.createObjectURL(blob);
         try {
@@ -21064,28 +21388,35 @@
           activePreviewAudio = aud;
           await new Promise((resolve, reject) => {
             let doneFlag = false;
-            const finish = (err) => {
+            const finish = (err, wasStopped) => {
               if (doneFlag) return;
               doneFlag = true;
+              if (wasStopped) canceledByStop = true;
+              if (activePreviewUnblock === onStop) activePreviewUnblock = null;
               clearTimeout(t);
-              if (err && !playedHtml) reject(err);
+              if (err && !playedHtml && !wasStopped) reject(err);
               else resolve();
             };
-            const t = setTimeout(() => finish(null), 14000);
+            const onStop = () => finish(null, true);
+            activePreviewUnblock = onStop;
+            const t = setTimeout(() => finish(null, false), 14000);
             aud.onplaying = () => { playedHtml = true; };
-            aud.onended = () => finish(null);
-            aud.onerror = () => finish(new Error('html-audio-error'));
+            aud.onended = () => finish(null, false);
+            aud.onerror = () => finish(new Error('html-audio-error'), false);
             const p = aud.play();
-            if (p && p.catch) p.catch((e) => finish(e));
+            if (p && p.catch) p.catch((e) => finish(e, false));
           });
           URL.revokeObjectURL(url);
           activePreviewAudio = null;
+          if (canceledByStop || mySeq !== previewVoiceSeq) return true;
           if (playedHtml) return true;
         } catch (_) {
           URL.revokeObjectURL(url);
           activePreviewAudio = null;
+          if (canceledByStop || mySeq !== previewVoiceSeq) return true;
         }
         try {
+          if (mySeq !== previewVoiceSeq) return true;
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return false;
           const spkCtx = (LiveState && LiveState._spkAudioCtx && LiveState._spkAudioCtx.state !== 'closed')
@@ -21094,14 +21425,24 @@
           if (LiveState) LiveState._spkAudioCtx = spkCtx;
           if (spkCtx.state === 'suspended') await spkCtx.resume();
           const decoded = await spkCtx.decodeAudioData(bytes.buffer.slice(0));
+          if (mySeq !== previewVoiceSeq) return true;
           if (!decoded || decoded.duration <= 0.02) return false;
           const src = spkCtx.createBufferSource();
           src.buffer = decoded;
           src.connect(spkCtx.destination);
           activePreviewBufferSource = src;
           await new Promise((resolve) => {
-            const t = setTimeout(resolve, Math.ceil(decoded.duration * 1000) + 1200);
-            src.onended = () => { clearTimeout(t); resolve(); };
+            let doneFlag = false;
+            const finish = () => {
+              if (doneFlag) return;
+              doneFlag = true;
+              if (activePreviewUnblock === finish) activePreviewUnblock = null;
+              clearTimeout(t);
+              resolve();
+            };
+            activePreviewUnblock = finish;
+            const t = setTimeout(finish, Math.ceil(decoded.duration * 1000) + 1200);
+            src.onended = finish;
             src.start(0);
           });
           activePreviewBufferSource = null;
@@ -21114,24 +21455,27 @@
 
       async function previewBriefVoiceById(voiceId, btnEl) {
         const sampleInp = $('voice-sample-input');
-        const text = String((sampleInp && sampleInp.value) || 'Hello! I am Brief, ready to help you build, highlight, and work smoothly.').trim();
+        const text = String((sampleInp && sampleInp.value) || "Hi! I'm Brief, ready to help you right now.").trim();
         if (!text) return;
-        try {
-          if (activePreviewAudio) { activePreviewAudio.pause(); activePreviewAudio.src = ''; activePreviewAudio = null; }
-          if (activePreviewBufferSource) { activePreviewBufferSource.stop(); activePreviewBufferSource.disconnect(); activePreviewBufferSource = null; }
-          if (window.speechSynthesis) window.speechSynthesis.cancel();
-        } catch (_) {}
+        stopVoicePreviewPlayback();
+        const mySeq = previewVoiceSeq;
         const safeVoiceId = /^(?:system:)|(?:naayf|zira|david|desktop|espeak)/i.test(String(voiceId || '')) ? 'gemini:Orus' : voiceId;
         const origTxt = btnEl ? btnEl.textContent : '';
-        if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Playing…'; }
+        if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Loading…'; }
         try {
           if (api && api.synthesizeLiveVoice) {
             const res = await api.synthesizeLiveVoice({ text, langHint: 'en-GB', voiceId: safeVoiceId });
+            if (mySeq !== previewVoiceSeq || State.ui.activeModal !== 'modal-settings' || State.ui.activeSettingsTab !== 'voice') {
+              return;
+            }
+            if (btnEl) btnEl.textContent = 'Playing…';
+            if (res && res.aborted) return;
             if (res && res.ok && res.audioBase64) {
               if (res.crossProviderNote) {
                 showToast(res.crossProviderNote, 'ok');
               }
-              const played = await playBase64AudioWithSpeakerFallback(res.audioBase64, res.mimeType || 'audio/wav');
+              const played = await playBase64AudioWithSpeakerFallback(res.audioBase64, res.mimeType || 'audio/wav', mySeq);
+              if (mySeq !== previewVoiceSeq) return;
               if (!played) {
                 showToast('Could not play audio on speaker device. Check your audio output volume.', 'warn');
               }
@@ -21141,7 +21485,9 @@
             showToast((res && res.reason) || 'Add a Gemini, OpenAI, or ElevenLabs API key in Settings to hear neural voices.', 'warn');
           }
         } catch (e) {
-          showToast('Voice preview error: ' + redactUiSecrets(e.message), 'error');
+          if (mySeq === previewVoiceSeq) {
+            showToast('Voice preview error: ' + redactUiSecrets(e.message), 'error');
+          }
         } finally {
           if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt || 'Preview'; }
         }
@@ -21676,7 +22022,7 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.2.5';
+      const BRIEF_NEWS_VERSION = '2.2.6';
       const BRIEF_BUILD_NUMBER = 246;
       let latestRemoteRelease = null;
 
@@ -21843,7 +22189,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.5', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.6', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -21986,6 +22332,9 @@
         }
         if (State.ui.activeModal === 'modal-whats-new') {
           dismissWhatsNewPermanently();
+        }
+        if (State.ui.activeModal === 'modal-settings' && typeof stopVoicePreviewPlayback === 'function') {
+          stopVoicePreviewPlayback();
         }
         State.ui.lightboxReturnModal = null;
         State.ui.activeModal = null;
@@ -22612,6 +22961,8 @@
         $('claude-header-code-btn').addEventListener('click', () => setWorkspaceTab('work'));
         $('gemini-seg-chat').addEventListener('click', () => setWorkspaceTab('chat'));
         $('gemini-seg-task').addEventListener('click', () => setWorkspaceTab('work'));
+        if ($('phone-chat-tab-btn')) $('phone-chat-tab-btn').addEventListener('click', () => setWorkspaceTab('chat'));
+        if ($('phone-code-tab-btn')) $('phone-code-tab-btn').addEventListener('click', () => setWorkspaceTab('work'));
 
         // Claude Clean Sidebar Nav (+ New, Search, Plugins, Filter)
         $('claude-new-btn').addEventListener('click', () => startNewChat());
@@ -24980,11 +25331,12 @@
           renderAuthHeaderButton();
           bindAuthUiEvents();
 
+          const isSignedIn = !!(State.auth && State.auth.signedIn);
+          document.body.classList.toggle('auth-locked', !isSignedIn);
           const hasSavedName = !!String((State.settings && State.settings.userName) || '').trim();
           const showOnboarding = !!data.firstRunRequested || !State.hasKey;
-          let explicitlySignedOut = false;
-          try { explicitlySignedOut = localStorage.getItem('brief_signed_out') === '1'; } catch (_) {}
-          if (explicitlySignedOut && State.auth && State.auth.hasAccounts && !State.auth.signedIn && !data.firstRunRequested) {
+
+          if (!isSignedIn) {
             setAuthPanel('signin');
             setView('auth', '', { noAnim: true });
           } else if (showOnboarding) {
@@ -24997,7 +25349,7 @@
               setTimeout(() => { try { $('welcome-name-input').focus(); } catch (_) {} }, 120);
             }
           }
-          if (!explicitlySignedOut) {
+          if (isSignedIn) {
             if (!showOnboarding && !data.firstRunRequested && shouldShowWhatsNew()) {
               setTimeout(() => openWhatsNewModal(), 320);
             }
@@ -25087,26 +25439,48 @@
         const fp = $('auth-2fa-panel');
         const cp = $('auth-signup-panel');
         const rp = $('auth-forgot-panel');
+        const gp = $('auth-google-wait-panel');
         const h = $('auth-heading');
         const sub = $('auth-sub');
+        const topBack = $('auth-top-back-btn');
         const se = $('auth-signin-error');
         const fe = $('auth-2fa-error');
         const ce = $('auth-signup-error');
         const re = $('auth-forgot-error');
+        const ge = $('auth-google-error');
         if (se) se.classList.remove('visible');
         if (fe) fe.classList.remove('visible');
         if (ce) ce.classList.remove('visible');
         if (re) re.classList.remove('visible');
-        if (sp) sp.style.display = mode === 'signin' ? '' : 'none';
-        if (fp) fp.style.display = mode === '2fa' ? '' : 'none';
-        if (cp) cp.style.display = mode === 'signup' ? '' : 'none';
-        if (rp) rp.style.display = mode === 'forgot' ? '' : 'none';
+        if (ge) ge.classList.remove('visible');
+        const panelMap = [
+          ['signin', sp],
+          ['2fa', fp],
+          ['signup', cp],
+          ['forgot', rp],
+          ['google-wait', gp]
+        ];
+        for (const [k, el] of panelMap) {
+          if (!el) continue;
+          const active = mode === k;
+          el.style.display = active ? '' : 'none';
+          el.classList.remove('auth-panel-anim');
+          if (active) {
+            void el.offsetWidth;
+            el.classList.add('auth-panel-anim');
+          }
+        }
+        if (topBack) {
+          topBack.classList.toggle('is-root-signin', mode === 'signin');
+        }
         if (h) {
           h.textContent = mode === 'signup'
             ? 'Create a new account'
             : (mode === '2fa'
               ? 'Two-Factor Verification'
-              : (mode === 'forgot' ? 'Forgot Password?' : 'Welcome Back!'));
+              : (mode === 'forgot'
+                ? 'Forgot Password?'
+                : (mode === 'google-wait' ? 'Google Sign-In' : 'Welcome Back!')));
         }
         if (sub) {
           sub.textContent = mode === '2fa'
@@ -25115,7 +25489,9 @@
               ? 'Create your account with Google or Regular Email — your API keys stay saved safely inside your Brief Cloud Vault.'
               : (mode === 'forgot'
                 ? 'Enter your email and we will send a 6-digit reset code while keeping your saved API keys intact.'
-                : 'Sign in to restore your saved API keys, voice preferences, and encrypted chats from Brief Cloud.'));
+                : (mode === 'google-wait'
+                  ? 'Complete sign-in in your official Google browser — new or returning accounts sync seamlessly.'
+                  : 'Sign in with Google or Email to unlock your saved API keys, voice settings, and encrypted chats.')));
         }
       }
 
@@ -25149,6 +25525,7 @@
               renderKeySlots();
             }
           }
+          document.body.classList.add('auth-locked');
           closeAllModals();
           setAuthPanel('signin');
           setView('auth');
@@ -25184,11 +25561,136 @@
           });
         }
 
+        const completeAuthUnlockTransition = async (toastMsg, fallbackName) => {
+          try { localStorage.removeItem('brief_signed_out'); } catch (_) {}
+          const cardEl = document.querySelector('#view-auth .auth-card');
+          if (cardEl) cardEl.classList.add('is-unlocking');
+          const fresh = await api.bootstrap().catch(() => null);
+          if (fresh) {
+            State.auth = fresh.auth || { signedIn: true, hasAccounts: true, account: State.auth && State.auth.account };
+            State.settings = Object.assign(State.settings, fresh.settings || {});
+            State.hasKey = !!(fresh.key && fresh.key.has);
+            State.keyMasked = (fresh.key && fresh.key.masked) || '';
+            State.keySlots = fresh.slots || (fresh.key && fresh.key.slots) || {};
+            State.provider = fresh.provider || State.settings.provider || 'gemini';
+            State.models = Array.isArray(fresh.models) ? fresh.models : [];
+            State.match = fresh.match || State.match;
+            State.chats = Array.isArray(fresh.chatsData && fresh.chatsData.chats) ? fresh.chatsData.chats : [];
+            State.projects = Array.isArray(fresh.chatsData && fresh.chatsData.projects) ? fresh.chatsData.projects : [];
+            applyProviderTheme(State.provider);
+            renderAuthHeaderButton();
+            renderKeyHeaderIndicator();
+            renderKeySlots();
+            renderSidebar();
+            renderModelSelector();
+            renderWelcomeView();
+          }
+          await new Promise((r) => setTimeout(r, 220));
+          if (cardEl) cardEl.classList.remove('is-unlocking');
+          document.body.classList.remove('auth-locked');
+          if (toastMsg) showToast(toastMsg, 'ok');
+          if (!State.hasKey) {
+            const hasName = !!String((State.settings && State.settings.userName) || fallbackName || '').trim();
+            setOnboardingStep(hasName ? 2 : 0);
+            setView('key-gate');
+          } else {
+            startNewChat({ silent: true });
+          }
+        };
+
+        const runGoogleBrowserSignIn = async () => {
+          setAuthChannelMode('google');
+          setAuthPanel('google-wait');
+          const setupBox = $('auth-google-setup-box');
+          const errG = $('auth-google-error');
+          const waitTitle = $('auth-google-wait-title');
+          const waitSub = $('auth-google-wait-sub');
+          if (errG) errG.classList.remove('visible');
+          if (setupBox) setupBox.style.display = 'none';
+          if (waitTitle) waitTitle.textContent = 'Continue in Google Browser…';
+          if (waitSub) waitSub.textContent = 'Pick your Google account in the browser window that just opened — whether new or returning, Brief will unlock right away.';
+          if (!api || !api.authSignInGoogle) {
+            if (errG) { errG.textContent = 'Google browser OAuth is unavailable on this platform.'; errG.classList.add('visible'); }
+            return;
+          }
+          const res = await api.authSignInGoogle().catch((e) => ({ ok: false, error: e.message }));
+          if (_authCurrentMode !== 'google-wait') return;
+          if (res && (res.needsOAuthSetup || res.needsGoogleOAuthSetup)) {
+            const st = api.authGoogleOAuthStatus ? await api.authGoogleOAuthStatus().catch(() => ({})) : {};
+            const hint = $('auth-google-redirect-hint');
+            if (hint) {
+              hint.textContent = st && st.redirectUri
+                ? ('Redirect URI: ' + st.redirectUri)
+                : 'Application type: Desktop app (http://127.0.0.1 loopback)';
+            }
+            if (waitTitle) waitTitle.textContent = 'Connect Google Sign-In Once';
+            if (waitSub) waitSub.textContent = 'Paste a Google OAuth Client ID below to launch real Google account sign-in in your browser.';
+            if (setupBox) setupBox.style.display = 'block';
+            if ($('auth-google-cid-input')) $('auth-google-cid-input').focus();
+            return;
+          }
+          if (!res || !res.ok) {
+            if (res && res.canceled) {
+              setAuthPanel('signin');
+              return;
+            }
+            if (errG) {
+              errG.textContent = (res && res.error) || 'Could not complete Google sign-in.';
+              errG.classList.add('visible');
+            }
+            return;
+          }
+          const accName = (res.account && res.account.name) || 'Google User';
+          await completeAuthUnlockTransition(
+            (res.isNewUser || res.isNew) ? ('Welcome to Brief, ' + accName + '!') : ('Signed in with Google as ' + accName + '!'),
+            accName
+          );
+        };
+
         const topBack = $('auth-top-back-btn');
         if (topBack) {
           topBack.addEventListener('click', () => {
-            if (_authCurrentMode !== 'signin') setAuthPanel('signin');
-            else setView(State.hasKey ? 'welcome' : 'key-gate');
+            if (_authCurrentMode === 'google-wait' && api && api.authCancelGoogle) {
+              api.authCancelGoogle().catch(() => {});
+            }
+            if (_authCurrentMode !== 'signin') {
+              setAuthPanel('signin');
+            } else if (State.auth && State.auth.signedIn) {
+              setView(State.hasKey ? 'welcome' : 'key-gate');
+            }
+          });
+        }
+        if ($('auth-google-cancel-btn')) {
+          $('auth-google-cancel-btn').addEventListener('click', () => {
+            if (api && api.authCancelGoogle) api.authCancelGoogle().catch(() => {});
+            setAuthPanel('signin');
+          });
+        }
+        if ($('auth-google-to-email-btn')) {
+          $('auth-google-to-email-btn').addEventListener('click', () => {
+            if (api && api.authCancelGoogle) api.authCancelGoogle().catch(() => {});
+            setAuthPanel('signin');
+            if ($('auth-email-input')) $('auth-email-input').focus();
+          });
+        }
+        if ($('auth-google-open-console-btn')) {
+          $('auth-google-open-console-btn').addEventListener('click', () => {
+            if (api && api.openExternal) api.openExternal('https://console.cloud.google.com/apis/credentials').catch(() => {});
+          });
+        }
+        if ($('auth-google-save-btn')) {
+          $('auth-google-save-btn').addEventListener('click', async () => {
+            if (!api || !api.authConfigureGoogleOAuth) return;
+            const errG = $('auth-google-error');
+            if (errG) errG.classList.remove('visible');
+            const cid = $('auth-google-cid-input') ? $('auth-google-cid-input').value.trim() : '';
+            const csec = $('auth-google-csec-input') ? $('auth-google-csec-input').value.trim() : '';
+            const r = await api.authConfigureGoogleOAuth({ clientId: cid, clientSecret: csec }).catch((e) => ({ ok: false, error: e.message }));
+            if (!r || !r.ok) {
+              if (errG) { errG.textContent = (r && r.error) || 'Invalid Client ID.'; errG.classList.add('visible'); }
+              return;
+            }
+            await runGoogleBrowserSignIn();
           });
         }
         const wireEye = (btnId, inpId) => {
@@ -25208,13 +25710,11 @@
         const backIn = $('auth-back-signin-btn');
         const toForgot = $('auth-to-forgot-btn');
         const forgotBack = $('auth-forgot-back-btn');
-        const guestBtn = $('auth-continue-guest-btn');
         if (toUp) toUp.addEventListener('click', () => setAuthPanel('signup'));
         if (toIn) toIn.addEventListener('click', () => setAuthPanel('signin'));
         if (backIn) backIn.addEventListener('click', () => setAuthPanel('signin'));
         if (toForgot) toForgot.addEventListener('click', () => setAuthPanel('forgot'));
         if (forgotBack) forgotBack.addEventListener('click', () => setAuthPanel('signin'));
-        if (guestBtn) guestBtn.addEventListener('click', () => setView(State.hasKey ? 'welcome' : 'key-gate'));
 
         const signInBtn = $('auth-signin-btn');
         const emailIn = $('auth-email-input');
@@ -25261,9 +25761,7 @@
 
         if ($('auth-google-btn')) {
           $('auth-google-btn').addEventListener('click', () => {
-            setAuthChannelMode('google');
-            if (emailIn && emailIn.value.trim() && passIn && passIn.value) runSignInStep1();
-            else if (emailIn) emailIn.focus();
+            runGoogleBrowserSignIn();
           });
         }
         if ($('auth-regular-email-btn')) {
@@ -25275,8 +25773,7 @@
         }
         if ($('auth-signup-google-btn')) {
           $('auth-signup-google-btn').addEventListener('click', () => {
-            setAuthChannelMode('google');
-            if ($('auth-signup-email')) $('auth-signup-email').focus();
+            runGoogleBrowserSignIn();
           });
         }
         if ($('auth-signup-email-btn')) {
@@ -25315,34 +25812,10 @@
             }
             return;
           }
-          try { localStorage.removeItem('brief_signed_out'); } catch (_) {}
-          const fresh = await api.bootstrap().catch(() => null);
-          if (fresh) {
-            State.auth = fresh.auth || { signedIn: true, account: res.account };
-            State.settings = Object.assign(State.settings, fresh.settings || {});
-            State.hasKey = !!(fresh.key && fresh.key.has);
-            State.keyMasked = (fresh.key && fresh.key.masked) || '';
-            State.keySlots = fresh.slots || (fresh.key && fresh.key.slots) || {};
-            State.provider = fresh.provider || State.settings.provider || 'gemini';
-            State.models = Array.isArray(fresh.models) ? fresh.models : [];
-            State.match = fresh.match || State.match;
-            State.chats = Array.isArray(fresh.chatsData && fresh.chatsData.chats) ? fresh.chatsData.chats : [];
-            State.projects = Array.isArray(fresh.chatsData && fresh.chatsData.projects) ? fresh.chatsData.projects : [];
-            applyProviderTheme(State.provider);
-            renderAuthHeaderButton();
-            renderKeyHeaderIndicator();
-            renderKeySlots();
-            renderSidebar();
-            renderModelSelector();
-            renderWelcomeView();
-          }
-          showToast('Welcome back, ' + (res.account && res.account.name ? res.account.name : 'signed in') + ' · API keys restored from Brief Cloud!', 'ok');
-          if (!State.hasKey) {
-            setOnboardingStep(2);
-            setView('key-gate');
-          } else {
-            startNewChat({ silent: true });
-          }
+          await completeAuthUnlockTransition(
+            'Welcome back, ' + (res.account && res.account.name ? res.account.name : 'signed in') + ' · API keys restored from Brief Cloud!',
+            res.account && res.account.name
+          );
         };
         if (verifyBtn) verifyBtn.addEventListener('click', runVerify2fa);
         if (codeIn) codeIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') runVerify2fa(); });
@@ -25393,22 +25866,7 @@
               if (errForgot) { errForgot.textContent = (r && r.error) || 'Reset failed.'; errForgot.classList.add('visible'); }
               return;
             }
-            try { localStorage.removeItem('brief_signed_out'); } catch (_) {}
-            const fresh = await api.bootstrap().catch(() => null);
-            if (fresh) {
-              State.auth = fresh.auth || { signedIn: true, account: r.account };
-              State.settings = Object.assign(State.settings, fresh.settings || {});
-              State.hasKey = !!(fresh.key && fresh.key.has);
-              State.keySlots = fresh.slots || (fresh.key && fresh.key.slots) || {};
-              State.chats = Array.isArray(fresh.chatsData && fresh.chatsData.chats) ? fresh.chatsData.chats : [];
-              renderAuthHeaderButton();
-              renderKeyHeaderIndicator();
-              renderKeySlots();
-              renderSidebar();
-            }
-            showToast('Password updated & API keys restored from Brief Cloud!', 'ok');
-            if (!State.hasKey) { setOnboardingStep(2); setView('key-gate'); }
-            else { startNewChat({ silent: true }); }
+          await completeAuthUnlockTransition('Password updated & API keys restored from Brief Cloud!', r.account && r.account.name);
           });
         }
 
@@ -25433,16 +25891,7 @@
             }
             return;
           }
-          try { localStorage.removeItem('brief_signed_out'); } catch (_) {}
-          State.auth = { signedIn: true, hasAccounts: true, account: res.account };
-          State.settings.userName = res.account.name;
-          State.hasKey = false;
-          State.chats = [];
-          renderAuthHeaderButton();
-          renderSidebar();
-          setOnboardingStep(0);
-          setView('key-gate');
-          showToast('Welcome to Brief, ' + res.account.name + '!', 'ok');
+          await completeAuthUnlockTransition('Welcome to Brief, ' + res.account.name + '!', res.account.name);
         };
         if (signUpBtn) signUpBtn.addEventListener('click', runSignUp);
 
@@ -26277,6 +26726,13 @@
 
       function stopLiveSpeechOutput() {
         try {
+          if (typeof LiveState._speechUnblock === 'function') {
+            const u = LiveState._speechUnblock;
+            LiveState._speechUnblock = null;
+            u();
+          }
+        } catch (_) {}
+        try {
           if (LiveState.ttsSource) { LiveState.ttsSource.stop(); LiveState.ttsSource.disconnect(); }
         } catch (_) {}
         LiveState.ttsSource = null;
@@ -26290,6 +26746,9 @@
         } catch (_) {}
         LiveState._htmlAudio = null;
         try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (_) {}
+        try {
+          if (api && api.abortLiveTts) api.abortLiveTts().catch(() => {});
+        } catch (_) {}
       }
 
       function isCleanSpokenTranscript(txt) {
@@ -26322,12 +26781,14 @@
         const langHint = /[\u0600-\u06FF]/.test(clean) ? 'ar-SA' : (/[\u0900-\u097F]/.test(clean) ? 'hi-IN' : 'en-GB');
         const estSpeechMs = Math.max(850, Math.round(clean.split(/\s+/).length * 360));
 
+        const myTurnSeq = LiveState.turnSeq || 0;
         let preferredSysVoice = '';
         try {
           if (api && api.synthesizeLiveVoice) {
             const voiceId = (State.settings && State.settings.selectedVoiceId) || 'gemini:Orus';
             const tts = await api.synthesizeLiveVoice({ text: clean, langHint, voiceId });
-            if (!LiveState.active || LiveState.silentMode) { triggerReveal(0); return; }
+            if (!LiveState.active || LiveState.silentMode || (LiveState.turnSeq || 0) !== myTurnSeq) { triggerReveal(0); return; }
+            if (tts && tts.aborted) { triggerReveal(0); return; }
             if (tts && tts.preferredSystemVoice) preferredSysVoice = String(tts.preferredSystemVoice);
             if (tts && tts.spokenNatively) {
               triggerReveal(estSpeechMs);
@@ -26365,18 +26826,38 @@
 
               // Primary Speaker Output: HTMLAudioElement Blob URL plays directly through OS Default Multimedia Speakers (even when minimized!)
               let playedBlobAudio = false;
+              let abortedByInterrupt = false;
               const blob = new Blob([bytes], { type: tts.mimeType || 'audio/wav' });
               const blobUrl = URL.createObjectURL(blob);
               try {
+                if ((LiveState.turnSeq || 0) !== myTurnSeq || !LiveState.active) {
+                  URL.revokeObjectURL(blobUrl);
+                  return;
+                }
                 const aud = new Audio(blobUrl);
                 aud.volume = 1.0;
                 LiveState._htmlAudio = aud;
                 await new Promise((resolve, reject) => {
                   let finished = false;
-                  const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
-                  const wd = setTimeout(done, Math.max(8500, (decodedDurMs || estSpeechMs) + 2500));
-                  aud.onended = done;
-                  aud.onerror = () => { if (!playedBlobAudio) { clearTimeout(wd); reject(new Error('html-audio-err')); } else done(); };
+                  const done = (wasInterrupted) => {
+                    if (finished) return;
+                    finished = true;
+                    if (wasInterrupted) abortedByInterrupt = true;
+                    if (LiveState._speechUnblock === onInterrupt) LiveState._speechUnblock = null;
+                    clearTimeout(wd);
+                    resolve();
+                  };
+                  const onInterrupt = () => done(true);
+                  LiveState._speechUnblock = onInterrupt;
+                  const wd = setTimeout(() => done(false), Math.max(8500, (decodedDurMs || estSpeechMs) + 2500));
+                  aud.onended = () => done(false);
+                  aud.onerror = () => {
+                    if (!playedBlobAudio && !abortedByInterrupt) {
+                      if (LiveState._speechUnblock === onInterrupt) LiveState._speechUnblock = null;
+                      clearTimeout(wd);
+                      reject(new Error('html-audio-err'));
+                    } else done(false);
+                  };
                   aud.onplaying = () => {
                     playedBlobAudio = true;
                     const mMs = decodedDurMs > 0
@@ -26385,7 +26866,11 @@
                     triggerReveal(mMs);
                   };
                   const pr = aud.play();
-                  if (pr && pr.catch) pr.catch((err) => { clearTimeout(wd); reject(err); });
+                  if (pr && pr.catch) pr.catch((err) => {
+                    if (LiveState._speechUnblock === onInterrupt) LiveState._speechUnblock = null;
+                    clearTimeout(wd);
+                    reject(err);
+                  });
                 });
                 URL.revokeObjectURL(blobUrl);
                 LiveState._htmlAudio = null;
@@ -26394,16 +26879,18 @@
               } catch (_) {
                 URL.revokeObjectURL(blobUrl);
                 LiveState._htmlAudio = null;
-                if (playedBlobAudio) { LiveState.ttsEnvelope = null; return; }
+                if (playedBlobAudio || abortedByInterrupt || (LiveState.turnSeq || 0) !== myTurnSeq) { LiveState.ttsEnvelope = null; return; }
               }
 
               // Secondary Speaker Output: Dedicated speaker-only WebAudio context
               try {
+                if ((LiveState.turnSeq || 0) !== myTurnSeq || !LiveState.active) { LiveState.ttsEnvelope = null; return; }
                 const AC = window.AudioContext || window.webkitAudioContext;
                 const spkCtx = (LiveState._spkAudioCtx && LiveState._spkAudioCtx.state !== 'closed') ? LiveState._spkAudioCtx : new AC();
                 LiveState._spkAudioCtx = spkCtx;
                 if (spkCtx.state === 'suspended') await spkCtx.resume();
                 const decoded = await spkCtx.decodeAudioData(bytes.buffer.slice(0));
+                if ((LiveState.turnSeq || 0) !== myTurnSeq || !LiveState.active) { LiveState.ttsEnvelope = null; return; }
                 if (decoded && decoded.duration > 0.05) {
                   const syncMs = Math.max(450, Math.round(decoded.duration * 1000 * 0.94));
                   const src = spkCtx.createBufferSource();
@@ -26416,7 +26903,14 @@
                   LiveState.ttsAnalyser = analyser;
                   await new Promise((resolve) => {
                     let finished = false;
-                    const done = () => { if (!finished) { finished = true; clearTimeout(wd); resolve(); } };
+                    const done = () => {
+                      if (finished) return;
+                      finished = true;
+                      if (LiveState._speechUnblock === done) LiveState._speechUnblock = null;
+                      clearTimeout(wd);
+                      resolve();
+                    };
+                    LiveState._speechUnblock = done;
                     const wd = setTimeout(done, Math.ceil(decoded.duration * 1000) + 1800);
                     src.onended = done;
                     triggerReveal(syncMs);
@@ -26436,7 +26930,7 @@
           }
         } catch (_) { /* fall back to tuned browser synthesis */ }
 
-        if (!LiveState.active || LiveState.silentMode || !window.speechSynthesis) {
+        if (!LiveState.active || LiveState.silentMode || (LiveState.turnSeq || 0) !== myTurnSeq || !window.speechSynthesis) {
           triggerReveal(estSpeechMs);
           return;
         }
@@ -26561,6 +27055,7 @@
           }
           return;
         }
+        const myTurnSeq = (LiveState.turnSeq || 0);
         LiveState.sendingTurn = true;
         LiveState.lastUserPrompt = text;
         if (text) {
@@ -26577,6 +27072,7 @@
               await new Promise((r) => setTimeout(r, 320));
             }
           }
+          if ((LiveState.turnSeq || 0) !== myTurnSeq || !LiveState.active) return;
           const frame = LiveState.cameraOn
             ? captureCurrentVideoFrame(1024)
             : (LiveState.screenShareOn && window.BriefAndroidBridge ? captureCurrentVideoFrame(960) : null);
@@ -26588,7 +27084,7 @@
             frameMime: frame ? frame.mime : 'image/jpeg',
             sourceKind
           });
-          if (!LiveState.active || (res && res.aborted)) return;
+          if (!LiveState.active || (LiveState.turnSeq || 0) !== myTurnSeq || (res && res.aborted)) return;
           if (!res || !res.ok) {
             const errTxt = (res && res.error) || 'Live turn failed';
             showLiveCaption(errTxt, false);
@@ -26607,11 +27103,13 @@
           if (spoken) {
             await speakBriefButteryVoice(spoken, {
               onReveal: (syncMs) => {
+                if ((LiveState.turnSeq || 0) !== myTurnSeq) return;
                 LiveState.turns.push({ role: 'assistant', text: spoken });
                 renderLiveTranscriptFeed(syncMs);
               }
             });
           }
+          if ((LiveState.turnSeq || 0) !== myTurnSeq || !LiveState.active) return;
           registerUsageAfterTask({
             model: res.model || 'gemini-3.5-flash-lite',
             thinkingLevel: (LiveState.cameraOn || LiveState.screenShareOn || res.researched) ? 'medium' : 'low'
@@ -26728,11 +27226,13 @@
           LiveState.controlling = false;
           showToast('Live error: ' + err.message, 'error');
         } finally {
-          LiveState.sendingTurn = false;
-          if (LiveState.active) {
-            setLivePhase(LiveState.micMuted ? 'idle' : 'listening');
-            if (!LiveState.micMuted) {
-              startLiveMicrophoneLoop();
+          if ((LiveState.turnSeq || 0) === myTurnSeq) {
+            LiveState.sendingTurn = false;
+            if (LiveState.active) {
+              setLivePhase(LiveState.micMuted ? 'idle' : 'listening');
+              if (!LiveState.micMuted) {
+                startLiveMicrophoneLoop();
+              }
             }
           }
         }
@@ -26747,8 +27247,8 @@
             LiveState._nativeTurnTimer = null;
             const combined = normalizeVoiceTranscript(LiveState.liveCommittedText || LiveState.liveInterimText);
             if (!combined || !LiveState.active || LiveState.micMuted || LiveState.sendingTurn) return;
-            if (LiveState.hadSpeechInUtterance && (Date.now() - (LiveState.lastSpeechAt || 0) < 900)) {
-              scheduleLiveCommittedSend(650);
+            if (LiveState.hadSpeechInUtterance && (Date.now() - (LiveState.lastSpeechAt || 0) < 680)) {
+              scheduleLiveCommittedSend(480);
               return;
             }
             LiveState.liveCommittedText = '';
@@ -26761,7 +27261,7 @@
             }
             stopLiveMicrophoneLoop();
             sendLiveUserTurn(combined);
-          }, delayMs || 1050);
+          }, delayMs || 780);
         };
         if (api.onVoiceRms) {
           api.onVoiceRms((p) => {
@@ -26781,9 +27281,9 @@
             const disp = mergeVoiceTranscript(LiveState.liveCommittedText || '', txt);
             LiveState.liveInterimText = disp;
             showLiveCaption(disp, true);
-            if (p && p.isFinal === true) {
+              if (p && p.isFinal === true) {
               LiveState.liveCommittedText = disp;
-              scheduleLiveCommittedSend(1050);
+              scheduleLiveCommittedSend(780);
             }
           });
         }
@@ -26796,7 +27296,7 @@
               LiveState.liveCommittedText = disp;
               LiveState.liveInterimText = disp;
               showLiveCaption(disp, true);
-              scheduleLiveCommittedSend(900);
+              scheduleLiveCommittedSend(720);
             } else if (LiveState.active && !LiveState.micMuted && window.BriefAndroidBridge) {
               setTimeout(() => {
                 if (LiveState.active && !LiveState.micMuted && LiveState.phase === 'listening' && !LiveState.sendingTurn) {
@@ -27005,8 +27505,8 @@
                   .catch(() => {})
                   .finally(() => { LiveState._previewInFlight = false; });
               }
-              if (LiveState.micChunks.length >= 140 || (now - LiveState.lastSpeechAt > 1350 && LiveState.micChunks.length >= 6)) {
-                const isChunkRollover = LiveState.micChunks.length >= 140 && (now - LiveState.lastSpeechAt <= 1350);
+              if (LiveState.micChunks.length >= 140 || (now - LiveState.lastSpeechAt > 820 && LiveState.micChunks.length >= 5)) {
+                const isChunkRollover = LiveState.micChunks.length >= 140 && (now - LiveState.lastSpeechAt <= 820);
                 const chunksToSend = LiveState.micChunks.splice(0);
                 const interimFallback = isCleanSpokenTranscript(LiveState.liveInterimText) ? LiveState.liveInterimText : '';
                 if (!isChunkRollover) {
@@ -27331,10 +27831,17 @@
       }
 
       function interruptLiveSpeaking() {
+        LiveState.turnSeq = (LiveState.turnSeq || 0) + 1;
         stopLiveSpeechOutput();
+        LiveState.sendingTurn = false;
+        LiveState.controlling = false;
+        LiveState.liveCommittedText = '';
+        LiveState.liveInterimText = '';
         if (api && api.abortLiveMode) api.abortLiveMode().catch(() => {});
+        if (api && api.abortLiveTts) api.abortLiveTts().catch(() => {});
         setLivePhase(LiveState.micMuted ? 'idle' : 'listening');
-        if (!LiveState.micMuted && window.BriefAndroidBridge) {
+        showLiveCaption(LiveState.micMuted ? 'Muted' : 'Listening…', true);
+        if (!LiveState.micMuted && LiveState.active) {
           startLiveMicrophoneLoop();
         }
       }
