@@ -1,37 +1,37 @@
 {
-  "version": "2.2.4",
-  "build": 247,
-  "releasedAt": "2026-12-06",
+  "version": "2.2.5",
+  "build": 248,
+  "releasedAt": "2026-12-07",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.4/Brief-Android-v2.2.4.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.4/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.4/Brief-Linux-x64.deb",
-  "headline": "Brief v2.2.4 — Shrunk Desktop Highlighter, Full Voice Studio, Silent 3D Modeling Power & API Cover Shield",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.5/Brief-Android-v2.2.5.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.5/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.5/Brief-Linux-x64.deb",
+  "headline": "Brief v2.2.5 (Official Release) — All Cloud Neural Voices, Multi-Line Dictation, Provider Phone UIs & Brief Cloud Vault",
   "bullets": [
-    "Shrunk Desktop Highlighter & Loop-Free Camera Vision: When Brief is shrunk to the Floating Aura, glowing white highlights over a faded gray surround render directly on your real desktop without infinity-mirror screen-share loops, while Camera highlights render cleanly inside the app on phones and computers.",
-    "Full Voice & Speech Studio + Guaranteed Speaker Output: Audition and pick from all 30 Gemini neural voices, 11 OpenAI voices, ElevenLabs voices, and system voices with instant live preview and dedicated multimedia speaker routing.",
-    "Silent Background 3D Modeling Studio Power: Build detailed PBR 3D models silently in the background with zero permission popups using any model from Fastest to Challenger, complete with an interactive WebGL viewport and .STL, .OBJ, .GLTF, and Blender .py export.",
-    "Permanent API Cover & Zero-Leak Security Shield (Build 246): Permanently covers API key inputs, blocks clipboard scraping, transmits keys strictly via HTTP headers, enables OS screen-capture protection on key/auth views, and redacts secrets across chats, logs, and errors."
+    "All 46 Cloud Neural Voices Audible (Microsoft Naayf Permanently Removed): Fixed Content-Security-Policy media playback and neural voice routing so every Gemini (30), OpenAI (11), and ElevenLabs (5) voice plays audibly in Settings Preview and Live Mode.",
+    "Multi-Line Downward Voice Dictation: Spoken paragraphs wrap and expand smoothly onto new lines inside the Chat/Code composer and Live subtitles without deleting earlier sentences.",
+    "Provider-Specific Phone UIs & Full Desktop Tablets: Clean native mobile layouts tailored for Claude, OpenAI, and Gemini on phones while tablets stay identical to Computer UI with touchscreen scrolling.",
+    "Brief Cloud Vault, Forgot Password & Dual 2FA + Windows Icon Fix: Sign in or recover passwords with Google or Regular Email without blocking, restore saved API keys automatically upon login, crisp multi-frame Windows icon, and 0 IDE diagnostics on app.html."
   ],
   "photos": [
     {
       "src": "assets/news-v107-themes.png",
-      "tag": "Brief Live Mode · v2.2.4",
-      "title": "Shrunk Desktop Highlighter, Voice Studio & Floating Orb",
-      "caption": "Live white desktop cutout highlights when shrunk alongside the Floating Aura, plus 46+ selectable neural voices."
-    },
-    {
-      "src": "assets/news-v213-web-search.svg",
-      "tag": "3D Studio & Camera Vision · Build 246",
-      "title": "Silent Background WebGL 3D Modeling & Camera Spotlight",
-      "caption": "Interactive WebGL PBR 3D Studio (.STL/.OBJ/.GLTF/.py) running silently in the background across Fastest to Challenger models."
+      "tag": "Brief Official Release · v2.2.5",
+      "title": "All 46 Cloud Voices & Native Phone Provider Themes",
+      "caption": "Gemini, OpenAI, and ElevenLabs voices preview and speak crisply alongside dedicated Claude, OpenAI, and Gemini phone layouts."
     },
     {
       "src": "assets/news-v213-voice-memo.svg",
-      "tag": "API Cover Shield · v2.2.4",
-      "title": "Permanent API Covering & Local DPAPI/AES-256 Vault",
-      "caption": "Covered API inputs, header-only TLS transport, automatic chat/log secret redaction, and encrypted local account lock."
+      "tag": "Voice Dictation · Build 248",
+      "title": "Multi-Line Expanding Speech-to-Text Composer",
+      "caption": "Speak long 50+ word paragraphs continuously with smooth downward line wrapping and live scrolling waveform."
+    },
+    {
+      "src": "assets/news-v213-web-search.svg",
+      "tag": "Brief Cloud Vault · v2.2.5",
+      "title": "Google & Regular Email 2FA + Saved API Key Sync",
+      "caption": "Encrypted local-first Brief Cloud Vault with non-blocking 6-digit verification, Forgot Password recovery, and instant API key restoration."
     }
   ]
 }

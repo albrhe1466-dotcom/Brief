@@ -448,7 +448,9 @@ function ensureWindowsToastRegistration() {
   try {
     const { execFile } = require('child_process');
     const regKey = 'HKCU\\Software\\Classes\\AppUserModelId\\com.locally.desktop';
-    const iconFile = path.join(ROOT, 'assets', 'icon.png');
+    const iconFile = process.platform === 'win32'
+      ? path.join(ROOT, 'assets', 'icon.ico')
+      : path.join(ROOT, 'assets', 'icon.png');
     execFile('reg.exe', ['add', regKey, '/v', 'DisplayName', '/t', 'REG_SZ', '/d', 'Brief', '/f'], { windowsHide: true }, () => {});
     if (fs.existsSync(iconFile)) {
       execFile('reg.exe', ['add', regKey, '/v', 'IconUri', '/t', 'REG_SZ', '/d', iconFile, '/f'], { windowsHide: true }, () => {});
@@ -464,7 +466,9 @@ function sendWindowsNotification({ title, body, urgency = 'normal', silent = fal
   try {
     ensureWindowsToastRegistration();
     if (!Notification || typeof Notification.isSupported !== 'function' || !Notification.isSupported()) return false;
-    const iconFile = path.join(ROOT, 'assets', 'icon.png');
+    const iconFile = process.platform === 'win32'
+      ? path.join(ROOT, 'assets', 'icon.ico')
+      : path.join(ROOT, 'assets', 'icon.png');
     const cleanTitle = String(title || 'Brief').replace(/\s+/g, ' ').trim().slice(0, 90);
     const cleanBody = String(body || '').replace(/\s+/g, ' ').trim().slice(0, 220) || 'Open Brief for details.';
     const n = new Notification({
@@ -538,7 +542,9 @@ screenSvc.setCaptureHooks(
 );
 
 function createMainWindow() {
-  const iconPath = path.join(ROOT, 'assets', 'icon.png');
+  const iconPath = process.platform === 'win32'
+    ? path.join(ROOT, 'assets', 'icon.ico')
+    : path.join(ROOT, 'assets', 'icon.png');
   mainWindow = new BrowserWindow({
     width: 1380,
     height: 880,
@@ -556,6 +562,9 @@ function createMainWindow() {
       spellcheck: true
     }
   });
+  if (process.platform === 'win32' && fs.existsSync(iconPath)) {
+    try { mainWindow.setIcon(iconPath); } catch (_) { /* ignore */ }
+  }
 
   try {
     const allowedMediaPerms = new Set(['media', 'audioCapture', 'videoCapture', 'microphone', 'camera', 'display-capture']);
@@ -884,8 +893,8 @@ async function synthesizeWinRtNeuralTts(text, langHint) {
       '[Windows.Media.SpeechSynthesis.SpeechSynthesizer,Windows.Media.SpeechSynthesis,ContentType=WindowsRuntime] | Out-Null',
       '$synth = New-Object Windows.Media.SpeechSynthesis.SpeechSynthesizer',
       '$allV = [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices',
-      `$pick = $allV | Where-Object { $_.Language -like "${langPrefix}*" -and $_.Gender -eq "Male" } | Select-Object -First 1`,
-      `if (-not $pick) { $pick = $allV | Where-Object { $_.Language -like "${langPrefix}*" } | Select-Object -First 1 }`,
+      `$pick = $allV | Where-Object { $_.DisplayName -notmatch "Naayf|David|Zira|Mark|Hazel|Richard|Desktop" -and $_.Language -like "${langPrefix}*" -and $_.Gender -eq "Male" } | Select-Object -First 1`,
+      `if (-not $pick) { $pick = $allV | Where-Object { $_.DisplayName -notmatch "Naayf|David|Zira|Mark|Hazel|Richard|Desktop" -and $_.Language -like "${langPrefix}*" } | Select-Object -First 1 }`,
       `if (-not $pick) { throw "No matching WinRT voice for ${langPrefix}" }`,
       '$synth.Voice = $pick',
       `$txt = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("${safeTextB64}"))`,
@@ -1057,7 +1066,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 247,
+      buildNumber: 248,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1220,7 +1229,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.4', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.5', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -1396,6 +1405,7 @@ function setupIpc() {
     cachedMatch = res.match || null;
     settingsStore.set({ provider: p });
     if (cachedMatch) chooseDefaultModelIfNeeded(cachedMatch, cachedModels, p);
+    await authManager.syncCurrentAccountVault().catch(() => {});
     settingsStore.set({
       lastValidation: { status: res.status, icon: res.icon, title: res.title, message: res.message, testModel: res.testModel, provider: p, at: new Date().toISOString() }
     });
@@ -1587,6 +1597,7 @@ function setupIpc() {
       if (clean.showWidget && currentStatus.running && currentStatus.mode === 'work') widgetWindow.showInactive();
       else widgetWindow.hide();
     }
+    authManager.syncCurrentAccountVault().catch(() => {});
     broadcast('settings:changed', next);
     return next;
   });
@@ -1622,6 +1633,22 @@ function setupIpc() {
   ipcMain.handle('auth:status', () => authManager.status());
   ipcMain.handle('auth:signup', (_e, p) => authManager.signUp(p || {}));
   ipcMain.handle('auth:signin-step1', (_e, p) => authManager.signInStep1(p || {}));
+  ipcMain.handle('auth:forgot-step1', (_e, p) => authManager.forgotPasswordStep1(p || {}));
+  ipcMain.handle('auth:forgot-reset', async (_e, p) => {
+    const out = await authManager.resetPasswordWith2fa(p || {});
+    if (out && out.ok) {
+      agent.clearModelCooldowns();
+      const k = await keyStore.getAsync();
+      if (k) {
+        try {
+          const v = await gemini.validate(k, settingsStore.get().activeModel);
+          cachedModels = v.models || [];
+          cachedMatch = v.match || null;
+        } catch (_) {}
+      }
+    }
+    return out;
+  });
   ipcMain.handle('auth:verify-2fa', async (_e, p) => {
     const out = await authManager.verify2fa(p || {});
     if (out && out.ok) {
@@ -2358,9 +2385,11 @@ function setupIpc() {
     const trimmed = String((payload && payload.key) || '').trim();
     if (trimmed) {
       await keyStore.setAuxiliary('elevenlabs', trimmed);
+      authManager.syncCurrentAccountVault().catch(() => {});
       return { ok: true, has: true };
     }
     keyStore.removeAuxiliary('elevenlabs');
+    authManager.syncCurrentAccountVault().catch(() => {});
     return { ok: true, has: false };
   });
 
@@ -2423,15 +2452,24 @@ function setupIpc() {
     const langHint = String((payload && payload.langHint) || '').trim();
     if (!rawText) return { ok: false, error: 'Nothing to speak.' };
     const spokenText = rawText.slice(0, 1400);
-    const selectedVoiceRaw = String((payload && payload.voiceId) || settingsStore.get().selectedVoiceId || 'gemini:Orus').trim();
+    let selectedVoiceRaw = String((payload && payload.voiceId) || settingsStore.get().selectedVoiceId || 'gemini:Orus').trim();
+    if (/^(?:system:)|(?:naayf|zira|david|desktop|espeak|hazel|mark|richard)/i.test(selectedVoiceRaw)) {
+      selectedVoiceRaw = 'gemini:Orus';
+    }
     const [selProv, ...selRest] = selectedVoiceRaw.includes(':') ? selectedVoiceRaw.split(':') : ['', selectedVoiceRaw];
     const selVoiceName = selRest.join(':').trim();
 
-    if (selProv === 'system' && selVoiceName) {
-      return { ok: false, fallback: 'browser-neural', preferredSystemVoice: selVoiceName, langHint };
-    }
+    // Persona hint when previewing/speaking an OpenAI/ElevenLabs voice using another active neural engine
+    const voiceEntry = BRIEF_VOICE_CATALOG.find((v) => v.id === selectedVoiceRaw) || null;
+    const isFemaleWanted = !!(voiceEntry && /female/i.test(voiceEntry.gender)) || /sarah|nova|shimmer|coral|sage|aoede|kore|zephyr|leda/i.test(selVoiceName);
+    const mappedGeminiVoice = selProv === 'gemini' && selVoiceName
+      ? selVoiceName
+      : (isFemaleWanted ? 'Aoede' : (selVoiceName === 'pNInz6obpgDQGcFmaJgB' || selVoiceName === 'onyx' ? 'Algenib' : (selVoiceName === 'nPczCjzI2devNBz1zQrb' ? 'Umbriel' : 'Orus')));
+    const mappedOpenAiVoice = selProv === 'openai' && selVoiceName
+      ? selVoiceName
+      : (isFemaleWanted ? 'nova' : 'ballad');
 
-    // Tier 1: Official ElevenLabs API (if user explicitly picked an ElevenLabs voice or saved an ElevenLabs key)
+    // Tier 1: Official ElevenLabs API (if user picked an ElevenLabs voice or saved an ElevenLabs key)
     const elevenKey = await keyStore.getAsync('elevenlabs');
     if (elevenKey && (selProv === 'elevenlabs' || !selProv)) {
       const elOrder = (selProv === 'elevenlabs' && selVoiceName)
@@ -2481,7 +2519,7 @@ function setupIpc() {
         ? [cachedTtsModel, ...baseTts.filter((m) => m !== cachedTtsModel)]
         : baseTts;
       const ttsModels = [...new Set(orderedBase)];
-      const preferredGemVoice = (selProv === 'gemini' && selVoiceName) ? selVoiceName : 'Orus';
+      const preferredGemVoice = mappedGeminiVoice || 'Orus';
       const voiceCandidates = [...new Set([preferredGemVoice, 'Orus', 'Umbriel', 'Enceladus', 'Charon'])].slice(0, 2);
       let errNote = '';
       for (const ttsModel of ttsModels) {
@@ -2521,13 +2559,16 @@ function setupIpc() {
               cachedTtsModel = ttsModel;
               const mime = String(aud.inlineData.mimeType || 'audio/L16').toLowerCase();
               const rawB64 = aud.inlineData.data;
+              const note = (selProv && selProv !== 'gemini')
+                ? ('Playing via your active Gemini neural voice (' + voiceName + '). Add a' + (selProv === 'elevenlabs' ? 'n ElevenLabs' : 'n OpenAI') + ' key for native ' + selProv.toUpperCase() + ' timbre.')
+                : '';
               if (mime.includes('l16') || mime.includes('pcm')) {
                 const rateM = /rate=(\d+)/.exec(mime);
                 const sampleRate = rateM ? Math.max(8000, parseInt(rateM[1], 10) || 24000) : 24000;
                 const wavB64 = pcm24kToWavBase64(Buffer.from(rawB64, 'base64'), sampleRate);
-                return { ok: true, audioBase64: wavB64, mimeType: 'audio/wav', engine: 'gemini-buttery-tts:' + ttsModel + ':' + voiceName };
+                return { ok: true, audioBase64: wavB64, mimeType: 'audio/wav', engine: 'gemini-buttery-tts:' + ttsModel + ':' + voiceName, crossProviderNote: note };
               }
-              return { ok: true, audioBase64: rawB64, mimeType: aud.inlineData.mimeType || 'audio/wav', engine: 'gemini-buttery-tts:' + ttsModel + ':' + voiceName };
+              return { ok: true, audioBase64: rawB64, mimeType: aud.inlineData.mimeType || 'audio/wav', engine: 'gemini-buttery-tts:' + ttsModel + ':' + voiceName, crossProviderNote: note };
             }
             // Empty audio parts (e.g. finishReason OTHER) -> try next TTS model without burning quota on same model
             errNote = cand0.finishReason ? ('finishReason ' + cand0.finishReason) : 'Empty audio response';
@@ -2545,7 +2586,7 @@ function setupIpc() {
         ? primaryKey
         : await keyStore.getAsync('openai');
       if (!openaiKey) return null;
-      const prefOai = (selProv === 'openai' && selVoiceName) ? selVoiceName : 'ballad';
+      const prefOai = mappedOpenAiVoice || 'ballad';
       const oaiPairs = [
         ['gpt-4o-mini-tts', prefOai],
         ...(prefOai !== 'ballad' ? [['gpt-4o-mini-tts', 'ballad']] : []),
@@ -2575,7 +2616,10 @@ function setupIpc() {
           if (res.ok) {
             const buf = Buffer.from(await res.arrayBuffer());
             if (buf.length > 100) {
-              return { ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/mpeg', engine: 'openai-buttery-tts:' + ttsModel + ':' + voiceChoice };
+              const note = (selProv && selProv !== 'openai')
+                ? ('Playing via your active OpenAI neural voice (' + voiceChoice + ').')
+                : '';
+              return { ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/mpeg', engine: 'openai-buttery-tts:' + ttsModel + ':' + voiceChoice, crossProviderNote: note };
             }
           } else {
             errNote = 'HTTP ' + res.status;
@@ -2591,7 +2635,7 @@ function setupIpc() {
         ? primaryKey
         : await keyStore.getAsync('openrouter');
       if (!openrouterKey) return null;
-      const orVoice = (selProv === 'openai' && selVoiceName) ? selVoiceName : 'ballad';
+      const orVoice = mappedOpenAiVoice || 'ballad';
       let errNote = '';
       for (const orAudioModel of ['openai/gpt-4o-audio-preview', 'openai/gpt-4o-mini-audio-preview']) {
         try {
@@ -2648,7 +2692,7 @@ function setupIpc() {
     if (winRtOut && winRtOut.ok) return winRtOut;
 
     if (!lastTtsReason && primaryProv === 'anthropic') {
-      lastTtsReason = 'Anthropic has no audio endpoint — add a Gemini or OpenAI key for the British Buttery neural voice.';
+      lastTtsReason = 'Anthropic has no audio endpoint — add a Gemini, OpenAI, or ElevenLabs key for neural voice.';
     }
     return { ok: false, fallback: 'browser-neural', langHint, reason: lastTtsReason };
   });

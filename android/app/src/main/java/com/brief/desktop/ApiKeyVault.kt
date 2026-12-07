@@ -100,4 +100,22 @@ class ApiKeyVault(context: Context) {
     fun setThinkingLevel(level: ThinkingLevel) {
         prefs.edit().putString("thinking_level", level.wire).apply()
     }
+
+    fun saveAux(slot: String, value: String) {
+        val trimmed = value.trim()
+        if (trimmed.isEmpty()) {
+            clearAux(slot)
+            return
+        }
+        prefs.edit().putString("aux_$slot", encrypt(trimmed)).apply()
+    }
+
+    fun getAux(slot: String): String? {
+        val enc = prefs.getString("aux_$slot", null) ?: return null
+        return decrypt(enc)
+    }
+
+    fun clearAux(slot: String) {
+        prefs.edit().remove("aux_$slot").apply()
+    }
 }

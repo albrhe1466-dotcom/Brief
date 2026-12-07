@@ -52,8 +52,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("Brief Open Source AI")]
 [assembly: AssemblyProduct("Brief AI Assistant")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Brief Desktop")]
-[assembly: AssemblyVersion("2.1.7.0")]
-[assembly: AssemblyFileVersion("2.1.7.0")]
+[assembly: AssemblyVersion("2.2.5.0")]
+[assembly: AssemblyFileVersion("2.2.5.0")]
 
 namespace BriefSetupWizard
 {
@@ -61,6 +61,9 @@ namespace BriefSetupWizard
     {
         [DllImport("user32.dll")]
         internal static extern bool SetProcessDPIAware();
+
+        [DllImport("shell32.dll")]
+        internal static extern void SHChangeNotify(int wEventId, int uFlags, IntPtr dwItem1, IntPtr dwItem2);
     }
 
     public sealed class SetupForm : Form
@@ -697,7 +700,13 @@ namespace BriefSetupWizard
                         if (File.Exists(alt)) File.Copy(alt, briefExe, true);
                     }
                     installedExePath = briefExe;
-                    string icoPath = Path.Combine(targetDir, "resources", "app", "assets", "icon.ico");
+                    string icoPath = Path.Combine(targetDir, "icon.ico");
+                    string assetIcoPath = Path.Combine(targetDir, "resources", "app", "assets", "icon.ico");
+                    if (!File.Exists(icoPath) && File.Exists(assetIcoPath))
+                    {
+                        try { File.Copy(assetIcoPath, icoPath, true); } catch { }
+                    }
+                    if (!File.Exists(icoPath)) icoPath = assetIcoPath;
 
                     // 3. Create Windows Start Menu & Desktop Shortcuts + Add/Remove Programs Entry
                     UiUpdate(95, "Creating Windows shortcuts...", "Adding Start Menu, Desktop, and Installed Apps entry...");
@@ -706,6 +715,7 @@ namespace BriefSetupWizard
                     if (mkStartMenu) CreateShortcut(Path.Combine(startDir, "Brief.lnk"), briefExe, targetDir, icoPath);
                     if (mkDesktop) CreateShortcut(Path.Combine(deskDir, "Brief.lnk"), briefExe, targetDir, icoPath);
                     RegisterUninstallEntry(targetDir, briefExe, icoPath);
+                    try { NativeMethods.SHChangeNotify(0x08000000, 0x0000, IntPtr.Zero, IntPtr.Zero); } catch { }
 
                     UiUpdate(100, "Installation complete!", "Brief is ready to launch.");
                     BeginInvoke((MethodInvoker)delegate
@@ -788,7 +798,7 @@ namespace BriefSetupWizard
                 {
                     if (key == null) return;
                     key.SetValue("DisplayName", "Brief");
-                    key.SetValue("DisplayVersion", "2.1.7");
+                    key.SetValue("DisplayVersion", "2.2.5");
                     key.SetValue("Publisher", "Brief Desktop");
                     key.SetValue("URLInfoAbout", "https://github.com/albrhe1466-dotcom/Brief");
                     key.SetValue("InstallLocation", installDir);
@@ -828,7 +838,7 @@ namespace BriefSetupWizard
 function getSetupManifestXml() {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity version="2.1.7.0" processorArchitecture="*" name="BriefDesktop.BriefSetup" type="win32"/>
+  <assemblyIdentity version="2.2.5.0" processorArchitecture="*" name="BriefDesktop.BriefSetup" type="win32"/>
   <description>Brief AI Assistant — Official Local AI Client for Google Gemini, OpenAI ChatGPT, Anthropic Claude &amp; OpenRouter (Verified Safe User-Initiated AI Assistant)</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
@@ -921,10 +931,11 @@ async function main() {
   fs.renameSync(rawExe, briefExe);
 
   const icoPath = path.join(ROOT, 'assets', 'icon.ico');
+  try { fs.copyFileSync(icoPath, path.join(STAGE_APP, 'icon.ico')); } catch (_) {}
   await rcedit(briefExe, {
     icon: icoPath,
-    'file-version': '2.2.0.0',
-    'product-version': '2.2.0.0',
+    'file-version': '2.2.5.0',
+    'product-version': '2.2.5.0',
     'version-string': {
       ProductName: 'Brief AI Assistant',
       FileDescription: 'Brief AI Assistant — Official Local AI Client for Google Gemini, OpenAI ChatGPT, Anthropic Claude & OpenRouter',
@@ -952,7 +963,7 @@ async function main() {
   const fallbackUrl = process.env.BRIEF_FALLBACK_DOWNLOAD_URL ||
     (primaryUrl.indexOf('127.0.0.1') !== -1 ? 'http://localhost:4173/download/brief-package.zip' : '');
   const cloudFallbackUrl = process.env.BRIEF_CLOUD_FALLBACK_URL ||
-    'https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.4/brief-package.zip';
+    'https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.5/brief-package.zip';
   fs.writeFileSync(csPath, getSetupWizardCSharpSource(primaryUrl, fallbackUrl, cloudFallbackUrl), 'utf8');
   fs.writeFileSync(manifestPath, getSetupManifestXml(), 'utf8');
 
@@ -973,11 +984,11 @@ async function main() {
     csPath
   ], { windowsHide: true, stdio: 'inherit' });
 
-  console.log('4/4 Embedding Brief Setup v2.1.7 metadata, SHA-256 checksums & optional Authenticode signature...');
+  console.log('4/4 Embedding Brief Setup v2.2.5 metadata, SHA-256 checksums & optional Authenticode signature...');
   await rcedit(SETUP_EXE_OUT, {
     icon: icoPath,
-    'file-version': '2.2.0.0',
-    'product-version': '2.2.0.0',
+    'file-version': '2.2.5.0',
+    'product-version': '2.2.5.0',
     'version-string': {
       ProductName: 'Brief AI Assistant Setup',
       FileDescription: 'Brief AI Assistant Setup — Official Local AI Client for Gemini, ChatGPT, Claude & OpenRouter',
@@ -999,7 +1010,7 @@ async function main() {
 
   fs.rmSync(WORK_DIR, { recursive: true, force: true });
 
-  console.log('SUCCESS: Built native Windows installer and app archive (v2.1.7):');
+  console.log('SUCCESS: Built native Windows installer and app archive (v2.2.5):');
   console.log('  Setup Wizard EXE :', SETUP_EXE_OUT, `(${(exeBytes / 1024).toFixed(1)} KB, sha256=${shaExe.slice(0, 16)}...)`);
   console.log('  Payload Archive  :', ZIP_OUT, `(${(zipBytes / (1024 * 1024)).toFixed(1)} MB, sha256=${shaZip.slice(0, 16)}...)`);
   console.log('  SHA-256 Manifest :', sumsOut);

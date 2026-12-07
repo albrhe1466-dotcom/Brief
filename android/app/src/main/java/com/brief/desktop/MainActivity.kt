@@ -235,7 +235,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=247")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=248")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -493,12 +493,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.2.4"
+        val actualVersionName = pkgInfo?.versionName ?: "2.2.5"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 246
+            pkgInfo?.versionCode ?: 248
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -562,6 +562,50 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun getDiagnosticsJson(): String = buildDiagnosticsObject().toString()
+
+        @JavascriptInterface
+        fun saveElevenLabsVoiceKeyJson(rawKey: String): String {
+            val trimmed = rawKey.trim()
+            if (trimmed.isNotEmpty()) {
+                vault.saveAux("elevenlabs", trimmed)
+                return JSONObject().put("ok", true).put("has", true).toString()
+            }
+            vault.clearAux("elevenlabs")
+            return JSONObject().put("ok", true).put("has", false).toString()
+        }
+
+        @JavascriptInterface
+        fun exportVaultKeysForAccountJson(): String {
+            val keys = JSONObject()
+            for (p in ProviderId.entries) {
+                val k = vault.getKey(p)
+                if (!k.isNullOrBlank()) keys.put(p.wireId, k)
+            }
+            val el = vault.getAux("elevenlabs")
+            if (!el.isNullOrBlank()) keys.put("elevenlabs", el)
+            return JSONObject()
+                .put("primaryProvider", vault.getActiveProvider().wireId)
+                .put("keys", keys)
+                .toString()
+        }
+
+        @JavascriptInterface
+        fun importVaultKeysForAccountJson(payloadJson: String): String {
+            val obj = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
+            val keys = obj.optJSONObject("keys") ?: JSONObject()
+            for (p in ProviderId.entries) vault.clearKey(p)
+            vault.clearAux("elevenlabs")
+            val el = keys.optString("elevenlabs").trim()
+            if (el.isNotEmpty()) vault.saveAux("elevenlabs", el)
+            val prim = ProviderId.fromWire(obj.optString("primaryProvider", "gemini"))
+            for (p in ProviderId.entries) {
+                val k = keys.optString(p.wireId).trim()
+                if (k.isNotEmpty() && p != prim) vault.saveKey(p, k)
+            }
+            val pk = keys.optString(prim.wireId).trim()
+            if (pk.isNotEmpty()) vault.saveKey(prim, pk)
+            return buildBundleObject().toString()
+        }
 
         @JavascriptInterface
         fun switchKeySlotJson(providerWire: String): String {
@@ -672,7 +716,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.4")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.5")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()
@@ -1234,25 +1278,123 @@ class MainActivity : AppCompatActivity() {
             val payload = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
             val text = cleanLiveSpokenText(payload.optString("text")).take(1400)
             val langHint = payload.optString("langHint")
-            val rawVoiceId = payload.optString("voiceId").trim()
+            var rawVoiceId = payload.optString("voiceId").trim()
+            if (Regex("^(?:system:)|(?:naayf|zira|david|desktop|espeak|hazel|mark|richard)", RegexOption.IGNORE_CASE).containsMatchIn(rawVoiceId)) {
+                rawVoiceId = "gemini:Orus"
+            }
             val selProv = if (rawVoiceId.contains(":")) rawVoiceId.substringBefore(":").lowercase() else ""
             val selVoice = if (rawVoiceId.contains(":")) rawVoiceId.substringAfter(":").trim() else rawVoiceId
             if (text.isBlank()) {
                 resolveJsCall(callId, JSONObject().put("ok", false).put("error", "Nothing to speak"))
                 return
             }
-            if (selProv == "system" && selVoice.isNotBlank()) {
-                resolveJsCall(callId, JSONObject().put("ok", false).put("fallback", "browser-neural").put("preferredSystemVoice", selVoice).put("langHint", langHint))
-                return
+            val isFemaleWanted = Regex("sarah|nova|shimmer|coral|sage|aoede|kore|zephyr|leda|callirrhoe|autonoe|despina|erinome|laomedeia|achernar|gacrux|pulcherrima|vindemiatrix|sulafat", RegexOption.IGNORE_CASE).containsMatchIn(selVoice)
+            val mappedGeminiVoice = when {
+                selProv == "gemini" && selVoice.isNotBlank() -> selVoice
+                isFemaleWanted -> "Aoede"
+                selVoice == "pNInz6obpgDQGcFmaJgB" || selVoice.equals("onyx", true) -> "Algenib"
+                selVoice == "nPczCjzI2devNBz1zQrb" -> "Umbriel"
+                else -> "Orus"
+            }
+            val mappedOpenAiVoice = when {
+                selProv == "openai" && selVoice.isNotBlank() -> selVoice
+                isFemaleWanted -> "nova"
+                else -> "ballad"
             }
             lifecycleScope.launch {
                 val resObj = withContext(Dispatchers.IO) {
+                    val elevenKey = vault.getAux("elevenlabs")
+                    if (!elevenKey.isNullOrBlank() && (selProv.isBlank() || selProv == "elevenlabs")) {
+                        val elOrder = if (selProv == "elevenlabs" && selVoice.isNotBlank()) {
+                            listOf(selVoice to "eleven_flash_v2_5", selVoice to "eleven_multilingual_v2")
+                        } else {
+                            listOf("JBFqnCBsd6RMkjVDRZzb" to "eleven_flash_v2_5", "nPczCjzI2devNBz1zQrb" to "eleven_multilingual_v2")
+                        }
+                        for ((voiceId, elModel) in elOrder) {
+                            val elBody = JSONObject().apply {
+                                put("text", text)
+                                put("model_id", elModel)
+                                put("voice_settings", JSONObject().put("stability", 0.46).put("similarity_boost", 0.80).put("style", 0.16).put("use_speaker_boost", true))
+                            }
+                            val req = Request.Builder()
+                                .url("https://api.elevenlabs.io/v1/text-to-speech/$voiceId?output_format=mp3_44100_128")
+                                .header("Content-Type", "application/json")
+                                .header("xi-api-key", elevenKey.trim())
+                                .header("Accept", "audio/mpeg")
+                                .post(elBody.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                                .build()
+                            val call = updateHttp.newCall(req)
+                            liveActiveCall = call
+                            val r = runCatching { call.execute() }.getOrNull()
+                            if (r != null) {
+                                r.use { resp ->
+                                    if (resp.isSuccessful) {
+                                        val bytes = resp.body?.bytes()
+                                        if (bytes != null && bytes.size > 200) {
+                                            return@withContext JSONObject()
+                                                .put("ok", true)
+                                                .put("audioBase64", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                                                .put("mimeType", "audio/mpeg")
+                                                .put("engine", "elevenlabs-claude-buttery:$voiceId")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    fun tryOpenAiAndroid(): JSONObject? {
+                        val openaiKey = vault.getKey(ProviderId.OPENAI)
+                        if (openaiKey.isNullOrBlank()) return null
+                        var outObj: JSONObject? = null
+                        for ((ttsModel, voiceChoice) in listOf("gpt-4o-mini-tts" to mappedOpenAiVoice, "gpt-4o-mini-tts" to "ballad", "gpt-4o-mini-tts" to "ash", "tts-1" to (if (mappedOpenAiVoice in listOf("alloy", "ash", "coral", "echo", "fable", "onyx", "nova", "sage", "shimmer")) mappedOpenAiVoice else "fable")).distinct()) {
+                            val bodyObj = JSONObject().apply {
+                                put("model", ttsModel)
+                                put("voice", voiceChoice)
+                                put("input", text)
+                                put("response_format", "mp3")
+                                if (ttsModel == "gpt-4o-mini-tts") {
+                                    put("instructions", "Warm, clear, natural conversational cadence in the language of the text.")
+                                }
+                            }
+                            val req = Request.Builder()
+                                .url("https://api.openai.com/v1/audio/speech")
+                                .header("Authorization", "Bearer $openaiKey")
+                                .post(bodyObj.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                                .build()
+                            val call = updateHttp.newCall(req)
+                            liveActiveCall = call
+                            val r = runCatching { call.execute() }.getOrNull()
+                            if (r != null) {
+                                r.use { resp ->
+                                    if (resp.isSuccessful) {
+                                        val bytes = resp.body?.bytes()
+                                        if (bytes != null && bytes.size > 100) {
+                                            val note = if (selProv.isNotBlank() && selProv != "openai") "Playing via your active OpenAI neural voice ($voiceChoice)." else ""
+                                            outObj = JSONObject()
+                                                .put("ok", true)
+                                                .put("audioBase64", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                                                .put("mimeType", "audio/mpeg")
+                                                .put("engine", "openai-buttery-tts:$ttsModel:$voiceChoice")
+                                                .put("crossProviderNote", note)
+                                        }
+                                    }
+                                }
+                            }
+                            if (outObj != null) break
+                        }
+                        return outObj
+                    }
+
+                    if (selProv == "openai") {
+                        tryOpenAiAndroid()?.let { return@withContext it }
+                    }
+
                     val geminiKey = vault.getKey(ProviderId.GEMINI)
-                    if (!geminiKey.isNullOrBlank() && (selProv.isBlank() || selProv == "gemini")) {
+                    if (!geminiKey.isNullOrBlank()) {
                         val trimmedGem = geminiKey.trim()
                         val isVertex = trimmedGem.startsWith("AQ.", ignoreCase = true)
-                        val prefGemVoice = if (selProv == "gemini" && selVoice.isNotBlank()) selVoice else "Orus"
-                        val gemVoices = listOf(prefGemVoice, "Orus", "Umbriel", "Enceladus", "Charon").distinct().take(2)
+                        val gemVoices = listOf(mappedGeminiVoice, "Orus", "Umbriel", "Enceladus", "Charon").distinct().take(2)
                         for (ttsModel in listOf("gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts", "gemini-3.1-flash-tts-preview")) {
                             var deadModel = false
                             for (voiceName in gemVoices) {
@@ -1310,6 +1452,7 @@ class MainActivity : AppCompatActivity() {
                                             val inlineData = parts.optJSONObject(i)?.optJSONObject("inlineData")
                                             val rawB64 = inlineData?.optString("data").orEmpty()
                                             if (rawB64.isNotBlank()) {
+                                                val note = if (selProv.isNotBlank() && selProv != "gemini") "Playing via your active Gemini neural voice ($voiceName)." else ""
                                                 val mime = inlineData?.optString("mimeType", "audio/L16").orEmpty().lowercase()
                                                 return@withContext if (mime.contains("l16") || mime.contains("pcm")) {
                                                     val rateM = Regex("rate=(\\d+)").find(mime)
@@ -1320,12 +1463,14 @@ class MainActivity : AppCompatActivity() {
                                                         .put("audioBase64", Base64.encodeToString(wavBytes, Base64.NO_WRAP))
                                                         .put("mimeType", "audio/wav")
                                                         .put("engine", "gemini-buttery-tts:$ttsModel:$voiceName")
+                                                        .put("crossProviderNote", note)
                                                 } else {
                                                     JSONObject()
                                                         .put("ok", true)
                                                         .put("audioBase64", rawB64)
                                                         .put("mimeType", inlineData?.optString("mimeType") ?: "audio/wav")
                                                         .put("engine", "gemini-buttery-tts:$ttsModel:$voiceName")
+                                                        .put("crossProviderNote", note)
                                                 }
                                             }
                                         }
@@ -1341,42 +1486,8 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
 
-                    val openaiKey = vault.getKey(ProviderId.OPENAI)
-                    if (!openaiKey.isNullOrBlank()) {
-                        val prefOai = if (selProv == "openai" && selVoice.isNotBlank()) selVoice else "ballad"
-                        for ((ttsModel, voiceChoice) in listOf("gpt-4o-mini-tts" to prefOai, "gpt-4o-mini-tts" to "ballad", "gpt-4o-mini-tts" to "ash", "tts-1" to "onyx").distinct()) {
-                            val bodyObj = JSONObject().apply {
-                                put("model", ttsModel)
-                                put("voice", voiceChoice)
-                                put("input", text)
-                                put("response_format", "mp3")
-                                if (ttsModel == "gpt-4o-mini-tts") {
-                                    put("instructions", "Warm, velvety, smooth, buttery Southern-British mid-low conversational voice like Claude's Buttery persona; calm unhurried pacing in the language of the text.")
-                                }
-                            }
-                            val req = Request.Builder()
-                                .url("https://api.openai.com/v1/audio/speech")
-                                .header("Authorization", "Bearer $openaiKey")
-                                .post(bodyObj.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-                                .build()
-                            val call = updateHttp.newCall(req)
-                            liveActiveCall = call
-                            val r = runCatching { call.execute() }.getOrNull()
-                            if (r != null) {
-                                r.use { resp ->
-                                    if (resp.isSuccessful) {
-                                        val bytes = resp.body?.bytes()
-                                        if (bytes != null && bytes.size > 100) {
-                                            return@withContext JSONObject()
-                                                .put("ok", true)
-                                                .put("audioBase64", Base64.encodeToString(bytes, Base64.NO_WRAP))
-                                                .put("mimeType", "audio/mpeg")
-                                                .put("engine", "openai-buttery-tts:$ttsModel:$voiceChoice")
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                    if (selProv != "openai") {
+                        tryOpenAiAndroid()?.let { return@withContext it }
                     }
 
                     val openrouterKey = vault.getKey(ProviderId.OPENROUTER)
@@ -1385,9 +1496,9 @@ class MainActivity : AppCompatActivity() {
                             val bodyObj = JSONObject().apply {
                                 put("model", orAudioModel)
                                 put("modalities", JSONArray().put("text").put("audio"))
-                                put("audio", JSONObject().put("voice", "ballad").put("format", "wav"))
+                                put("audio", JSONObject().put("voice", mappedOpenAiVoice).put("format", "wav"))
                                 put("messages", JSONArray()
-                                    .put(JSONObject().put("role", "system").put("content", "Speak verbatim only the user text in a warm, velvety Southern-British mid-low conversational voice (Claude Buttery style)."))
+                                    .put(JSONObject().put("role", "system").put("content", "Speak verbatim only the user text in a warm, natural conversational voice."))
                                     .put(JSONObject().put("role", "user").put("content", text)))
                             }
                             val req = Request.Builder()
@@ -1798,7 +1909,7 @@ class MainActivity : AppCompatActivity() {
                 tts.language = loc
                 runCatching {
                     val voices = tts.voices?.filter { v ->
-                        v.locale != null && v.locale.language.equals(loc.language, ignoreCase = true)
+                        v.locale != null && v.locale.language.equals(loc.language, ignoreCase = true) && !v.name.contains("naayf", ignoreCase = true)
                     }.orEmpty()
                     val best = voices.sortedWith(
                         compareByDescending<android.speech.tts.Voice> { it.quality }

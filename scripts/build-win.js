@@ -31,7 +31,12 @@ async function main() {
     fs.cpSync(path.join(ROOT, 'src'), path.join(existingAppDir, 'src'), { recursive: true, force: true });
     fs.cpSync(path.join(ROOT, 'assets'), path.join(existingAppDir, 'assets'), { recursive: true, force: true });
     const installedIco = path.join(TARGET_DIR, 'resources', 'app', 'assets', 'icon.ico');
-    // Ensure a Brief.exe copy exists with Brief product metadata (skip cleanly if locked by a running instance)
+    const rootIco = path.join(TARGET_DIR, 'icon.ico');
+    try { fs.copyFileSync(path.join(ROOT, 'assets', 'icon.ico'), rootIco); } catch (_) {}
+    try {
+      execFileSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', "Get-Process -Name 'Brief','LOCALLY' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue"], { windowsHide: true });
+    } catch (_) {}
+    // Ensure a Brief.exe copy exists with Brief product metadata & crisp multi-frame DIB icon
     let launchExe = fs.existsSync(briefExe) ? briefExe : existingExe;
     if (!fs.existsSync(briefExe) && fs.existsSync(existingExe)) {
       try {
@@ -39,22 +44,25 @@ async function main() {
         launchExe = briefExe;
       } catch (_) { /* ignore */ }
     }
-    try {
-      await rcedit(launchExe, {
-        icon: installedIco,
-        'file-version': '2.1.7.0',
-        'product-version': '2.1.7.0',
-        'version-string': {
-          ProductName: 'Brief AI Assistant',
-          FileDescription: 'Brief AI Assistant — Official Local AI Client for Google Gemini, OpenAI ChatGPT, Anthropic Claude & OpenRouter',
-          Comments: 'Verified open-source local AI assistant (like ChatGPT, Claude & Gemini). Zero background telemetry or spyware.',
-          InternalName: 'Brief',
-          OriginalFilename: 'Brief.exe',
-          CompanyName: 'Brief Open Source AI',
-          LegalCopyright: 'Copyright (c) 2026 Brief Open Source AI'
-        }
-      });
-    } catch (_) { /* running exe locked — icon/metadata updated on next closed rebuild */ }
+    for (const exeTarget of [briefExe, existingExe]) {
+      if (!fs.existsSync(exeTarget)) continue;
+      try {
+        await rcedit(exeTarget, {
+          icon: installedIco,
+          'file-version': '2.2.5.0',
+          'product-version': '2.2.5.0',
+          'version-string': {
+            ProductName: 'Brief AI Assistant',
+            FileDescription: 'Brief AI Assistant — Official Local AI Client for Google Gemini, OpenAI, Anthropic Claude & OpenRouter',
+            Comments: 'Verified open-source local AI assistant. Zero background telemetry or spyware.',
+            InternalName: 'Brief',
+            OriginalFilename: 'Brief.exe',
+            CompanyName: 'Brief Open Source AI',
+            LegalCopyright: 'Copyright (c) 2026 Brief Open Source AI'
+          }
+        });
+      } catch (_) { /* exe locked — updated on closed rebuild */ }
+    }
     const startDir = path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Microsoft', 'Windows', 'Start Menu', 'Programs');
     const deskDir = path.join(os.homedir(), 'Desktop');
     const startMenuBrief = path.join(startDir, 'Brief.lnk');
@@ -68,16 +76,18 @@ async function main() {
       try { if (fs.existsSync(stale)) fs.rmSync(stale, { force: true }); } catch (_) { /* ignore */ }
     }
     try {
+      const icoTarget = fs.existsSync(rootIco) ? rootIco : installedIco;
       const ps = [
         '$sh = New-Object -ComObject WScript.Shell',
         `foreach ($lnk in @('${startMenuBrief.replace(/'/g, "''")}', '${desktopBrief.replace(/'/g, "''")}')) {`,
         '  $sc = $sh.CreateShortcut($lnk)',
         `  $sc.TargetPath = '${launchExe.replace(/'/g, "''")}'`,
         `  $sc.WorkingDirectory = '${TARGET_DIR.replace(/'/g, "''")}'`,
-        `  $sc.IconLocation = '${installedIco.replace(/'/g, "''")},0'`,
+        `  $sc.IconLocation = '${icoTarget.replace(/'/g, "''")},0'`,
         "  $sc.Description = 'Brief — Private Desktop AI Agent'",
         '  $sc.Save()',
-        '}'
+        '}',
+        'Start-Process -FilePath "$env:WINDIR\\System32\\ie4uinit.exe" -ArgumentList "-show" -WindowStyle Hidden -ErrorAction SilentlyContinue'
       ].join('\n');
       execFileSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps], { windowsHide: true });
     } catch (_) { /* ignore shortcut errors */ }
@@ -110,8 +120,11 @@ async function main() {
   fs.renameSync(rawExe, finalStageExe);
 
   const icoPath = path.join(ROOT, 'assets', 'icon.ico');
+  try { fs.copyFileSync(icoPath, path.join(STAGE_DIR, 'icon.ico')); } catch (_) {}
   await rcedit(finalStageExe, {
     icon: icoPath,
+    'file-version': '2.2.5.0',
+    'product-version': '2.2.5.0',
     'version-string': {
       ProductName: 'Brief',
       FileDescription: 'Brief — Private Desktop AI Agent',

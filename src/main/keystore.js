@@ -21,7 +21,7 @@ class KeyStore {
   }
 
   providerFile(provider) {
-    const clean = String(provider || '').toLowerCase().trim();
+    const clean = String(provider || '').toLowerCase().trim().replace(/[^a-z0-9._-]+/g, '_');
     return path.join(this.dir, `key_${clean}.enc`);
   }
 
