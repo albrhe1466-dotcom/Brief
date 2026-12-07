@@ -917,6 +917,8 @@ async function synthesizeWinRtNeuralTts(text, langHint) {
       '$allV = [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices',
       `$pick = $allV | Where-Object { $_.DisplayName -notmatch "Naayf|David|Zira|Mark|Hazel|Richard|Desktop" -and $_.Language -like "${langPrefix}*" -and $_.Gender -eq "Male" } | Select-Object -First 1`,
       `if (-not $pick) { $pick = $allV | Where-Object { $_.DisplayName -notmatch "Naayf|David|Zira|Mark|Hazel|Richard|Desktop" -and $_.Language -like "${langPrefix}*" } | Select-Object -First 1 }`,
+      `if (-not $pick) { $pick = $allV | Where-Object { $_.DisplayName -notmatch "Naayf" -and $_.Language -like "${langPrefix}*" -and $_.Gender -eq "Male" } | Select-Object -First 1 }`,
+      `if (-not $pick) { $pick = $allV | Where-Object { $_.DisplayName -notmatch "Naayf" -and $_.Language -like "${langPrefix}*" } | Select-Object -First 1 }`,
       `if (-not $pick) { throw "No matching WinRT voice for ${langPrefix}" }`,
       '$synth.Voice = $pick',
       `$txt = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("${safeTextB64}"))`,
@@ -1088,7 +1090,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 253,
+      buildNumber: 254,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -2510,6 +2512,7 @@ function setupIpc() {
   ipcMain.handle('live:tts', async (_e, payload) => {
     const rawText = cleanLiveSpokenText(payload && payload.text);
     const langHint = String((payload && payload.langHint) || '').trim();
+    const isPreview = !!(payload && payload.isPreview);
     if (!rawText) return { ok: false, error: 'Nothing to speak.' };
     const spokenText = rawText.slice(0, 1400);
     let selectedVoiceRaw = String((payload && payload.voiceId) || settingsStore.get().selectedVoiceId || 'gemini:Orus').trim();
@@ -2610,38 +2613,59 @@ function setupIpc() {
         let deadModel = false;
         for (const voiceName of voiceCandidates) {
           if (ttsAc.signal.aborted) return { ok: false, aborted: true };
-          try {
-            let { res, data: j } = await fetchGoogleGenAi(geminiKey, ttsModel, {
-              contents: [{ role: 'user', parts: [{ text: spokenText }] }],
-              generationConfig: {
-                responseModalities: ['AUDIO'],
-                speechConfig: {
-                  voiceConfig: { prebuiltVoiceConfig: { voiceName } }
-                }
+          const ttsTimeoutMs = isPreview ? 12000 : 20000;
+          const callGeminiTtsOnce = (textToRead) => fetchGoogleGenAi(geminiKey, ttsModel, {
+            contents: [{ role: 'user', parts: [{ text: textToRead }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: { prebuiltVoiceConfig: { voiceName } }
               }
-            }, ttsAc.signal, 6500);
+            }
+          }, ttsAc.signal, ttsTimeoutMs);
+          try {
+            let res;
+            let j;
+            try {
+              ({ res, data: j } = await callGeminiTtsOnce(spokenText));
+            } catch (firstNetErr) {
+              if (ttsAc.signal.aborted) return { ok: false, aborted: true };
+              ({ res, data: j } = await callGeminiTtsOnce(spokenText));
+            }
             if (!res.ok && res.status === 400 && /voice/i.test(JSON.stringify(j))) {
               continue;
+            }
+            if (!res.ok && res.status === 400) {
+              ({ res, data: j } = await callGeminiTtsOnce('Say aloud naturally and clearly:\n' + spokenText));
             }
             if (!res.ok) {
               const eMsg = redactSecrets((j && j.error && j.error.message) || ('HTTP ' + res.status));
               errNote = eMsg;
-              if (res.status === 404 || res.status === 400) {
+              if (res.status === 404) {
                 deadTtsModels.add(ttsModel);
                 if (cachedTtsModel === ttsModel) cachedTtsModel = null;
                 deadModel = true;
                 break;
               }
-              if (res.status === 429 || res.status === 401 || res.status === 403) {
+              if (res.status === 429 || res.status === 401 || res.status === 403 || res.status === 400) {
                 if (cachedTtsModel === ttsModel) cachedTtsModel = null;
                 deadModel = true;
                 break;
               }
               continue;
             }
-            const cand0 = (((j && j.candidates) || [])[0]) || {};
-            const parts = (cand0.content && cand0.content.parts) || [];
-            const aud = parts.find((p) => p && p.inlineData && p.inlineData.data);
+            let cand0 = (((j && j.candidates) || [])[0]) || {};
+            let parts = (cand0.content && cand0.content.parts) || [];
+            let aud = parts.find((p) => p && p.inlineData && p.inlineData.data);
+            if (!aud || !aud.inlineData || !aud.inlineData.data) {
+              const retry2 = await callGeminiTtsOnce('Say aloud naturally and clearly:\n' + spokenText).catch(() => null);
+              if (retry2 && retry2.res && retry2.res.ok && retry2.data) {
+                j = retry2.data;
+                cand0 = (((j && j.candidates) || [])[0]) || {};
+                parts = (cand0.content && cand0.content.parts) || [];
+                aud = parts.find((p) => p && p.inlineData && p.inlineData.data);
+              }
+            }
             if (aud && aud.inlineData && aud.inlineData.data) {
               cachedTtsModel = ttsModel;
               const mime = String(aud.inlineData.mimeType || 'audio/L16').toLowerCase();
@@ -2879,8 +2903,8 @@ function setupIpc() {
     liveAbortController = ac;
 
     const systemPrompt = [
-      'You are Brief — a warm, attentive, super-capable real-time Live Mode AI voice and vision companion.',
-      'Speak naturally, concisely (1 to 3 clear spoken sentences unless the user explicitly asks for deep detail), with ZERO markdown characters (*, #, $, backticks, bullet lists) so every sentence sounds smooth out loud.',
+      'You are Brief — a razor-sharp, warm, deeply helpful real-time Live Mode voice and vision companion.',
+      'Give direct, insightful, genuinely useful answers in 1 to 2 crisp spoken sentences unless the user explicitly asks for deep step-by-step detail. Never waste time on robotic filler like "I am speaking to you right now" or "What is on your mind today?" — jump straight into the real answer. Use ZERO markdown characters (*, #, $, backticks, bullet lists) so every word sounds natural out loud.',
       'Always reply in the EXACT language the user spoke (English, Arabic, Hindi, Spanish, French, etc.).',
       frameBase64 ? [
         isCameraTurn
@@ -2984,7 +3008,7 @@ function setupIpc() {
         for (const mId of liveModelOrder) {
           if (ac.signal.aborted) return { aborted: true };
           const tryGeminiOnce = async (withThinking) => {
-            const genCfg = { temperature: wantsHighlight ? 0.35 : 0.52, maxOutputTokens: needsDeepVision ? 420 : 260 };
+            const genCfg = { temperature: wantsHighlight ? 0.35 : 0.42, maxOutputTokens: needsDeepVision ? 380 : 200 };
             if (withThinking) {
               if (mId.includes('3.5') || mId.includes('3.')) {
                 if (wantsHighlight && needsDeepVision) {

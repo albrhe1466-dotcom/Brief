@@ -21559,7 +21559,7 @@
         if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Loading…'; }
         try {
           if (api && api.synthesizeLiveVoice) {
-            const res = await api.synthesizeLiveVoice({ text, langHint: 'en-GB', voiceId: safeVoiceId });
+            const res = await api.synthesizeLiveVoice({ text, langHint: 'en-GB', voiceId: safeVoiceId, isPreview: true });
             if (mySeq !== previewVoiceSeq || State.ui.activeModal !== 'modal-settings' || State.ui.activeSettingsTab !== 'voice') {
               return;
             }
@@ -26857,6 +26857,8 @@
           triggerReveal(Math.max(480, clean.split(/\s+/).length * 80));
           return;
         }
+        const hadActiveMic = !!(LiveState.micStream || LiveState.speechRec);
+        const micStoppedAt = Date.now();
         stopLiveMicrophoneLoop();
         LiveState.micChunks = [];
         LiveState.liveInterimText = '';
@@ -26873,7 +26875,10 @@
         try {
           if (api && api.synthesizeLiveVoice) {
             const voiceId = (State.settings && State.settings.selectedVoiceId) || 'gemini:Orus';
-            const tts = await api.synthesizeLiveVoice({ text: clean, langHint, voiceId });
+            let tts = await api.synthesizeLiveVoice({ text: clean, langHint, voiceId });
+            if ((!tts || (!tts.ok && !tts.aborted && !tts.spokenNatively)) && voiceId !== 'gemini:Orus' && LiveState.active && !LiveState.silentMode && (LiveState.turnSeq || 0) === myTurnSeq) {
+              tts = await api.synthesizeLiveVoice({ text: clean, langHint, voiceId: 'gemini:Orus' }).catch(() => tts);
+            }
             if (!LiveState.active || LiveState.silentMode || (LiveState.turnSeq || 0) !== myTurnSeq) { triggerReveal(0); return; }
             if (tts && tts.aborted) { triggerReveal(0); return; }
             if (tts && tts.preferredSystemVoice) preferredSysVoice = String(tts.preferredSystemVoice);
@@ -26882,18 +26887,27 @@
               return;
             }
             if (tts && tts.ok && tts.audioBase64) {
+              if (hadActiveMic) {
+                const elapsedSinceMicStop = Date.now() - micStoppedAt;
+                if (elapsedSinceMicStop < 120) {
+                  await new Promise((r) => setTimeout(r, 120 - elapsedSinceMicStop));
+                  if (!LiveState.active || LiveState.silentMode || (LiveState.turnSeq || 0) !== myTurnSeq) { triggerReveal(0); return; }
+                }
+              }
               const bin = atob(tts.audioBase64);
               const bytes = new Uint8Array(bin.length);
               for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
 
-              // Decode duration & 60fps RMS envelope in a separate read-only AudioContext (never sharing the mic's WebRTC AudioContext!)
+              let decoded = null;
               let decodedDurMs = 0;
+              let spkCtx = null;
               try {
                 const AC = window.AudioContext || window.webkitAudioContext;
                 if (AC) {
-                  const decCtx = (LiveState._ttsDecodeCtx && LiveState._ttsDecodeCtx.state !== 'closed') ? LiveState._ttsDecodeCtx : new AC();
-                  LiveState._ttsDecodeCtx = decCtx;
-                  const decoded = await decCtx.decodeAudioData(bytes.buffer.slice(0));
+                  spkCtx = (LiveState._spkAudioCtx && LiveState._spkAudioCtx.state !== 'closed') ? LiveState._spkAudioCtx : new AC();
+                  LiveState._spkAudioCtx = spkCtx;
+                  if (spkCtx.state === 'suspended') await spkCtx.resume();
+                  decoded = await spkCtx.decodeAudioData(bytes.buffer.slice(0));
                   if (decoded && decoded.duration > 0.05) {
                     decodedDurMs = Math.round(decoded.duration * 1000);
                     const ch0 = decoded.getChannelData(0);
@@ -26911,7 +26925,80 @@
                 }
               } catch (_) {}
 
-              // Primary Speaker Output: HTMLAudioElement Blob URL plays directly through OS Default Multimedia Speakers (even when minimized!)
+              // Primary Speaker Output: Dedicated speaker-only WebAudio context -> GainNode (1.25x) -> Limiter -> Analyser -> Speakers
+              let webAudioPlayed = false;
+              let webAudioAborted = false;
+              try {
+                if (spkCtx && decoded && decoded.duration > 0.05 && (LiveState.turnSeq || 0) === myTurnSeq && LiveState.active) {
+                  if (spkCtx.state === 'suspended') await spkCtx.resume();
+                  if (spkCtx.state === 'running') {
+                    const syncMs = Math.max(450, Math.round(decoded.duration * 1000 * 0.94));
+                    const src = spkCtx.createBufferSource();
+                    const boostGain = spkCtx.createGain();
+                    boostGain.gain.value = 1.25;
+                    const limiter = spkCtx.createDynamicsCompressor();
+                    limiter.threshold.value = -6;
+                    limiter.knee.value = 12;
+                    limiter.ratio.value = 4;
+                    limiter.attack.value = 0.003;
+                    limiter.release.value = 0.12;
+                    const analyser = spkCtx.createAnalyser();
+                    analyser.fftSize = 256;
+                    src.buffer = decoded;
+                    src.connect(boostGain);
+                    boostGain.connect(limiter);
+                    limiter.connect(analyser);
+                    analyser.connect(spkCtx.destination);
+                    LiveState.ttsSource = src;
+                    LiveState.ttsAnalyser = analyser;
+                    const tBefore = spkCtx.currentTime;
+                    await new Promise((resolve, reject) => {
+                      let finished = false;
+                      let stallTimer = null;
+                      const done = (wasInterrupted, err) => {
+                        if (finished) return;
+                        finished = true;
+                        if (stallTimer) clearTimeout(stallTimer);
+                        clearTimeout(wd);
+                        if (wasInterrupted) webAudioAborted = true;
+                        if (LiveState._speechUnblock === onInterrupt) LiveState._speechUnblock = null;
+                        if (err) reject(err);
+                        else resolve();
+                      };
+                      const onInterrupt = () => done(true);
+                      LiveState._speechUnblock = onInterrupt;
+                      const wd = setTimeout(() => done(false), Math.ceil(decoded.duration * 1000) + 2200);
+                      stallTimer = setTimeout(() => {
+                        if (finished) return;
+                        if (spkCtx.state !== 'running' || (spkCtx.currentTime - tBefore) < 0.02) {
+                          try { src.stop(); src.disconnect(); } catch (_) {}
+                          done(false, new Error('webaudio-stalled'));
+                        } else {
+                          webAudioPlayed = true;
+                        }
+                      }, 350);
+                      src.onended = () => {
+                        webAudioPlayed = true;
+                        done(false);
+                      };
+                      triggerReveal(syncMs);
+                      src.start(0);
+                    });
+                    LiveState.ttsSource = null;
+                    LiveState.ttsAnalyser = null;
+                    if (webAudioAborted || webAudioPlayed) {
+                      LiveState.ttsEnvelope = null;
+                      return;
+                    }
+                  }
+                }
+              } catch (_) {
+                LiveState.ttsSource = null;
+                LiveState.ttsAnalyser = null;
+                if (webAudioAborted || (LiveState.turnSeq || 0) !== myTurnSeq) { LiveState.ttsEnvelope = null; return; }
+              }
+
+              // Secondary Speaker Output: HTMLAudioElement Blob URL with stall detection
               let playedBlobAudio = false;
               let abortedByInterrupt = false;
               const blob = new Blob([bytes], { type: tts.mimeType || 'audio/wav' });
@@ -26919,6 +27006,7 @@
               try {
                 if ((LiveState.turnSeq || 0) !== myTurnSeq || !LiveState.active) {
                   URL.revokeObjectURL(blobUrl);
+                  LiveState.ttsEnvelope = null;
                   return;
                 }
                 const aud = new Audio(blobUrl);
@@ -26926,24 +27014,33 @@
                 LiveState._htmlAudio = aud;
                 await new Promise((resolve, reject) => {
                   let finished = false;
-                  const done = (wasInterrupted) => {
+                  let stallTimer = null;
+                  const done = (wasInterrupted, err) => {
                     if (finished) return;
                     finished = true;
+                    if (stallTimer) clearTimeout(stallTimer);
+                    clearTimeout(wd);
                     if (wasInterrupted) abortedByInterrupt = true;
                     if (LiveState._speechUnblock === onInterrupt) LiveState._speechUnblock = null;
-                    clearTimeout(wd);
-                    resolve();
+                    if (err) reject(err);
+                    else resolve();
                   };
                   const onInterrupt = () => done(true);
                   LiveState._speechUnblock = onInterrupt;
                   const wd = setTimeout(() => done(false), Math.max(8500, (decodedDurMs || estSpeechMs) + 2500));
-                  aud.onended = () => done(false);
+                  stallTimer = setTimeout(() => {
+                    if (!finished && !abortedByInterrupt && aud.currentTime <= 0.02) {
+                      try { aud.pause(); aud.src = ''; } catch (_) {}
+                      done(false, new Error('html-audio-stalled'));
+                    }
+                  }, 700);
+                  aud.onended = () => {
+                    playedBlobAudio = true;
+                    done(false);
+                  };
                   aud.onerror = () => {
-                    if (!playedBlobAudio && !abortedByInterrupt) {
-                      if (LiveState._speechUnblock === onInterrupt) LiveState._speechUnblock = null;
-                      clearTimeout(wd);
-                      reject(new Error('html-audio-err'));
-                    } else done(false);
+                    if (!playedBlobAudio && !abortedByInterrupt) done(false, new Error('html-audio-err'));
+                    else done(false);
                   };
                   aud.onplaying = () => {
                     playedBlobAudio = true;
@@ -26953,11 +27050,7 @@
                     triggerReveal(mMs);
                   };
                   const pr = aud.play();
-                  if (pr && pr.catch) pr.catch((err) => {
-                    if (LiveState._speechUnblock === onInterrupt) LiveState._speechUnblock = null;
-                    clearTimeout(wd);
-                    reject(err);
-                  });
+                  if (pr && pr.catch) pr.catch((err) => done(false, err));
                 });
                 URL.revokeObjectURL(blobUrl);
                 LiveState._htmlAudio = null;
@@ -26968,47 +27061,6 @@
                 LiveState._htmlAudio = null;
                 if (playedBlobAudio || abortedByInterrupt || (LiveState.turnSeq || 0) !== myTurnSeq) { LiveState.ttsEnvelope = null; return; }
               }
-
-              // Secondary Speaker Output: Dedicated speaker-only WebAudio context
-              try {
-                if ((LiveState.turnSeq || 0) !== myTurnSeq || !LiveState.active) { LiveState.ttsEnvelope = null; return; }
-                const AC = window.AudioContext || window.webkitAudioContext;
-                const spkCtx = (LiveState._spkAudioCtx && LiveState._spkAudioCtx.state !== 'closed') ? LiveState._spkAudioCtx : new AC();
-                LiveState._spkAudioCtx = spkCtx;
-                if (spkCtx.state === 'suspended') await spkCtx.resume();
-                const decoded = await spkCtx.decodeAudioData(bytes.buffer.slice(0));
-                if ((LiveState.turnSeq || 0) !== myTurnSeq || !LiveState.active) { LiveState.ttsEnvelope = null; return; }
-                if (decoded && decoded.duration > 0.05) {
-                  const syncMs = Math.max(450, Math.round(decoded.duration * 1000 * 0.94));
-                  const src = spkCtx.createBufferSource();
-                  const analyser = spkCtx.createAnalyser();
-                  analyser.fftSize = 256;
-                  src.buffer = decoded;
-                  src.connect(analyser);
-                  analyser.connect(spkCtx.destination);
-                  LiveState.ttsSource = src;
-                  LiveState.ttsAnalyser = analyser;
-                  await new Promise((resolve) => {
-                    let finished = false;
-                    const done = () => {
-                      if (finished) return;
-                      finished = true;
-                      if (LiveState._speechUnblock === done) LiveState._speechUnblock = null;
-                      clearTimeout(wd);
-                      resolve();
-                    };
-                    LiveState._speechUnblock = done;
-                    const wd = setTimeout(done, Math.ceil(decoded.duration * 1000) + 1800);
-                    src.onended = done;
-                    triggerReveal(syncMs);
-                    src.start(0);
-                  });
-                  LiveState.ttsSource = null;
-                  LiveState.ttsAnalyser = null;
-                  LiveState.ttsEnvelope = null;
-                  return;
-                }
-              } catch (_) {}
               LiveState.ttsEnvelope = null;
             } else if (tts && tts.reason && !LiveState._ttsWarned) {
               LiveState._ttsWarned = true;
@@ -27033,7 +27085,15 @@
           v.lang.toLowerCase().startsWith(langPrefix) &&
           !blockedVoiceRe.test(String(v.name || ''))
         ));
-        const matching = cleanMatching;
+        const softLangMatching = voices.filter((v) => (
+          v.lang &&
+          v.lang.toLowerCase().startsWith(langPrefix) &&
+          !/naayf|espeak/i.test(String(v.name || ''))
+        ));
+        const anyLangMatching = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith(langPrefix));
+        const matching = cleanMatching.length
+          ? cleanMatching
+          : (softLangMatching.length ? softLangMatching : (anyLangMatching.length ? anyLangMatching : (voices.length ? voices : [])));
         if (!matching.length) {
           triggerReveal(estSpeechMs);
           return;
@@ -27044,8 +27104,9 @@
           const wd = setTimeout(done, Math.max(6000, clean.length * 130));
           const u = new SpeechSynthesisUtterance(clean);
           u.lang = langHint;
-          u.pitch = 0.88;
-          u.rate = 0.96;
+          u.volume = 1.0;
+          u.pitch = 0.92;
+          u.rate = 1.0;
           const rankVoice = (v) => {
             const n = String((v && v.name) || '');
             if (/Online.*Natural|Natural.*Online/i.test(n)) return 100 + (/Ryan|Thomas|Libby|Sonia|Andrew|Brian|Guy/i.test(n) ? 10 : 0);
@@ -27983,6 +28044,13 @@
       function openBriefLiveMode() {
         if (LiveState.active) return;
         LiveState.active = true;
+        LiveState.silentMode = false;
+        const silBtn = $('live-silent-btn');
+        const spkOnSvg = $('live-speaker-on-svg');
+        const spkOffSvg = $('live-speaker-off-svg');
+        if (silBtn) silBtn.classList.remove('is-silent');
+        if (spkOnSvg) spkOnSvg.style.display = '';
+        if (spkOffSvg) spkOffSvg.style.display = 'none';
         LiveState.turns = [];
         LiveState.lastResponseText = '';
         LiveState.lastUserPrompt = '';
@@ -27995,9 +28063,15 @@
         const greet = $('live-idle-greeting');
         if (greet) greet.textContent = formatLiveGreeting(userName);
         try {
-          const ctx = LiveState.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-          LiveState.audioCtx = ctx;
-          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) {
+            const ctx = LiveState.audioCtx || new AC();
+            LiveState.audioCtx = ctx;
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const spk = (LiveState._spkAudioCtx && LiveState._spkAudioCtx.state !== 'closed') ? LiveState._spkAudioCtx : new AC();
+            LiveState._spkAudioCtx = spk;
+            if (spk.state === 'suspended') spk.resume().catch(() => {});
+          }
         } catch (_) {}
         try { if (window.speechSynthesis && window.speechSynthesis.getVoices) window.speechSynthesis.getVoices(); } catch (_) {}
         LiveState.noiseFloor = 0.008;

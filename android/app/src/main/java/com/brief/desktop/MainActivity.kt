@@ -8,6 +8,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioAttributes
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -124,6 +126,13 @@ class MainActivity : AppCompatActivity() {
         .connectTimeout(6, TimeUnit.SECONDS)
         .readTimeout(12, TimeUnit.SECONDS)
         .callTimeout(14, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
+        .build()
+    private val ttsHttp: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(22, TimeUnit.SECONDS)
+        .callTimeout(25, TimeUnit.SECONDS)
         .followRedirects(true)
         .followSslRedirects(true)
         .build()
@@ -266,7 +275,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=253")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=254")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -557,7 +566,7 @@ class MainActivity : AppCompatActivity() {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 253
+            pkgInfo?.versionCode ?: 254
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -1633,7 +1642,7 @@ class MainActivity : AppCompatActivity() {
                                 .header("Accept", "audio/mpeg")
                                 .post(elBody.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
                                 .build()
-                            val call = fastHttp.newCall(req)
+                            val call = ttsHttp.newCall(req)
                             liveTtsCall = call
                             val r = runCatching { call.execute() }.getOrNull()
                             if (r != null) {
@@ -1675,7 +1684,7 @@ class MainActivity : AppCompatActivity() {
                                 .header("Authorization", "Bearer $openaiKey")
                                 .post(bodyObj.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
                                 .build()
-                            val call = fastHttp.newCall(req)
+                            val call = ttsHttp.newCall(req)
                             liveTtsCall = call
                             val r = runCatching { call.execute() }.getOrNull()
                             if (r != null) {
@@ -1714,57 +1723,77 @@ class MainActivity : AppCompatActivity() {
                             var deadModel = false
                             for (voiceName in gemVoices) {
                                 if (myTtsSeq != liveTtsSeq) return@withContext JSONObject().put("ok", false).put("aborted", true)
-                                val bodyJson = JSONObject().apply {
-                                    put("contents", JSONArray().put(JSONObject().apply {
-                                        put("role", "user")
-                                        put("parts", JSONArray().put(JSONObject().put("text", text)))
-                                    }))
-                                    put("generationConfig", JSONObject().apply {
-                                        put("responseModalities", JSONArray().put("AUDIO"))
-                                        put("speechConfig", JSONObject().put("voiceConfig", JSONObject().put("prebuiltVoiceConfig", JSONObject().put("voiceName", voiceName))))
-                                    })
-                                }
-                                val bodyStr = bodyJson.toString()
-                                val primaryUrl = "https://generativelanguage.googleapis.com/v1beta/models/$ttsModel:generateContent"
-                                val req = Request.Builder()
-                                    .url(primaryUrl)
-                                    .header("x-goog-api-key", trimmedGem)
-                                    .post(bodyStr.toRequestBody("application/json; charset=utf-8".toMediaType()))
-                                    .build()
-                                val call = fastHttp.newCall(req)
-                                liveTtsCall = call
-                                var gotCode = 0
-                                var gotBody = ""
-                                var succeeded = false
-                                runCatching {
-                                    call.execute().use { resp ->
-                                        gotCode = resp.code
-                                        gotBody = resp.body?.string().orEmpty()
-                                        succeeded = resp.isSuccessful
+                                fun runGeminiTtsCall(textToRead: String): Triple<Boolean, Int, String> {
+                                    val bodyJson = JSONObject().apply {
+                                        put("contents", JSONArray().put(JSONObject().apply {
+                                            put("role", "user")
+                                            put("parts", JSONArray().put(JSONObject().put("text", textToRead)))
+                                        }))
+                                        put("generationConfig", JSONObject().apply {
+                                            put("responseModalities", JSONArray().put("AUDIO"))
+                                            put("speechConfig", JSONObject().put("voiceConfig", JSONObject().put("prebuiltVoiceConfig", JSONObject().put("voiceName", voiceName))))
+                                        })
                                     }
-                                }
-                                if (!succeeded && isVertex && (gotCode == 403 || gotCode == 404 || gotCode == 400)) {
-                                    val vxUrl = "https://aiplatform.googleapis.com/v1/publishers/google/models/$ttsModel:generateContent"
-                                    val vxReq = Request.Builder()
-                                        .url(vxUrl)
+                                    val bodyStr = bodyJson.toString()
+                                    val primaryUrl = "https://generativelanguage.googleapis.com/v1beta/models/$ttsModel:generateContent"
+                                    val req = Request.Builder()
+                                        .url(primaryUrl)
                                         .header("x-goog-api-key", trimmedGem)
                                         .post(bodyStr.toRequestBody("application/json; charset=utf-8".toMediaType()))
                                         .build()
-                                    val vxCall = fastHttp.newCall(vxReq)
-                                    liveTtsCall = vxCall
+                                    val call = ttsHttp.newCall(req)
+                                    liveTtsCall = call
+                                    var gCode = 0
+                                    var gBody = ""
+                                    var gOk = false
                                     runCatching {
-                                        vxCall.execute().use { vResp ->
-                                            if (vResp.isSuccessful) {
-                                                gotCode = vResp.code
-                                                gotBody = vResp.body?.string().orEmpty()
-                                                succeeded = true
+                                        call.execute().use { resp ->
+                                            gCode = resp.code
+                                            gBody = resp.body?.string().orEmpty()
+                                            gOk = resp.isSuccessful
+                                        }
+                                    }
+                                    if (!gOk && isVertex && (gCode == 403 || gCode == 404 || gCode == 400)) {
+                                        val vxUrl = "https://aiplatform.googleapis.com/v1/publishers/google/models/$ttsModel:generateContent"
+                                        val vxReq = Request.Builder()
+                                            .url(vxUrl)
+                                            .header("x-goog-api-key", trimmedGem)
+                                            .post(bodyStr.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                                            .build()
+                                        val vxCall = ttsHttp.newCall(vxReq)
+                                        liveTtsCall = vxCall
+                                        runCatching {
+                                            vxCall.execute().use { vResp ->
+                                                if (vResp.isSuccessful) {
+                                                    gCode = vResp.code
+                                                    gBody = vResp.body?.string().orEmpty()
+                                                    gOk = true
+                                                }
                                             }
                                         }
                                     }
+                                    return Triple(gOk, gCode, gBody)
+                                }
+                                var (succeeded, gotCode, gotBody) = runGeminiTtsCall(text)
+                                if (!succeeded && gotCode == 400) {
+                                    val retryPrompt = runGeminiTtsCall("Say aloud naturally and clearly:\n$text")
+                                    succeeded = retryPrompt.first
+                                    gotCode = retryPrompt.second
+                                    gotBody = retryPrompt.third
                                 }
                                 if (succeeded) {
-                                    val j = runCatching { JSONObject(gotBody) }.getOrNull()
-                                    val parts = j?.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+                                    var j = runCatching { JSONObject(gotBody) }.getOrNull()
+                                    var parts = j?.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+                                    val hasAudio = parts != null && (0 until parts.length()).any { idx ->
+                                        parts.optJSONObject(idx)?.optJSONObject("inlineData")?.optString("data").orEmpty().isNotBlank()
+                                    }
+                                    if (!hasAudio) {
+                                        val retryPrompt2 = runGeminiTtsCall("Say aloud naturally and clearly:\n$text")
+                                        if (retryPrompt2.first) {
+                                            j = runCatching { JSONObject(retryPrompt2.third) }.getOrNull()
+                                            parts = j?.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+                                        }
+                                    }
                                     if (parts != null) {
                                         for (i in 0 until parts.length()) {
                                             val inlineData = parts.optJSONObject(i)?.optJSONObject("inlineData")
@@ -1795,9 +1824,7 @@ class MainActivity : AppCompatActivity() {
                                             }
                                         }
                                     }
-                                    deadModel = true
-                                    break
-                                } else if (gotCode == 400 || gotCode == 404 || gotCode == 429) {
+                                } else if (gotCode == 404 || gotCode == 429) {
                                     deadModel = true
                                     break
                                 }
@@ -1829,7 +1856,7 @@ class MainActivity : AppCompatActivity() {
                                 .header("X-Title", "Brief")
                                 .post(bodyObj.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
                                 .build()
-                            val call = fastHttp.newCall(req)
+                            val call = ttsHttp.newCall(req)
                             liveTtsCall = call
                             val r = runCatching { call.execute() }.getOrNull()
                             if (r != null) {
@@ -1878,8 +1905,8 @@ class MainActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 val resObj = withContext(Dispatchers.IO) {
                     val sysPrompt = buildString {
-                        append("You are Brief — a warm, attentive, super-capable real-time Live Mode AI voice and vision companion.\n")
-                        append("Speak naturally and concisely (1 to 3 clear spoken sentences unless more detail is asked), with ZERO markdown characters (*, #, $, backticks) so text sounds smooth out loud.\n")
+                        append("You are Brief — a razor-sharp, warm, deeply helpful real-time Live Mode voice and vision companion.\n")
+                        append("Give direct, insightful, genuinely useful answers in 1 to 2 crisp spoken sentences unless more detail is explicitly asked. Never waste time on robotic filler like \"I am speaking to you right now\" or \"What is on your mind today?\" — jump straight into the real answer. Use ZERO markdown characters (*, #, $, backticks) so text sounds natural out loud.\n")
                         append("Always reply in the EXACT language the user spoke (English, Arabic, Hindi, etc.).\n")
                         if (frameBase64.isNotBlank()) {
                             append("A live camera or screen frame is attached inside Brief. MANDATORY HIGHLIGHT RULE: Whenever the user asks where something is, asks which item/button to use, asks to find/locate/point/highlight/show/spot an object or UI element, or asks what something in view is, you MUST append at the very end using precise 0-1000 grid coordinates (0=top/left, 500=center, 1000=bottom/right):\n")
@@ -1915,7 +1942,7 @@ class MainActivity : AppCompatActivity() {
                             val needsDeepVision = frameBase64.isNotBlank()
                             for (mId in listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-2.5-flash-lite", "gemini-2.5-flash")) {
                                 fun postOnce(withThinking: Boolean): Pair<Int, String> {
-                                    val genCfg = JSONObject().put("temperature", 0.52).put("maxOutputTokens", if (needsDeepVision) 420 else 260)
+                                    val genCfg = JSONObject().put("temperature", 0.42).put("maxOutputTokens", if (needsDeepVision) 380 else 200)
                                     if (withThinking) {
                                         if (mId.contains("3.")) {
                                             genCfg.put("thinkingConfig", JSONObject().put("thinkingLevel", "LOW"))
@@ -2249,8 +2276,14 @@ class MainActivity : AppCompatActivity() {
                     ).firstOrNull()
                     if (best != null) tts.voice = best
                 }
+                tts.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
                 tts.setPitch(0.94f)
-                tts.setSpeechRate(0.98f)
+                tts.setSpeechRate(1.0f)
                 tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {}
                     override fun onDone(utteranceId: String?) { done.complete(true) }
@@ -2258,7 +2291,11 @@ class MainActivity : AppCompatActivity() {
                     override fun onError(utteranceId: String?) { done.complete(false) }
                     override fun onError(utteranceId: String?, errorCode: Int) { done.complete(false) }
                 })
-                val res = tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, uttId)
+                val params = Bundle().apply {
+                    putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
+                    putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC)
+                }
+                val res = tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, uttId)
                 if (res == TextToSpeech.ERROR) done.complete(false)
             }.onFailure { done.complete(false) }
         }

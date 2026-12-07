@@ -1,6 +1,6 @@
 {
   "version": "2.2.7",
-  "build": 253,
+  "build": 254,
   "releasedAt": "2026-12-07",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
@@ -12,7 +12,7 @@
     "Rich Google OAuth Welcome Landing Page: Displays Brief’s logo, your Google profile avatar & name, a subscription-free API key welcome message, and embedded visual showcase cards right when you log in.",
     "Dedicated Account Profile Modal + Session Persistence: Clicking your account opens your profile card (join date & exact time, Brief Vault status, Switch Account & Log Out) instead of signing you out — and signed-in accounts stay logged in across updates while keeping keys encrypted in Brief Vault.",
     "Surgical Live Eye Upgrade: Captures your desktop at 1600px HD with a 0..1000 coordinate grid, live UI bounding boxes, and Medium vision thinking so desktop highlights lock cleanly onto the exact requested app or button.",
-    "Zero Self-Voice Echo + Faster Replies: Blocks speaker tail and echo transcripts so Brief never hears his own voice (even while screen sharing), paired with a 580ms fast end-of-speech trigger."
+    "Forceful Audible Live Voice + Smarter Faster Replies: Raises Gemini TTS budget to 20s, plays Live speech via boosted speaker AudioContext + GainNode (zero silent fallback trap), routes Android TTS via Media speaker, and tunes Live Mode for sharper 1–2 sentence answers."
   ],
   "photos": [
     {
@@ -23,15 +23,15 @@
     },
     {
       "src": "assets/news-v227-eye-surgery.svg",
-      "tag": "Eye Surgery · Build 253",
+      "tag": "Eye Surgery · Build 254",
       "title": "Surgical 1600px Live Highlighting",
       "caption": "Uses 1600px HD desktop eyes, 0..1000 vision grid lines, and live UI bounding boxes so apps like Audacity are highlighted accurately."
     },
     {
       "src": "assets/news-v227-account-echo.svg",
-      "tag": "Account & Live Speed · v2.2.7",
-      "title": "Account Profile & Echo-Free Fast Mic",
-      "caption": "Tap your account to see join date & time or Log Out, while Live Mode blocks self-echo and responds immediately once you finish speaking."
+      "tag": "Forceful Live Voice · v2.2.7",
+      "title": "Audible Neural Voice & Faster Live AI",
+      "caption": "Speaker AudioContext boost, 20s TTS budget, zero silent fallback trap, and concise 1–2 sentence answers the moment you finish speaking."
     }
   ]
 }
