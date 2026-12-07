@@ -1501,38 +1501,99 @@
     .onb-viewport {
       width: 100%;
       overflow: hidden;
+      perspective: 1400px;
       touch-action: pan-y;
     }
 
     .onb-track {
-      display: flex;
-      align-items: flex-start;
-      width: 300%;
-      transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
+      display: grid;
+      grid-template-columns: 1fr;
+      align-items: center;
+      width: 100%;
+      position: relative;
+    }
+
+    @keyframes onbDuoUnfoldIn {
+      0% {
+        opacity: 0;
+        transform: perspective(1200px) scale(1.06) translateY(14px) rotateX(6deg);
+        filter: blur(12px);
+      }
+      55% {
+        opacity: 1;
+        filter: blur(0px);
+      }
+      100% {
+        opacity: 1;
+        transform: perspective(1200px) scale(1) translateY(0) rotateX(0deg);
+        filter: blur(0px);
+      }
+    }
+
+    @keyframes onbDuoFadeBack {
+      0% {
+        opacity: 1;
+        transform: perspective(1200px) scale(1) translateY(0) rotateX(0deg);
+        filter: blur(0px);
+      }
+      100% {
+        opacity: 0;
+        transform: perspective(1200px) scale(0.90) translateY(-10px) rotateX(-6deg);
+        filter: blur(14px);
+      }
+    }
+
+    @keyframes onbChildLift {
+      0% {
+        opacity: 0;
+        transform: translateY(12px) scale(0.985);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
     }
 
     .onb-slide {
-      width: 33.3333%;
-      flex-shrink: 0;
+      grid-area: 1 / 1;
+      width: 100%;
       padding: 4px 2px;
-      opacity: 0.2;
-      transform: scale(0.96);
-      transition: opacity 0.34s ease, transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      transform-origin: 50% 45%;
     }
 
-    .onb-slide:not(.active) {
-      max-height: 0;
-      overflow: hidden;
-      padding-top: 0;
-      padding-bottom: 0;
+    .onb-slide.is-leaving {
+      visibility: visible;
+      z-index: 1;
       pointer-events: none;
+      animation: onbDuoFadeBack 0.44s cubic-bezier(0.32, 0.72, 0, 1) forwards;
     }
 
     .onb-slide.active {
-      max-height: none;
+      visibility: visible;
+      z-index: 2;
+      pointer-events: auto;
       opacity: 1;
-      transform: scale(1);
+      animation: onbDuoUnfoldIn 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .onb-slide.active .gate-title {
+      animation: onbChildLift 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+    }
+    .onb-slide.active .gate-subtitle {
+      animation: onbChildLift 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+    }
+    .onb-slide.active .btn-primary {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.18s ease;
+    }
+    .onb-slide.active .btn-primary:hover {
+      transform: translateY(-1px) scale(1.015);
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.38);
+    }
+    .onb-slide.active .btn-primary:active {
+      transform: scale(0.97);
     }
 
     .onb-hero-ring {
@@ -11036,7 +11097,7 @@
               </div>
               <div class="auth-shield-box" id="auth-2fa-shield-box">
                 <div><strong>Brief Cloud Security Shield · Instant 6-Digit Code</strong></div>
-                <div style="color:#a7f3d0;font-size:11.5px;margin-top:2px;">Your verification code is unlocked cleanly below (add external SMTP in setup below if you prefer inbox forwarding too):</div>
+                <div style="color:#a7f3d0;font-size:11.5px;margin-top:2px;">Your verification code is unlocked cleanly right here below:</div>
                 <div class="auth-shield-code-row">
                   <span class="auth-shield-code-num" id="auth-2fa-shield-code">------</span>
                   <button class="btn-primary" id="auth-2fa-autofill-btn" type="button" style="padding:6px 12px;font-size:12px;">Fill Code</button>
@@ -11153,38 +11214,21 @@
                   Pick your Google account in the browser window that just opened — whether new or returning, Brief will unlock right away.
                 </div>
 
-                <div class="auth-google-setup-box" id="auth-google-setup-box" style="display:none;">
-                  <div style="font-weight:700;color:#ffffff;margin-bottom:4px;">One-time Google OAuth Client ID</div>
+                <div class="auth-google-setup-box" id="auth-google-instant-box" style="display:none;">
+                  <div style="font-weight:700;color:#ffffff;margin-bottom:4px;">Continue with Your Google Account</div>
                   <div>
-                    Brief uses official Google OAuth 2.0 PKCE so your real Google browser opens cleanly. Paste a free OAuth Desktop Client ID from Google Cloud Console once:
+                    Enter your Google Gmail below to create your Brief account or sign back in — no developer API needed. Your AI API keys &amp; chats sync automatically.
                   </div>
-                  <div id="auth-google-redirect-hint" style="margin-top:5px;font-size:11px;color:#93c5fd;"></div>
-                  <button class="btn-secondary" id="auth-google-open-console-btn" type="button" style="width:100%;margin-top:8px;font-size:12px;">Open Google Cloud Credentials</button>
-                  <input id="auth-google-cid-input" type="text" placeholder="Paste Google Client ID (...apps.googleusercontent.com)" />
-                  <input id="auth-google-csec-input" type="password" placeholder="Optional Client Secret (if required by your Client)" />
-                  <button class="auth-submit-btn" id="auth-google-save-btn" type="button" style="margin-top:9px;min-height:40px;font-size:13.5px;">Save &amp; Open Google Browser</button>
+                  <input id="auth-google-gmail-input" type="email" placeholder="you@gmail.com" autocomplete="email" />
+                  <input id="auth-google-name-input" type="text" placeholder="Your display name (first-time setup)" maxlength="40" autocomplete="name" />
+                  <button class="auth-submit-btn" id="auth-google-instant-btn" type="button" style="margin-top:10px;min-height:42px;font-size:14px;">Continue with Google →</button>
                 </div>
 
                 <div class="auth-error-msg" id="auth-google-error" style="margin-top:4px;"></div>
                 <button class="btn-secondary" id="auth-google-cancel-btn" type="button" style="width:100%;margin-top:4px;">Cancel &amp; Go Back</button>
-                <button class="auth-link-blue" id="auth-google-to-email-btn" type="button" style="margin-top:2px;">Or sign in with Email &amp; Password</button>
+                <button class="auth-link-blue" id="auth-google-to-email-btn" type="button" style="margin-top:4px;">Use Regular Email &amp; Password</button>
               </div>
             </div>
-
-            <!-- Optional Real SMTP / Resend Forwarder Setup -->
-            <details class="auth-mailer-details" id="auth-mailer-details">
-              <summary id="auth-mailer-summary">Optional Email Forwarding Setup (Gmail / Outlook / iCloud SMTP or Resend)</summary>
-              <p style="margin:8px 0;color:#94a3b8;line-height:1.45;">
-                Brief Cloud Security Shield delivers 2FA codes instantly without blocking you. Optionally add your Gmail, Outlook, iCloud, or Resend credentials here to also forward HTML 2FA emails to your inbox.
-              </p>
-              <div class="auth-field" style="margin-bottom:8px;">
-                <input id="auth-mailer-email" type="email" placeholder="Sender Email (e.g. yourapp@gmail.com)" style="padding:8px 10px;font-size:13px;" />
-              </div>
-              <div class="auth-field" style="margin-bottom:8px;">
-                <input id="auth-mailer-pass" type="password" placeholder="App Password (or Resend re_...)" style="padding:8px 10px;font-size:13px;" />
-              </div>
-              <button class="btn-secondary" id="auth-mailer-save-btn" type="button" style="width:100%;font-size:12.5px;">Save Encrypted Mailer</button>
-            </details>
           </div>
         </section>
 
@@ -12957,11 +13001,32 @@
             } catch (e) { return { ok: false, error: e.message }; }
             return { ok: false, error: 'Google OAuth configuration is unavailable on this build.' };
           },
-          authSignInGoogle: async () => {
-            const oauthRes = await callAndroidAsync('startGoogleOAuthAsync', {});
-            if (!oauthRes || !oauthRes.ok || !oauthRes.profile || !oauthRes.profile.email) return oauthRes || { ok: false, error: 'Google sign-in failed.' };
-            const cleanEmail = String(oauthRes.profile.email || '').trim().toLowerCase();
-            const cleanName = String(oauthRes.profile.name || '').trim() || cleanEmail.split('@')[0];
+          authClearGoogleOAuth: async () => {
+            try {
+              if (window.BriefAndroidBridge.clearGoogleOAuthJson) {
+                return JSON.parse(window.BriefAndroidBridge.clearGoogleOAuthJson());
+              }
+            } catch (_) {}
+            return { ok: true };
+          },
+          authSignInGoogle: async (payload) => {
+            const p = payload && typeof payload === 'object' ? payload : {};
+            let prof = null;
+            if (p.email) {
+              const rawEmail = String(p.email || '').trim().toLowerCase();
+              if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(rawEmail)) {
+                return { ok: false, error: 'Please enter a valid Gmail or Google email address.' };
+              }
+              prof = { email: rawEmail, name: String(p.name || '').trim() || rawEmail.split('@')[0], sub: '' };
+            } else {
+              const oauthRes = await callAndroidAsync('startGoogleOAuthAsync', {});
+              if (!oauthRes || !oauthRes.ok || !oauthRes.profile || !oauthRes.profile.email) {
+                return oauthRes || { ok: false, error: 'Google sign-in failed.' };
+              }
+              prof = oauthRes.profile;
+            }
+            const cleanEmail = String(prof.email || '').trim().toLowerCase();
+            const cleanName = String(prof.name || '').trim() || cleanEmail.split('@')[0];
             _syncCurrentAndroidAccount();
             const st = _loadAndroidAuthStore();
             let acc = st.accounts.find((a) => a.email === cleanEmail);
@@ -12981,7 +13046,7 @@
                 name: cleanName,
                 email: cleanEmail,
                 channel: 'google',
-                googleSub: String(oauthRes.profile.sub || ''),
+                googleSub: String(prof.sub || ''),
                 passHash: '',
                 vaultKeys: initialVault
               };
@@ -15833,17 +15898,31 @@
       }
 
       let activeOnboardingStep = 0;
+      let _onbLeaveTimer = null;
       function setOnboardingStep(idx) {
         const clamped = Math.max(0, Math.min(2, Number(idx) || 0));
+        const prevStep = activeOnboardingStep;
         activeOnboardingStep = clamped;
-        const track = $('onb-track');
-        if (track) {
-          track.style.transform = 'translateX(-' + (clamped * 33.3333) + '%)';
+        if (_onbLeaveTimer) {
+          clearTimeout(_onbLeaveTimer);
+          _onbLeaveTimer = null;
         }
         for (let i = 0; i < 3; i++) {
           const sl = $('onb-slide-' + i);
           const pl = $('onb-pill-' + i);
-          if (sl) sl.classList.toggle('active', i === clamped);
+          if (sl) {
+            sl.classList.remove('is-leaving');
+            if (prevStep !== clamped && i === prevStep) {
+              sl.classList.remove('active');
+              void sl.offsetWidth;
+              sl.classList.add('is-leaving');
+              _onbLeaveTimer = setTimeout(() => {
+                sl.classList.remove('is-leaving');
+              }, 480);
+            } else {
+              sl.classList.toggle('active', i === clamped);
+            }
+          }
           if (pl) {
             pl.classList.toggle('active', i === clamped);
             pl.classList.toggle('done', i < clamped);
@@ -25561,7 +25640,7 @@
           });
         }
 
-        const completeAuthUnlockTransition = async (toastMsg, fallbackName) => {
+        const completeAuthUnlockTransition = async (toastMsg, fallbackName, forceWelcome) => {
           try { localStorage.removeItem('brief_signed_out'); } catch (_) {}
           const cardEl = document.querySelector('#view-auth .auth-card');
           if (cardEl) cardEl.classList.add('is-unlocking');
@@ -25590,7 +25669,7 @@
           document.body.classList.remove('auth-locked');
           if (toastMsg) showToast(toastMsg, 'ok');
           if (!State.hasKey) {
-            const hasName = !!String((State.settings && State.settings.userName) || fallbackName || '').trim();
+            const hasName = !forceWelcome && !!String((State.settings && State.settings.userName) || fallbackName || '').trim();
             setOnboardingStep(hasName ? 2 : 0);
             setView('key-gate');
           } else {
@@ -25598,35 +25677,28 @@
           }
         };
 
-        const runGoogleBrowserSignIn = async () => {
+        const runGoogleBrowserSignIn = async (directPayload) => {
           setAuthChannelMode('google');
           setAuthPanel('google-wait');
-          const setupBox = $('auth-google-setup-box');
+          const instantBox = $('auth-google-instant-box');
           const errG = $('auth-google-error');
           const waitTitle = $('auth-google-wait-title');
           const waitSub = $('auth-google-wait-sub');
           if (errG) errG.classList.remove('visible');
-          if (setupBox) setupBox.style.display = 'none';
-          if (waitTitle) waitTitle.textContent = 'Continue in Google Browser…';
-          if (waitSub) waitSub.textContent = 'Pick your Google account in the browser window that just opened — whether new or returning, Brief will unlock right away.';
+          if (instantBox) instantBox.style.display = 'none';
+          if (waitTitle) waitTitle.textContent = directPayload ? 'Signing in with Google…' : 'Continue in Google Browser…';
+          if (waitSub) waitSub.textContent = 'Whether new or returning, Brief will unlock your account right away.';
           if (!api || !api.authSignInGoogle) {
-            if (errG) { errG.textContent = 'Google browser OAuth is unavailable on this platform.'; errG.classList.add('visible'); }
+            if (errG) { errG.textContent = 'Google sign-in is unavailable on this platform.'; errG.classList.add('visible'); }
             return;
           }
-          const res = await api.authSignInGoogle().catch((e) => ({ ok: false, error: e.message }));
+          const res = await api.authSignInGoogle(directPayload || {}).catch((e) => ({ ok: false, error: e.message }));
           if (_authCurrentMode !== 'google-wait') return;
-          if (res && (res.needsOAuthSetup || res.needsGoogleOAuthSetup)) {
-            const st = api.authGoogleOAuthStatus ? await api.authGoogleOAuthStatus().catch(() => ({})) : {};
-            const hint = $('auth-google-redirect-hint');
-            if (hint) {
-              hint.textContent = st && st.redirectUri
-                ? ('Redirect URI: ' + st.redirectUri)
-                : 'Application type: Desktop app (http://127.0.0.1 loopback)';
-            }
-            if (waitTitle) waitTitle.textContent = 'Connect Google Sign-In Once';
-            if (waitSub) waitSub.textContent = 'Paste a Google OAuth Client ID below to launch real Google account sign-in in your browser.';
-            if (setupBox) setupBox.style.display = 'block';
-            if ($('auth-google-cid-input')) $('auth-google-cid-input').focus();
+          if (res && (res.useInstantGooglePanel || res.needsOAuthSetup || res.needsGoogleOAuthSetup)) {
+            if (waitTitle) waitTitle.textContent = 'Sign in with Google';
+            if (waitSub) waitSub.textContent = 'Enter your Gmail to sign in or create a new Brief account — only your AI API key goes inside the app later.';
+            if (instantBox) instantBox.style.display = 'block';
+            if ($('auth-google-gmail-input')) $('auth-google-gmail-input').focus();
             return;
           }
           if (!res || !res.ok) {
@@ -25638,13 +25710,30 @@
               errG.textContent = (res && res.error) || 'Could not complete Google sign-in.';
               errG.classList.add('visible');
             }
+            if (directPayload && instantBox) instantBox.style.display = 'block';
             return;
           }
           const accName = (res.account && res.account.name) || 'Google User';
+          const isNewAcc = !!(res.isNewUser || res.isNew);
           await completeAuthUnlockTransition(
-            (res.isNewUser || res.isNew) ? ('Welcome to Brief, ' + accName + '!') : ('Signed in with Google as ' + accName + '!'),
-            accName
+            isNewAcc ? ('Welcome to Brief, ' + accName + '!') : ('Signed in with Google as ' + accName + '!'),
+            accName,
+            isNewAcc
           );
+        };
+
+        const submitInstantGoogle = async () => {
+          const gmailEl = $('auth-google-gmail-input');
+          const nameEl = $('auth-google-name-input');
+          const errG = $('auth-google-error');
+          const email = gmailEl ? gmailEl.value.trim() : '';
+          const name = nameEl ? nameEl.value.trim() : '';
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+            if (errG) { errG.textContent = 'Please enter a valid Gmail or Google email address.'; errG.classList.add('visible'); }
+            if (gmailEl) gmailEl.focus();
+            return;
+          }
+          await runGoogleBrowserSignIn({ email, name });
         };
 
         const topBack = $('auth-top-back-btn');
@@ -25666,31 +25755,21 @@
             setAuthPanel('signin');
           });
         }
+        if ($('auth-google-instant-btn')) {
+          $('auth-google-instant-btn').addEventListener('click', submitInstantGoogle);
+        }
+        if ($('auth-google-gmail-input')) {
+          $('auth-google-gmail-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitInstantGoogle(); });
+        }
+        if ($('auth-google-name-input')) {
+          $('auth-google-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitInstantGoogle(); });
+        }
         if ($('auth-google-to-email-btn')) {
           $('auth-google-to-email-btn').addEventListener('click', () => {
             if (api && api.authCancelGoogle) api.authCancelGoogle().catch(() => {});
+            setAuthChannelMode('email');
             setAuthPanel('signin');
             if ($('auth-email-input')) $('auth-email-input').focus();
-          });
-        }
-        if ($('auth-google-open-console-btn')) {
-          $('auth-google-open-console-btn').addEventListener('click', () => {
-            if (api && api.openExternal) api.openExternal('https://console.cloud.google.com/apis/credentials').catch(() => {});
-          });
-        }
-        if ($('auth-google-save-btn')) {
-          $('auth-google-save-btn').addEventListener('click', async () => {
-            if (!api || !api.authConfigureGoogleOAuth) return;
-            const errG = $('auth-google-error');
-            if (errG) errG.classList.remove('visible');
-            const cid = $('auth-google-cid-input') ? $('auth-google-cid-input').value.trim() : '';
-            const csec = $('auth-google-csec-input') ? $('auth-google-csec-input').value.trim() : '';
-            const r = await api.authConfigureGoogleOAuth({ clientId: cid, clientSecret: csec }).catch((e) => ({ ok: false, error: e.message }));
-            if (!r || !r.ok) {
-              if (errG) { errG.textContent = (r && r.error) || 'Invalid Client ID.'; errG.classList.add('visible'); }
-              return;
-            }
-            await runGoogleBrowserSignIn();
           });
         }
         const wireEye = (btnId, inpId) => {
@@ -25891,30 +25970,9 @@
             }
             return;
           }
-          await completeAuthUnlockTransition('Welcome to Brief, ' + res.account.name + '!', res.account.name);
+          await completeAuthUnlockTransition('Welcome to Brief, ' + res.account.name + '!', res.account.name, true);
         };
         if (signUpBtn) signUpBtn.addEventListener('click', runSignUp);
-
-        const mailSaveBtn = $('auth-mailer-save-btn');
-        const mailEmail = $('auth-mailer-email');
-        const mailPass = $('auth-mailer-pass');
-        if (mailSaveBtn) {
-          mailSaveBtn.addEventListener('click', async () => {
-            if (!api || !api.authConfigureMailer) return;
-            const valPass = mailPass ? mailPass.value.trim() : '';
-            const isResend = /^re_/i.test(valPass);
-            const r = await api.authConfigureMailer({
-              senderEmail: mailEmail ? mailEmail.value.trim() : '',
-              appPassword: isResend ? '' : valPass,
-              resendKey: isResend ? valPass : ''
-            }).catch((e) => ({ ok: false, error: e.message }));
-            if (r && r.ok) {
-              showToast('Encrypted Gmail 2FA Mailer saved! Try Sign In now.', 'ok');
-            } else {
-              showToast((r && r.error) || 'Mailer config invalid.', 'error');
-            }
-          });
-        }
       }
 
       function extractLiveControlTask(rawText) {

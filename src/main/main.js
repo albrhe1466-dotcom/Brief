@@ -1088,7 +1088,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 250,
+      buildNumber: 251,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1696,12 +1696,24 @@ function setupIpc() {
   ipcMain.handle('auth:configure-mailer', (_e, p) => authManager.configureMailer(p || {}));
   ipcMain.handle('auth:google-oauth-status', () => authManager.getGoogleOAuthConfig());
   ipcMain.handle('auth:google-oauth-configure', (_e, p) => authManager.configureGoogleOAuth(p || {}));
+  ipcMain.handle('auth:google-oauth-clear', () => authManager.clearGoogleOAuth());
   ipcMain.handle('auth:google-cancel', () => authManager.cancelGoogleOAuth());
-  ipcMain.handle('auth:google-signin', async () => {
-    const out = await authManager.startGoogleOAuthSignIn({
-      openExternal: (url) => shell.openExternal(url),
-      onFocusWindow: () => focusMainWindowForUser()
-    });
+  ipcMain.handle('auth:google-signin', async (_e, payload) => {
+    const p = payload && typeof payload === 'object' ? payload : {};
+    let out;
+    if (p.email) {
+      out = await authManager.signInOrUpWithGoogleProfile({
+        email: p.email,
+        name: p.name || '',
+        picture: '',
+        sub: ''
+      });
+    } else {
+      out = await authManager.startGoogleOAuthSignIn({
+        openExternal: (url) => shell.openExternal(url),
+        onFocusWindow: () => focusMainWindowForUser()
+      });
+    }
     if (out && out.ok) {
       agent.clearModelCooldowns();
       const k = await keyStore.getAsync();

@@ -259,7 +259,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=250")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=251")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -548,7 +548,7 @@ class MainActivity : AppCompatActivity() {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 250
+            pkgInfo?.versionCode ?: 251
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -1354,12 +1354,21 @@ class MainActivity : AppCompatActivity() {
             val p = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
             val cid = p.optString("clientId").trim()
             val csec = p.optString("clientSecret").trim()
-            if (cid.isBlank() || !cid.contains(".apps.googleusercontent.com")) {
-                return JSONObject().put("ok", false).put("error", "Please enter a valid Google OAuth Client ID ending in .apps.googleusercontent.com").toString()
+            if (cid.isBlank() || !Regex("^\\d+-[a-zA-Z0-9_-]+\\.apps\\.googleusercontent\\.com$", RegexOption.IGNORE_CASE).matches(cid)) {
+                return JSONObject().put("ok", false).put("error", "Enter a valid Google OAuth Client ID (format: 123456789-xxxx.apps.googleusercontent.com)").toString()
             }
             uiPrefs.edit()
                 .putString("google_oauth_client_id", cid)
                 .putString("google_oauth_client_secret", csec)
+                .apply()
+            return JSONObject().put("ok", true).toString()
+        }
+
+        @JavascriptInterface
+        fun clearGoogleOAuthJson(): String {
+            uiPrefs.edit()
+                .remove("google_oauth_client_id")
+                .remove("google_oauth_client_secret")
                 .apply()
             return JSONObject().put("ok", true).toString()
         }
@@ -1375,13 +1384,13 @@ class MainActivity : AppCompatActivity() {
         fun startGoogleOAuthAsync(callId: String, payloadJson: String) {
             val cid = (uiPrefs.getString("google_oauth_client_id", "") ?: "").trim()
             val csec = (uiPrefs.getString("google_oauth_client_secret", "") ?: "").trim()
-            if (cid.isBlank()) {
+            val validCid = Regex("^\\d+-[a-zA-Z0-9_-]+\\.apps\\.googleusercontent\\.com$", RegexOption.IGNORE_CASE).matches(cid)
+            if (!validCid) {
                 resolveJsCall(
                     callId,
                     JSONObject()
                         .put("ok", false)
-                        .put("needsOAuthSetup", true)
-                        .put("error", "Add your Google OAuth Desktop Client ID once to enable instant real Google browser sign-in.")
+                        .put("useInstantGooglePanel", true)
                 )
                 return
             }

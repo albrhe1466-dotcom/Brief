@@ -561,40 +561,39 @@ class AuthManager {
   }
 
   async getGoogleOAuthConfig() {
-    let parsed = {};
-    try {
-      const raw = await this.keyStore.getAsync('brief-google-oauth');
-      if (raw) parsed = JSON.parse(raw);
-    } catch (_) {}
     let bundled = {};
     try {
       const cfgPath = path.join(__dirname, '..', '..', 'assets', 'google-oauth.json');
       if (fs.existsSync(cfgPath)) bundled = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
     } catch (_) {}
     const clientId = String(
-      parsed.clientId ||
       process.env.BRIEF_GOOGLE_CLIENT_ID ||
       bundled.clientId ||
       (bundled.installed && bundled.installed.client_id) ||
       ''
     ).trim();
     const clientSecret = String(
-      parsed.clientSecret ||
       process.env.BRIEF_GOOGLE_CLIENT_SECRET ||
       bundled.clientSecret ||
       (bundled.installed && bundled.installed.client_secret) ||
       ''
     ).trim();
-    return { clientId, clientSecret, configured: !!clientId };
+    const valid = /^\d+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/i.test(clientId);
+    return { clientId: valid ? clientId : '', clientSecret: valid ? clientSecret : '', configured: valid };
   }
 
   async configureGoogleOAuth({ clientId, clientSecret }) {
     const cid = String(clientId || '').trim();
     const csec = String(clientSecret || '').trim();
-    if (!cid || (!cid.includes('.apps.googleusercontent.com') && cid.length < 16)) {
-      return { ok: false, error: 'Enter a valid Google OAuth Desktop Client ID (ending in .apps.googleusercontent.com).' };
+    if (!cid || !/^\d+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/i.test(cid)) {
+      return { ok: false, error: 'Enter a valid Google OAuth Client ID (format: 123456789-xxxx.apps.googleusercontent.com).' };
     }
     await this.keyStore.setAuxiliary('brief-google-oauth', JSON.stringify({ clientId: cid, clientSecret: csec }));
+    return { ok: true, status: await this.getGoogleOAuthConfig() };
+  }
+
+  async clearGoogleOAuth() {
+    try { this.keyStore.removeAuxiliary('brief-google-oauth'); } catch (_) {}
     return { ok: true, status: await this.getGoogleOAuthConfig() };
   }
 
@@ -671,8 +670,7 @@ class AuthManager {
     if (!cfg.configured || !cfg.clientId) {
       return {
         ok: false,
-        needsGoogleOAuthSetup: true,
-        error: 'Connect a Google OAuth Client ID once so Brief can open real Google Sign-In directly in your browser.'
+        useInstantGooglePanel: true
       };
     }
     this.cancelGoogleOAuth();
