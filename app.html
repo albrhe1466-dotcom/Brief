@@ -26592,7 +26592,7 @@
         }
         const dv = LiveState.dotVis;
         const isBriefSpeak = phaseName === 'speaking';
-        const isSearching = phaseName === 'researching' || phaseName === 'thinking' || phaseName === 'controlling';
+        const isSearching = phaseName === 'researching';
         const isUserVoice = phaseName === 'listening' && !LiveState.micMuted && amp > 0.14;
 
         const targetOrbit = isSearching ? 1 : 0;

@@ -407,7 +407,7 @@
   function drawOrbPhase(targetCtx, lw, lh, dpr, phaseName, amp) {
     const isListen = phaseName === 'listening';
     const isBriefSpeak = phaseName === 'speaking';
-    const isSearch = phaseName === 'researching' || phaseName === 'thinking' || phaseName === 'controlling';
+    const isSearch = phaseName === 'researching';
     const isUserVoice = isListen && !orbState.micMuted && amp > 0.16;
 
     const pal = isListen ? {
