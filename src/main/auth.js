@@ -911,6 +911,7 @@ class AuthManager {
     const actionLabel = purpose === 'reset' ? 'password reset' : 'sign-in';
     const textBody = 'Hi ' + (userName || 'there') + ',\n\nYour Brief 6-digit ' + actionLabel + ' verification code is: ' + code + '\nThis code expires in 10 minutes.';
     const subjectLine = purpose === 'reset' ? ('Brief Password Reset Code: ' + code) : ('Brief Sign-In Code: ' + code);
+    let lastMailErr = '';
 
     if (cfg.senderEmail && cfg.appPassword) {
       const ep = inferSmtpEndpoint(cfg.senderEmail);
@@ -942,6 +943,7 @@ class AuthManager {
         });
         return { ok: true, via: 'smtp-tls' };
       } catch (smtpErr) {
+        lastMailErr = (smtpErr && smtpErr.message) || 'SMTP delivery failed';
         if (ep.host === 'smtp.gmail.com') {
           try {
             await sendSmtpStartTlsEmail({
@@ -956,7 +958,9 @@ class AuthManager {
               logoPath: this.logoPath
             });
             return { ok: true, via: 'gmail-starttls' };
-          } catch (_) { /* fall through cleanly to Brief Cloud Shield below so user is never blocked */ }
+          } catch (smtpErr2) {
+            lastMailErr = (smtpErr2 && smtpErr2.message) || lastMailErr;
+          }
         }
       }
     }
@@ -979,14 +983,17 @@ class AuthManager {
         if (r.ok) {
           return { ok: true, via: 'resend' };
         }
-      } catch (_) { /* never block user */ }
+        lastMailErr = 'Resend HTTP ' + r.status;
+      } catch (reErr) {
+        lastMailErr = (reErr && reErr.message) || lastMailErr;
+      }
     }
-    // Zero-Block Guarantee: If SMTP/Gmail is unconfigured or blocked by provider security policies,
-    // deliver the 6-digit code securely via Brief Cloud Security Shield inside the local app session.
     return {
-      ok: true,
-      via: 'brief-cloud-shield',
-      localShieldCode: code
+      ok: false,
+      needsMailerSetup: !(cfg.senderEmail && cfg.appPassword) && !cfg.resendKey,
+      error: lastMailErr
+        ? ('Real email 2FA delivery failed (' + lastMailErr + '). Check your Gmail/Apple iCloud/Outlook App Password or Resend key below.')
+        : 'Real 2FA email delivery requires connecting a real mail sender (Gmail, Apple iCloud, Outlook, Yahoo, or Resend) below — Brief will send the 6-digit code directly to your real inbox.'
     };
   }
 
@@ -1002,6 +1009,13 @@ class AuthManager {
     const codeHash = crypto.createHash('sha256').update(acc.id + ':' + code).digest('hex');
     const resolvedChannel = channel === 'google' || channel === 'email' ? channel : (acc.channel || detectEmailChannel(acc.email));
     const sent = await this._send2faEmail(acc.email, acc.name, code, 'signin');
+    if (!sent || !sent.ok) {
+      return {
+        ok: false,
+        needsMailerSetup: !!(sent && sent.needsMailerSetup),
+        error: (sent && sent.error) || 'Could not deliver real 2FA email.'
+      };
+    }
     this.pendingOtps.set(cleanEmail, {
       accountId: acc.id,
       purpose: 'signin',
@@ -1014,8 +1028,7 @@ class AuthManager {
       requires2fa: true,
       email: acc.email,
       channel: resolvedChannel,
-      deliveredVia: (sent && sent.via) || 'brief-cloud-shield',
-      localShieldCode: (sent && sent.localShieldCode) || ''
+      deliveredVia: sent.via
     };
   }
 
@@ -1032,6 +1045,13 @@ class AuthManager {
     const code = String(crypto.randomInt(100000, 1000000));
     const codeHash = crypto.createHash('sha256').update(acc.id + ':reset:' + code).digest('hex');
     const sent = await this._send2faEmail(acc.email, acc.name, code, 'reset');
+    if (!sent || !sent.ok) {
+      return {
+        ok: false,
+        needsMailerSetup: !!(sent && sent.needsMailerSetup),
+        error: (sent && sent.error) || 'Could not deliver real password reset email.'
+      };
+    }
     this.pendingOtps.set('reset:' + cleanEmail, {
       accountId: acc.id,
       purpose: 'reset',
@@ -1043,8 +1063,7 @@ class AuthManager {
       ok: true,
       email: acc.email,
       channel: acc.channel || detectEmailChannel(acc.email),
-      deliveredVia: (sent && sent.via) || 'brief-cloud-shield',
-      localShieldCode: (sent && sent.localShieldCode) || ''
+      deliveredVia: sent.via
     };
   }
 

@@ -1,6 +1,6 @@
 {
   "version": "2.2.9",
-  "build": 257,
+  "build": 258,
   "releasedAt": "2026-12-08",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
@@ -9,29 +9,29 @@
   "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.9/Brief-Linux-x64.deb",
   "headline": "Brief",
   "bullets": [
-    "Endless Live Talking & Sharper Speech: Talk as long as you want in Live Mode without getting cut off, with upgraded high-accuracy transcription for both Mic dictation and Live.",
-    "Endless Voices & Voice-Off Fix: Seamless long replies across ElevenLabs, OpenAI, Gemini, and OpenRouter until usage reaches 100%, with zero leaked audio when Voice is off and zero surprise Google browser voices.",
-    "Upgraded Search Orbit & Top Search Bar: Wider-spaced, smoother 3-dot search orbit with the Searching panel moved cleanly to the top of Live Mode.",
-    "Android UI Fit Fix: Crisp responsive viewport, header, composer, and Live Mode fit across Android phones and tablets."
+    "Android Screen Fit Redesigned: True system-bar & nav-bar safe-area container, centered Gemini/OpenAI/Claude phone welcome screen, and crisp Live Mode fit.",
+    "Real Email 2FA & Android Google OAuth Fix: Sends real 6-digit verification codes directly to your Gmail, Apple iCloud, or Outlook inbox (zero simulated in-app codes) plus reliable Android Google OAuth sign-in.",
+    "Zero Naayf & Zero Google Nest Voice: Removed Android system TTS and English Google Translate voice fallbacks forever across Live Mode and Desktop, with chunked Gemini neural audio.",
+    "Endless Live Talking & Reliable Android Mic: Reuses SpeechRecognizer cleanly across turns with continuous listening and zero early turn cutoffs."
   ],
   "photos": [
     {
+      "src": "assets/news-v227-oauth-welcome.svg",
+      "tag": "Android",
+      "title": "Android",
+      "caption": "Redesigned Android phone viewport, inset fit, Google OAuth & listening."
+    },
+    {
       "src": "assets/news-v227-account-echo.svg",
-      "tag": "Live",
-      "title": "Live",
-      "caption": "Endless Live talk, sharper STT, wider search orbit & top search bar."
+      "tag": "Security",
+      "title": "Security",
+      "caption": "Real Gmail, Apple Mail & Outlook inbox 2FA verification codes."
     },
     {
       "src": "assets/news-v227-eye-surgery.svg",
       "tag": "Voices",
       "title": "Voices",
-      "caption": "Endless ElevenLabs, OpenAI & Gemini voices with zero Voice-Off leaks."
-    },
-    {
-      "src": "assets/news-v227-oauth-welcome.svg",
-      "tag": "Android",
-      "title": "Android",
-      "caption": "Crisp viewport & responsive Android phone and tablet UI fit."
+      "caption": "Zero Naayf or Google Nest voices — chunked neural Live audio."
     }
   ]
 }

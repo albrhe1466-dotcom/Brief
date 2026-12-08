@@ -14,7 +14,7 @@ const feeds = [
   'download-site/public/news.json'
 ].map((rel) => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8')));
 
-assert(feeds.every((feed) => feed.version === version && feed.build === 257), 'All public feeds must advertise v2.2.9 build 257');
+assert(feeds.every((feed) => feed.version === version && feed.build === 258), 'All public feeds must advertise v2.2.9 build 258');
 assert(feeds.every((feed) => feed.headline && feed.bullets.length && feed.photos.length), 'Every platform feed must contain the new release notes');
 assert.strictEqual(new Set(feeds.map((feed) => JSON.stringify(feed))).size, 1, 'Root, GitHub Pages, and download-site feeds must match');
 assert(feeds.every((feed) => feed.apkUrl.includes(`/releases/download/v${version}/`)), 'Android news must link directly to the v2.2.0-beta APK');
@@ -37,7 +37,7 @@ const androidUpdater = fs.readFileSync(path.join(root, 'android/app/src/main/jav
 const releaseWorkflow = fs.readFileSync(path.join(root, '.github/workflows/release.yml'), 'utf8');
 const installerBuilder = fs.readFileSync(path.join(root, 'scripts/build-installer.js'), 'utf8');
 const androidGradle = fs.readFileSync(path.join(root, 'android/app/build.gradle.kts'), 'utf8');
-assert(androidUpdater.includes('app.html?v=257') && androidGradle.includes('versionCode = 257'), 'Android build and embedded UI cache versions must both be build 257');
+assert(androidUpdater.includes('app.html?v=258') && androidGradle.includes('versionCode = 258'), 'Android build and embedded UI cache versions must both be build 258');
 for (const [label, source] of [['Windows/Linux updater', desktopUpdater], ['Android updater', androidUpdater]]) {
   assert(source.includes('/releases/tags/v2.2.9'), `${label} must inspect the v2.2.9 release tag directly`);
 }

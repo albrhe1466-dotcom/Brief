@@ -34,6 +34,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
@@ -47,7 +48,9 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewFeature
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -58,14 +61,20 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
+import java.io.BufferedWriter
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStreamReader
+import java.io.OutputStreamWriter
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
+import java.net.Socket
 import java.net.URLDecoder
 import java.net.URLEncoder
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Locale
@@ -168,7 +177,7 @@ class MainActivity : AppCompatActivity() {
                 databaseEnabled = true
                 allowFileAccess = false
                 allowContentAccess = false
-                textZoom = if (OemCompatibilityHelper.isTablet(this@MainActivity)) 98 else 96
+                textZoom = 100
                 useWideViewPort = true
                 loadWithOverviewMode = true
                 setSupportZoom(false)
@@ -263,13 +272,27 @@ class MainActivity : AppCompatActivity() {
             }
             addJavascriptInterface(BriefJsBridge(), "BriefAndroidBridge")
         }
-        setContentView(webView)
+        val rootContainer = FrameLayout(this).apply {
+            setBackgroundColor(Color.parseColor("#090A0D"))
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            addView(
+                webView,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+        setContentView(rootContainer)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
         }
-        ViewCompat.setOnApplyWindowInsetsListener(webView) { v, windowInsets ->
+        ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { v, windowInsets ->
             val barsAndCutout = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
@@ -278,9 +301,9 @@ class MainActivity : AppCompatActivity() {
             v.setPadding(barsAndCutout.left, barsAndCutout.top, barsAndCutout.right, bottomInset)
             WindowInsetsCompat.CONSUMED
         }
-        ViewCompat.requestApplyInsets(webView)
+        ViewCompat.requestApplyInsets(rootContainer)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=257")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=258")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -571,7 +594,7 @@ class MainActivity : AppCompatActivity() {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 257
+            pkgInfo?.versionCode ?: 258
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -1023,15 +1046,32 @@ class MainActivity : AppCompatActivity() {
                     voiceMemoKeepListening = true
                     var transientRetryCount = 0
 
-                    // A new cycle gets its own id. Late callbacks from the recognizer we just
-                    // replaced must never stop a newer live dictation session.
-                    fun startRecognizerCycle() {
+                    fun buildSpeechIntent(): Intent {
+                        return Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
+                            val speechLanguage = languageTag.trim().takeIf { it.matches(Regex("[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*")) } ?: "en-US"
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLanguage.replace('_', '-'))
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, speechLanguage.replace('_', '-'))
+                            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 12000L)
+                            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 6500L)
+                            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4200L)
+                        }
+                    }
+
+                    // Reuse the active SpeechRecognizer across normal pauses and turns to avoid
+                    // Samsung/Honor ERROR_RECOGNIZER_BUSY thrashing, recreating only when needed.
+                    fun startRecognizerCycle(forceRecreate: Boolean = false) {
                         if (!voiceMemoKeepListening) return
                         val cycle = ++voiceMemoCycle
                         try {
-                            speechRecognizer?.destroy()
-                            val rec = SpeechRecognizer.createSpeechRecognizer(this@MainActivity)
-                            speechRecognizer = rec
+                            if (forceRecreate || speechRecognizer == null) {
+                                runCatching { speechRecognizer?.destroy() }
+                                speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this@MainActivity)
+                            }
+                            val rec = speechRecognizer!!
                             rec.setRecognitionListener(object : RecognitionListener {
                                 override fun onReadyForSpeech(params: Bundle?) {
                                     if (cycle != voiceMemoCycle || !voiceMemoKeepListening) return
@@ -1048,31 +1088,30 @@ class MainActivity : AppCompatActivity() {
                                 override fun onError(error: Int) {
                                     if (cycle != voiceMemoCycle) return
                                     if (!voiceMemoKeepListening) {
-                                        // stopListening can finish with an error instead of onResults;
-                                        // notify the web UI so it does not discard already-live words.
                                         emitJsEvent("voice:result", JSONObject().put("ok", false).put("errorCode", error).put("stopped", true))
                                         return
                                     }
 
                                     val naturalPause = error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ||
                                         error == SpeechRecognizer.ERROR_NO_MATCH
+                                    val busyOrClient = error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ||
+                                        error == SpeechRecognizer.ERROR_CLIENT
                                     val transientFailure = error == SpeechRecognizer.ERROR_AUDIO ||
                                         error == SpeechRecognizer.ERROR_NETWORK ||
                                         error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT ||
                                         error == SpeechRecognizer.ERROR_SERVER ||
-                                        error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ||
-                                        error == SpeechRecognizer.ERROR_CLIENT
-                                    if (naturalPause || (liveModeActive && error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) || (transientFailure && transientRetryCount < 4)) {
+                                        busyOrClient
+                                    if (naturalPause || (liveModeActive && busyOrClient) || (transientFailure && transientRetryCount < 4)) {
                                         if (transientFailure) transientRetryCount += 1 else transientRetryCount = 0
                                         val delayMs = when {
-                                            error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> 320L
-                                            naturalPause -> if (liveModeActive) 120L else 40L
-                                            else -> 240L * transientRetryCount
+                                            busyOrClient -> 280L
+                                            naturalPause -> if (liveModeActive) 90L else 45L
+                                            else -> 220L * transientRetryCount
                                         }
                                         emitJsEvent("voice:state", JSONObject()
                                             .put("state", if (naturalPause) "listening" else "reconnecting")
                                             .put("retry", transientRetryCount))
-                                        webView.postDelayed({ startRecognizerCycle() }, delayMs)
+                                        webView.postDelayed({ startRecognizerCycle(forceRecreate = busyOrClient) }, delayMs)
                                         return
                                     }
 
@@ -1096,30 +1135,20 @@ class MainActivity : AppCompatActivity() {
                                         if (txt.isNotEmpty()) {
                                             emitJsEvent("voice:partial", JSONObject().put("text", txt).put("isFinal", true))
                                         }
-                                        webView.postDelayed({ startRecognizerCycle() }, 35L)
+                                        webView.postDelayed({ startRecognizerCycle(forceRecreate = false) }, 65L)
                                     } else {
                                         emitJsEvent("voice:result", JSONObject().put("ok", txt.isNotEmpty()).put("text", txt))
                                     }
                                 }
                                 override fun onEvent(eventType: Int, params: Bundle?) {}
                             })
-                            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                val speechLanguage = languageTag.trim().takeIf { it.matches(Regex("[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*")) } ?: "en-US"
-                                putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLanguage.replace('_', '-'))
-                                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, speechLanguage.replace('_', '-'))
-                                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-                                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 5500L)
-                                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3800L)
-                            }
-                            rec.startListening(intent)
+                            rec.startListening(buildSpeechIntent())
                         } catch (e: Exception) {
                             voiceMemoKeepListening = false
                             emitJsEvent("voice:result", JSONObject().put("ok", false).put("error", e.message ?: "Recognizer error"))
                         }
                     }
-                    startRecognizerCycle()
+                    startRecognizerCycle(forceRecreate = false)
                 } catch (e: Exception) {
                     voiceMemoKeepListening = false
                     emitJsEvent("voice:result", JSONObject().put("ok", false).put("error", e.message ?: "Recognizer error"))
@@ -1365,14 +1394,16 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun getGoogleOAuthStatusJson(): String {
-            val cid = (uiPrefs.getString("google_oauth_client_id", "") ?: "").trim()
-            val csec = (uiPrefs.getString("google_oauth_client_secret", "") ?: "").trim()
+            val cidRes = runCatching { getString(R.string.brief_google_oauth_client_id) }.getOrNull().orEmpty().trim()
+            val csecRes = runCatching { getString(R.string.brief_google_oauth_client_secret) }.getOrNull().orEmpty().trim()
+            val cid = cidRes.ifBlank { (uiPrefs.getString("google_oauth_client_id", "") ?: "").trim() }
+            val csec = csecRes.ifBlank { (uiPrefs.getString("google_oauth_client_secret", "") ?: "").trim() }
             val masked = if (cid.length > 14) "${cid.take(8)}...${cid.takeLast(8)}" else cid
             return JSONObject()
                 .put("configured", cid.isNotBlank())
                 .put("clientIdMasked", masked)
                 .put("hasSecret", csec.isNotBlank())
-                .put("redirectUri", "com.brief.desktop://oauth2callback")
+                .put("redirectUri", "http://127.0.0.1/oauth2/callback")
                 .toString()
         }
 
@@ -1401,6 +1432,152 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun getAuthMailerStatusJson(): String {
+            val resendKey = vault.getAux("brief_mailer_resend").orEmpty().trim()
+            val smtpUser = vault.getAux("brief_mailer_smtp_user").orEmpty().trim()
+            val smtpPass = vault.getAux("brief_mailer_smtp_pass").orEmpty().trim()
+            val smtpHost = vault.getAux("brief_mailer_smtp_host").orEmpty().trim()
+            val smtpPort = vault.getAux("brief_mailer_smtp_port")?.toIntOrNull() ?: 465
+            val fromEmail = vault.getAux("brief_mailer_from").orEmpty().trim()
+            val hasResend = resendKey.startsWith("re_") && resendKey.length >= 16
+            val hasSmtp = smtpUser.contains("@") && smtpPass.isNotBlank()
+            return JSONObject()
+                .put("configured", hasResend || hasSmtp)
+                .put("mode", when {
+                    hasResend -> "resend"
+                    hasSmtp -> "smtp"
+                    else -> "none"
+                })
+                .put("smtpUser", smtpUser)
+                .put("smtpHost", smtpHost)
+                .put("smtpPort", smtpPort)
+                .put("fromEmail", fromEmail)
+                .toString()
+        }
+
+        @JavascriptInterface
+        fun configureAuthMailerJson(payloadJson: String): String {
+            val p = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
+            val resendKey = p.optString("resendApiKey").trim()
+            val smtpUser = p.optString("smtpUser").trim()
+            val smtpPass = p.optString("smtpPass").replace(Regex("\\s+"), "").trim()
+            val smtpHost = p.optString("smtpHost").trim()
+            val smtpPort = p.optInt("smtpPort", 465)
+            val fromEmail = p.optString("fromEmail").trim()
+            if (resendKey.isBlank() && (smtpUser.isBlank() || smtpPass.isBlank())) {
+                return JSONObject().put("ok", false).put("error", "Enter your Resend API key or Gmail / iCloud / Outlook email and App Password.").toString()
+            }
+            if (resendKey.isNotBlank()) {
+                vault.saveAux("brief_mailer_resend", resendKey)
+            }
+            if (smtpUser.isNotBlank() && smtpPass.isNotBlank()) {
+                vault.saveAux("brief_mailer_smtp_user", smtpUser)
+                vault.saveAux("brief_mailer_smtp_pass", smtpPass)
+                if (smtpHost.isNotBlank()) vault.saveAux("brief_mailer_smtp_host", smtpHost) else vault.clearAux("brief_mailer_smtp_host")
+                vault.saveAux("brief_mailer_smtp_port", smtpPort.toString())
+            }
+            if (fromEmail.isNotBlank()) vault.saveAux("brief_mailer_from", fromEmail)
+            return JSONObject().put("ok", true).toString()
+        }
+
+        @JavascriptInterface
+        fun send2faEmailAsync(callId: String, payloadJson: String) {
+            val p = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
+            val toEmail = p.optString("email").trim().lowercase()
+            val userName = p.optString("userName").trim().ifBlank { toEmail.substringBefore("@") }
+            val code = p.optString("code").trim()
+            val purpose = p.optString("purpose", "signin").trim()
+            if (!toEmail.contains("@") || code.length != 6) {
+                resolveJsCall(callId, JSONObject().put("ok", false).put("error", "Valid email and 6-digit code are required."))
+                return
+            }
+            val resendKey = vault.getAux("brief_mailer_resend").orEmpty().trim()
+            val smtpUser = vault.getAux("brief_mailer_smtp_user").orEmpty().trim()
+            val smtpPass = vault.getAux("brief_mailer_smtp_pass").orEmpty().trim()
+            val customHost = vault.getAux("brief_mailer_smtp_host").orEmpty().trim()
+            val customPort = vault.getAux("brief_mailer_smtp_port")?.toIntOrNull() ?: 0
+            val fromEmail = vault.getAux("brief_mailer_from").orEmpty().trim()
+
+            val hasResend = resendKey.startsWith("re_") && resendKey.length >= 16
+            val hasSmtp = smtpUser.contains("@") && smtpPass.isNotBlank()
+            if (!hasResend && !hasSmtp) {
+                resolveJsCall(
+                    callId,
+                    JSONObject()
+                        .put("ok", false)
+                        .put("needsMailerSetup", true)
+                        .put("error", "Configure Real Email Delivery below (Gmail App Password, Apple iCloud App Password, Outlook, or Resend) so your 6-digit 2FA code arrives directly in $toEmail.")
+                )
+                return
+            }
+
+            val subject = if (purpose == "reset") {
+                "Brief Password Reset Code: $code"
+            } else {
+                "Brief 2FA Verification Code: $code"
+            }
+            val textBody = buildString {
+                append("Hello $userName,\r\n\r\n")
+                append("Your 6-digit Brief verification code is: $code\r\n\r\n")
+                append("This code expires in 10 minutes. Enter it inside Brief to verify $toEmail.\r\n")
+            }
+
+            CoroutineScope(Dispatchers.IO).launch {
+                val resObj = runCatching {
+                    if (hasResend) {
+                        val htmlBody = "<div style=\"font-family:-apple-system,Segoe UI,sans-serif;padding:20px;background:#0b1020;color:#f8fafc;border-radius:14px;\"><h2 style=\"margin:0 0 8px;color:#ffffff;\">Brief Verification Code</h2><p style=\"color:#cbd5e1;\">Hi $userName, enter this 6-digit code in Brief:</p><div style=\"font-size:32px;font-weight:800;letter-spacing:7px;color:#60a5fa;margin:14px 0;\">$code</div><p style=\"color:#94a3b8;font-size:12px;\">Expires in 10 minutes.</p></div>"
+                        val bodyJson = JSONObject()
+                            .put("from", fromEmail.ifBlank { "Brief Security <onboarding@resend.dev>" })
+                            .put("to", JSONArray().put(toEmail))
+                            .put("subject", subject)
+                            .put("html", htmlBody)
+                            .put("text", textBody)
+                        val req = Request.Builder()
+                            .url("https://api.resend.com/emails")
+                            .header("Authorization", "Bearer $resendKey")
+                            .post(bodyJson.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                            .build()
+                        fastHttp.newCall(req).execute().use { resp ->
+                            val rStr = resp.body?.string().orEmpty()
+                            if (resp.isSuccessful) {
+                                val provider = if (toEmail.endsWith("@gmail.com")) "Gmail" else if (toEmail.endsWith("@icloud.com") || toEmail.endsWith("@me.com")) "Apple Mail" else "Email"
+                                JSONObject().put("ok", true).put("deliveredVia", "resend").put("channelLabel", "$provider · Real Inbox")
+                            } else {
+                                val msg = runCatching { JSONObject(rStr).optString("message") }.getOrNull().orEmpty().ifBlank { "Resend rejected email (${resp.code})" }
+                                JSONObject().put("ok", false).put("error", msg)
+                            }
+                        }
+                    } else {
+                        val domain = smtpUser.substringAfter("@").lowercase()
+                        val (host, port) = when {
+                            customHost.isNotBlank() -> customHost to (if (customPort > 0) customPort else 465)
+                            domain == "gmail.com" || domain == "googlemail.com" -> "smtp.gmail.com" to (if (customPort > 0) customPort else 465)
+                            domain == "icloud.com" || domain == "me.com" || domain == "mac.com" -> "smtp.mail.me.com" to (if (customPort > 0) customPort else 587)
+                            domain == "outlook.com" || domain == "hotmail.com" || domain == "live.com" || domain == "msn.com" -> "smtp-mail.outlook.com" to (if (customPort > 0) customPort else 587)
+                            domain == "yahoo.com" -> "smtp.mail.yahoo.com" to (if (customPort > 0) customPort else 465)
+                            else -> "smtp.$domain" to (if (customPort > 0) customPort else 465)
+                        }
+                        sendSmtpEmailTls(
+                            host = host,
+                            port = port,
+                            user = smtpUser,
+                            pass = smtpPass,
+                            fromAddr = fromEmail.ifBlank { smtpUser },
+                            toEmail = toEmail,
+                            subject = subject,
+                            bodyText = textBody
+                        )
+                        val provider = if (toEmail.endsWith("@gmail.com")) "Gmail" else if (toEmail.endsWith("@icloud.com") || toEmail.endsWith("@me.com")) "Apple Mail" else "Email"
+                        JSONObject().put("ok", true).put("deliveredVia", "smtp").put("channelLabel", "$provider · Real Inbox")
+                    }
+                }.getOrElse { err ->
+                    JSONObject().put("ok", false).put("error", err.message ?: "Failed to send 2FA email to inbox.")
+                }
+                resolveJsCall(callId, resObj)
+            }
+        }
+
+        @JavascriptInterface
         fun cancelGoogleOAuthJson(): String {
             pendingGoogleOAuthDeferred?.complete(JSONObject().put("ok", false).put("canceled", true).put("error", "Google sign-in canceled."))
             pendingGoogleOAuthDeferred = null
@@ -1421,7 +1598,7 @@ class MainActivity : AppCompatActivity() {
                     callId,
                     JSONObject()
                         .put("ok", false)
-                        .put("error", "Google Sign-In OAuth client is not configured in this build.")
+                        .put("error", "Google Sign-In OAuth client is not configured yet.")
                 )
                 return
             }
@@ -1438,10 +1615,12 @@ class MainActivity : AppCompatActivity() {
             val stateBytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
             val stateToken = Base64.encodeToString(stateBytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
 
-            lifecycleScope.launch {
-                val out = withContext(Dispatchers.IO) {
-                    val server = runCatching { ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")) }.getOrNull()
-                        ?: return@withContext JSONObject().put("ok", false).put("error", "Could not open local OAuth callback listener.")
+            // Use Dispatchers.IO outside lifecycleScope so Android Custom Tab / Chrome foregrounding
+            // never cancels or pauses the local loopback OAuth callback socket.
+            CoroutineScope(Dispatchers.IO).launch {
+                val out = run {
+                    val server = runCatching { ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")) }.getOrNull()
+                        ?: return@run JSONObject().put("ok", false).put("error", "Could not open local OAuth callback listener.")
                     pendingGoogleLoopbackServer = server
                     runCatching { server.soTimeout = 180_000 }
                     val port = server.localPort
@@ -1459,8 +1638,12 @@ class MainActivity : AppCompatActivity() {
                         .toString()
 
                     runOnUiThread {
-                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl))) }
-                            .onFailure { runCatching { server.close() } }
+                        runCatching {
+                            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(browserIntent)
+                        }.onFailure { runCatching { server.close() } }
                     }
 
                     var code = ""
@@ -1472,10 +1655,15 @@ class MainActivity : AppCompatActivity() {
                             sock.use { s ->
                                 val reader = BufferedReader(InputStreamReader(s.getInputStream()))
                                 val reqLine = reader.readLine().orEmpty()
+                                while (true) {
+                                    val hLine = reader.readLine()
+                                    if (hLine.isNullOrEmpty()) break
+                                }
                                 val reqPath = reqLine.split(" ").getOrNull(1).orEmpty()
                                 if (!reqPath.startsWith("/oauth2/callback")) {
                                     val nf = "HTTP/1.1 404 Not Found\r\nContent-Length: 9\r\nConnection: close\r\n\r\nNot found"
                                     s.getOutputStream().write(nf.toByteArray(Charsets.UTF_8))
+                                    s.getOutputStream().flush()
                                     return@use
                                 }
                                 val queryStr = reqPath.substringAfter("?", "")
@@ -1508,7 +1696,10 @@ class MainActivity : AppCompatActivity() {
                                 }
                                 val bodyBytes = htmlBody.toByteArray(Charsets.UTF_8)
                                 val hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store, no-cache, must-revalidate\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Length: ${bodyBytes.size}\r\nConnection: close\r\n\r\n"
-                                s.getOutputStream().write(hdr.toByteArray(Charsets.UTF_8) + bodyBytes)
+                                val os = s.getOutputStream()
+                                os.write(hdr.toByteArray(Charsets.UTF_8) + bodyBytes)
+                                os.flush()
+                                Thread.sleep(150)
                             }
                             if (code.isNotBlank() || errMsg.isNotBlank()) break
                         }
@@ -1521,7 +1712,7 @@ class MainActivity : AppCompatActivity() {
                     }
 
                     if (code.isBlank()) {
-                        return@withContext JSONObject().put("ok", false).put("canceled", wasCanceled).put("error", errMsg.ifBlank { "Google Sign-In failed." })
+                        return@run JSONObject().put("ok", false).put("canceled", wasCanceled).put("error", errMsg.ifBlank { "Google Sign-In failed." })
                     }
 
                     val form = buildString {
@@ -1551,7 +1742,7 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     if (accessToken.isBlank()) {
-                        return@withContext JSONObject().put("ok", false).put("error", tokErr.ifBlank { "Google token exchange failed." })
+                        return@run JSONObject().put("ok", false).put("error", tokErr.ifBlank { "Google token exchange failed." })
                     }
                     val infoReq = Request.Builder()
                         .url("https://openidconnect.googleapis.com/v1/userinfo")
@@ -1567,7 +1758,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     val email = profile?.optString("email").orEmpty().trim().lowercase()
                     if (email.isBlank()) {
-                        return@withContext JSONObject().put("ok", false).put("error", "Could not read your Google email profile.")
+                        return@run JSONObject().put("ok", false).put("error", "Could not read your Google email profile.")
                     }
                     val rawPic = profile?.optString("picture").orEmpty().trim()
                     var avatarUrlOrData = rawPic
@@ -1702,37 +1893,44 @@ class MainActivity : AppCompatActivity() {
                         }
                         if (seVoice.isNotBlank()) {
                             val seChunks = splitTtsChunks(text, 420)
-                            val baos = java.io.ByteArrayOutputStream()
-                            var allOk = seChunks.isNotEmpty()
-                            for (ch in seChunks) {
-                                if (myTtsSeq != liveTtsSeq) return JSONObject().put("ok", false).put("aborted", true)
-                                val url = "https://api.streamelements.com/kappa/v2/speech?voice=${URLEncoder.encode(seVoice, "UTF-8")}&text=${URLEncoder.encode(ch, "UTF-8")}"
-                                val req = Request.Builder().url(url).header("User-Agent", "Brief/2.2.9").build()
-                                val call = ttsHttp.newCall(req)
-                                liveTtsCall = call
-                                var gotOk = false
-                                runCatching {
-                                    call.execute().use { resp ->
-                                        val b = resp.body?.bytes()
-                                        if (resp.isSuccessful && b != null && b.size > 160) {
-                                            baos.write(b)
-                                            gotOk = true
+                            for (voiceTry in listOf(seVoice, "Matthew").distinct()) {
+                                val baos = java.io.ByteArrayOutputStream()
+                                var allOk = seChunks.isNotEmpty()
+                                for (ch in seChunks) {
+                                    var chunkOk = false
+                                    for (attempt in 1..2) {
+                                        if (myTtsSeq != liveTtsSeq) return JSONObject().put("ok", false).put("aborted", true)
+                                        val url = "https://api.streamelements.com/kappa/v2/speech?voice=${URLEncoder.encode(voiceTry, "UTF-8")}&text=${URLEncoder.encode(ch, "UTF-8")}"
+                                        val req = Request.Builder().url(url).header("User-Agent", "Brief/2.2.9").build()
+                                        val call = ttsHttp.newCall(req)
+                                        liveTtsCall = call
+                                        runCatching {
+                                            call.execute().use { resp ->
+                                                val b = resp.body?.bytes()
+                                                if (resp.isSuccessful && b != null && b.size > 160) {
+                                                    baos.write(b)
+                                                    chunkOk = true
+                                                }
+                                            }
                                         }
+                                        if (chunkOk) break
                                     }
+                                    if (!chunkOk) { allOk = false; break }
                                 }
-                                if (!gotOk) { allOk = false; break }
+                                val combined = baos.toByteArray()
+                                if (allOk && combined.size > 200) {
+                                    val vp = buildFreeVoiceProfileJson()
+                                    val outObj = JSONObject()
+                                        .put("ok", true)
+                                        .put("audioBase64", Base64.encodeToString(combined, Base64.NO_WRAP))
+                                        .put("mimeType", "audio/mpeg")
+                                        .put("engine", "brief-free-neural:$voiceTry")
+                                    if (vp != null) outObj.put("voiceProfile", vp)
+                                    return cacheAndReturn(outObj)
+                                }
                             }
-                            val combined = baos.toByteArray()
-                            if (allOk && combined.size > 200) {
-                                val vp = buildFreeVoiceProfileJson()
-                                val outObj = JSONObject()
-                                    .put("ok", true)
-                                    .put("audioBase64", Base64.encodeToString(combined, Base64.NO_WRAP))
-                                    .put("mimeType", "audio/mpeg")
-                                    .put("engine", "brief-free-neural:$seVoice")
-                                if (vp != null) outObj.put("voiceProfile", vp)
-                                return cacheAndReturn(outObj)
-                            }
+                            // Never drop English speech to Google Translate robotic voice (Google Nest)
+                            return null
                         }
                         val gChunks = splitTtsChunks(text, 180)
                         val gBaos = java.io.ByteArrayOutputStream()
@@ -1951,59 +2149,87 @@ class MainActivity : AppCompatActivity() {
                                     }
                                     return Triple(gOk, gCode, gBody)
                                 }
-                                var (succeeded, gotCode, gotBody) = runGeminiTtsCall(text)
-                                if (!succeeded && gotCode == 400) {
-                                    val retryPrompt = runGeminiTtsCall("Say aloud naturally and clearly:\n$text")
-                                    succeeded = retryPrompt.first
-                                    gotCode = retryPrompt.second
-                                    gotBody = retryPrompt.third
-                                }
-                                if (succeeded) {
+                                val gemChunks = splitTtsChunks(text, 900)
+                                val gemPcmBaos = java.io.ByteArrayOutputStream()
+                                var gemSr = 24000
+                                var gemDirectBytes: ByteArray? = null
+                                var gemDirectMime = "audio/wav"
+                                var gemAllChunksOk = gemChunks.isNotEmpty()
+                                for (gCh in gemChunks) {
+                                    if (myTtsSeq != liveTtsSeq) return@withContext JSONObject().put("ok", false).put("aborted", true)
+                                    var (succeeded, gotCode, gotBody) = runGeminiTtsCall(gCh)
+                                    if (!succeeded && gotCode == 400) {
+                                        val retryPrompt = runGeminiTtsCall("Say aloud naturally and clearly:\n$gCh")
+                                        succeeded = retryPrompt.first
+                                        gotCode = retryPrompt.second
+                                        gotBody = retryPrompt.third
+                                    }
+                                    if (!succeeded) {
+                                        if (gotCode == 404 || gotCode == 429) deadModel = true
+                                        gemAllChunksOk = false
+                                        break
+                                    }
                                     var j = runCatching { JSONObject(gotBody) }.getOrNull()
                                     var parts = j?.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
                                     val hasAudio = parts != null && (0 until parts.length()).any { idx ->
                                         parts.optJSONObject(idx)?.optJSONObject("inlineData")?.optString("data").orEmpty().isNotBlank()
                                     }
                                     if (!hasAudio) {
-                                        val retryPrompt2 = runGeminiTtsCall("Say aloud naturally and clearly:\n$text")
+                                        val retryPrompt2 = runGeminiTtsCall("Say aloud naturally and clearly:\n$gCh")
                                         if (retryPrompt2.first) {
                                             j = runCatching { JSONObject(retryPrompt2.third) }.getOrNull()
                                             parts = j?.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
                                         }
                                     }
+                                    var chunkGotAudio = false
                                     if (parts != null) {
                                         for (i in 0 until parts.length()) {
                                             val inlineData = parts.optJSONObject(i)?.optJSONObject("inlineData")
                                             val rawB64 = inlineData?.optString("data").orEmpty()
                                             if (rawB64.isNotBlank()) {
-                                                val note = if (selProv.isNotBlank() && selProv != "gemini") "Playing via your active Gemini neural voice ($voiceName)." else ""
                                                 val mime = inlineData?.optString("mimeType", "audio/L16").orEmpty().lowercase()
-                                                return@withContext cacheAndReturn(
-                                                    if (mime.contains("l16") || mime.contains("pcm")) {
-                                                        val rateM = Regex("rate=(\\d+)").find(mime)
-                                                        val sr = rateM?.groupValues?.get(1)?.toIntOrNull()?.coerceAtLeast(8000) ?: 24000
-                                                        val wavBytes = pcm24kToWavBytes(Base64.decode(rawB64, Base64.DEFAULT), sr)
-                                                        JSONObject()
-                                                            .put("ok", true)
-                                                            .put("audioBase64", Base64.encodeToString(wavBytes, Base64.NO_WRAP))
-                                                            .put("mimeType", "audio/wav")
-                                                            .put("engine", "gemini-buttery-tts:$ttsModel:$voiceName")
-                                                            .put("crossProviderNote", note)
-                                                    } else {
-                                                        JSONObject()
-                                                            .put("ok", true)
-                                                            .put("audioBase64", rawB64)
-                                                            .put("mimeType", inlineData?.optString("mimeType") ?: "audio/wav")
-                                                            .put("engine", "gemini-buttery-tts:$ttsModel:$voiceName")
-                                                            .put("crossProviderNote", note)
-                                                    }
-                                                )
+                                                val decoded = Base64.decode(rawB64, Base64.DEFAULT)
+                                                if (mime.contains("l16") || mime.contains("pcm")) {
+                                                    val rateM = Regex("rate=(\\d+)").find(mime)
+                                                    gemSr = rateM?.groupValues?.get(1)?.toIntOrNull()?.coerceAtLeast(8000) ?: 24000
+                                                    gemPcmBaos.write(decoded)
+                                                } else if (gemChunks.size == 1) {
+                                                    gemDirectBytes = decoded
+                                                    gemDirectMime = inlineData?.optString("mimeType") ?: "audio/wav"
+                                                }
+                                                chunkGotAudio = true
+                                                break
                                             }
                                         }
                                     }
-                                } else if (gotCode == 404 || gotCode == 429) {
-                                    deadModel = true
-                                    break
+                                    if (!chunkGotAudio) {
+                                        gemAllChunksOk = false
+                                        break
+                                    }
+                                }
+                                if (gemAllChunksOk) {
+                                    val note = if (selProv.isNotBlank() && selProv != "gemini") "Playing via your active Gemini neural voice ($voiceName)." else ""
+                                    val combinedPcm = gemPcmBaos.toByteArray()
+                                    if (combinedPcm.size > 200) {
+                                        val wavBytes = pcm24kToWavBytes(combinedPcm, gemSr)
+                                        return@withContext cacheAndReturn(
+                                            JSONObject()
+                                                .put("ok", true)
+                                                .put("audioBase64", Base64.encodeToString(wavBytes, Base64.NO_WRAP))
+                                                .put("mimeType", "audio/wav")
+                                                .put("engine", "gemini-buttery-tts:$ttsModel:$voiceName")
+                                                .put("crossProviderNote", note)
+                                        )
+                                    } else if (gemDirectBytes != null && gemDirectBytes!!.size > 200) {
+                                        return@withContext cacheAndReturn(
+                                            JSONObject()
+                                                .put("ok", true)
+                                                .put("audioBase64", Base64.encodeToString(gemDirectBytes!!, Base64.NO_WRAP))
+                                                .put("mimeType", gemDirectMime)
+                                                .put("engine", "gemini-buttery-tts:$ttsModel:$voiceName")
+                                                .put("crossProviderNote", note)
+                                        )
+                                    }
                                 }
                             }
                             if (deadModel) continue
@@ -2085,13 +2311,106 @@ class MainActivity : AppCompatActivity() {
                     if (myTtsSeq != liveTtsSeq) {
                         JSONObject().put("ok", false).put("aborted", true)
                     } else {
-                        val spoke = speakAndroidButteryTts(text, langHint)
-                        JSONObject().put("ok", spoke).put("spokenNatively", spoke).put("engine", "android-buttery-tts").put("langHint", langHint)
+                        JSONObject().put("ok", false).put("error", "No neural voice could synthesize audio right now (system/Google Nest voice is permanently disabled).")
                     }
                 }
                 resolveJsCall(callId, resObj)
             }
         }
+
+    private fun sendSmtpEmailTls(
+        host: String,
+        port: Int,
+        user: String,
+        pass: String,
+        fromAddr: String,
+        toEmail: String,
+        subject: String,
+        bodyText: String
+    ) {
+        val rawSocket = Socket()
+        rawSocket.connect(InetSocketAddress(host, port), 15_000)
+        rawSocket.soTimeout = 15_000
+        var activeSocket: Socket = if (port == 465) {
+            (SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(rawSocket, host, port, true).also {
+                (it as SSLSocket).startHandshake()
+            }
+        } else {
+            rawSocket
+        }
+
+        fun makeStreams(sock: Socket): Pair<BufferedReader, BufferedWriter> {
+            return BufferedReader(InputStreamReader(sock.getInputStream(), Charsets.UTF_8)) to
+                BufferedWriter(OutputStreamWriter(sock.getOutputStream(), Charsets.UTF_8))
+        }
+
+        fun readSmtpReply(reader: BufferedReader): Pair<Int, String> {
+            val sb = StringBuilder()
+            var code = 0
+            while (true) {
+                val line = reader.readLine() ?: throw RuntimeException("SMTP server closed connection unexpectedly.")
+                sb.append(line).append('\n')
+                if (line.length >= 3) {
+                    code = line.substring(0, 3).toIntOrNull() ?: code
+                }
+                if (line.length < 4 || line[3] == ' ') break
+            }
+            return code to sb.toString().trim()
+        }
+
+        fun expectCmd(reader: BufferedReader, writer: BufferedWriter, cmd: String?, allowedPrefix: String) {
+            if (cmd != null) {
+                writer.write(cmd)
+                writer.write("\r\n")
+                writer.flush()
+            }
+            val (c, msg) = readSmtpReply(reader)
+            if (!c.toString().startsWith(allowedPrefix)) {
+                throw RuntimeException("SMTP error ($c): $msg")
+            }
+        }
+
+        try {
+            var (reader, writer) = makeStreams(activeSocket)
+            expectCmd(reader, writer, null, "2")
+            expectCmd(reader, writer, "EHLO brief.app", "2")
+            if (port != 465) {
+                expectCmd(reader, writer, "STARTTLS", "2")
+                activeSocket = (SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(activeSocket, host, port, true).also {
+                    (it as SSLSocket).startHandshake()
+                }
+                val upgraded = makeStreams(activeSocket)
+                reader = upgraded.first
+                writer = upgraded.second
+                expectCmd(reader, writer, "EHLO brief.app", "2")
+            }
+            expectCmd(reader, writer, "AUTH LOGIN", "3")
+            expectCmd(reader, writer, Base64.encodeToString(user.toByteArray(Charsets.UTF_8), Base64.NO_WRAP), "3")
+            expectCmd(reader, writer, Base64.encodeToString(pass.toByteArray(Charsets.UTF_8), Base64.NO_WRAP), "2")
+            val fromMail = Regex("<([^>]+)>").find(fromAddr)?.groupValues?.get(1) ?: fromAddr
+            expectCmd(reader, writer, "MAIL FROM:<$fromMail>", "2")
+            expectCmd(reader, writer, "RCPT TO:<$toEmail>", "2")
+            expectCmd(reader, writer, "DATA", "3")
+            val msgPayload = buildString {
+                append("From: Brief Security <").append(fromMail).append(">\r\n")
+                append("To: <").append(toEmail).append(">\r\n")
+                append("Subject: ").append(subject).append("\r\n")
+                append("MIME-Version: 1.0\r\n")
+                append("Content-Type: text/plain; charset=UTF-8\r\n")
+                append("\r\n")
+                append(bodyText.replace("\r\n.", "\r\n.."))
+                if (!bodyText.endsWith("\r\n")) append("\r\n")
+                append(".")
+            }
+            expectCmd(reader, writer, msgPayload, "2")
+            runCatching {
+                writer.write("QUIT\r\n")
+                writer.flush()
+            }
+        } finally {
+            runCatching { activeSocket.close() }
+        }
+    }
 
         @JavascriptInterface
         fun runLiveTurnAsync(callId: String, payloadJson: String) {

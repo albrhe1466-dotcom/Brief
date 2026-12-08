@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="color-scheme" content="only dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; img-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://www.google.com https://icons.duckduckgo.com https://*.gstatic.com https://*.googleusercontent.com data: blob:; media-src 'self' https://appassets.androidplatform.net data: blob:; style-src 'self' 'unsafe-inline' https://appassets.androidplatform.net https://fonts.googleapis.com; font-src 'self' data: https://appassets.androidplatform.net https://fonts.gstatic.com; connect-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://api.github.com https://github.com https://objects.githubusercontent.com https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://appassets.androidplatform.net;">
   <title>Brief</title>
@@ -10000,22 +10000,23 @@
       padding: 4px 7px !important;
       font-size: 11px !important;
     }
-    html[data-device="phone"] #live-top-bar { padding: 8px 10px 4px; }
+    html[data-device="phone"] #live-mode-screen { height: 100% !important; min-height: 0 !important; padding: 2px 6px 4px; box-sizing: border-box; }
+    html[data-device="phone"] #live-top-bar { padding: 6px 10px 4px; }
     html[data-device="phone"] .live-top-right-group { gap: 6px; }
     html[data-device="phone"] .live-round-btn,
     html[data-device="phone"] #live-usage-ring-btn { width: 34px; height: 34px; }
     html[data-device="phone"] .live-top-pill .live-round-btn { width: 30px; height: 30px; }
     html[data-device="phone"] #live-usage-ring-btn svg { inset: 1px; width: 32px; height: 32px; }
-    html[data-device="phone"] .live-idle-title { font-size: 21px; }
+    html[data-device="phone"] .live-idle-title { font-size: 20px; }
     html[data-device="phone"] #live-research-top-slot { max-width: calc(100vw - 16px); padding: 0 8px; }
     html[data-device="phone"] #live-aura-top-slot { max-width: calc(100vw - 16px); padding: 0 8px; margin-bottom: 6px; }
-    html[data-device="phone"] #live-caption-box { font-size: 13.5px; padding: 10px 13px; max-height: 24vh; }
-    html[data-device="phone"] #live-bottom-dock { gap: 8px; padding: 6px 8px max(12px, env(safe-area-inset-bottom, 12px)); }
+    html[data-device="phone"] #live-caption-box { font-size: 13.5px; padding: 10px 13px; max-height: 22vh; }
+    html[data-device="phone"] #live-bottom-dock { gap: 8px; padding: 6px 8px 10px; }
     html[data-device="phone"] .live-dock-btn { width: 44px; height: 44px; }
     html[data-platform="android"] .live-mic-picker-btn,
     html[data-device="phone"] .live-mic-picker-btn { display: none !important; }
-    html[data-device="phone"] #live-aura-pill { width: 112px; height: 60px; transform: translate3d(0, calc(-26vh + 8px), 0) scale(1.42); }
-    html[data-device="phone"] #live-aura-pill:active { transform: translate3d(0, calc(-26vh + 8px), 0) scale(1.34); }
+    html[data-device="phone"] #live-aura-pill { width: 112px; height: 60px; transform: translate3d(0, calc(-20vh + 4px), 0) scale(1.32); }
+    html[data-device="phone"] #live-aura-pill:active { transform: translate3d(0, calc(-20vh + 4px), 0) scale(1.24); }
     html[data-device="phone"] #live-mode-screen.subtitles-docked #live-aura-pill,
     html[data-device="phone"] #live-mode-screen.has-video #live-aura-pill { transform: translate3d(0, 0, 0) scale(1); }
     html[data-device="phone"] #live-plus-tray { left: 10px; right: 10px; max-width: calc(100vw - 20px); transform: none; }
@@ -10075,8 +10076,19 @@
     html[data-platform="android"] #main-area {
       width: 100% !important;
       max-width: 100vw !important;
+      height: 100% !important;
+      max-height: 100% !important;
       box-sizing: border-box !important;
       overflow-x: hidden !important;
+    }
+    html[data-device="phone"] #workspace-body {
+      min-height: 0 !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+    }
+    html[data-device="phone"] .composer-shell {
+      padding: 0 10px 8px !important;
+      box-sizing: border-box !important;
     }
     html[data-platform="android"] .msg-prose pre,
     html[data-platform="android"] .msg-prose table {
@@ -10087,7 +10099,7 @@
       display: flex !important;
       align-items: center;
       gap: 6px;
-      padding: 8px 10px 6px;
+      padding: 6px 10px 4px;
       width: 100%;
       max-width: 100vw;
       box-sizing: border-box;
@@ -10406,17 +10418,24 @@
     html[data-device="phone"] body[data-provider="openai"] #phone-newchat-btn { order: 4; }
     html[data-device="phone"] body[data-provider="openai"].is-welcome #workspace-body {
       flex: 1 1 auto !important;
-      justify-content: flex-end !important;
+      justify-content: space-between !important;
     }
     html[data-device="phone"] body[data-provider="openai"].is-welcome #view-welcome {
+      flex: 1 1 auto !important;
       display: flex !important;
       flex-direction: column !important;
-      justify-content: flex-end !important;
-      padding-bottom: 8px !important;
+      justify-content: center !important;
+      align-items: stretch !important;
+      padding: 12px 14px 8px !important;
     }
     html[data-device="phone"] body[data-provider="openai"].is-welcome .welcome-title-row {
-      opacity: 0.92;
-      margin-bottom: 6px;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      text-align: center !important;
+      gap: 8px !important;
+      opacity: 0.96;
+      margin-bottom: 16px !important;
     }
     html[data-device="phone"] body[data-provider="openai"].is-welcome #phone-welcome-starters {
       display: flex !important;
@@ -10458,16 +10477,27 @@
     }
     html[data-device="phone"] body[data-provider="gemini"].is-welcome #workspace-body {
       flex: 1 1 auto !important;
-      justify-content: flex-end !important;
+      justify-content: space-between !important;
     }
     html[data-device="phone"] body[data-provider="gemini"].is-welcome #view-welcome {
+      flex: 1 1 auto !important;
       display: flex !important;
       flex-direction: column !important;
-      justify-content: flex-end !important;
-      padding-bottom: 6px !important;
+      justify-content: center !important;
+      align-items: stretch !important;
+      padding: 12px 14px 6px !important;
     }
     html[data-device="phone"] body[data-provider="gemini"].is-welcome .welcome-title-row {
-      display: none !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      text-align: center !important;
+      gap: 10px !important;
+      margin-bottom: 18px !important;
+    }
+    html[data-device="phone"] body[data-provider="gemini"].is-welcome #welcome-heading {
+      font-size: 24px !important;
+      line-height: 1.2 !important;
     }
     html[data-device="phone"] body[data-provider="gemini"].is-welcome #phone-welcome-starters {
       display: flex !important;
@@ -11138,21 +11168,13 @@
               </div>
             </div>
 
-            <!-- Panel B: Two-Factor Authentication (6-digit Google OR Regular Email code) -->
+            <!-- Panel B: Two-Factor Authentication (Real Email / Gmail 2FA Code) -->
             <div id="auth-2fa-panel" style="display:none;">
               <div style="text-align:center;margin-bottom:12px;">
-                <span class="auth-cloud-pill" id="auth-2fa-channel-pill">Google 2FA</span>
-              </div>
-              <div class="auth-shield-box" id="auth-2fa-shield-box">
-                <div><strong>Brief Cloud Security Shield · Instant 6-Digit Code</strong></div>
-                <div style="color:#a7f3d0;font-size:11.5px;margin-top:2px;">Your verification code is unlocked cleanly right here below:</div>
-                <div class="auth-shield-code-row">
-                  <span class="auth-shield-code-num" id="auth-2fa-shield-code">------</span>
-                  <button class="btn-primary" id="auth-2fa-autofill-btn" type="button" style="padding:6px 12px;font-size:12px;">Fill Code</button>
-                </div>
+                <span class="auth-cloud-pill" id="auth-2fa-channel-pill">Real Email 2FA</span>
               </div>
               <div class="auth-field">
-                <label for="auth-2fa-code-input">6-Digit Verification Code</label>
+                <label for="auth-2fa-code-input">6-Digit Code From Your Email Inbox</label>
                 <input class="auth-otp-input" id="auth-2fa-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code" />
               </div>
               <div class="auth-error-msg" id="auth-2fa-error"></div>
@@ -11221,15 +11243,8 @@
               <button class="auth-submit-btn" id="auth-forgot-send-btn" type="button">Send 6-Digit Reset Code</button>
 
               <div id="auth-forgot-step2" style="display:none;margin-top:14px;">
-                <div class="auth-shield-box" id="auth-forgot-shield-box">
-                  <div><strong>Brief Cloud Reset Code</strong></div>
-                  <div class="auth-shield-code-row">
-                    <span class="auth-shield-code-num" id="auth-forgot-shield-code">------</span>
-                    <button class="btn-primary" id="auth-forgot-autofill-btn" type="button" style="padding:6px 12px;font-size:12px;">Fill Code</button>
-                  </div>
-                </div>
                 <div class="auth-field">
-                  <label for="auth-forgot-code">6-Digit Code</label>
+                  <label for="auth-forgot-code">6-Digit Code From Your Email Inbox</label>
                   <input class="auth-otp-input" id="auth-forgot-code" type="text" inputmode="numeric" maxlength="6" placeholder="••••••" />
                 </div>
                 <div class="auth-field">
@@ -11246,6 +11261,28 @@
               </div>
             </div>
 
+            <!-- Real Email Delivery Setup (Gmail / Apple iCloud / Outlook SMTP or Resend for Real 2FA Codes) -->
+            <details class="auth-mailer-details" id="auth-mailer-details">
+              <summary>Real Email 2FA Delivery Setup (Gmail · Apple Mail · Outlook)</summary>
+              <div style="margin-top:8px;color:#94a3b8;line-height:1.45;">
+                Codes are emailed straight to your real Gmail, Apple iCloud, Outlook, or Resend inbox — never simulated in-app. Enter an App Password once to enable real inbox delivery:
+              </div>
+              <div id="auth-mailer-status" style="margin-top:6px;font-weight:600;color:#93c5fd;">Checking email sender…</div>
+              <div class="auth-field" style="margin-top:8px;">
+                <label for="auth-mailer-user">Sender Email (Gmail / iCloud / Outlook)</label>
+                <input id="auth-mailer-user" type="email" placeholder="you@gmail.com or @icloud.com" autocomplete="email" />
+              </div>
+              <div class="auth-field">
+                <label for="auth-mailer-pass">16-Character App Password</label>
+                <input id="auth-mailer-pass" type="password" placeholder="App Password from Google / Apple ID" autocomplete="off" />
+              </div>
+              <div class="auth-field">
+                <label for="auth-mailer-resend">Or Resend API Key (optional)</label>
+                <input id="auth-mailer-resend" type="password" placeholder="re_... (optional instead of SMTP)" autocomplete="off" />
+              </div>
+              <button class="btn-primary" id="auth-mailer-save-btn" type="button" style="width:100%;margin-top:4px;">Save Real Email Delivery</button>
+            </details>
+
             <!-- Panel E: Real Google Browser OAuth Sign-In (Animated) -->
             <div id="auth-google-wait-panel" style="display:none;">
               <div class="auth-google-orbital-wrap">
@@ -11260,6 +11297,14 @@
                 <div style="font-size:15px;font-weight:700;color:#ffffff;" id="auth-google-wait-title">Continue in Google Browser…</div>
                 <div style="font-size:12.5px;color:#94a3b8;max-width:340px;line-height:1.5;" id="auth-google-wait-sub">
                   Pick your Google account in the browser window that just opened — whether new or returning, Brief will unlock right away.
+                </div>
+
+                <div class="auth-google-setup-box" id="auth-google-setup-box" style="display:none;">
+                  <div><strong>Connect Google OAuth Client ID (One-Time Setup)</strong></div>
+                  <div style="margin-top:4px;color:#cbd5e1;">Paste your Google Desktop OAuth Client ID and Client Secret below to enable one-tap browser Google Sign-In on this device:</div>
+                  <input id="auth-google-cid-input" type="text" placeholder="123456789-xxxx.apps.googleusercontent.com" autocomplete="off" />
+                  <input id="auth-google-csec-input" type="password" placeholder="Optional Client Secret (GOCSPX-...)" autocomplete="off" />
+                  <button class="auth-submit-btn" id="auth-google-save-retry-btn" type="button" style="margin-top:10px;">Save &amp; Continue with Google →</button>
                 </div>
 
                 <div class="auth-error-msg" id="auth-google-error" style="margin-top:4px;"></div>
@@ -13131,14 +13176,27 @@
               return { ok: false, invalidCredentials: true, error: 'Email or password is wrong' };
             }
             const code = String(Math.floor(100000 + Math.random() * 900000));
+            const mailRes = await callAndroidAsync('send2faEmailAsync', {
+              email: acc.email,
+              userName: acc.name,
+              code,
+              purpose: 'signin'
+            });
+            if (!mailRes || !mailRes.ok) {
+              return {
+                ok: false,
+                needsMailerSetup: !!(mailRes && mailRes.needsMailerSetup),
+                error: (mailRes && mailRes.error) || 'Could not deliver the 6-digit 2FA code to your email inbox.'
+              };
+            }
             _pendingAndroidOtp[cleanEmail] = { code, expiresAt: Date.now() + 600000, accId: acc.id };
             return {
               ok: true,
               requires2fa: true,
               email: acc.email,
               channel: channel || acc.channel || (/@(?:gmail|googlemail)\.com$/i.test(cleanEmail) ? 'google' : 'email'),
-              deliveredVia: 'brief-cloud-shield',
-              localShieldCode: code
+              deliveredVia: mailRes.deliveredVia || 'smtp',
+              channelLabel: mailRes.channelLabel || (/@(?:gmail|googlemail)\.com$/i.test(cleanEmail) ? 'Gmail · Real Inbox' : 'Email · Real Inbox')
             };
           },
           authVerify2fa: async ({ email, code }) => {
@@ -13167,8 +13225,21 @@
             const acc = st.accounts.find((a) => a.email === cleanEmail);
             if (!acc) return { ok: false, error: 'No account found with that email address.' };
             const code = String(Math.floor(100000 + Math.random() * 900000));
+            const mailRes = await callAndroidAsync('send2faEmailAsync', {
+              email: acc.email,
+              userName: acc.name,
+              code,
+              purpose: 'reset'
+            });
+            if (!mailRes || !mailRes.ok) {
+              return {
+                ok: false,
+                needsMailerSetup: !!(mailRes && mailRes.needsMailerSetup),
+                error: (mailRes && mailRes.error) || 'Could not deliver the 6-digit reset code to your email inbox.'
+              };
+            }
             _pendingAndroidOtp['reset:' + cleanEmail] = { code, expiresAt: Date.now() + 600000, accId: acc.id };
-            return { ok: true, email: acc.email, localShieldCode: code };
+            return { ok: true, email: acc.email, deliveredVia: mailRes.deliveredVia || 'smtp' };
           },
           authForgotReset: async ({ email, code, newPassword }) => {
             const cleanEmail = String(email || '').trim().toLowerCase();
@@ -13203,8 +13274,22 @@
             } catch (_) {}
             return { ok: true };
           },
-          authMailerStatus: async () => ({ configured: false, mode: 'brief-cloud-shield', senderEmail: '' }),
-          authConfigureMailer: async () => ({ ok: true }),
+          authMailerStatus: async () => {
+            try {
+              if (window.BriefAndroidBridge && window.BriefAndroidBridge.getAuthMailerStatusJson) {
+                return JSON.parse(window.BriefAndroidBridge.getAuthMailerStatusJson());
+              }
+            } catch (_) {}
+            return { configured: false, mode: 'none', senderEmail: '' };
+          },
+          authConfigureMailer: async (p) => {
+            try {
+              if (window.BriefAndroidBridge && window.BriefAndroidBridge.configureAuthMailerJson) {
+                return JSON.parse(window.BriefAndroidBridge.configureAuthMailerJson(JSON.stringify(p || {})));
+              }
+            } catch (_) {}
+            return { ok: false, error: 'Email delivery setup unavailable.' };
+          },
           testCustomModel: (modelId) => callAndroidAsync('validateKeyAsync', { key: '', testModel: modelId, save: false }),
           refreshModels: async () => JSON.parse(window.BriefAndroidBridge.getBootstrapJson()),
           getUsage: async () => ({ session: { total: 0, requests: 0, prompt: 0, output: 0, thoughts: 0 } }),
@@ -22228,7 +22313,7 @@
       ==================================================================== */
 
       const BRIEF_NEWS_VERSION = '2.2.9';
-      const BRIEF_BUILD_NUMBER = 257;
+      const BRIEF_BUILD_NUMBER = 258;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -25710,6 +25795,10 @@
         if (topBack) {
           topBack.classList.toggle('is-root-signin', mode === 'signin');
         }
+        const mdEl = $('auth-mailer-details');
+        if (mdEl) {
+          mdEl.style.display = (mode === 'signin' || mode === 'forgot') ? '' : 'none';
+        }
         if (h) {
           h.textContent = mode === 'signup'
             ? 'Create a new account'
@@ -25864,6 +25953,55 @@
           }
         };
 
+        const refreshAuthMailerUi = async () => {
+          const stEl = $('auth-mailer-status');
+          if (!api || !api.authMailerStatus || !stEl) return;
+          const st = await api.authMailerStatus().catch(() => null);
+          if (st && st.configured) {
+            stEl.textContent = 'Ready · Sending real codes via ' + (st.mode === 'resend' ? 'Resend API' : (st.smtpUser || st.mode || 'SMTP'));
+            stEl.style.color = '#4ade80';
+          } else {
+            stEl.textContent = 'Not configured yet — enter Gmail / iCloud App Password or Resend key.';
+            stEl.style.color = '#fbbf24';
+          }
+        };
+        if ($('auth-mailer-save-btn')) {
+          $('auth-mailer-save-btn').addEventListener('click', async () => {
+            if (!api || !api.authConfigureMailer) return;
+            const r = await api.authConfigureMailer({
+              smtpUser: $('auth-mailer-user') ? $('auth-mailer-user').value : '',
+              smtpPass: $('auth-mailer-pass') ? $('auth-mailer-pass').value : '',
+              resendApiKey: $('auth-mailer-resend') ? $('auth-mailer-resend').value : ''
+            }).catch((e) => ({ ok: false, error: e.message }));
+            if (!r || !r.ok) {
+              showToast((r && r.error) || 'Could not save email sender.', 'err');
+              return;
+            }
+            showToast('Real email 2FA delivery saved!', 'ok');
+            refreshAuthMailerUi();
+          });
+        }
+        refreshAuthMailerUi();
+
+        const gSetupBox = $('auth-google-setup-box');
+        if ($('auth-google-save-retry-btn')) {
+          $('auth-google-save-retry-btn').addEventListener('click', async () => {
+            if (!api || !api.authConfigureGoogle) return;
+            const errG = $('auth-google-error');
+            if (errG) errG.classList.remove('visible');
+            const r = await api.authConfigureGoogle({
+              clientId: $('auth-google-cid-input') ? $('auth-google-cid-input').value : '',
+              clientSecret: $('auth-google-csec-input') ? $('auth-google-csec-input').value : ''
+            }).catch((e) => ({ ok: false, error: e.message }));
+            if (!r || !r.ok) {
+              if (errG) { errG.textContent = (r && r.error) || 'Invalid Google OAuth Client ID.'; errG.classList.add('visible'); }
+              return;
+            }
+            if (gSetupBox) gSetupBox.style.display = 'none';
+            runGoogleBrowserSignIn();
+          });
+        }
+
         const runGoogleBrowserSignIn = async () => {
           setAuthChannelMode('google');
           setAuthPanel('google-wait');
@@ -25871,6 +26009,7 @@
           const waitTitle = $('auth-google-wait-title');
           const waitSub = $('auth-google-wait-sub');
           if (errG) errG.classList.remove('visible');
+          if (gSetupBox) gSetupBox.style.display = 'none';
           if (waitTitle) waitTitle.textContent = 'Continue in Google Browser…';
           if (waitSub) waitSub.textContent = 'Pick or create your Google account in the real Google tab that just opened — Brief will unlock right away.';
           if (!api || !api.authSignInGoogle) {
@@ -25884,8 +26023,14 @@
               setAuthPanel('signin');
               return;
             }
+            const errText = (res && res.error) || 'Could not complete Google sign-in.';
+            if (/not configured/i.test(errText) && gSetupBox) {
+              gSetupBox.style.display = 'block';
+              if (waitTitle) waitTitle.textContent = 'Google Sign-In Setup';
+              if (waitSub) waitSub.textContent = 'Add your Google OAuth Client ID below to launch Google Sign-In in Chrome.';
+            }
             if (errG) {
-              errG.textContent = (res && res.error) || 'Could not complete Google sign-in.';
+              errG.textContent = errText;
               errG.classList.add('visible');
             }
             return;
@@ -25965,6 +26110,10 @@
             channel: _authPreferredChannel
           }).catch((e) => ({ ok: false, error: e.message }));
           if (!res || !res.ok) {
+            if (res && res.needsMailerSetup) {
+              const md = $('auth-mailer-details');
+              if (md) { md.open = true; md.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+            }
             if (errIn) {
               errIn.textContent = (res && res.invalidCredentials) ? 'Email or password is wrong' : ((res && res.error) || 'Email or password is wrong');
               errIn.classList.add('visible');
@@ -25974,20 +26123,10 @@
           _authPending2faEmail = res.email || (emailIn ? emailIn.value.trim() : '');
           setAuthPanel('2fa');
           const chPill = $('auth-2fa-channel-pill');
-          if (chPill) chPill.textContent = (res.channel === 'email' ? 'Regular Email 2FA' : 'Google 2FA');
-          const shieldBox = $('auth-2fa-shield-box');
-          const shieldNum = $('auth-2fa-shield-code');
-          if (shieldBox && shieldNum) {
-            if (res.localShieldCode) {
-              shieldNum.textContent = res.localShieldCode;
-              shieldBox.classList.add('visible');
-            } else {
-              shieldBox.classList.remove('visible');
-            }
-          }
+          if (chPill) chPill.textContent = res.channelLabel || (res.channel === 'email' ? 'Real Email 2FA' : 'Gmail · Real Inbox');
           const cIn = $('auth-2fa-code-input');
           if (cIn) { cIn.value = ''; cIn.focus(); }
-          showToast(res.localShieldCode ? ('Brief Cloud 2FA code ready for ' + _authPending2faEmail) : ('6-digit verification code sent to ' + _authPending2faEmail), 'ok');
+          showToast('6-digit verification code sent to ' + _authPending2faEmail + ' — check your inbox!', 'ok');
         };
         if (signInBtn) signInBtn.addEventListener('click', runSignInStep1);
         if (passIn) passIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') runSignInStep1(); });
@@ -26013,17 +26152,6 @@
           $('auth-signup-email-btn').addEventListener('click', () => {
             setAuthChannelMode('email');
             if ($('auth-signup-email')) $('auth-signup-email').focus();
-          });
-        }
-
-        const autoFill2fa = $('auth-2fa-autofill-btn');
-        if (autoFill2fa) {
-          autoFill2fa.addEventListener('click', () => {
-            const c = $('auth-2fa-shield-code') ? $('auth-2fa-shield-code').textContent.trim() : '';
-            if (c && /^\d{6}$/.test(c) && $('auth-2fa-code-input')) {
-              $('auth-2fa-code-input').value = c;
-              runVerify2fa();
-            }
           });
         }
 
@@ -26056,14 +26184,7 @@
 
         const forgotSendBtn = $('auth-forgot-send-btn');
         const forgotResetBtn = $('auth-forgot-reset-btn');
-        const forgotFillBtn = $('auth-forgot-autofill-btn');
         const errForgot = $('auth-forgot-error');
-        if (forgotFillBtn) {
-          forgotFillBtn.addEventListener('click', () => {
-            const c = $('auth-forgot-shield-code') ? $('auth-forgot-shield-code').textContent.trim() : '';
-            if (c && /^\d{6}$/.test(c) && $('auth-forgot-code')) $('auth-forgot-code').value = c;
-          });
-        }
         if (forgotSendBtn) {
           forgotSendBtn.addEventListener('click', async () => {
             if (!api || !api.authForgotStep1) return;
@@ -26071,19 +26192,15 @@
             const emailVal = $('auth-forgot-email') ? $('auth-forgot-email').value : '';
             const r = await api.authForgotStep1({ email: emailVal }).catch((e) => ({ ok: false, error: e.message }));
             if (!r || !r.ok) {
+              if (r && r.needsMailerSetup) {
+                const md = $('auth-mailer-details');
+                if (md) { md.open = true; md.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+              }
               if (errForgot) { errForgot.textContent = (r && r.error) || 'Could not send reset code.'; errForgot.classList.add('visible'); }
               return;
             }
             if ($('auth-forgot-step2')) $('auth-forgot-step2').style.display = 'block';
-            if ($('auth-forgot-shield-box') && $('auth-forgot-shield-code')) {
-              if (r.localShieldCode) {
-                $('auth-forgot-shield-code').textContent = r.localShieldCode;
-                $('auth-forgot-shield-box').classList.add('visible');
-              } else {
-                $('auth-forgot-shield-box').classList.remove('visible');
-              }
-            }
-            showToast('6-digit password reset code ready!', 'ok');
+            showToast('6-digit reset code emailed to ' + emailVal + ' — check your inbox!', 'ok');
           });
         }
         if (forgotResetBtn) {
@@ -27213,7 +27330,7 @@
         }
         if (!isSpeechStillAllowed()) { triggerReveal(estSpeechMs); return; }
         const langPrefix = langHint.slice(0, 2).toLowerCase();
-        const blockedVoiceRe = /google\s*(?:us|uk)?\s*english|google\s*translate|naayf|espeak|zira|david|desktop|mark|richard|hazel/i;
+        const blockedVoiceRe = /google|naayf|samsung|android|espeak|zira|david|desktop|mark|richard|hazel/i;
         const cleanMatching = voices.filter((v) => (
           v.lang &&
           v.lang.toLowerCase().startsWith(langPrefix) &&
@@ -27244,8 +27361,8 @@
           const rankVoice = (v) => {
             const n = String((v && v.name) || '');
             if (/Online.*Natural|Natural.*Online/i.test(n)) return 100 + (/Ryan|Thomas|Libby|Sonia|Andrew|Brian|Guy/i.test(n) ? 10 : 0);
-            if (/Neural|Google UK English Male|Wavenet|Studio/i.test(n)) return 80;
-            if (/Daniel|Arthur|Aaron|Samantha|Google US English/i.test(n)) return 55;
+            if (/Neural|Wavenet|Studio/i.test(n)) return 80;
+            if (/Daniel|Arthur|Aaron|Samantha/i.test(n)) return 55;
             if (/espeak|desktop|david|zira|mark|richard|hazel/i.test(n)) return 5;
             return 25;
           };
@@ -27614,12 +27731,12 @@
               LiveState.liveInterimText = disp;
               showLiveCaption(disp, true);
               scheduleLiveCommittedSend(2100);
-            } else if (LiveState.active && !LiveState.micMuted && window.BriefAndroidBridge) {
+            } else if ((!p || !p.stopped) && LiveState.active && !LiveState.micMuted && window.BriefAndroidBridge) {
               setTimeout(() => {
                 if (LiveState.active && !LiveState.micMuted && LiveState.phase === 'listening' && !LiveState.sendingTurn) {
                   try { api.startNativeVoiceMemo((State.settings && State.settings.voiceLanguage) || 'en-US'); } catch (_) {}
                 }
-              }, 260);
+              }, 320);
             }
           });
         }
