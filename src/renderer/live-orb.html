@@ -438,16 +438,16 @@
     orbDots.barMorph += (tgtBar - orbDots.barMorph) * 0.2;
     orbDots.colorMix += (tgtMix - orbDots.colorMix) * 0.12;
 
-    const spin = 0.024 * (0.25 + 0.95 * orbDots.orbitMorph);
-    orbDots.rotX += orbDots.vx * spin;
-    orbDots.rotY += orbDots.vy * spin;
-    orbDots.rotZ += orbDots.vz * spin;
-
     const cx = lw * 0.5;
     const cy = lh * 0.5;
     const dotR = Math.max(3.6, Math.min(lw, lh) * 0.105);
     const spread = Math.min(lw * 0.26, dotR * 2.8);
-    const orbR = Math.min(lw, lh) * 0.25;
+    const ellA = Math.min(lw, lh) * 0.34;
+    const ellB = ellA * 0.37;
+    const tSec = performance.now() / 1000;
+    const baseDeg = [-30, 30, 90];
+    const driftDeg = [14.8, -10.8, 17.5];
+    const orbSpeeds = [2.00, 1.48, 2.52];
     const targets = [
       dotR * 2 + (lh * 0.42) * orbDots.barMorph * (0.58 + 0.42 * Math.abs(Math.sin(t * 3.4 + 0.2))),
       dotR * 2 + (lh * 0.54) * orbDots.barMorph * (0.68 + 0.32 * Math.abs(Math.cos(t * 2.9 + 1.1))),
@@ -455,24 +455,22 @@
     ];
     for (let i = 0; i < 3; i += 1) orbDots.bars[i] += (targets[i] - orbDots.bars[i]) * 0.26;
 
-    const cxX = Math.cos(orbDots.rotX), sxX = Math.sin(orbDots.rotX);
-    const cxY = Math.cos(orbDots.rotY), sxY = Math.sin(orbDots.rotY);
-    const cxZ = Math.cos(orbDots.rotZ), sxZ = Math.sin(orbDots.rotZ);
-
     const nodes = [];
     for (let i = 0; i < 3; i += 1) {
       const bx = (i - 1) * spread;
-      const ang = (i * Math.PI * 2) / 3 + t * 1.4;
-      const ox = Math.cos(ang) * orbR, oy = Math.sin(ang) * orbR * 0.72, oz = Math.sin(ang * 1.5 + i) * orbR * 0.55;
-      const y1 = oy * cxX - oz * sxX, z1 = oy * sxX + oz * cxX;
-      const x2 = ox * cxY + z1 * sxY, z2 = -ox * sxY + z1 * cxY;
-      const x3 = x2 * cxZ - y1 * sxZ, y3 = x2 * sxZ + y1 * cxZ;
-      const px = cx + bx * (1 - orbDots.orbitMorph) + x3 * orbDots.orbitMorph;
-      const py = cy + y3 * orbDots.orbitMorph;
-      const z = z2 * orbDots.orbitMorph;
-      const persp = 1 + (z / Math.max(24, orbR * 2.4)) * 0.24;
+      const deg = baseDeg[i] + tSec * driftDeg[i];
+      const tilt = (deg * Math.PI) / 180;
+      const ph = tSec * orbSpeeds[i] + i * 2.1;
+      const ox = ellA * Math.cos(ph);
+      const oy = ellB * Math.sin(ph);
+      const orbX = ox * Math.cos(tilt) - oy * Math.sin(tilt);
+      const orbY = ox * Math.sin(tilt) + oy * Math.cos(tilt);
+      const depth = (Math.sin(ph) + 1) / 2;
+      const px = cx + bx * (1 - orbDots.orbitMorph) + orbX * orbDots.orbitMorph;
+      const py = cy + orbY * orbDots.orbitMorph;
+      const depthScale = 1 * (1 - orbDots.orbitMorph) + (0.74 + depth * 0.48) * orbDots.orbitMorph;
       const barH = Math.max(dotR * 2, orbDots.bars[i] * (1 - orbDots.orbitMorph * 0.92) + (dotR * 2) * (orbDots.orbitMorph * 0.92));
-      nodes.push({ px, py, z, r: dotR * Math.max(0.76, Math.min(1.22, persp)), h: barH });
+      nodes.push({ px, py, z: depth * orbDots.orbitMorph, r: dotR * depthScale, h: barH });
     }
     nodes.sort((a, b) => a.z - b.z);
 

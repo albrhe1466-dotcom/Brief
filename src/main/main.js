@@ -1088,7 +1088,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 255,
+      buildNumber: 256,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -2547,18 +2547,29 @@ function setupIpc() {
     const [selProv, ...selRest] = selectedVoiceRaw.includes(':') ? selectedVoiceRaw.split(':') : ['', selectedVoiceRaw];
     const selVoiceName = selRest.join(':').trim();
 
-    // Persona hint when previewing/speaking another voice using active neural engine or free fallback
+    // Persona hint + gentle WebAudio timbre profile when speaking via built-in Brian fallback
     const voiceEntry = BRIEF_VOICE_CATALOG.find((v) => v.id === selectedVoiceRaw) || null;
-    const isFemaleWanted = !!(voiceEntry && /female/i.test(voiceEntry.gender)) || /sarah|nova|shimmer|coral|sage|aoede|kore|zephyr|leda|amy|joanna/i.test(selVoiceName);
+    const isFemaleWanted = !!(voiceEntry && /female/i.test(voiceEntry.gender)) || /sarah|nova|shimmer|coral|sage|aoede|kore|zephyr|leda|autonoe|despina|erinome|laomedeia|achernar|gacrux|pulcherrima|vindemiatrix|sulafat|callirrhoe|amy|joanna/i.test(selVoiceName);
+    const isDeepWanted = /onyx|algenib|charon|russell|nPczCjzI2devNBz1zQrb|pNInz6obpgDQGcFmaJgB|umbriel|enceladus|ash/i.test(selVoiceName);
     const mappedGeminiVoice = selProv === 'gemini' && selVoiceName
       ? selVoiceName
       : (isFemaleWanted ? 'Aoede' : (selVoiceName === 'pNInz6obpgDQGcFmaJgB' || selVoiceName === 'onyx' || selVoiceName === 'Russell' ? 'Algenib' : (selVoiceName === 'nPczCjzI2devNBz1zQrb' ? 'Umbriel' : 'Orus')));
     const mappedOpenAiVoice = selProv === 'openai' && selVoiceName
       ? selVoiceName
       : (isFemaleWanted ? 'nova' : 'ballad');
-    const mappedFreeVoice = (selProv === 'free' && selVoiceName && selVoiceName !== 'Multilingual')
-      ? selVoiceName
-      : (isFemaleWanted ? 'Amy' : 'Brian');
+    const buildFreeVoiceProfile = () => {
+      if (selProv === 'free' && selVoiceName === 'Brian') return null;
+      if (isFemaleWanted) {
+        return /amy|aoede|nova|sarah|zephyr|laomedeia/i.test(selVoiceName)
+          ? { detuneCents: 165, lowGainDb: -1.5, highGainDb: 2.2 }
+          : { detuneCents: 120, lowGainDb: -1.0, highGainDb: 1.8 };
+      }
+      if (isDeepWanted) return { detuneCents: -115, lowGainDb: 2.5, highGainDb: -0.5 };
+      if (/matthew|orus|ballad|puck|fenrir|george|daniel|fable|echo|verse/i.test(selVoiceName)) {
+        return { detuneCents: -35, lowGainDb: 1.2, highGainDb: 0.5 };
+      }
+      return null;
+    };
 
     // Tier 1: Official ElevenLabs API (if user picked an ElevenLabs voice or saved an ElevenLabs key)
     const elevenKey = await keyStore.getAsync('elevenlabs');
@@ -2621,7 +2632,7 @@ function setupIpc() {
         let deadModel = false;
         for (const voiceName of voiceCandidates) {
           if (ttsAc.signal.aborted) return { ok: false, aborted: true };
-          const ttsTimeoutMs = isPreview ? 12000 : 20000;
+          const ttsTimeoutMs = isPreview ? 15000 : 20000;
           const callGeminiTtsOnce = (textToRead) => fetchGoogleGenAi(geminiKey, ttsModel, {
             contents: [{ role: 'user', parts: [{ text: textToRead }] }],
             generationConfig: {
@@ -2849,11 +2860,16 @@ function setupIpc() {
       return chunks;
     };
 
-    const tryFreeBuiltInTts = async () => {
+    const tryFreeBuiltInTts = async (fallbackReasonNote) => {
       const wantAr = /[\u0600-\u06FF]/.test(spokenText) || /^ar/i.test(langHint);
       const wantHi = /[\u0900-\u097F]/.test(spokenText) || /^hi/i.test(langHint);
       const gLang = wantAr ? 'ar' : (wantHi ? 'hi' : ((langHint && /^[a-z]{2}/i.test(langHint)) ? langHint.slice(0, 2).toLowerCase() : 'en'));
-      const seVoice = wantAr ? 'Zeina' : (wantHi ? 'Aditi' : (gLang === 'en' ? mappedFreeVoice : ''));
+      // StreamElements returns 200 for Brian and 401 for legacy Polly names; always use Brian for English so English never falls back to 2010 Google TTS.
+      const seVoice = (wantAr || wantHi || gLang !== 'en') ? '' : 'Brian';
+      const voiceProfile = buildFreeVoiceProfile();
+      const cloudFallbackNote = (selProv && selProv !== 'free' && fallbackReasonNote)
+        ? ('Cloud voice unavailable (' + fallbackReasonNote + ') — using Brief built-in voice.')
+        : '';
       if (seVoice) {
         try {
           const seChunks = splitTtsChunks(spokenText, 420);
@@ -2874,7 +2890,9 @@ function setupIpc() {
               ok: true,
               audioBase64: Buffer.concat(seBufs).toString('base64'),
               mimeType: 'audio/mpeg',
-              engine: 'brief-free-neural:' + seVoice
+              engine: 'brief-free-neural:' + seVoice,
+              ...(voiceProfile ? { voiceProfile } : {}),
+              ...(cloudFallbackNote ? { crossProviderNote: cloudFallbackNote } : {})
             });
           }
         } catch (e) {
@@ -2904,7 +2922,8 @@ function setupIpc() {
             ok: true,
             audioBase64: Buffer.concat(gBufs).toString('base64'),
             mimeType: 'audio/mpeg',
-            engine: 'brief-free-multilingual:' + gLang
+            engine: 'brief-free-multilingual:' + gLang,
+            ...(cloudFallbackNote ? { crossProviderNote: cloudFallbackNote } : {})
           });
         }
       } catch (e) {
@@ -2924,7 +2943,7 @@ function setupIpc() {
     let lastTtsReason = '';
     for (const runTts of ttsRunners) {
       if (ttsAc.signal.aborted) return { ok: false, aborted: true };
-      const out = await runTts().catch(() => null);
+      const out = await runTts(lastTtsReason).catch(() => null);
       if (out && out.aborted) return out;
       if (out && out.ok) return out;
       if (out && out.reason) lastTtsReason = out.reason;
@@ -2951,8 +2970,9 @@ function setupIpc() {
     let capturedDesktopDisplay = null;
     let usedDesktopEyes = false;
 
-    const wantsHighlight = /\b(where|highlight|show me|find|point|locate|spot|which|icon|button|tab|menu|window|app|audacity)\b/i.test(transcript);
+    const wantsHighlight = /\b(where|highlight|show|find|point|locate|spot|which|icon|button|tab|menu|window|app|open|click|press|select|what is|audacity)\b/i.test(transcript);
     let desktopUiMapNote = '';
+    const verifiedOnScreenBoxes = [];
 
     // When Brief is shrunk/minimized/unfocused on Desktop (or Desktop Screen Highlight is enabled) and NOT using Camera,
     // capture the user's real live desktop directly at high-clarity 1600px + 0..1000 coordinate grid!
@@ -2975,39 +2995,79 @@ function setupIpc() {
           frameMime = deskShot.mime || 'image/jpeg';
           capturedDesktopDisplay = deskShot.display || null;
           usedDesktopEyes = true;
-          if (wantsHighlight && automation && typeof automation.inspectUi === 'function') {
-            try {
-              const dispB = (capturedDesktopDisplay && capturedDesktopDisplay.bounds) || screen.getPrimaryDisplay().bounds || { x: 0, y: 0, width: 1920, height: 1080 };
-              const elems = await Promise.race([
-                automation.inspectUi(60),
-                new Promise((r) => setTimeout(() => r([]), 900))
-              ]);
-              if (Array.isArray(elems) && elems.length && dispB.width > 0 && dispB.height > 0) {
-                const lines = [];
-                for (const el of elems.slice(0, 45)) {
-                  const name = String(el.name || el.title || '').trim();
-                  if (!name) continue;
-                  const r = el.bounds || el.rect || el;
-                  const rx = Number(r.x ?? r.left);
-                  const ry = Number(r.y ?? r.top);
-                  const rw = Number(r.width ?? ((r.right != null && rx != null) ? (r.right - rx) : 0));
-                  const rh = Number(r.height ?? ((r.bottom != null && ry != null) ? (r.bottom - ry) : 0));
-                  if (!Number.isFinite(rx) || !Number.isFinite(ry) || rw <= 0 || rh <= 0) continue;
-                  const xmin = Math.max(0, Math.min(990, Math.round(((rx - dispB.x) / dispB.width) * 1000)));
-                  const ymin = Math.max(0, Math.min(990, Math.round(((ry - dispB.y) / dispB.height) * 1000)));
-                  const xmax = Math.max(xmin + 10, Math.min(1000, Math.round(((rx + rw - dispB.x) / dispB.width) * 1000)));
-                  const ymax = Math.max(ymin + 10, Math.min(1000, Math.round(((ry + rh - dispB.y) / dispB.height) * 1000)));
-                  lines.push(`- "${name.slice(0, 40)}" (${el.type || 'ui'}) box=[ymin:${ymin},xmin:${xmin},ymax:${ymax},xmax:${xmax}]`);
-                }
-                if (lines.length) {
-                  desktopUiMapNote = '\n[Verified On-Screen UI Bounding Boxes (0-1000 grid) — ALWAYS prefer matching labels here instead of guessing unrelated top bars or random windows]:\n' + lines.slice(0, 32).join('\n');
-                }
-              }
-            } catch (_) {}
-          }
         }
       } else {
         usedDesktopEyes = true;
+      }
+
+      // Always run parallel DPI-accurate full-screen OCR + UIA scan when highlighting on desktop
+      if (wantsHighlight && usedDesktopEyes && automation) {
+        try {
+          const dispObj = capturedDesktopDisplay || (screenSvc && typeof screenSvc.currentDisplay === 'function' && screenSvc.currentDisplay()) || screen.getPrimaryDisplay();
+          const dispB = (dispObj && dispObj.bounds) || screen.getPrimaryDisplay().bounds || { x: 0, y: 0, width: 1920, height: 1080 };
+          const sf = Number((dispObj && dispObj.scaleFactor) || (screen.getPrimaryDisplay() && screen.getPrimaryDisplay().scaleFactor) || 1);
+          const physX = Math.round(dispB.x * sf);
+          const physY = Math.round(dispB.y * sf);
+          const physW = Math.max(1, Math.round(dispB.width * sf));
+          const physH = Math.max(1, Math.round(dispB.height * sf));
+
+          const [ocrRes, uiaElems] = await Promise.all([
+            typeof automation.ocrScreen === 'function'
+              ? Promise.race([
+                  automation.ocrScreen(physX, physY, physW, physH).catch(() => null),
+                  new Promise((r) => setTimeout(() => r(null), 1600))
+                ])
+              : Promise.resolve(null),
+            typeof automation.inspectUi === 'function'
+              ? Promise.race([
+                  automation.inspectUi(60).catch(() => []),
+                  new Promise((r) => setTimeout(() => r([]), 900))
+                ])
+              : Promise.resolve([])
+          ]);
+
+          const pushVerifiedBox = (labelText, x1, y1, x2, y2, sourceKindTag) => {
+            const name = String(labelText || '').trim();
+            if (!name || !Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) return;
+            const xmin = Math.max(0, Math.min(990, Math.round(((x1 - physX) / physW) * 1000)));
+            const ymin = Math.max(0, Math.min(990, Math.round(((y1 - physY) / physH) * 1000)));
+            const xmax = Math.max(xmin + 8, Math.min(1000, Math.round(((x2 - physX) / physW) * 1000)));
+            const ymax = Math.max(ymin + 8, Math.min(1000, Math.round(((y2 - physY) / physH) * 1000)));
+            if ((xmax - xmin) > 960 && (ymax - ymin) > 940) return;
+            verifiedOnScreenBoxes.push({ text: name, lower: name.toLowerCase(), xmin, ymin, xmax, ymax, source: sourceKindTag });
+          };
+
+          if (ocrRes) {
+            for (const ln of (Array.isArray(ocrRes.lines) ? ocrRes.lines : [])) {
+              const parts = String((ln && ln.rect) || '').split(',').map(Number);
+              if (parts.length === 4) pushVerifiedBox(ln.text, parts[0], parts[1], parts[2], parts[3], 'ocr-line');
+            }
+            for (const wd of (Array.isArray(ocrRes.words) ? ocrRes.words : [])) {
+              const parts = String((wd && wd.rect) || '').split(',').map(Number);
+              if (parts.length === 4) pushVerifiedBox(wd.text, parts[0], parts[1], parts[2], parts[3], 'ocr-word');
+            }
+          }
+
+          if (Array.isArray(uiaElems)) {
+            for (const el of uiaElems.slice(0, 50)) {
+              const r = el.bounds || el.rect || el;
+              const rx = Number(r.x ?? r.left);
+              const ry = Number(r.y ?? r.top);
+              const rw = Number(r.width ?? ((r.right != null && rx != null) ? (r.right - rx) : 0));
+              const rh = Number(r.height ?? ((r.bottom != null && ry != null) ? (r.bottom - ry) : 0));
+              if (Number.isFinite(rx) && Number.isFinite(ry) && rw > 0 && rh > 0) {
+                pushVerifiedBox(el.name || el.title || '', rx, ry, rx + rw, ry + rh, 'uia:' + (el.type || 'ui'));
+              }
+            }
+          }
+
+          if (verifiedOnScreenBoxes.length) {
+            const mapLines = verifiedOnScreenBoxes.slice(0, 40).map((b) =>
+              `- "${b.text.slice(0, 44)}" (${b.source}) box=[ymin:${b.ymin},xmin:${b.xmin},ymax:${b.ymax},xmax:${b.xmax}]`
+            );
+            desktopUiMapNote = '\n[Verified On-Screen OCR & UI Bounding Boxes (0-1000 physical DPI-aligned grid) — ALWAYS prefer matching labels here instead of guessing unrelated top bars or random windows]:\n' + mapLines.join('\n');
+          }
+        } catch (_) {}
       }
     }
 
@@ -3255,15 +3315,73 @@ function setupIpc() {
       const { text: strippedHl, highlight } = extractLiveHighlightFromText(rawReply);
       const { text: cleanText, controlTask } = extractLiveControlTask(strippedHl);
       const finalSpoken = cleanLiveSpokenText(cleanText);
-      if (highlight && usedDesktopEyes && !isCameraTurn) {
-        showLiveDesktopHighlight(highlight, capturedDesktopDisplay);
+      let finalHighlight = highlight ? Object.assign({}, highlight) : null;
+      if (usedDesktopEyes && !isCameraTurn && verifiedOnScreenBoxes.length) {
+        const cleanQuery = (rawQ) => String(rawQ || '')
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}\s.+-]/gu, ' ')
+          .replace(/\b(where|is|are|the|a|an|my|me|to|on|in|at|of|for|please|can|you|could|highlight|show|find|point|locate|spot|open|click|press|select|app|application|icon|button|window|tab|menu|shortcut|program)\b/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        const queries = [
+          cleanQuery(finalHighlight && finalHighlight.label),
+          cleanQuery(transcript)
+        ].filter((q) => q && q.length >= 2);
+        let bestMatch = null;
+        let bestScore = 0;
+        for (const q of queries) {
+          const escQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const wordRe = new RegExp('(?:^|\\s)' + escQ + '(?:\\s|$)', 'i');
+          for (const box of verifiedOnScreenBoxes) {
+            let sc = 0;
+            if (box.lower === q) sc = 100;
+            else if (wordRe.test(box.lower)) sc = 90;
+            else if (box.lower.startsWith(q) || (q.length >= 3 && box.lower.includes(q))) sc = 76;
+            if (sc <= 0) continue;
+            if (String(box.source || '').startsWith('ocr')) sc += 6;
+            const area = Math.max(1, (box.xmax - box.xmin) * (box.ymax - box.ymin));
+            const tieBreak = sc - Math.min(12, area / 40000);
+            if (tieBreak > bestScore) {
+              bestScore = tieBreak;
+              bestMatch = { box, rawScore: sc, query: q };
+            }
+          }
+        }
+        if (bestMatch && bestMatch.rawScore >= 75) {
+          const m = bestMatch.box;
+          const mCx = (m.xmin + m.xmax) * 0.5;
+          const mCy = (m.ymin + m.ymax) * 0.5;
+          const overlapsLlm = finalHighlight &&
+            !(finalHighlight.xmax < m.xmin || finalHighlight.xmin > m.xmax || finalHighlight.ymax < m.ymin || finalHighlight.ymin > m.ymax);
+          const llmCx = finalHighlight ? ((finalHighlight.xmin + finalHighlight.xmax) * 0.5) : 0;
+          const llmCy = finalHighlight ? ((finalHighlight.ymin + finalHighlight.ymax) * 0.5) : 0;
+          const centerDist = finalHighlight ? Math.hypot(llmCx - mCx, llmCy - mCy) : 999;
+          if (!finalHighlight || !overlapsLlm || centerDist > 90) {
+            const isSmallOcrLabel = String(m.source || '').startsWith('ocr') && (m.ymax - m.ymin) < 42;
+            const snappedYmin = isSmallOcrLabel ? Math.max(0, m.ymin - 42) : Math.max(0, m.ymin - 6);
+            const snappedYmax = isSmallOcrLabel ? Math.min(1000, m.ymax + 8) : Math.min(1000, m.ymax + 6);
+            const snappedXmin = Math.max(0, m.xmin - (isSmallOcrLabel ? 14 : 6));
+            const snappedXmax = Math.min(1000, m.xmax + (isSmallOcrLabel ? 14 : 6));
+            finalHighlight = {
+              label: (finalHighlight && finalHighlight.label) || m.text.slice(0, 48),
+              ymin: snappedYmin,
+              xmin: snappedXmin,
+              ymax: snappedYmax,
+              xmax: snappedXmax,
+              shape: 'rect'
+            };
+          }
+        }
+      }
+      if (finalHighlight && usedDesktopEyes && !isCameraTurn) {
+        showLiveDesktopHighlight(finalHighlight, capturedDesktopDisplay);
       }
       return {
         ok: true,
         text: cleanText,
         spokenText: finalSpoken,
-        highlight: isCameraTurn ? highlight : (mainShrunkOrUnfocused ? null : highlight),
-        desktopHighlighted: !!(highlight && usedDesktopEyes && !isCameraTurn),
+        highlight: isCameraTurn ? finalHighlight : (mainShrunkOrUnfocused ? null : finalHighlight),
+        desktopHighlighted: !!(finalHighlight && usedDesktopEyes && !isCameraTurn),
         controlTask: controlTask || undefined,
         researched,
         searchQuery,

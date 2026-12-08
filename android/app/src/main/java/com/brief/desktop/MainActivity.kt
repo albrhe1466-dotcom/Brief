@@ -275,7 +275,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=255")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=256")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -566,7 +566,7 @@ class MainActivity : AppCompatActivity() {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 255
+            pkgInfo?.versionCode ?: 256
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -1675,10 +1675,25 @@ class MainActivity : AppCompatActivity() {
                             else -> "en"
                         }
                         val seVoice = when {
-                            wantAr -> "Zeina"
-                            wantHi -> "Aditi"
-                            gLang == "en" -> mappedFreeVoice
-                            else -> ""
+                            wantAr || wantHi || gLang != "en" -> ""
+                            else -> "Brian"
+                        }
+                        fun buildFreeVoiceProfileJson(): JSONObject? {
+                            if (selProv == "free" && selVoice == "Brian") return null
+                            val lowName = selVoice.lowercase()
+                            val isFemaleWanted = Regex("(sarah|nova|shimmer|coral|sage|aoede|kore|zephyr|leda|autonoe|despina|erinome|laomedeia|achernar|gacrux|pulcherrima|vindemiatrix|sulafat|callirrhoe|amy|joanna)").containsMatchIn(lowName)
+                            val isDeepWanted = Regex("(onyx|algenib|charon|russell|npczcjzi2devnbz1zqrb|pninz6obpgdqgcfmajgb|umbriel|enceladus|ash)").containsMatchIn(lowName)
+                            return when {
+                                isFemaleWanted -> if (Regex("(amy|aoede|nova|sarah|zephyr|laomedeia)").containsMatchIn(lowName)) {
+                                    JSONObject().put("detuneCents", 165).put("lowGainDb", -1.5).put("highGainDb", 2.2)
+                                } else {
+                                    JSONObject().put("detuneCents", 120).put("lowGainDb", -1.0).put("highGainDb", 1.8)
+                                }
+                                isDeepWanted -> JSONObject().put("detuneCents", -115).put("lowGainDb", 2.5).put("highGainDb", -0.5)
+                                Regex("(matthew|orus|ballad|puck|fenrir|george|daniel|fable|echo|verse)").containsMatchIn(lowName) ->
+                                    JSONObject().put("detuneCents", -35).put("lowGainDb", 1.2).put("highGainDb", 0.5)
+                                else -> null
+                            }
                         }
                         if (seVoice.isNotBlank()) {
                             val seChunks = splitTtsChunks(text, 420)
@@ -1704,13 +1719,14 @@ class MainActivity : AppCompatActivity() {
                             }
                             val combined = baos.toByteArray()
                             if (allOk && combined.size > 200) {
-                                return cacheAndReturn(
-                                    JSONObject()
-                                        .put("ok", true)
-                                        .put("audioBase64", Base64.encodeToString(combined, Base64.NO_WRAP))
-                                        .put("mimeType", "audio/mpeg")
-                                        .put("engine", "brief-free-neural:$seVoice")
-                                )
+                                val vp = buildFreeVoiceProfileJson()
+                                val outObj = JSONObject()
+                                    .put("ok", true)
+                                    .put("audioBase64", Base64.encodeToString(combined, Base64.NO_WRAP))
+                                    .put("mimeType", "audio/mpeg")
+                                    .put("engine", "brief-free-neural:$seVoice")
+                                if (vp != null) outObj.put("voiceProfile", vp)
+                                return cacheAndReturn(outObj)
                             }
                         }
                         val gChunks = splitTtsChunks(text, 180)
