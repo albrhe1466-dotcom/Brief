@@ -58,13 +58,14 @@ jobs:
         run: npm run test:release-news
 
       - name: Configure Google OAuth Credentials (CI Secrets)
-        if: env.BRIEF_GOOGLE_CLIENT_ID != ''
         env:
           BRIEF_GOOGLE_CLIENT_ID: ${{ secrets.BRIEF_GOOGLE_CLIENT_ID }}
           BRIEF_GOOGLE_CLIENT_SECRET: ${{ secrets.BRIEF_GOOGLE_CLIENT_SECRET }}
         shell: pwsh
         run: |
-          @{ clientId = $env:BRIEF_GOOGLE_CLIENT_ID.Trim(); clientSecret = ($env:BRIEF_GOOGLE_CLIENT_SECRET ?? "").Trim() } | ConvertTo-Json | Set-Content -Path assets/google-oauth.json -Encoding UTF8
+          if (-not [string]::IsNullOrWhiteSpace($env:BRIEF_GOOGLE_CLIENT_ID)) {
+            @{ clientId = $env:BRIEF_GOOGLE_CLIENT_ID.Trim(); clientSecret = ($env:BRIEF_GOOGLE_CLIENT_SECRET ?? "").Trim() } | ConvertTo-Json | Set-Content -Path assets/google-oauth.json -Encoding UTF8
+          }
 
       - name: Build Brief Windows Setup & Archive
         env:
@@ -240,7 +241,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v2.2.9"
-          NOTES="Brief v2.2.9 (Build 258 — Official Release) for Windows, Linux and Android. Redesigns Android phone safe-area screen fit from scratch with centered welcome layout and zero status/nav-bar clipping, fixes Android Google OAuth loopback sign-in + inline Client ID setup, replaces all simulated in-app 2FA with real Gmail / Apple iCloud / Outlook SMTP & Resend inbox verification, eliminates Naayf and Google Nest robotic voices completely on Android & Desktop, and upgrades Android continuous SpeechRecognizer listening."
+          NOTES="Brief v2.2.9 (Build 259 — Official Release) for Windows, Linux and Android. Clean distraction-free full-screen Sign-In & Setup (hiding workspace bars and composer until signed in), streamlined top bar & side rail without duplicate Widget/Account/Settings/Action-Log buttons, working Regular Email Sign-In without broken setup prompts, and clean Android Google OAuth handling."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --prerelease=false --latest
           fi

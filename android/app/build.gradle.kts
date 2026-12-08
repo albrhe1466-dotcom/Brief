@@ -8,8 +8,15 @@ val keystorePass: String = System.getenv("BRIEF_KEYSTORE_PASS") ?: ""
 val keystoreAlias: String = System.getenv("BRIEF_KEY_ALIAS") ?: "brief"
 val keystoreKeyPass: String = System.getenv("BRIEF_KEY_PASS") ?: keystorePass
 
-val googleOAuthClientId: String = System.getenv("BRIEF_GOOGLE_CLIENT_ID") ?: ""
-val googleOAuthClientSecret: String = System.getenv("BRIEF_GOOGLE_CLIENT_SECRET") ?: ""
+fun readBundledOAuthField(field: String): String {
+    val oauthFile = rootProject.file("../assets/google-oauth.json")
+    if (!oauthFile.exists()) return ""
+    val txt = oauthFile.readText(Charsets.UTF_8)
+    return Regex("\"$field\"\\s*:\\s*\"([^\"]*)\"").find(txt)?.groupValues?.get(1)?.trim() ?: ""
+}
+
+val googleOAuthClientId: String = (System.getenv("BRIEF_GOOGLE_CLIENT_ID") ?: "").trim().ifBlank { readBundledOAuthField("clientId") }
+val googleOAuthClientSecret: String = (System.getenv("BRIEF_GOOGLE_CLIENT_SECRET") ?: "").trim().ifBlank { readBundledOAuthField("clientSecret") }
 
 android {
     namespace = "com.brief.desktop"
@@ -19,7 +26,7 @@ android {
         applicationId = "com.brief.desktop"
         minSdk = 26
         targetSdk = 34
-        versionCode = 258
+        versionCode = 259
         versionName = "2.2.9"
         resValue("string", "brief_google_oauth_client_id", googleOAuthClientId)
         resValue("string", "brief_google_oauth_client_secret", googleOAuthClientSecret)

@@ -1,6 +1,6 @@
 {
   "version": "2.2.9",
-  "build": 258,
+  "build": 259,
   "releasedAt": "2026-12-08",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
@@ -9,29 +9,29 @@
   "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.9/Brief-Linux-x64.deb",
   "headline": "Brief",
   "bullets": [
-    "Android Screen Fit Redesigned: True system-bar & nav-bar safe-area container, centered Gemini/OpenAI/Claude phone welcome screen, and crisp Live Mode fit.",
-    "Real Email 2FA & Android Google OAuth Fix: Sends real 6-digit verification codes directly to your Gmail, Apple iCloud, or Outlook inbox (zero simulated in-app codes) plus reliable Android Google OAuth sign-in.",
-    "Zero Naayf & Zero Google Nest Voice: Removed Android system TTS and English Google Translate voice fallbacks forever across Live Mode and Desktop, with chunked Gemini neural audio.",
-    "Endless Live Talking & Reliable Android Mic: Reuses SpeechRecognizer cleanly across turns with continuous listening and zero early turn cutoffs."
+    "Distraction-Free Sign-In & Setup: Hides top bars, sidebars, and chat composer completely during Sign-In and first-time onboarding across Android, Windows, and Linux.",
+    "Streamlined Top Bar & Side Rail: Removes duplicate Widget, Top Settings, Top Account, Local-Badge Settings, and redundant left rail icons while keeping the Logo, 3-dots, and single Settings.",
+    "Fixed Regular Email Sign-In: Clean direct email & password sign-in with zero developer SMTP/OAuth setup forms shown to users.",
+    "Android Screen Fit & Zero Robotic Voices: Inset-padded phone layout, continuous SpeechRecognizer listening, and zero Naayf or Google Nest voices."
   ],
   "photos": [
     {
       "src": "assets/news-v227-oauth-welcome.svg",
-      "tag": "Android",
-      "title": "Android",
-      "caption": "Redesigned Android phone viewport, inset fit, Google OAuth & listening."
+      "tag": "Sign-In",
+      "title": "Clean Auth",
+      "caption": "Full-screen distraction-free Sign-In, Email login & Setup on every device."
     },
     {
       "src": "assets/news-v227-account-echo.svg",
-      "tag": "Security",
-      "title": "Security",
-      "caption": "Real Gmail, Apple Mail & Outlook inbox 2FA verification codes."
+      "tag": "Workspace",
+      "title": "Streamlined",
+      "caption": "Decluttered header & side rail keeping only Logo, 3-dots & single Settings."
     },
     {
       "src": "assets/news-v227-eye-surgery.svg",
-      "tag": "Voices",
-      "title": "Voices",
-      "caption": "Zero Naayf or Google Nest voices — chunked neural Live audio."
+      "tag": "Android",
+      "title": "Android",
+      "caption": "Crisp phone fit, continuous SpeechRecognizer & zero Naayf/Google Nest voice."
     }
   ]
 }

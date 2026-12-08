@@ -1002,12 +1002,29 @@ class AuthManager {
     const cleanEmail = normEmail(email);
     const pwd = String(password || '');
     const acc = this.data.accounts.find((a) => a.email === cleanEmail);
-    if (!acc || !verifyPassword(pwd, acc.salt, acc.hash)) {
+    if (!acc) {
+      return { ok: false, noAccount: true, error: 'No account found on this device for that email yet — tap "Create a new account" below first.' };
+    }
+    if (!verifyPassword(pwd, acc.salt, acc.hash)) {
       return { ok: false, invalidCredentials: true, error: 'Email or password is wrong' };
+    }
+    const resolvedChannel = channel === 'google' || channel === 'email' ? channel : (acc.channel || detectEmailChannel(acc.email));
+    const mailer = await this.mailerStatus().catch(() => ({ configured: false }));
+    if (!mailer || !mailer.configured) {
+      await this.syncCurrentAccountVault().catch(() => {});
+      this.data.currentAccountId = acc.id;
+      this._save();
+      await this._restoreAccountVault(acc);
+      return {
+        ok: true,
+        requires2fa: false,
+        email: acc.email,
+        channel: resolvedChannel,
+        account: { id: acc.id, name: acc.name, email: acc.email, channel: resolvedChannel, createdAt: acc.createdAt || Date.now(), picture: acc.picture || '' }
+      };
     }
     const code = String(crypto.randomInt(100000, 1000000));
     const codeHash = crypto.createHash('sha256').update(acc.id + ':' + code).digest('hex');
-    const resolvedChannel = channel === 'google' || channel === 'email' ? channel : (acc.channel || detectEmailChannel(acc.email));
     const sent = await this._send2faEmail(acc.email, acc.name, code, 'signin');
     if (!sent || !sent.ok) {
       return {

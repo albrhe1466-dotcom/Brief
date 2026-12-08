@@ -9547,7 +9547,7 @@
     #view-auth.active { display: block !important; }
     body.auth-locked #sidebar,
     body.auth-locked #icon-rail,
-    body.auth-locked #mobile-top-bar {
+    body.auth-locked #phone-mobile-topbar {
       pointer-events: none;
     }
     body.auth-locked #auth-top-back-btn.is-root-signin {
@@ -10742,6 +10742,71 @@
       border-color: #818cf8;
       color: #ffffff;
     }
+
+    /* Full-screen distraction-free Sign-In & First-Time Setup on all devices */
+    html.is-key-gate-root #phone-mobile-topbar,
+    html.is-key-gate-root #top-header,
+    html.is-key-gate-root #sidebar,
+    html.is-key-gate-root #icon-rail,
+    html.is-key-gate-root #sidebar-resize-handle,
+    html.is-key-gate-root #sidebar-backdrop,
+    html.is-key-gate-root #composer-dock,
+    html.is-key-gate-root .composer-shell,
+    html.is-key-gate-root #gemini-mode-bar,
+    body.auth-locked #phone-mobile-topbar,
+    body.auth-locked #top-header,
+    body.auth-locked #sidebar,
+    body.auth-locked #icon-rail,
+    body.auth-locked #sidebar-resize-handle,
+    body.auth-locked #sidebar-backdrop,
+    body.auth-locked #composer-dock,
+    body.auth-locked .composer-shell,
+    body.auth-locked #gemini-mode-bar,
+    body.is-auth #phone-mobile-topbar,
+    body.is-auth #top-header,
+    body.is-auth #sidebar,
+    body.is-auth #icon-rail,
+    body.is-auth #sidebar-resize-handle,
+    body.is-auth #sidebar-backdrop,
+    body.is-auth #composer-dock,
+    body.is-auth .composer-shell,
+    body.is-auth #gemini-mode-bar,
+    body.is-key-gate #phone-mobile-topbar,
+    body.is-key-gate #top-header,
+    body.is-key-gate #sidebar,
+    body.is-key-gate #icon-rail,
+    body.is-key-gate #sidebar-resize-handle,
+    body.is-key-gate #sidebar-backdrop,
+    body.is-key-gate #composer-dock,
+    body.is-key-gate .composer-shell,
+    body.is-key-gate #gemini-mode-bar {
+      display: none !important;
+    }
+    body.is-auth #view-auth.active,
+    body.is-key-gate #view-key-gate.active {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 95 !important;
+      width: 100% !important;
+      height: 100% !important;
+      overflow-y: auto !important;
+      box-sizing: border-box !important;
+    }
+
+    /* Streamlined chrome: remove duplicate Widget, Top Settings, Top Account, Local-Badge Settings & extra side rail buttons (keep Logo, 3-dots & single Settings) */
+    #widget-toggle-btn,
+    #settings-open-btn,
+    #header-account-btn,
+    #rail-btn-home,
+    #rail-btn-work,
+    #rail-btn-logs,
+    #rail-btn-projects,
+    #sidebar-settings-btn {
+      display: none !important;
+    }
+    html[data-device="phone"] #sidebar-settings-btn {
+      display: inline-flex !important;
+    }
   </style>
 </head>
 <body>
@@ -11261,28 +11326,6 @@
               </div>
             </div>
 
-            <!-- Real Email Delivery Setup (Gmail / Apple iCloud / Outlook SMTP or Resend for Real 2FA Codes) -->
-            <details class="auth-mailer-details" id="auth-mailer-details">
-              <summary>Real Email 2FA Delivery Setup (Gmail · Apple Mail · Outlook)</summary>
-              <div style="margin-top:8px;color:#94a3b8;line-height:1.45;">
-                Codes are emailed straight to your real Gmail, Apple iCloud, Outlook, or Resend inbox — never simulated in-app. Enter an App Password once to enable real inbox delivery:
-              </div>
-              <div id="auth-mailer-status" style="margin-top:6px;font-weight:600;color:#93c5fd;">Checking email sender…</div>
-              <div class="auth-field" style="margin-top:8px;">
-                <label for="auth-mailer-user">Sender Email (Gmail / iCloud / Outlook)</label>
-                <input id="auth-mailer-user" type="email" placeholder="you@gmail.com or @icloud.com" autocomplete="email" />
-              </div>
-              <div class="auth-field">
-                <label for="auth-mailer-pass">16-Character App Password</label>
-                <input id="auth-mailer-pass" type="password" placeholder="App Password from Google / Apple ID" autocomplete="off" />
-              </div>
-              <div class="auth-field">
-                <label for="auth-mailer-resend">Or Resend API Key (optional)</label>
-                <input id="auth-mailer-resend" type="password" placeholder="re_... (optional instead of SMTP)" autocomplete="off" />
-              </div>
-              <button class="btn-primary" id="auth-mailer-save-btn" type="button" style="width:100%;margin-top:4px;">Save Real Email Delivery</button>
-            </details>
-
             <!-- Panel E: Real Google Browser OAuth Sign-In (Animated) -->
             <div id="auth-google-wait-panel" style="display:none;">
               <div class="auth-google-orbital-wrap">
@@ -11297,14 +11340,6 @@
                 <div style="font-size:15px;font-weight:700;color:#ffffff;" id="auth-google-wait-title">Continue in Google Browser…</div>
                 <div style="font-size:12.5px;color:#94a3b8;max-width:340px;line-height:1.5;" id="auth-google-wait-sub">
                   Pick your Google account in the browser window that just opened — whether new or returning, Brief will unlock right away.
-                </div>
-
-                <div class="auth-google-setup-box" id="auth-google-setup-box" style="display:none;">
-                  <div><strong>Connect Google OAuth Client ID (One-Time Setup)</strong></div>
-                  <div style="margin-top:4px;color:#cbd5e1;">Paste your Google Desktop OAuth Client ID and Client Secret below to enable one-tap browser Google Sign-In on this device:</div>
-                  <input id="auth-google-cid-input" type="text" placeholder="123456789-xxxx.apps.googleusercontent.com" autocomplete="off" />
-                  <input id="auth-google-csec-input" type="password" placeholder="Optional Client Secret (GOCSPX-...)" autocomplete="off" />
-                  <button class="auth-submit-btn" id="auth-google-save-retry-btn" type="button" style="margin-top:10px;">Save &amp; Continue with Google →</button>
                 </div>
 
                 <div class="auth-error-msg" id="auth-google-error" style="margin-top:4px;"></div>
@@ -13172,8 +13207,36 @@
             const cleanEmail = String(email || '').trim().toLowerCase();
             const st = _loadAndroidAuthStore();
             const acc = st.accounts.find((a) => a.email === cleanEmail);
-            if (!acc || (await _hashAndroidPass(password)) !== acc.passHash) {
+            if (!acc) {
+              return { ok: false, noAccount: true, error: 'No account found on this device for that email yet — tap "Create a new account" below first.' };
+            }
+            if ((await _hashAndroidPass(password)) !== acc.passHash) {
               return { ok: false, invalidCredentials: true, error: 'Email or password is wrong' };
+            }
+            const resolvedChannel = channel || acc.channel || (/@(?:gmail|googlemail)\.com$/i.test(cleanEmail) ? 'google' : 'email');
+            let mailerConfigured = false;
+            try {
+              if (window.BriefAndroidBridge.getAuthMailerStatusJson) {
+                mailerConfigured = !!JSON.parse(window.BriefAndroidBridge.getAuthMailerStatusJson()).configured;
+              }
+            } catch (_) {}
+            if (!mailerConfigured) {
+              _syncCurrentAndroidAccount();
+              st.currentAccountId = acc.id;
+              _saveAndroidAuthStore(st);
+              try {
+                if (window.BriefAndroidBridge.importVaultKeysForAccountJson && acc.vaultKeys) {
+                  window.BriefAndroidBridge.importVaultKeysForAccountJson(JSON.stringify(acc.vaultKeys));
+                }
+                window.BriefAndroidBridge.updateSettingsJson(JSON.stringify({ userName: acc.name }));
+              } catch (_) {}
+              return {
+                ok: true,
+                requires2fa: false,
+                email: acc.email,
+                channel: resolvedChannel,
+                account: { id: acc.id, name: acc.name, email: acc.email, channel: resolvedChannel, createdAt: acc.createdAt || Date.now(), picture: acc.picture || '' }
+              };
             }
             const code = String(Math.floor(100000 + Math.random() * 900000));
             const mailRes = await callAndroidAsync('send2faEmailAsync', {
@@ -13185,7 +13248,6 @@
             if (!mailRes || !mailRes.ok) {
               return {
                 ok: false,
-                needsMailerSetup: !!(mailRes && mailRes.needsMailerSetup),
                 error: (mailRes && mailRes.error) || 'Could not deliver the 6-digit 2FA code to your email inbox.'
               };
             }
@@ -13194,7 +13256,7 @@
               ok: true,
               requires2fa: true,
               email: acc.email,
-              channel: channel || acc.channel || (/@(?:gmail|googlemail)\.com$/i.test(cleanEmail) ? 'google' : 'email'),
+              channel: resolvedChannel,
               deliveredVia: mailRes.deliveredVia || 'smtp',
               channelLabel: mailRes.channelLabel || (/@(?:gmail|googlemail)\.com$/i.test(cleanEmail) ? 'Gmail · Real Inbox' : 'Email · Real Inbox')
             };
@@ -22313,7 +22375,7 @@
       ==================================================================== */
 
       const BRIEF_NEWS_VERSION = '2.2.9';
-      const BRIEF_BUILD_NUMBER = 258;
+      const BRIEF_BUILD_NUMBER = 259;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -25795,10 +25857,6 @@
         if (topBack) {
           topBack.classList.toggle('is-root-signin', mode === 'signin');
         }
-        const mdEl = $('auth-mailer-details');
-        if (mdEl) {
-          mdEl.style.display = (mode === 'signin' || mode === 'forgot') ? '' : 'none';
-        }
         if (h) {
           h.textContent = mode === 'signup'
             ? 'Create a new account'
@@ -25953,55 +26011,6 @@
           }
         };
 
-        const refreshAuthMailerUi = async () => {
-          const stEl = $('auth-mailer-status');
-          if (!api || !api.authMailerStatus || !stEl) return;
-          const st = await api.authMailerStatus().catch(() => null);
-          if (st && st.configured) {
-            stEl.textContent = 'Ready · Sending real codes via ' + (st.mode === 'resend' ? 'Resend API' : (st.smtpUser || st.mode || 'SMTP'));
-            stEl.style.color = '#4ade80';
-          } else {
-            stEl.textContent = 'Not configured yet — enter Gmail / iCloud App Password or Resend key.';
-            stEl.style.color = '#fbbf24';
-          }
-        };
-        if ($('auth-mailer-save-btn')) {
-          $('auth-mailer-save-btn').addEventListener('click', async () => {
-            if (!api || !api.authConfigureMailer) return;
-            const r = await api.authConfigureMailer({
-              smtpUser: $('auth-mailer-user') ? $('auth-mailer-user').value : '',
-              smtpPass: $('auth-mailer-pass') ? $('auth-mailer-pass').value : '',
-              resendApiKey: $('auth-mailer-resend') ? $('auth-mailer-resend').value : ''
-            }).catch((e) => ({ ok: false, error: e.message }));
-            if (!r || !r.ok) {
-              showToast((r && r.error) || 'Could not save email sender.', 'err');
-              return;
-            }
-            showToast('Real email 2FA delivery saved!', 'ok');
-            refreshAuthMailerUi();
-          });
-        }
-        refreshAuthMailerUi();
-
-        const gSetupBox = $('auth-google-setup-box');
-        if ($('auth-google-save-retry-btn')) {
-          $('auth-google-save-retry-btn').addEventListener('click', async () => {
-            if (!api || !api.authConfigureGoogle) return;
-            const errG = $('auth-google-error');
-            if (errG) errG.classList.remove('visible');
-            const r = await api.authConfigureGoogle({
-              clientId: $('auth-google-cid-input') ? $('auth-google-cid-input').value : '',
-              clientSecret: $('auth-google-csec-input') ? $('auth-google-csec-input').value : ''
-            }).catch((e) => ({ ok: false, error: e.message }));
-            if (!r || !r.ok) {
-              if (errG) { errG.textContent = (r && r.error) || 'Invalid Google OAuth Client ID.'; errG.classList.add('visible'); }
-              return;
-            }
-            if (gSetupBox) gSetupBox.style.display = 'none';
-            runGoogleBrowserSignIn();
-          });
-        }
-
         const runGoogleBrowserSignIn = async () => {
           setAuthChannelMode('google');
           setAuthPanel('google-wait');
@@ -26009,7 +26018,6 @@
           const waitTitle = $('auth-google-wait-title');
           const waitSub = $('auth-google-wait-sub');
           if (errG) errG.classList.remove('visible');
-          if (gSetupBox) gSetupBox.style.display = 'none';
           if (waitTitle) waitTitle.textContent = 'Continue in Google Browser…';
           if (waitSub) waitSub.textContent = 'Pick or create your Google account in the real Google tab that just opened — Brief will unlock right away.';
           if (!api || !api.authSignInGoogle) {
@@ -26024,11 +26032,7 @@
               return;
             }
             const errText = (res && res.error) || 'Could not complete Google sign-in.';
-            if (/not configured/i.test(errText) && gSetupBox) {
-              gSetupBox.style.display = 'block';
-              if (waitTitle) waitTitle.textContent = 'Google Sign-In Setup';
-              if (waitSub) waitSub.textContent = 'Add your Google OAuth Client ID below to launch Google Sign-In in Chrome.';
-            }
+            if (waitTitle) waitTitle.textContent = 'Google Sign-In';
             if (errG) {
               errG.textContent = errText;
               errG.classList.add('visible');
@@ -26110,14 +26114,17 @@
             channel: _authPreferredChannel
           }).catch((e) => ({ ok: false, error: e.message }));
           if (!res || !res.ok) {
-            if (res && res.needsMailerSetup) {
-              const md = $('auth-mailer-details');
-              if (md) { md.open = true; md.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
-            }
             if (errIn) {
               errIn.textContent = (res && res.invalidCredentials) ? 'Email or password is wrong' : ((res && res.error) || 'Email or password is wrong');
               errIn.classList.add('visible');
             }
+            return;
+          }
+          if (!res.requires2fa) {
+            await completeAuthUnlockTransition(
+              'Welcome back, ' + (res.account && res.account.name ? res.account.name : 'signed in') + '!',
+              res.account && res.account.name
+            );
             return;
           }
           _authPending2faEmail = res.email || (emailIn ? emailIn.value.trim() : '');
@@ -26192,10 +26199,6 @@
             const emailVal = $('auth-forgot-email') ? $('auth-forgot-email').value : '';
             const r = await api.authForgotStep1({ email: emailVal }).catch((e) => ({ ok: false, error: e.message }));
             if (!r || !r.ok) {
-              if (r && r.needsMailerSetup) {
-                const md = $('auth-mailer-details');
-                if (md) { md.open = true; md.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
-              }
               if (errForgot) { errForgot.textContent = (r && r.error) || 'Could not send reset code.'; errForgot.classList.add('visible'); }
               return;
             }
