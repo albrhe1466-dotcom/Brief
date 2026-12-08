@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="only dark">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; img-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://www.google.com https://icons.duckduckgo.com https://*.gstatic.com data: blob:; media-src 'self' https://appassets.androidplatform.net data: blob:; style-src 'self' 'unsafe-inline' https://appassets.androidplatform.net https://fonts.googleapis.com; font-src 'self' data: https://appassets.androidplatform.net https://fonts.gstatic.com; connect-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://api.github.com https://github.com https://objects.githubusercontent.com https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://appassets.androidplatform.net;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; img-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://www.google.com https://icons.duckduckgo.com https://*.gstatic.com https://*.googleusercontent.com data: blob:; media-src 'self' https://appassets.androidplatform.net data: blob:; style-src 'self' 'unsafe-inline' https://appassets.androidplatform.net https://fonts.googleapis.com; font-src 'self' data: https://appassets.androidplatform.net https://fonts.gstatic.com; connect-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://api.github.com https://github.com https://objects.githubusercontent.com https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://appassets.androidplatform.net;">
   <title>Brief</title>
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -6916,7 +6916,7 @@
     .approval-technical-details { margin-top: 8px; color: var(--text-muted); font-size: 11.5px; }
     .approval-technical-details summary { cursor: pointer; user-select: none; }
     .approval-technical-details .approval-args { margin-top: 6px; max-height: 150px; overflow: auto; }
-    .power-saving-off .usage-ring-wrap { display: none !important; }
+    .power-saving-off .usage-ring-sub-note { opacity: 0.72; }
     #ultra-activation-flash {
       position: fixed;
       inset: 0;
@@ -8969,14 +8969,15 @@
       display: none !important;
     }
     #live-idle-hero {
-      margin: auto;
+      margin: 11vh auto 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 18px;
+      gap: 14px;
       max-width: 340px;
       animation: liveDockFloat 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.32s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .live-idle-title {
       font-size: 27px;
@@ -9341,14 +9342,20 @@
     #live-aura-pill {
       position: relative;
       width: 122px;
-      height: 62px;
+      height: 58px;
       border-radius: 999px;
-      background: #04060b;
-      border: 1.5px solid rgba(255, 255, 255, 0.14);
-      overflow: hidden;
+      background: transparent;
+      border: none;
+      overflow: visible;
       cursor: pointer;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.12);
-      transition: border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s ease;
+      box-shadow: none;
+      transform-origin: center center;
+      transform: translate3d(0, calc(-34vh + 22px), 0) scale(1.78);
+      transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+    }
+    #live-mode-screen.subtitles-docked #live-aura-pill,
+    #live-mode-screen.has-video #live-aura-pill {
+      transform: translate3d(0, 0, 0) scale(1);
     }
     #live-aura-pill::after {
       content: "";
@@ -9357,26 +9364,11 @@
       border-radius: inherit;
       pointer-events: none;
       opacity: 0;
-      border: 2px solid rgba(96, 165, 250, 0.85);
     }
-    #live-aura-pill.morphing::after {
-      animation: liveAuraShockwave 0.54s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    @keyframes liveAuraShockwave {
-      0% { transform: scale(0.32); opacity: 0.92; }
-      70% { opacity: 0.45; }
-      100% { transform: scale(1.22); opacity: 0; }
-    }
-    #live-aura-pill.speaking {
-      border-color: rgba(59, 130, 246, 0.55);
-      box-shadow: 0 8px 34px rgba(37, 99, 235, 0.45);
-    }
-    #live-aura-pill.researching {
-      border-color: rgba(139, 92, 246, 0.55);
-      box-shadow: 0 8px 34px rgba(139, 92, 246, 0.4);
-    }
-    #live-aura-pill:active { transform: scale(0.95); }
-    #live-aura-canvas { width: 100%; height: 100%; display: block; }
+    #live-aura-pill:active { transform: translate3d(0, calc(-34vh + 22px), 0) scale(1.68); }
+    #live-mode-screen.subtitles-docked #live-aura-pill:active,
+    #live-mode-screen.has-video #live-aura-pill:active { transform: scale(0.94); }
+    #live-aura-canvas { width: 100%; height: 100%; display: block; overflow: visible; }
 
     #live-plus-tray {
       position: absolute;
@@ -9521,7 +9513,7 @@
       color: #f8fafc;
       letter-spacing: -0.02em;
     }
-    .power-saving-off #live-usage-ring-btn { display: none !important; }
+    /* Usage ring always visible so user sees quota consumption in both Power Saving & Endless Mode */
 
     /* Encrypted Brief Cloud Vault Auth UI (Sign In / Create Account / Forgot Password / Dual 2FA) */
     #view-auth {
@@ -10986,12 +10978,13 @@
             <span id="header-update-label">Update</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.2.7">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.2.8">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
 
           <button class="header-pill-btn" id="header-account-btn" type="button" title="Sign in or manage encrypted Brief account">
+            <span id="header-account-avatar" style="display:none;width:19px;height:19px;border-radius:50%;overflow:hidden;flex:0 0 19px;align-items:center;justify-content:center;font-size:10px;font-weight:700;background:#2563eb;color:#fff;"></span>
             <span id="header-account-label">Sign in</span>
           </button>
 
@@ -12007,9 +12000,9 @@
           <!-- TAB: VOICE & SPEECH STUDIO (ALL CLOUD NEURAL VOICES + LIVE PREVIEW) -->
           <div class="settings-pane" id="settings-tab-voice">
             <div class="settings-card">
-              <div class="settings-card-title">Choose Brief’s Voice — All Cloud Neural Voices</div>
+              <div class="settings-card-title">Choose Brief’s Voice — Built-In API-Free &amp; Cloud Neural Voices</div>
               <div class="settings-card-desc">
-                Audition and pick from all 30 Gemini neural voices, 11 OpenAI neural voices, and 5 ElevenLabs studio voices. Click <strong>Preview</strong> on any card to hear how it sounds right now.
+                Audition and pick from 6 built-in API-Free voices (zero quota, zero key needed), 30 Gemini neural voices, 11 OpenAI neural voices, and 5 optional ElevenLabs voices. Click <strong>Preview</strong> on any card to hear how it sounds right now.
               </div>
               <div class="perm-check-row" style="margin-bottom:10px;">
                 <div>
@@ -12031,6 +12024,7 @@
               </div>
               <div class="voice-filter-bar" id="voice-filter-bar">
                 <button class="voice-filter-btn active" type="button" data-voice-filter="all">All Voices</button>
+                <button class="voice-filter-btn" type="button" data-voice-filter="free">API-Free (6)</button>
                 <button class="voice-filter-btn" type="button" data-voice-filter="gemini">Gemini Neural (30)</button>
                 <button class="voice-filter-btn" type="button" data-voice-filter="openai">OpenAI Neural (11)</button>
                 <button class="voice-filter-btn" type="button" data-voice-filter="elevenlabs">ElevenLabs (5)</button>
@@ -12449,7 +12443,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">News · v2.2.7</span>
+          <span class="news-version-pill" id="news-live-version-pill">News · v2.2.8</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -12457,10 +12451,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.2.7 (Official Release) — Google Welcome Showcase, Dedicated Account Profile, Surgical 1600px Highlighting &amp; Echo-Free Fast Live Mode
+              Brief v2.2.8 (Official Release) — 3-Dot Live Spectrum &amp; 3D Search Orbit, API-Free Zero-Quota Voices (Zero Naayf), Real Google Avatars &amp; Codex-Grade Intelligence
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              You are on <strong>v2.2.7</strong> (Official Stable, No Beta!) · Upgrades Google login into a full showcase page, adds a dedicated Account Details dialog (join date, time, Switch &amp; Log Out), performs eye surgery for exact desktop highlighting, eliminates Live self-voice echo, and speeds up replies.
+              You are on <strong>v2.2.8</strong> (Official Stable, No Beta!) · Introduces the new 3-dot white/blue-white-navy Live visualizer with 3D random-axis search orbit and top-right Subtitle dock transition, built-in API-free voices (zero Naayf forever), fixed Google profile photos, always-visible usage counter, and OpenRouter streaming audio.
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -12470,27 +12464,27 @@
         </div>
 
         <div class="news-gallery-grid" id="whats-new-gallery">
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-oauth-welcome.svg" data-news-caption="Brief v2.2.7 Rich Google OAuth Welcome Showcase — Successfully logged into Brief with your logo, avatar &amp; subscription-free welcome">
-            <img class="news-photo-thumb" src="assets/news-v227-oauth-welcome.svg" alt="Brief v2.2.7 Google OAuth Welcome Showcase Page">
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-oauth-welcome.svg" data-news-caption="Brief v2.2.8 Real Google Avatar &amp; Upgraded OAuth Welcome Showcase">
+            <img class="news-photo-thumb" src="assets/news-v227-oauth-welcome.svg" alt="Brief v2.2.8 Google OAuth Welcome Showcase Page">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Google OAuth Welcome Showcase</div>
-              <div class="news-photo-sub">Shows Brief’s logo, your Google photo &amp; name, a subscription-free welcome message, and embedded app showcase cards after signing in.</div>
+              <div class="news-photo-title">Fixed Google Profile Photo &amp; Welcome Page</div>
+              <div class="news-photo-sub">Embeds your real Google picture cleanly across header, sidebar, phone top bar, Account Profile, and OAuth landing showcase.</div>
             </div>
           </button>
 
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-eye-surgery.svg" data-news-caption="Brief v2.2.7 Live Eye Surgery — 1600px HD desktop eyes, 0..1000 vision grid overlay &amp; live Windows UI bounding boxes">
-            <img class="news-photo-thumb" src="assets/news-v227-eye-surgery.svg" alt="Brief v2.2.7 Precision Live Desktop Highlighting">
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-eye-surgery.svg" data-news-caption="Brief v2.2.8 Surgical Live Eyes + True Codex/Claude Code Parity Across All Providers">
+            <img class="news-photo-thumb" src="assets/news-v227-eye-surgery.svg" alt="Brief v2.2.8 Precision Live Highlighting &amp; Code Power">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Surgical Live Desktop Highlighting</div>
-              <div class="news-photo-sub">Upgraded to 1600px HD capture + 0..1000 grid + live UI element maps so Audacity and every target app/button is highlighted accurately.</div>
+              <div class="news-photo-title">Codex / Claude Code Parity &amp; OpenRouter Power</div>
+              <div class="news-photo-sub">Unlocks full token budgets across Gemini, OpenAI, Claude, and OpenRouter (fixing the OpenRouter completion token &amp; streaming audio bugs).</div>
             </div>
           </button>
 
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-account-echo.svg" data-news-caption="Brief v2.2.7 Account Profile Dialog &amp; Zero Self-Voice Echo with 580ms Fast Replies">
-            <img class="news-photo-thumb" src="assets/news-v227-account-echo.svg" alt="Brief v2.2.7 Account Profile Modal and Echo-Free Live Mic">
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-account-echo.svg" data-news-caption="Brief v2.2.8 New 3-Dot Spectrum + 3D Orbital Search &amp; Zero-Naayf API-Free Voices">
+            <img class="news-photo-thumb" src="assets/news-v227-account-echo.svg" alt="Brief v2.2.8 3-Dot Live Visualizer and API-Free Voices">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Account Profile &amp; Echo-Free Mic</div>
-              <div class="news-photo-sub">Clicking your account shows your exact join date/time with Switch Account &amp; Log Out, while Live Mode blocks self-echo and answers faster.</div>
+              <div class="news-photo-title">New 3-Dot Live Mode + API-Free Voices</div>
+              <div class="news-photo-sub">Centered 3-dot white/blue-navy spectrum + 3D orbital search (zero Naayf forever) with smooth Subtitle dock transition and always-visible usage ring.</div>
             </div>
           </button>
         </div>
@@ -12499,13 +12493,13 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.2.7</span>
+              <span id="news-col-ver-label">What’s New in v2.2.8</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Rich Google OAuth Welcome Landing Page:</strong> Displays Brief’s logo, your Google profile, a subscription-free API key welcome message, and visual preview cards right when you log in.</li>
-              <li><strong>Dedicated Account Profile Modal + Session Persistence:</strong> Clicking your account opens your profile card (join date &amp; exact time, Brief Vault status, Switch Account &amp; Log Out) instead of signing you out — and signed-in accounts stay logged in across updates while keeping keys encrypted in Brief Vault.</li>
-              <li><strong>Surgical Live Eye Upgrade:</strong> Captures your desktop at 1600px HD with a 0..1000 coordinate grid, live UI bounding boxes, and Medium vision thinking so desktop highlights lock cleanly onto the exact requested app or button.</li>
-              <li><strong>Zero Self-Voice Echo + Faster Replies:</strong> Blocks speaker tail and echo transcripts so Brief never hears his own voice (even while screen sharing), paired with a 580ms fast end-of-speech trigger.</li>
+              <li><strong>New 3-Dot Live Mode &amp; 3D Search Orbit:</strong> Replaces the old wave with a pure white 3-bar user spectrum and blue+white+navy Brief spectrum centered on screen — shrinking &amp; orbiting in 3D during search (with zero search chime), and smoothly gliding down to the dock when Subtitles are toggled on.</li>
+              <li><strong>Built-In API-Free Voices (Zero Naayf Forever):</strong> Adds 6 built-in zero-quota voices and automatic multilingual API-free fallback so Brief never goes silent on Claude keys or Gemini quota limits and never speaks with Microsoft Naayf.</li>
+              <li><strong>Fixed Google Avatar + Upgraded v2.2.8 Welcome Showcase:</strong> Caches your real Google photo inside Brief so it always renders crisply in header, sidebar, phone bar, and Account Modal.</li>
+              <li><strong>Always-Visible API Usage Counter:</strong> Keeps your usage percentage ring visible in both Power Saving Mode and Endless Mode so quota status is never hidden.</li>
             </ul>
           </div>
 
@@ -20494,13 +20488,13 @@
         }
         const desc = $('power-saving-description');
         if (desc) desc.textContent = enabled
-          ? 'The local usage circle and reset time are active for the selected provider.'
-          : 'The circle and reset time are hidden. Brief will not stop a request using its local safety estimate.';
+          ? 'The local usage circle and reset time are active and pause at 100%.'
+          : 'Endless Mode is on: usage counter stays visible so you see quota status without local blocking.';
         const risk = $('power-saving-risk');
         if (risk) risk.hidden = enabled;
         renderPowerSavingProviderUsage();
         const liveBtn = $('live-usage-ring-btn');
-        if (liveBtn) liveBtn.hidden = !enabled;
+        if (liveBtn) liveBtn.hidden = false;
       }
 
       async function setPowerSavingMode(enabled, opts) {
@@ -20660,11 +20654,9 @@
       }
 
       function renderUsageRing() {
-        if (!isPowerSavingModeEnabled()) {
-          renderPowerSavingMode();
-          return;
-        }
+        renderPowerSavingMode();
         syncAllProviderUsageTimers();
+        const enabled = isPowerSavingModeEnabled();
         const um = getUsageMeter();
         const p = Math.max(0, Math.min(100, Math.round(um.percent || 0)));
         const fill = $('usage-ring-fill');
@@ -20680,12 +20672,13 @@
         const resetClockStr = formatLocalResetClock(um.resetAt);
         const waitLeft = um.resetAt ? Math.max(0, um.resetAt - Date.now()) : 0;
         const waitInfo = waitLeft > 0 ? (' · resets at ' + resetClockStr + ' (in ' + formatUsageWait(waitLeft) + ')') : '';
-        btn.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' local usage estimate: ' + p + '%' + waitInfo + ' (right-click to reset)';
+        const modeNote = enabled ? '' : ' · Endless Mode (tracking only · never blocks)';
+        btn.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' usage estimate: ' + p + '%' + waitInfo + modeNote + ' (right-click to reset)';
         if (clockText) {
-          clockText.textContent = 'Local estimate resets: ' + resetClockStr;
+          clockText.textContent = enabled ? ('Local estimate resets: ' + resetClockStr) : ('Endless tracking · resets: ' + resetClockStr);
         }
         if (clockEl) {
-          clockEl.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' local guard estimate: ' + p + '% used. The local estimate resets at ' + resetClockStr + (waitLeft > 0 ? (' (in ' + formatUsageWait(waitLeft) + ')') : '') + '. This is not your provider account balance.';
+          clockEl.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' local estimate: ' + p + '% used' + modeNote + '. Resets at ' + resetClockStr + '.';
         }
         renderPowerSavingProviderUsage();
         const liveFill = $('live-usage-ring-fill');
@@ -20698,7 +20691,7 @@
         }
         if (liveBtn) {
           liveBtn.hidden = false;
-          liveBtn.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' local usage: ' + p + '%' + waitInfo;
+          liveBtn.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' usage: ' + p + '%' + waitInfo + modeNote;
         }
       }
 
@@ -20783,22 +20776,21 @@
           // Do NOT lock the entire provider to 100% on a single model's free-tier limit: 0 restriction!
           const isSingleModelTierZero = /limit:\s*0\b|not enabled on this API key/i.test(err);
           if (!isSingleModelTierZero && /quota|rate limit|too many requests|429|credit balance|insufficient_quota|RESOURCE_EXHAUSTED|requests\/day|usage limit/i.test(err)) {
-            if (!isPowerSavingModeEnabled()) {
-              showToast('Your provider rejected this request because of a quota or rate limit. Power Saving Mode is off, so Brief did not apply its local guard.', 'warn');
-              return;
-            }
             const waitMs = usageWaitWindowFor(modelId);
             setUsageMeter(100, Date.now() + waitMs, modelId);
+            if (!isPowerSavingModeEnabled()) {
+              showToast('Your provider rejected this request because of a quota or rate limit. Power Saving Mode is off, so Brief marked usage 100% without blocking locally.', 'warn');
+              return;
+            }
             openUsageLimitModal();
           }
           return;
         }
-        if (!isPowerSavingModeEnabled()) return;
         const cost = usageCostFor(modelId, assistantMsg.thinkingLevel || (State.settings && State.settings.thinkingLevel));
         const cur = getUsageMeter().percent || 0;
         const nextPct = Math.min(100, cur + cost);
         setUsageMeter(nextPct, 0, modelId);
-        if (nextPct >= 100) {
+        if (isPowerSavingModeEnabled() && nextPct >= 100) {
           openUsageLimitModal();
         }
       }
@@ -21390,6 +21382,12 @@
       }
 
       const DEFAULT_VOICE_CATALOG = [
+        { id: 'free:Brian', provider: 'free', voice: 'Brian', name: 'Brian (API-Free)', gender: 'Male', badge: 'British Natural · Free', desc: 'Crisp natural British male voice — 0 API quota used' },
+        { id: 'free:Matthew', provider: 'free', voice: 'Matthew', name: 'Matthew (API-Free)', gender: 'Male', badge: 'Warm Clear · Free', desc: 'Smooth warm conversational male voice — 0 API quota used' },
+        { id: 'free:Russell', provider: 'free', voice: 'Russell', name: 'Russell (API-Free)', gender: 'Male', badge: 'Deep Studio · Free', desc: 'Deep clear studio male voice — 0 API quota used' },
+        { id: 'free:Amy', provider: 'free', voice: 'Amy', name: 'Amy (API-Free)', gender: 'Female', badge: 'British Clear · Free', desc: 'Natural British female voice — 0 API quota used' },
+        { id: 'free:Joanna', provider: 'free', voice: 'Joanna', name: 'Joanna (API-Free)', gender: 'Female', badge: 'Natural Warm · Free', desc: 'Clear studio female voice — 0 API quota used' },
+        { id: 'free:Multilingual', provider: 'free', voice: 'Multilingual', name: 'Brief Multilingual (API-Free)', gender: 'Neutral', badge: 'Global · Zero Quota', desc: 'Natural multilingual voice for English, Arabic, Hindi & more — 0 quota' },
         { id: 'gemini:Orus', provider: 'gemini', voice: 'Orus', name: 'Orus', gender: 'Male', badge: 'British-Style · Default', desc: 'Firm, warm, clear conversational male voice' },
         { id: 'gemini:Puck', provider: 'gemini', voice: 'Puck', name: 'Puck', gender: 'Male', badge: 'Upbeat & Clear', desc: 'Friendly, bright, natural conversational male' },
         { id: 'gemini:Charon', provider: 'gemini', voice: 'Charon', name: 'Charon', gender: 'Male', badge: 'Deep & Calm', desc: 'Rich, calm, informative studio male' },
@@ -22117,8 +22115,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.2.7';
-      const BRIEF_BUILD_NUMBER = 246;
+      const BRIEF_NEWS_VERSION = '2.2.8';
+      const BRIEF_BUILD_NUMBER = 255;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -22284,7 +22282,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.7', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -25484,24 +25482,54 @@
         return { cleanText: raw.replace(re, '').replace(ctrlRe, '').trim(), highlight };
       }
 
+      function renderAccountAvatarInto(el, account, fallbackInitial, hideWhenSignedOut) {
+        if (!el) return;
+        const a = account || null;
+        if (!a) {
+          el.innerHTML = '';
+          el.textContent = fallbackInitial || 'B';
+          if (hideWhenSignedOut) el.style.display = 'none';
+          return;
+        }
+        const initial = String(a.name || a.email || fallbackInitial || 'B').trim().charAt(0).toUpperCase() || 'B';
+        const pic = a.picture ? String(a.picture).trim() : '';
+        if (hideWhenSignedOut) el.style.display = 'inline-flex';
+        el.innerHTML = '';
+        if (/^(?:data:image\/|https:\/\/)/i.test(pic)) {
+          const img = document.createElement('img');
+          img.src = pic;
+          img.referrerPolicy = 'no-referrer';
+          img.alt = a.name || 'Account';
+          img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;';
+          img.onerror = () => {
+            el.innerHTML = '';
+            el.textContent = initial;
+          };
+          el.appendChild(img);
+        } else {
+          el.textContent = initial;
+        }
+      }
+
       function renderAuthHeaderButton() {
         const lbl = $('header-account-label');
         const btn = $('header-account-btn');
+        const hdrAv = $('header-account-avatar');
         const sbName = $('sidebar-account-name');
         const sbSub = $('sidebar-account-sub');
         const sbAv = $('sidebar-account-avatar');
+        const phAv = $('phone-account-initial');
         const stLbl = $('settings-auth-status-label');
         const a = State.auth && State.auth.signedIn ? State.auth.account : null;
         if (lbl && btn) {
           lbl.textContent = a ? (a.name || a.email || 'Account') : 'Sign in';
-          btn.title = a ? ('Signed in as ' + a.email + ' · Brief Cloud Vault synced · Click to sign out') : 'Sign in or create an account to save & restore API keys';
+          btn.title = a ? ('Signed in as ' + a.email + ' · Brief Cloud Vault synced · Click to view account') : 'Sign in or create an account to save & restore API keys';
         }
+        renderAccountAvatarInto(hdrAv, a, 'B', true);
         if (sbName) sbName.textContent = a ? (a.name || a.email) : 'Sign in to Brief';
         if (sbSub) sbSub.textContent = a ? ('Brief Cloud · API Keys Saved') : 'Save & restore API keys · Brief Cloud';
-        if (sbAv) sbAv.textContent = a && (a.name || a.email) ? String(a.name || a.email).trim().charAt(0).toUpperCase() : 'B';
-        if ($('phone-account-initial')) {
-          $('phone-account-initial').textContent = a && (a.name || a.email) ? String(a.name || a.email).trim().charAt(0).toUpperCase() : 'B';
-        }
+        renderAccountAvatarInto(sbAv, a, 'B', false);
+        renderAccountAvatarInto(phAv, a, 'B', false);
         if (stLbl) {
           stLbl.textContent = a
             ? ('Signed in as ' + a.email + ' · Your API keys and chats are synced to your encrypted Brief Cloud Vault. Sign out to lock history behind 6-digit 2FA.')
@@ -25603,18 +25631,7 @@
             return;
           }
           const av = $('account-modal-avatar');
-          if (av) {
-            av.innerHTML = '';
-            if (a.picture && /^https:\/\//i.test(String(a.picture))) {
-              const img = document.createElement('img');
-              img.src = a.picture;
-              img.alt = a.name || 'Account';
-              img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
-              av.appendChild(img);
-            } else {
-              av.textContent = String(a.name || a.email || 'B').trim().charAt(0).toUpperCase() || 'B';
-            }
-          }
+          renderAccountAvatarInto(av, a, 'B', false);
           if ($('account-modal-name')) $('account-modal-name').textContent = a.name || a.email || 'Brief User';
           if ($('account-modal-email')) $('account-modal-email').textContent = a.email || '';
           if ($('account-modal-provider')) {
@@ -26271,9 +26288,9 @@
         const hero = $('live-idle-hero');
         if (!feed || !hero) return;
         const hasVideo = LiveState.cameraOn || LiveState.screenShareOn;
-        if (hasVideo || !LiveState.turns.length) {
+        if (hasVideo || !LiveState.subtitlesOn || !LiveState.turns.length) {
           feed.classList.remove('visible');
-          hero.style.display = hasVideo ? 'none' : 'flex';
+          hero.style.display = (hasVideo || LiveState.subtitlesOn) ? 'none' : 'flex';
           return;
         }
         hero.style.display = 'none';
@@ -26555,102 +26572,167 @@
       }
 
       function drawLiveAuraSurface(targetCtx, lw, lh, phaseName, amp) {
-        const isListen = phaseName === 'listening';
-        const isSearch = phaseName === 'researching' || phaseName === 'thinking' || phaseName === 'controlling';
-        const pal = isListen ? {
-          deep: '#0e1422',
-          mid: 'rgba(148, 163, 184, 0.84)',
-          bright: 'rgba(241, 245, 249, 0.96)',
-          crest: 'rgba(255, 255, 255, 0.98)',
-          lobeA: 'rgba(255, 255, 255, 0.42)',
-          lobeB: 'rgba(203, 213, 225, 0.34)'
-        } : (isSearch ? {
-          deep: '#08061a',
-          mid: 'rgba(99, 102, 241, 0.86)',
-          bright: 'rgba(167, 139, 250, 0.96)',
-          crest: 'rgba(224, 231, 255, 0.96)',
-          lobeA: 'rgba(139, 92, 246, 0.56)',
-          lobeB: 'rgba(56, 189, 248, 0.40)'
-        } : {
-          deep: '#030816',
-          mid: 'rgba(29, 78, 216, 0.88)',
-          bright: 'rgba(56, 189, 248, 0.96)',
-          crest: 'rgba(186, 230, 253, 0.98)',
-          lobeA: 'rgba(37, 99, 235, 0.58)',
-          lobeB: 'rgba(14, 165, 233, 0.46)'
-        });
+        if (!LiveState.dotVis) {
+          LiveState.dotVis = {
+            barMorph: 0,
+            orbitMorph: 0,
+            colorMix: 0,
+            rotX: 0.4,
+            rotY: 0.8,
+            rotZ: 0.2,
+            vx: 0.92,
+            vy: 1.38,
+            vz: -0.68,
+            tx: 0.92,
+            ty: 1.38,
+            tz: -0.68,
+            axisTimer: 0,
+            bars: [0, 0, 0]
+          };
+        }
+        const dv = LiveState.dotVis;
+        const isBriefSpeak = phaseName === 'speaking';
+        const isSearching = phaseName === 'researching' || phaseName === 'thinking' || phaseName === 'controlling';
+        const isUserVoice = phaseName === 'listening' && !LiveState.micMuted && amp > 0.14;
 
-        const baseLens = targetCtx.createRadialGradient(lw * 0.42, lh * 0.28, 3, lw * 0.5, lh * 0.58, lw * 0.72);
-        baseLens.addColorStop(0, isListen ? '#1e293b' : (isSearch ? '#16133a' : '#091a3e'));
-        baseLens.addColorStop(0.58, pal.deep);
-        baseLens.addColorStop(1, '#02040a');
-        targetCtx.fillStyle = baseLens;
-        targetCtx.fillRect(0, 0, lw, lh);
+        const targetOrbit = isSearching ? 1 : 0;
+        const targetBar = isSearching
+          ? 0
+          : (isBriefSpeak
+            ? Math.max(0.24, Math.min(1, 0.20 + amp * 1.35))
+            : (isUserVoice ? Math.max(0.16, Math.min(1, (amp - 0.12) * 2.15)) : 0));
+        const targetColorMix = isBriefSpeak ? 1 : 0;
+
+        dv.orbitMorph += (targetOrbit - dv.orbitMorph) * (targetOrbit > dv.orbitMorph ? 0.11 : 0.14);
+        dv.barMorph += (targetBar - dv.barMorph) * (targetBar > dv.barMorph ? 0.22 : 0.12);
+        dv.colorMix += (targetColorMix - dv.colorMix) * 0.12;
+
+        // Pick smooth random 3D rotational velocities while searching
+        dv.axisTimer += 1;
+        if (isSearching && dv.axisTimer % 120 === 0) {
+          const randSign = () => (Math.random() < 0.5 ? -1 : 1);
+          dv.tx = (0.5 + Math.random() * 1.3) * randSign();
+          dv.ty = (0.6 + Math.random() * 1.4) * randSign();
+          dv.tz = (0.4 + Math.random() * 1.1) * randSign();
+        }
+        dv.vx += (dv.tx - dv.vx) * 0.035;
+        dv.vy += (dv.ty - dv.vy) * 0.035;
+        dv.vz += (dv.tz - dv.vz) * 0.035;
+
+        const spinScale = 0.022 * (0.25 + 0.95 * dv.orbitMorph);
+        dv.rotX += dv.vx * spinScale;
+        dv.rotY += dv.vy * spinScale;
+        dv.rotZ += dv.vz * spinScale;
+
+        const cx = lw * 0.5;
+        const cy = lh * 0.5;
+        const dotR = Math.max(4.4, Math.min(lw * 0.095, lh * 0.155));
+        const alignSpread = Math.min(lw * 0.27, dotR * 3.15);
+        const orbitRadius = Math.min(lw, lh) * (0.31 + 0.09 * dv.orbitMorph);
+
+        const targetBarH = [
+          dotR * 2 + (lh * 0.56) * dv.barMorph * (0.58 + 0.42 * Math.abs(Math.sin(LiveState.wavePhase * 3.4 + 0.2))),
+          dotR * 2 + (lh * 0.72) * dv.barMorph * (0.68 + 0.32 * Math.abs(Math.cos(LiveState.wavePhase * 2.9 + 1.1))),
+          dotR * 2 + (lh * 0.56) * dv.barMorph * (0.55 + 0.45 * Math.abs(Math.sin(LiveState.wavePhase * 3.8 + 2.3)))
+        ];
+        for (let i = 0; i < 3; i += 1) {
+          dv.bars[i] += (targetBarH[i] - dv.bars[i]) * 0.26;
+        }
 
         targetCtx.save();
         targetCtx.globalCompositeOperation = 'lighter';
-        const lobes = [
-          { cx: 0.5 + 0.24 * Math.sin(LiveState.wavePhase * 0.72), cy: 0.78, r: 0.56, col: pal.lobeA },
-          { cx: 0.48 - 0.22 * Math.cos(LiveState.wavePhase * 0.62), cy: 0.66, r: 0.46 + amp * 0.12, col: pal.lobeB }
-        ];
-        for (const lb of lobes) {
-          const gx = lw * lb.cx;
-          const gy = lh * lb.cy;
-          const gr = lw * lb.r;
-          const rg = targetCtx.createRadialGradient(gx, gy, 2, gx, gy, gr);
-          rg.addColorStop(0, lb.col);
-          rg.addColorStop(0.55, lb.col.replace(/[\d.]+\)$/, '0.16)'));
-          rg.addColorStop(1, 'rgba(0,0,0,0)');
-          targetCtx.fillStyle = rg;
-          targetCtx.fillRect(0, 0, lw, lh);
+
+        const cxX = Math.cos(dv.rotX), sxX = Math.sin(dv.rotX);
+        const cxY = Math.cos(dv.rotY), sxY = Math.sin(dv.rotY);
+        const cxZ = Math.cos(dv.rotZ), sxZ = Math.sin(dv.rotZ);
+
+        // Compute 3D orbital nodes & blend cleanly with the aligned center 3-dot row
+        const nodes = [];
+        for (let i = 0; i < 3; i += 1) {
+          const baseX = (i - 1) * alignSpread;
+          const ang = (i * (Math.PI * 2)) / 3 + LiveState.wavePhase * 1.45;
+          let ox = Math.cos(ang) * orbitRadius;
+          let oy = Math.sin(ang) * orbitRadius * 0.72;
+          let oz = Math.sin(ang * 1.5 + i) * orbitRadius * 0.58;
+
+          // 3D random-axis rotation
+          const y1 = oy * cxX - oz * sxX;
+          const z1 = oy * sxX + oz * cxX;
+          const x2 = ox * cxY + z1 * sxY;
+          const z2 = -ox * sxY + z1 * cxY;
+          const x3 = x2 * cxZ - y1 * sxZ;
+          const y3 = x2 * sxZ + y1 * cxZ;
+
+          const x = baseX * (1 - dv.orbitMorph) + x3 * dv.orbitMorph;
+          const y = 0 * (1 - dv.orbitMorph) + y3 * dv.orbitMorph;
+          const z = z2 * dv.orbitMorph;
+          const persp = 1 + (z / Math.max(40, orbitRadius * 2.4)) * 0.26;
+          const barH = Math.max(dotR * 2, dv.bars[i] * (1 - dv.orbitMorph * 0.92) + (dotR * 2) * (dv.orbitMorph * 0.92));
+
+          nodes.push({ idx: i, px: cx + x, py: cy + y, z, r: dotR * Math.max(0.76, Math.min(1.24, persp)), h: barH });
         }
 
-        for (let layer = 0; layer < 4; layer += 1) {
-          const sp = 0.72 + layer * 0.22;
-          const base = lh * (0.80 - layer * 0.042);
-          const wAmp = (6.5 + amp * 24) * (1 - layer * 0.11);
+        // Gentle connecting light beam as circles realign from search back into talking spectrum
+        if (dv.orbitMorph > 0.04 && dv.orbitMorph < 0.72) {
+          targetCtx.save();
+          targetCtx.strokeStyle = 'rgba(147, 197, 253, ' + ((1 - dv.orbitMorph / 0.72) * 0.42).toFixed(3) + ')';
+          targetCtx.lineWidth = 2;
           targetCtx.beginPath();
-          targetCtx.moveTo(0, lh);
-          for (let x = 0; x <= lw; x += 1) {
-            const env = Math.sin((x / lw) * Math.PI);
-            const s1 = Math.sin(x * (0.024 + layer * 0.005) + LiveState.wavePhase * sp + layer * 1.15);
-            const s2 = Math.cos(x * 0.015 - LiveState.wavePhase * (sp * 0.7) + layer * 1.9);
-            const s3 = Math.sin(x * 0.048 + LiveState.wavePhase * 1.1 - layer * 0.7) * 0.3;
-            const y = base - ((s1 * 0.55 + s2 * 0.35 + s3 * 0.25) * 0.42 + 0.48) * wAmp * env;
-            targetCtx.lineTo(x, y);
+          targetCtx.moveTo(nodes[0].px, nodes[0].py);
+          targetCtx.lineTo(nodes[1].px, nodes[1].py);
+          targetCtx.lineTo(nodes[2].px, nodes[2].py);
+          targetCtx.stroke();
+          targetCtx.restore();
+        }
+
+        nodes.sort((a, b) => a.z - b.z);
+        const bm = dv.colorMix;
+        for (const n of nodes) {
+          const w = n.r * 2;
+          const h = Math.max(w, n.h);
+          const x0 = n.px - w * 0.5;
+          const y0 = n.py - h * 0.5;
+
+          // Subtle luminous aura halo
+          const glowR = Math.max(w, h) * 0.95;
+          const gGlow = targetCtx.createRadialGradient(n.px, n.py, w * 0.18, n.px, n.py, glowR);
+          if (bm > 0.35) {
+            gGlow.addColorStop(0, 'rgba(96, 165, 250, ' + (0.40 * bm + 0.14).toFixed(3) + ')');
+            gGlow.addColorStop(0.6, 'rgba(30, 58, 138, 0.16)');
+          } else {
+            gGlow.addColorStop(0, isSearching ? 'rgba(226, 232, 240, 0.34)' : 'rgba(255, 255, 255, 0.28)');
           }
-          targetCtx.lineTo(lw, lh);
-          targetCtx.closePath();
-          const wg = targetCtx.createLinearGradient(0, base - wAmp * 1.3, 0, lh);
-          wg.addColorStop(0, layer === 3 ? pal.crest : (layer >= 2 ? pal.bright : pal.mid));
-          wg.addColorStop(1, pal.deep);
-          targetCtx.fillStyle = wg;
-          targetCtx.globalAlpha = layer === 0 ? 0.28 : (layer === 1 ? 0.42 : (layer === 2 ? 0.62 : 0.80));
+          gGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          targetCtx.fillStyle = gGlow;
+          targetCtx.beginPath();
+          targetCtx.arc(n.px, n.py, glowR, 0, Math.PI * 2);
           targetCtx.fill();
 
-          if (layer === 3) {
-            targetCtx.beginPath();
-            for (let x = 0; x <= lw; x += 1) {
-              const env = Math.sin((x / lw) * Math.PI);
-              const s1 = Math.sin(x * (0.024 + layer * 0.005) + LiveState.wavePhase * sp + layer * 1.15);
-              const s2 = Math.cos(x * 0.015 - LiveState.wavePhase * (sp * 0.7) + layer * 1.9);
-              const s3 = Math.sin(x * 0.048 + LiveState.wavePhase * 1.1 - layer * 0.7) * 0.3;
-              const y = base - ((s1 * 0.55 + s2 * 0.35 + s3 * 0.25) * 0.42 + 0.48) * wAmp * env;
-              if (x === 0) targetCtx.moveTo(x, y); else targetCtx.lineTo(x, y);
-            }
-            targetCtx.strokeStyle = pal.crest;
-            targetCtx.lineWidth = 1.5;
-            targetCtx.globalAlpha = 0.90;
-            targetCtx.stroke();
+          // Pure white pill/circle (user) <-> Blue + White + Navy spectrum (Brief)
+          if (bm > 0.08) {
+            const bg = targetCtx.createLinearGradient(0, y0, 0, y0 + h);
+            bg.addColorStop(0, '#ffffff');
+            bg.addColorStop(0.32, '#60a5fa');
+            bg.addColorStop(0.68, '#1d4ed8');
+            bg.addColorStop(1, '#091a4a');
+            targetCtx.fillStyle = bg;
+          } else {
+            targetCtx.fillStyle = isSearching ? '#f8fafc' : '#ffffff';
           }
+          targetCtx.globalAlpha = LiveState.micMuted && !isBriefSpeak && !isSearching ? 0.38 : 0.96;
+          targetCtx.beginPath();
+          if (typeof targetCtx.roundRect === 'function') {
+            targetCtx.roundRect(x0, y0, w, h, n.r);
+          } else {
+            targetCtx.arc(n.px, n.py, n.r, 0, Math.PI * 2);
+          }
+          targetCtx.fill();
         }
         targetCtx.restore();
-        return pal;
       }
 
       function renderLiveAuraFrame(now) {
         if (!LiveState.active) { LiveState.rafId = 0; return; }
-        // Slow oceanic swell speed like the sea
         LiveState.wavePhase += 0.016;
 
         let targetLvl = 0.12;
@@ -26671,29 +26753,21 @@
         } else if (LiveState.phase === 'speaking' && LiveState.ttsEnvelope && LiveState._htmlAudio) {
           const curSec = Number(LiveState._htmlAudio.currentTime) || 0;
           const envIdx = Math.min(LiveState.ttsEnvelope.length - 1, Math.max(0, Math.floor(curSec * 60)));
-          targetLvl = Math.max(0.14, Math.min(1, (LiveState.ttsEnvelope[envIdx] || 0.25) * 5.2));
+          targetLvl = Math.max(0.16, Math.min(1, (LiveState.ttsEnvelope[envIdx] || 0.28) * 5.2));
         } else if (LiveState.phase === 'speaking' && !LiveState.ttsAnalyser) {
-          targetLvl = 0.36 + 0.16 * Math.sin(LiveState.wavePhase * 1.6);
+          targetLvl = 0.42 + 0.18 * Math.sin(LiveState.wavePhase * 1.8);
         } else if (LiveState.micMuted) {
           targetLvl = 0.08;
         }
-        const lerpRate = targetLvl > LiveState.smoothLevel ? 0.24 : 0.07;
+        const lerpRate = targetLvl > LiveState.smoothLevel ? 0.24 : 0.08;
         LiveState.smoothLevel += (targetLvl - LiveState.smoothLevel) * lerpRate;
-
-        const m = LiveState.morph;
-        let morphRawT = 1;
-        let morphEase = 1;
-        if (m && m.active) {
-          morphRawT = Math.min(1, Math.max(0, (now - m.startAt) / (m.duration || 520)));
-          morphEase = 1 - Math.pow(1 - morphRawT, 3);
-        }
 
         const cvs = $('live-aura-canvas');
         if (cvs) {
           const rect = cvs.getBoundingClientRect();
           const lw = Math.max(80, Math.round(rect.width || 122));
-          const lh = Math.max(40, Math.round(rect.height || 62));
-          const dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
+          const lh = Math.max(40, Math.round(rect.height || 58));
+          const dpr = Math.max(2, Math.min(4, (window.devicePixelRatio || 1) * 1.75));
           const pw = Math.round(lw * dpr);
           const ph = Math.round(lh * dpr);
           if (cvs.width !== pw || cvs.height !== ph) { cvs.width = pw; cvs.height = ph; }
@@ -26701,66 +26775,11 @@
           ctx.save();
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           ctx.clearRect(0, 0, lw, lh);
-          const amp = LiveState.smoothLevel;
-
-          if (m && m.active && morphRawT < 1) {
-            drawLiveAuraSurface(ctx, lw, lh, m.fromPhase, amp);
-            if (_liveAuraMorphCanvas.width !== pw || _liveAuraMorphCanvas.height !== ph) {
-              _liveAuraMorphCanvas.width = pw;
-              _liveAuraMorphCanvas.height = ph;
-            }
-            _liveAuraMorphCtx.save();
-            _liveAuraMorphCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            _liveAuraMorphCtx.globalCompositeOperation = 'source-over';
-            _liveAuraMorphCtx.clearRect(0, 0, lw, lh);
-            const toPal = drawLiveAuraSurface(_liveAuraMorphCtx, lw, lh, m.toPhase, amp);
-
-            // Feathered radial circle expansion from small center circle to full pill
-            const cx = lw * 0.5;
-            const cy = lh * 0.56;
-            const maxR = Math.hypot(lw, lh) * 0.72;
-            const curR = 2 + (maxR - 2) * morphEase;
-            const feather = Math.max(12, maxR * 0.26);
-            const innerR = Math.max(0, curR - feather);
-            const maskG = _liveAuraMorphCtx.createRadialGradient(cx, cy, innerR, cx, cy, curR + feather * 0.35);
-            maskG.addColorStop(0, 'rgba(255,255,255,1)');
-            maskG.addColorStop(0.68, 'rgba(255,255,255,0.92)');
-            maskG.addColorStop(1, 'rgba(255,255,255,0)');
-            _liveAuraMorphCtx.globalCompositeOperation = 'destination-in';
-            _liveAuraMorphCtx.fillStyle = maskG;
-            _liveAuraMorphCtx.fillRect(0, 0, lw, lh);
-            _liveAuraMorphCtx.restore();
-
-            ctx.drawImage(_liveAuraMorphCanvas, 0, 0, lw, lh);
-
-            // Luminous expanding circle wavefront edge
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.strokeStyle = toPal.crest;
-            ctx.globalAlpha = Math.max(0, (1 - morphRawT) * 0.76);
-            ctx.lineWidth = 2.2 * (1 - morphRawT * 0.45);
-            ctx.beginPath();
-            ctx.arc(cx, cy, curR, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-          } else {
-            if (m && m.active) m.active = false;
-            drawLiveAuraSurface(ctx, lw, lh, LiveState.phase, amp);
-          }
-
-          // 3D optical glass upper specular crescent & Fresnel edge
-          const specG = ctx.createLinearGradient(lw * 0.2, 0, lw * 0.7, lh * 0.46);
-          specG.addColorStop(0, 'rgba(255, 255, 255, 0.30)');
-          specG.addColorStop(0.5, 'rgba(255, 255, 255, 0.06)');
-          specG.addColorStop(1, 'rgba(255, 255, 255, 0)');
-          ctx.fillStyle = specG;
-          ctx.beginPath();
-          ctx.ellipse(lw * 0.44, lh * 0.20, lw * 0.36, lh * 0.16, -0.14, 0, Math.PI * 2);
-          ctx.fill();
+          drawLiveAuraSurface(ctx, lw, lh, LiveState.phase, LiveState.smoothLevel);
           ctx.restore();
         }
 
-        // Solid opaque backdrop glow on full-screen canvas when camera is off (smoothly cross-faded)
+        // Solid opaque backdrop glow on full-screen canvas when camera is off
         const bgCvs = $('live-ambient-bg-canvas');
         if (bgCvs && !LiveState.cameraOn && !LiveState.screenShareOn) {
           const rect = bgCvs.getBoundingClientRect();
@@ -26769,36 +26788,17 @@
           if (bgCvs.width !== bw || bgCvs.height !== bh) { bgCvs.width = bw; bgCvs.height = bh; }
           const bctx = bgCvs.getContext('2d');
           bctx.clearRect(0, 0, bw, bh);
-          const paintBgTint = (phName, alphaMul) => {
-            if (alphaMul <= 0.01) return;
-            const bgG = bctx.createRadialGradient(
-              bw * (0.5 + 0.05 * Math.sin(LiveState.wavePhase * 0.35)),
-              bh * 0.96,
-              20,
-              bw * 0.5,
-              bh * 0.78,
-              Math.max(bw, bh) * 0.72
-            );
-            if (phName === 'listening') {
-              bgG.addColorStop(0, `rgba(226, 232, 240, ${(0.16 * alphaMul).toFixed(3)})`);
-              bgG.addColorStop(0.55, `rgba(148, 163, 184, ${(0.08 * alphaMul).toFixed(3)})`);
-            } else if (phName === 'researching' || phName === 'thinking' || phName === 'controlling') {
-              bgG.addColorStop(0, `rgba(124, 58, 237, ${(0.24 * alphaMul).toFixed(3)})`);
-              bgG.addColorStop(0.55, `rgba(56, 189, 248, ${(0.10 * alphaMul).toFixed(3)})`);
-            } else {
-              bgG.addColorStop(0, `rgba(37, 99, 235, ${(0.28 * alphaMul).toFixed(3)})`);
-              bgG.addColorStop(0.55, `rgba(56, 189, 248, ${(0.11 * alphaMul).toFixed(3)})`);
-            }
-            bgG.addColorStop(1, 'rgba(0, 0, 0, 0)');
-            bctx.fillStyle = bgG;
-            bctx.fillRect(0, 0, bw, bh);
-          };
-          if (m && m.active && morphRawT < 1) {
-            paintBgTint(m.fromPhase, 1 - morphEase);
-            paintBgTint(m.toPhase, morphEase);
+          const bgG = bctx.createRadialGradient(bw * 0.5, bh * 0.5, 18, bw * 0.5, bh * 0.5, Math.max(bw, bh) * 0.65);
+          if (LiveState.phase === 'speaking') {
+            bgG.addColorStop(0, 'rgba(37, 99, 235, 0.16)');
+            bgG.addColorStop(0.5, 'rgba(15, 23, 42, 0.08)');
           } else {
-            paintBgTint(LiveState.phase, 1);
+            bgG.addColorStop(0, 'rgba(255, 255, 255, 0.05)');
+            bgG.addColorStop(0.5, 'rgba(15, 23, 42, 0.04)');
           }
+          bgG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          bctx.fillStyle = bgG;
+          bctx.fillRect(0, 0, bw, bh);
         }
 
         renderLiveHighlightFrame(now);
@@ -27090,10 +27090,10 @@
           v.lang.toLowerCase().startsWith(langPrefix) &&
           !/naayf|espeak/i.test(String(v.name || ''))
         ));
-        const anyLangMatching = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith(langPrefix));
+        const anySafeVoice = voices.filter((v) => !/naayf|espeak/i.test(String(v.name || '')));
         const matching = cleanMatching.length
           ? cleanMatching
-          : (softLangMatching.length ? softLangMatching : (anyLangMatching.length ? anyLangMatching : (voices.length ? voices : [])));
+          : (softLangMatching.length ? softLangMatching : anySafeVoice);
         if (!matching.length) {
           triggerReveal(estSpeechMs);
           return;
@@ -27194,6 +27194,12 @@
       async function sendLiveUserTurn(promptText) {
         const text = String(promptText || '').trim();
         if (!LiveState.active || LiveState.sendingTurn || (!text && !LiveState.cameraOn && !LiveState.screenShareOn)) return;
+        const normPrompt = text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
+        if (normPrompt && LiveState._lastSentNorm === normPrompt && (Date.now() - (LiveState._lastSentAt || 0)) < 1400) {
+          return;
+        }
+        LiveState._lastSentNorm = normPrompt;
+        LiveState._lastSentAt = Date.now();
         const limitLine = "You've reached your usage limit. we can talk again in about 3 hours (depending on the time and the use)";
         if (isUsageLimitReached()) {
           LiveState.sendingTurn = true;
@@ -28015,6 +28021,8 @@
         stopLiveSpeechOutput();
         LiveState.sendingTurn = false;
         LiveState.controlling = false;
+        LiveState.speakingUntilTs = 0;
+        LiveState.lastSpokenEndedAt = 0;
         LiveState.liveCommittedText = '';
         LiveState.liveInterimText = '';
         if (api && api.abortLiveMode) api.abortLiveMode().catch(() => {});
@@ -28079,10 +28087,13 @@
         LiveState._ttsWarned = false;
         LiveState._searchSoundActive = false;
         LiveState.lastCaptionSyncMs = 0;
+        LiveState.subtitlesOn = false;
         const typeBar = $('live-type-bar');
         if (typeBar) typeBar.classList.remove('visible');
         const subBtn = $('live-subtitle-btn');
-        if (subBtn) subBtn.classList.toggle('is-active', !!LiveState.subtitlesOn);
+        if (subBtn) subBtn.classList.toggle('is-active', false);
+        const scrInit = $('live-mode-screen');
+        if (scrInit) scrInit.classList.remove('subtitles-docked');
         const rc = $('live-research-card');
         if (rc) rc.classList.remove('visible');
         showLiveCaption('', false);
@@ -28202,6 +28213,9 @@
         if (subBtn) subBtn.addEventListener('click', () => {
           LiveState.subtitlesOn = !LiveState.subtitlesOn;
           subBtn.classList.toggle('is-active', LiveState.subtitlesOn);
+          const scr = $('live-mode-screen');
+          if (scr) scr.classList.toggle('subtitles-docked', !!LiveState.subtitlesOn);
+          renderLiveTranscriptFeed();
           if (!LiveState.subtitlesOn && !LiveState.silentMode && !LiveState.cameraOn && !LiveState.screenShareOn && !LiveState.controlling) showLiveCaption('', false);
           else if (LiveState.lastResponseText) showLiveCaption(LiveState.lastResponseText, false);
           else pushLiveOrbSync();
@@ -28380,10 +28394,7 @@
             const rd = $('live-research-domains');
             const rt = $('live-research-thumbs');
             if (info.status === 'searching' || info.status === 'results') {
-              if (info.status === 'searching' && !LiveState._searchSoundActive) {
-                LiveState._searchSoundActive = true;
-                playLiveUiSound('search-start');
-              }
+              LiveState._searchSoundActive = info.status === 'searching';
               setLivePhase('researching');
               if (rc) rc.classList.add('visible');
               if (rq) rq.textContent = info.query ? ('Searching: ' + info.query) : 'Searching web sources…';
@@ -28413,10 +28424,7 @@
                 }
               }
             } else if (info.status === 'done') {
-              if (LiveState._searchSoundActive) {
-                LiveState._searchSoundActive = false;
-                playLiveUiSound('search-done');
-              }
+              LiveState._searchSoundActive = false;
               setTimeout(() => { if (rc) rc.classList.remove('visible'); }, 2200);
             }
           });

@@ -49,6 +49,37 @@ function verifyPassword(password, salt, expectedHashHex) {
   }
 }
 
+function timingSafeHexEqual(aHex, bHex) {
+  try {
+    const a = Buffer.from(String(aHex || ''), 'utf8');
+    const b = Buffer.from(String(bHex || ''), 'utf8');
+    return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch (_) {
+    return false;
+  }
+}
+
+async function fetchAvatarAsDataUrl(rawUrl) {
+  const url = String(rawUrl || '').trim();
+  if (!/^https:\/\//i.test(url)) return '';
+  const hiResUrl = url.replace(/=s\d+-c\b/i, '=s256-c');
+  const ac = new AbortController();
+  const t = setTimeout(() => { try { ac.abort(); } catch (_) {} }, 6000);
+  try {
+    const r = await fetch(hiResUrl, { signal: ac.signal });
+    if (!r.ok) return '';
+    const ct = String(r.headers.get('content-type') || 'image/jpeg').split(';')[0].trim().toLowerCase();
+    if (!ct.startsWith('image/')) return '';
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length <= 100 || buf.length > 512000) return '';
+    return `data:${ct};base64,${buf.toString('base64')}`;
+  } catch (_) {
+    return '';
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 function build2faEmailHtml(userName, code) {
   const safeName = String(userName || 'there')
     .replace(/&/g, '&amp;')
@@ -472,11 +503,28 @@ class AuthManager {
     this.settingsStore.set(patch);
   }
 
+  async _refreshAccountAvatarIfNeeded(accId) {
+    if (!accId || this._refreshingAvatarId === accId) return;
+    this._refreshingAvatarId = accId;
+    try {
+      const acc = this.data.accounts.find((a) => a.id === accId);
+      if (!acc || !acc.picture || !/^https:\/\//i.test(acc.picture)) return;
+      const dataUrl = await fetchAvatarAsDataUrl(acc.picture);
+      if (dataUrl) {
+        acc.picture = dataUrl;
+        this._save();
+      }
+    } catch (_) { /* keep existing */ }
+  }
+
   status() {
     this._load();
     const acc = this.data.currentAccountId
       ? this.data.accounts.find((a) => a.id === this.data.currentAccountId) || null
       : null;
+    if (acc && acc.picture && /^https:\/\//i.test(acc.picture)) {
+      this._refreshAccountAvatarIfNeeded(acc.id).catch(() => {});
+    }
     return {
       signedIn: !!acc,
       hasAccounts: this.data.accounts.length > 0,
@@ -698,9 +746,10 @@ class AuthManager {
       const p3Uri = readAssetUri('assets/news-v107-themes.png', 'image/png');
       const userName = esc((profile && profile.name) || 'Friend');
       const userEmail = esc((profile && profile.email) || '');
-      const avatarPic = profile && profile.picture && /^https:\/\//i.test(profile.picture) ? esc(profile.picture) : '';
+      const rawPic = profile && profile.picture ? String(profile.picture) : '';
+      const avatarPic = /^(?:data:image\/|https:\/\/)/i.test(rawPic) ? esc(rawPic) : '';
       const initial = esc((userName || 'B').trim().charAt(0).toUpperCase());
-      return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Successfully logged into Brief</title>
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Successfully logged into Brief v2.2.8</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse 75% 48% at 50% 0%,rgba(37,99,235,0.28),transparent 65%),radial-gradient(circle at 84% 82%,rgba(16,185,129,0.14),transparent 52%),#060913;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
@@ -711,7 +760,7 @@ class AuthManager {
   .brand-row img.logo{width:28px;height:28px;border-radius:7px}
   .brand-row img.word{height:20px;width:auto}
   .user-hero{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:14px}
-  .avatar{width:62px;height:62px;border-radius:50%;border:2px solid #4ade80;object-fit:cover;background:linear-gradient(135deg,#2563eb,#4f46e5);display:inline-flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#fff;animation:checkGlow 2.4s ease-in-out infinite}
+  .avatar{width:66px;height:66px;border-radius:50%;border:2.5px solid #4ade80;object-fit:cover;background:linear-gradient(135deg,#2563eb,#4f46e5);display:inline-flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#fff;animation:checkGlow 2.4s ease-in-out infinite}
   h1{margin:6px 0 8px;font-size:28px;font-weight:800;letter-spacing:-.02em;color:#fff}
   .sub{margin:0 auto 22px;max-width:560px;font-size:15px;line-height:1.6;color:#cbd5e1}
   .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:10px 0 22px}
@@ -721,17 +770,29 @@ class AuthManager {
   .pill{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:13.5px;font-weight:700;box-shadow:0 10px 26px rgba(37,99,235,.38)}
   @media(max-width:640px){.gallery{grid-template-columns:1fr}.tile img{height:140px}h1{font-size:22px}}
 </style></head><body><div class="card">
-  <div class="brand-row">${logoUri ? `<img class="logo" src="${logoUri}" alt="Brief">` : ''}${wordmarkUri ? `<img class="word" src="${wordmarkUri}" alt="Brief">` : '<strong>Brief</strong>'}<span style="color:#4ade80;font-size:12px;font-weight:700;">● Authenticated</span></div>
-  <div class="user-hero">${avatarPic ? `<img class="avatar" src="${avatarPic}" alt="${userName}">` : `<span class="avatar">${initial}</span>`}</div>
-  <h1>Successfully logged into Brief!</h1>
+  <div class="brand-row">${logoUri ? `<img class="logo" src="${logoUri}" alt="Brief">` : ''}${wordmarkUri ? `<img class="word" src="${wordmarkUri}" alt="Brief">` : '<strong>Brief</strong>'}<span style="color:#4ade80;font-size:12px;font-weight:700;">● Verified · v2.2.8</span></div>
+  <div class="user-hero">${avatarPic ? `<img class="avatar" src="${avatarPic}" referrerpolicy="no-referrer" alt="${userName}">` : `<span class="avatar">${initial}</span>`}</div>
+  <h1>Successfully logged into Brief v2.2.8!</h1>
   <p class="sub">Welcome, <strong>${userName}</strong>${userEmail ? ` (${userEmail})` : ''} — enjoy the fantastic, work-free, and subscription-free work as long as you have quota in your API key.</p>
   <div class="gallery">
-    <div class="tile">${p1Uri ? `<img src="${p1Uri}" alt="Brief Mobile & Code">` : ''}<div class="tile-cap">Brief Code on Desktop &amp; Phone</div></div>
-    <div class="tile">${p2Uri ? `<img src="${p2Uri}" alt="Brief Live Eyes & Voice">` : ''}<div class="tile-cap">HD Live Eyes &amp; Highlight</div></div>
-    <div class="tile">${p3Uri ? `<img src="${p3Uri}" alt="Multi-Provider Themes">` : ''}<div class="tile-cap">Bring Your Own API Key Vault</div></div>
+    <div class="tile">${p1Uri ? `<img src="${p1Uri}" alt="Brief Code Codex Parity">` : ''}<div class="tile-cap">Brief Code · Codex &amp; Claude Code Parity</div></div>
+    <div class="tile">${p2Uri ? `<img src="${p2Uri}" alt="New 3-Dot Live Mode">` : ''}<div class="tile-cap">New 3-Dot Live Mode + 3D Search Orbit</div></div>
+    <div class="tile">${p3Uri ? `<img src="${p3Uri}" alt="Brief Cloud Vault">` : ''}<div class="tile-cap">Encrypted Brief Cloud Vault</div></div>
   </div>
   <div class="pill">✓ Signed in as ${userName} · You can close this tab and return to Brief</div>
 </div></body></html>`;
+    };
+
+    const writeSecureHtml = (res, statusCode, html) => {
+      res.writeHead(statusCode, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'no-referrer',
+        'Content-Security-Policy': "default-src 'none'; img-src data: https://*.googleusercontent.com; style-src 'unsafe-inline';"
+      });
+      res.end(html);
     };
 
     return await new Promise((resolve) => {
@@ -749,13 +810,11 @@ class AuthManager {
           const code = reqUrl.searchParams.get('code');
           const gotState = reqUrl.searchParams.get('state');
           if (errParam) {
-            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-            res.end(resultHtml('Google Sign-In Canceled', 'Authentication was canceled (' + errParam.replace(/</g, '') + '). You can close this tab and return to Brief.', false));
+            writeSecureHtml(res, 200, resultHtml('Google Sign-In Canceled', 'Authentication was canceled (' + errParam.replace(/</g, '') + '). You can close this tab and return to Brief.', false));
             return finish({ ok: false, canceled: true, error: 'Google Sign-In was canceled.' });
           }
-          if (!code || gotState !== state) {
-            res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
-            res.end(resultHtml('Verification Mismatch', 'Invalid OAuth callback state. Please close this tab and try again inside Brief.', false));
+          if (!code || !timingSafeHexEqual(gotState, state)) {
+            writeSecureHtml(res, 400, resultHtml('Verification Mismatch', 'Invalid OAuth callback state. Please close this tab and try again inside Brief.', false));
             return finish({ ok: false, error: 'Google OAuth state verification failed.' });
           }
           const addr = server.address();
@@ -777,8 +836,7 @@ class AuthManager {
           const tokData = await tokRes.json().catch(() => ({}));
           if (!tokRes.ok || !tokData.access_token) {
             const em = tokData.error_description || tokData.error || ('Token exchange HTTP ' + tokRes.status);
-            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-            res.end(resultHtml('Google Sign-In Failed', em, false));
+            writeSecureHtml(res, 200, resultHtml('Google Sign-In Failed', em, false));
             return finish({ ok: false, error: em });
           }
           const uiRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
@@ -786,26 +844,25 @@ class AuthManager {
           });
           const profile = await uiRes.json().catch(() => ({}));
           if (!uiRes.ok || !profile.email) {
-            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-            res.end(resultHtml('Google Profile Unavailable', 'Could not read your Google email profile.', false));
+            writeSecureHtml(res, 200, resultHtml('Google Profile Unavailable', 'Could not read your Google email profile.', false));
             return finish({ ok: false, error: 'Could not read Google account profile.' });
           }
+          const avatarDataUrl = profile.picture ? await fetchAvatarAsDataUrl(profile.picture) : '';
+          const bestPic = avatarDataUrl || profile.picture || '';
           const authOut = await this.signInOrUpWithGoogleProfile({
             email: profile.email,
             name: profile.name || profile.given_name || profile.email.split('@')[0],
-            picture: profile.picture || '',
+            picture: bestPic,
             sub: profile.sub || ''
           });
-          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-          res.end(resultHtml('Successfully logged into Brief!', 'Welcome, ' + String(profile.name || profile.email) + '.', true, profile));
+          writeSecureHtml(res, 200, resultHtml('Successfully logged into Brief v2.2.8!', 'Welcome, ' + String(profile.name || profile.email) + '.', true, Object.assign({}, profile, { picture: bestPic })));
           if (typeof onFocusWindow === 'function') {
             try { onFocusWindow(); } catch (_) {}
           }
           return finish(authOut);
         } catch (e) {
           try {
-            res.writeHead(500, { 'Content-Type': 'text/html; charset=utf-8' });
-            res.end(resultHtml('Sign-In Error', String(e && e.message || e), false));
+            writeSecureHtml(res, 500, resultHtml('Sign-In Error', String(e && e.message || e), false));
           } catch (_) {}
           return finish({ ok: false, error: e && e.message ? e.message : 'Google OAuth callback error.' });
         }
@@ -1013,7 +1070,7 @@ class AuthManager {
     }
     rec.attempts += 1;
     const expected = crypto.createHash('sha256').update(rec.accountId + ':reset:' + cleanCode).digest('hex');
-    if (expected !== rec.codeHash) {
+    if (!timingSafeHexEqual(expected, rec.codeHash)) {
       return { ok: false, error: 'Invalid 6-digit verification code.' };
     }
     this.pendingOtps.delete('reset:' + cleanEmail);
@@ -1048,7 +1105,7 @@ class AuthManager {
     }
     rec.attempts += 1;
     const expected = crypto.createHash('sha256').update(rec.accountId + ':' + cleanCode).digest('hex');
-    if (expected !== rec.codeHash) {
+    if (!timingSafeHexEqual(expected, rec.codeHash)) {
       return { ok: false, error: 'Invalid 6-digit verification code.' };
     }
     this.pendingOtps.delete(cleanEmail);

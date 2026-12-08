@@ -275,7 +275,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=254")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=255")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -561,12 +561,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.2.7"
+        val actualVersionName = pkgInfo?.versionName ?: "2.2.8"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 254
+            pkgInfo?.versionCode ?: 255
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -784,7 +784,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.7")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()
@@ -1057,9 +1057,13 @@ class MainActivity : AppCompatActivity() {
                                         error == SpeechRecognizer.ERROR_SERVER ||
                                         error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ||
                                         error == SpeechRecognizer.ERROR_CLIENT
-                                    if (naturalPause || (transientFailure && transientRetryCount < 4)) {
+                                    if (naturalPause || (liveModeActive && error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) || (transientFailure && transientRetryCount < 4)) {
                                         if (transientFailure) transientRetryCount += 1 else transientRetryCount = 0
-                                        val delayMs = if (naturalPause) 40L else (220L * transientRetryCount)
+                                        val delayMs = when {
+                                            error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> 320L
+                                            naturalPause -> if (liveModeActive) 120L else 40L
+                                            else -> 240L * transientRetryCount
+                                        }
                                         emitJsEvent("voice:state", JSONObject()
                                             .put("state", if (naturalPause) "listening" else "reconnecting")
                                             .put("retry", transientRetryCount))
@@ -1482,19 +1486,24 @@ class MainActivity : AppCompatActivity() {
                                 val errParam = params["error"].orEmpty()
                                 val gotCode = params["code"].orEmpty()
                                 val gotState = params["state"].orEmpty()
+                                val stateMatch = gotState.isNotBlank() && MessageDigest.isEqual(
+                                    gotState.toByteArray(Charsets.UTF_8),
+                                    stateToken.toByteArray(Charsets.UTF_8)
+                                )
                                 val htmlBody = if (errParam.isNotBlank()) {
                                     wasCanceled = true
                                     errMsg = "Google Sign-In was canceled."
                                     "<!DOCTYPE html><html><body style='margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070a12;color:#f8fafc;font-family:sans-serif;'><div style='text-align:center;padding:28px;border-radius:20px;background:#111827;'><h2>Google Sign-In Canceled</h2><p>Return to Brief to try again.</p></div></body></html>"
-                                } else if (gotCode.isBlank() || gotState != stateToken) {
+                                } else if (gotCode.isBlank() || !stateMatch) {
                                     errMsg = "Google OAuth state verification failed."
                                     "<!DOCTYPE html><html><body style='margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070a12;color:#f8fafc;font-family:sans-serif;'><div style='text-align:center;padding:28px;border-radius:20px;background:#111827;'><h2>Verification Failed</h2><p>Return to Brief and try again.</p></div></body></html>"
                                 } else {
                                     code = gotCode
-                                    """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Successfully logged into Brief!</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 80% 45% at 50% 0%,rgba(37,99,235,0.32),transparent 65%),#060913;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.card{width:100%;max-width:440px;padding:30px 22px;border-radius:26px;background:linear-gradient(180deg,rgba(16,23,41,.95),rgba(9,13,24,.98));border:1px solid rgba(148,163,184,.22);text-align:center;box-shadow:0 28px 72px rgba(0,0,0,.78)}.badge{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.16);border:2px solid #4ade80;display:flex;align-items:center;justify-content:center;font-size:28px;color:#4ade80}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 20px}.t{padding:11px 6px;border-radius:14px;background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.1);font-size:11px;font-weight:700;color:#cbd5e1}.pill{display:inline-block;padding:10px 18px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:13px;font-weight:700}</style></head><body><div class='card'><div class='badge'>✓</div><h1 style='margin:0 0 8px;font-size:23px;'>Successfully logged into Brief!</h1><p style='margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;'>Enjoy the fantastic, work-free, and subscription-free work for as long as you have quota in your API key.</p><div class='grid'><div class='t'>Live Eyes</div><div class='t'>Phone Code</div><div class='t'>Brief Vault</div></div><div class='pill'>Returning you to Brief…</div></div></body></html>"""
+                                    """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Successfully logged into Brief v2.2.8!</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 80% 45% at 50% 0%,rgba(37,99,235,0.32),transparent 65%),#060913;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.card{width:100%;max-width:440px;padding:30px 22px;border-radius:26px;background:linear-gradient(180deg,rgba(16,23,41,.95),rgba(9,13,24,.98));border:1px solid rgba(148,163,184,.22);text-align:center;box-shadow:0 28px 72px rgba(0,0,0,.78)}.badge{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.16);border:2px solid #4ade80;display:flex;align-items:center;justify-content:center;font-size:28px;color:#4ade80}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 20px}.t{padding:11px 6px;border-radius:14px;background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.1);font-size:11px;font-weight:700;color:#cbd5e1}.pill{display:inline-block;padding:10px 18px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:13px;font-weight:700}</style></head><body><div class='card'><div class='badge'>✓</div><h1 style='margin:0 0 8px;font-size:23px;'>Successfully logged into Brief v2.2.8!</h1><p style='margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;'>Enjoy the fantastic, work-free, and subscription-free work for as long as you have quota in your API key.</p><div class='grid'><div class='t'>3-Dot Live</div><div class='t'>Codex Parity</div><div class='t'>Brief Vault</div></div><div class='pill'>Returning you to Brief…</div></div></body></html>"""
                                 }
-                                val hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${htmlBody.toByteArray(Charsets.UTF_8).size}\r\nConnection: close\r\n\r\n"
-                                s.getOutputStream().write((hdr + htmlBody).toByteArray(Charsets.UTF_8))
+                                val bodyBytes = htmlBody.toByteArray(Charsets.UTF_8)
+                                val hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store, no-cache, must-revalidate\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Length: ${bodyBytes.size}\r\nConnection: close\r\n\r\n"
+                                s.getOutputStream().write(hdr.toByteArray(Charsets.UTF_8) + bodyBytes)
                             }
                             if (code.isNotBlank() || errMsg.isNotBlank()) break
                         }
@@ -1555,6 +1564,20 @@ class MainActivity : AppCompatActivity() {
                     if (email.isBlank()) {
                         return@withContext JSONObject().put("ok", false).put("error", "Could not read your Google email profile.")
                     }
+                    val rawPic = profile?.optString("picture").orEmpty().trim()
+                    var avatarUrlOrData = rawPic
+                    if (rawPic.startsWith("https://", ignoreCase = true)) {
+                        val hiResPic = rawPic.replace(Regex("=s\\d+-c\\b", RegexOption.IGNORE_CASE), "=s256-c")
+                        runCatching {
+                            fastHttp.newCall(Request.Builder().url(hiResPic).build()).execute().use { pResp ->
+                                val ct = pResp.header("Content-Type").orEmpty().substringBefore(";").trim().lowercase()
+                                val bytes = pResp.body?.bytes()
+                                if (pResp.isSuccessful && ct.startsWith("image/") && bytes != null && bytes.size in 101..512000) {
+                                    avatarUrlOrData = "data:$ct;base64,${Base64.encodeToString(bytes, Base64.NO_WRAP)}"
+                                }
+                            }
+                        }
+                    }
                     runOnUiThread {
                         runCatching {
                             val bringFront = Intent(this@MainActivity, MainActivity::class.java).apply {
@@ -1568,7 +1591,7 @@ class MainActivity : AppCompatActivity() {
                         JSONObject()
                             .put("email", email)
                             .put("name", profile?.optString("name").orEmpty().ifBlank { email.substringBefore("@") })
-                            .put("picture", profile?.optString("picture").orEmpty())
+                            .put("picture", avatarUrlOrData)
                             .put("sub", profile?.optString("sub").orEmpty())
                     )
                 }
@@ -1591,11 +1614,11 @@ class MainActivity : AppCompatActivity() {
                 resolveJsCall(callId, JSONObject().put("ok", false).put("error", "Nothing to speak"))
                 return
             }
-            val isFemaleWanted = Regex("sarah|nova|shimmer|coral|sage|aoede|kore|zephyr|leda|callirrhoe|autonoe|despina|erinome|laomedeia|achernar|gacrux|pulcherrima|vindemiatrix|sulafat", RegexOption.IGNORE_CASE).containsMatchIn(selVoice)
+            val isFemaleWanted = Regex("sarah|nova|shimmer|coral|sage|aoede|kore|zephyr|leda|callirrhoe|autonoe|despina|erinome|laomedeia|achernar|gacrux|pulcherrima|vindemiatrix|sulafat|amy|joanna", RegexOption.IGNORE_CASE).containsMatchIn(selVoice)
             val mappedGeminiVoice = when {
                 selProv == "gemini" && selVoice.isNotBlank() -> selVoice
                 isFemaleWanted -> "Aoede"
-                selVoice == "pNInz6obpgDQGcFmaJgB" || selVoice.equals("onyx", true) -> "Algenib"
+                selVoice == "pNInz6obpgDQGcFmaJgB" || selVoice.equals("onyx", true) || selVoice.equals("Russell", true) -> "Algenib"
                 selVoice == "nPczCjzI2devNBz1zQrb" -> "Umbriel"
                 else -> "Orus"
             }
@@ -1603,6 +1626,11 @@ class MainActivity : AppCompatActivity() {
                 selProv == "openai" && selVoice.isNotBlank() -> selVoice
                 isFemaleWanted -> "nova"
                 else -> "ballad"
+            }
+            val mappedFreeVoice = when {
+                selProv == "free" && selVoice.isNotBlank() && !selVoice.equals("Multilingual", true) -> selVoice
+                isFemaleWanted -> "Amy"
+                else -> "Brian"
             }
             val isShortPreview = text.length <= 160
             val cacheKey = "$rawVoiceId|$text"
@@ -1620,6 +1648,110 @@ class MainActivity : AppCompatActivity() {
                             ttsPreviewCache[cacheKey] = JSONObject(obj.toString())
                         }
                         return obj
+                    }
+                    fun splitTtsChunks(raw: String, maxLen: Int): List<String> {
+                        val out = mutableListOf<String>()
+                        var cur = StringBuilder()
+                        for (w in raw.trim().split(Regex("\\s+"))) {
+                            if (w.isEmpty()) continue
+                            if (cur.length + w.length + 1 > maxLen) {
+                                if (cur.isNotEmpty()) out.add(cur.toString().trim())
+                                cur = StringBuilder(w.take(maxLen))
+                            } else {
+                                if (cur.isNotEmpty()) cur.append(' ')
+                                cur.append(w)
+                            }
+                        }
+                        if (cur.isNotEmpty()) out.add(cur.toString().trim())
+                        return out
+                    }
+                    fun tryFreeBuiltInTtsAndroid(): JSONObject? {
+                        val wantAr = Regex("[\\u0600-\\u06FF]").containsMatchIn(text) || langHint.startsWith("ar", true)
+                        val wantHi = Regex("[\\u0900-\\u097F]").containsMatchIn(text) || langHint.startsWith("hi", true)
+                        val gLang = when {
+                            wantAr -> "ar"
+                            wantHi -> "hi"
+                            langHint.length >= 2 -> langHint.take(2).lowercase()
+                            else -> "en"
+                        }
+                        val seVoice = when {
+                            wantAr -> "Zeina"
+                            wantHi -> "Aditi"
+                            gLang == "en" -> mappedFreeVoice
+                            else -> ""
+                        }
+                        if (seVoice.isNotBlank()) {
+                            val seChunks = splitTtsChunks(text, 420)
+                            val baos = java.io.ByteArrayOutputStream()
+                            var allOk = seChunks.isNotEmpty()
+                            for (ch in seChunks) {
+                                if (myTtsSeq != liveTtsSeq) return JSONObject().put("ok", false).put("aborted", true)
+                                val url = "https://api.streamelements.com/kappa/v2/speech?voice=${URLEncoder.encode(seVoice, "UTF-8")}&text=${URLEncoder.encode(ch, "UTF-8")}"
+                                val req = Request.Builder().url(url).header("User-Agent", "Brief/2.2.8").build()
+                                val call = ttsHttp.newCall(req)
+                                liveTtsCall = call
+                                var gotOk = false
+                                runCatching {
+                                    call.execute().use { resp ->
+                                        val b = resp.body?.bytes()
+                                        if (resp.isSuccessful && b != null && b.size > 160) {
+                                            baos.write(b)
+                                            gotOk = true
+                                        }
+                                    }
+                                }
+                                if (!gotOk) { allOk = false; break }
+                            }
+                            val combined = baos.toByteArray()
+                            if (allOk && combined.size > 200) {
+                                return cacheAndReturn(
+                                    JSONObject()
+                                        .put("ok", true)
+                                        .put("audioBase64", Base64.encodeToString(combined, Base64.NO_WRAP))
+                                        .put("mimeType", "audio/mpeg")
+                                        .put("engine", "brief-free-neural:$seVoice")
+                                )
+                            }
+                        }
+                        val gChunks = splitTtsChunks(text, 180)
+                        val gBaos = java.io.ByteArrayOutputStream()
+                        var gAllOk = gChunks.isNotEmpty()
+                        for (ch in gChunks) {
+                            if (myTtsSeq != liveTtsSeq) return JSONObject().put("ok", false).put("aborted", true)
+                            val url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${URLEncoder.encode(gLang, "UTF-8")}&q=${URLEncoder.encode(ch, "UTF-8")}"
+                            val req = Request.Builder()
+                                .url(url)
+                                .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36")
+                                .header("Referer", "https://translate.google.com/")
+                                .build()
+                            val call = ttsHttp.newCall(req)
+                            liveTtsCall = call
+                            var gotOk = false
+                            runCatching {
+                                call.execute().use { resp ->
+                                    val b = resp.body?.bytes()
+                                    if (resp.isSuccessful && b != null && b.size > 160) {
+                                        gBaos.write(b)
+                                        gotOk = true
+                                    }
+                                }
+                            }
+                            if (!gotOk) { gAllOk = false; break }
+                        }
+                        val gCombined = gBaos.toByteArray()
+                        if (gAllOk && gCombined.size > 200) {
+                            return cacheAndReturn(
+                                JSONObject()
+                                    .put("ok", true)
+                                    .put("audioBase64", Base64.encodeToString(gCombined, Base64.NO_WRAP))
+                                    .put("mimeType", "audio/mpeg")
+                                    .put("engine", "brief-free-multilingual:$gLang")
+                            )
+                        }
+                        return null
+                    }
+                    if (selProv == "free") {
+                        tryFreeBuiltInTtsAndroid()?.let { return@withContext it }
                     }
                     val elevenKey = vault.getAux("elevenlabs")
                     if (!elevenKey.isNullOrBlank() && (selProv.isBlank() || selProv == "elevenlabs")) {
@@ -1843,8 +1975,9 @@ class MainActivity : AppCompatActivity() {
                             if (myTtsSeq != liveTtsSeq) return@withContext JSONObject().put("ok", false).put("aborted", true)
                             val bodyObj = JSONObject().apply {
                                 put("model", orAudioModel)
+                                put("stream", true)
                                 put("modalities", JSONArray().put("text").put("audio"))
-                                put("audio", JSONObject().put("voice", mappedOpenAiVoice).put("format", "wav"))
+                                put("audio", JSONObject().put("voice", mappedOpenAiVoice).put("format", "pcm16"))
                                 put("messages", JSONArray()
                                     .put(JSONObject().put("role", "system").put("content", "Speak verbatim only the user text in a warm, natural conversational voice."))
                                     .put(JSONObject().put("role", "user").put("content", text)))
@@ -1862,13 +1995,31 @@ class MainActivity : AppCompatActivity() {
                             if (r != null) {
                                 r.use { resp ->
                                     if (resp.isSuccessful) {
-                                        val j = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
-                                        val audData = j?.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optJSONObject("audio")?.optString("data").orEmpty()
-                                        if (audData.isNotBlank()) {
+                                        val pcmBaos = java.io.ByteArrayOutputStream()
+                                        resp.body?.charStream()?.buffered()?.useLines { lines ->
+                                            for (rawLine in lines) {
+                                                if (myTtsSeq != liveTtsSeq) break
+                                                val line = rawLine.trim()
+                                                if (!line.startsWith("data:")) continue
+                                                val pStr = line.removePrefix("data:").trim()
+                                                if (pStr == "[DONE]") continue
+                                                val cObj = runCatching { JSONObject(pStr) }.getOrNull() ?: continue
+                                                val ch0 = cObj.optJSONArray("choices")?.optJSONObject(0)
+                                                val dAud = ch0?.optJSONObject("delta")?.optJSONObject("audio")?.optString("data")
+                                                    ?.ifBlank { ch0.optJSONObject("message")?.optJSONObject("audio")?.optString("data").orEmpty() }
+                                                    .orEmpty()
+                                                if (dAud.isNotBlank()) {
+                                                    pcmBaos.write(Base64.decode(dAud, Base64.DEFAULT))
+                                                }
+                                            }
+                                        }
+                                        val pcmBytes = pcmBaos.toByteArray()
+                                        if (pcmBytes.size > 200) {
+                                            val wavBytes = pcm24kToWavBytes(pcmBytes, 24000)
                                             return@withContext cacheAndReturn(
                                                 JSONObject()
                                                     .put("ok", true)
-                                                    .put("audioBase64", audData)
+                                                    .put("audioBase64", Base64.encodeToString(wavBytes, Base64.NO_WRAP))
                                                     .put("mimeType", "audio/wav")
                                                     .put("engine", "openrouter-buttery-audio:$orAudioModel")
                                             )
@@ -1877,6 +2028,10 @@ class MainActivity : AppCompatActivity() {
                                 }
                             }
                         }
+                    }
+
+                    if (selProv != "free") {
+                        tryFreeBuiltInTtsAndroid()?.let { return@withContext it }
                     }
 
                     if (myTtsSeq != liveTtsSeq) {
@@ -1906,7 +2061,7 @@ class MainActivity : AppCompatActivity() {
                 val resObj = withContext(Dispatchers.IO) {
                     val sysPrompt = buildString {
                         append("You are Brief — a razor-sharp, warm, deeply helpful real-time Live Mode voice and vision companion.\n")
-                        append("Give direct, insightful, genuinely useful answers in 1 to 2 crisp spoken sentences unless more detail is explicitly asked. Never waste time on robotic filler like \"I am speaking to you right now\" or \"What is on your mind today?\" — jump straight into the real answer. Use ZERO markdown characters (*, #, $, backticks) so text sounds natural out loud.\n")
+                        append("Give direct, insightful, genuinely useful answers in 1 to 2 crisp spoken sentences unless more detail is explicitly asked. NEVER open with filler like \"Oh, you mean that\", \"Oh, you mean...\", \"Based on my search\", \"According to my search\", \"I am speaking to you right now\", or \"What is on your mind today?\" — jump straight into the real answer. Use ZERO markdown characters (*, #, $, backticks) so text sounds natural out loud.\n")
                         append("Always reply in the EXACT language the user spoke (English, Arabic, Hindi, etc.).\n")
                         if (frameBase64.isNotBlank()) {
                             append("A live camera or screen frame is attached inside Brief. MANDATORY HIGHLIGHT RULE: Whenever the user asks where something is, asks which item/button to use, asks to find/locate/point/highlight/show/spot an object or UI element, or asks what something in view is, you MUST append at the very end using precise 0-1000 grid coordinates (0=top/left, 500=center, 1000=bottom/right):\n")
@@ -2058,7 +2213,7 @@ class MainActivity : AppCompatActivity() {
                                 val s = sourcesArr.getJSONObject(i)
                                 digest.append("[${i + 1}] (${s.optString("domain")}) ${s.optString("title")}: ${s.optString("snippet")}\n")
                             }
-                            val grounded = "Original user question: \"$transcript\"\nLive search query: \"$searchQuery\"\nVerified multi-source web results:\n$digest\nGive a natural, accurate, concise spoken answer in the user's language with zero markdown."
+                            val grounded = "Original user question: \"$transcript\"\nLive search query: \"$searchQuery\"\nVerified multi-source web results:\n$digest\nDo NOT say \"Oh, you mean that\", \"Oh yes\", or \"According to my search\". Deliver the verified, direct spoken answer immediately in 1 to 2 crisp natural sentences in the user's language with zero markdown."
                             val pair = executeLiveCall(grounded)
                             rawReply = pair.first
                             usedModel = pair.second

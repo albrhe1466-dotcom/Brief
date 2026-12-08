@@ -896,7 +896,7 @@ class AnthropicClient {
     const { system, messages } = geminiToAnthropicMessages(payload);
     const body = {
       model: stripModelPrefix(model),
-      max_tokens: (payload.generationConfig && payload.generationConfig.maxOutputTokens) || 8192,
+      max_tokens: (payload.generationConfig && payload.generationConfig.maxOutputTokens) || 16384,
       messages,
       stream
     };
@@ -1289,7 +1289,7 @@ class OpenRouterClient {
       const mode = payload.toolConfig && payload.toolConfig.functionCallingConfig && payload.toolConfig.functionCallingConfig.mode;
       if (mode === 'ANY' && !(wantReasoning && /anthropic\/claude/i.test(body.model))) body.tool_choice = 'required';
     }
-    if (genCfg.maxOutputTokens) body.max_completion_tokens = genCfg.maxOutputTokens;
+    if (genCfg.maxOutputTokens) body.max_completion_tokens = Math.max(Number(body.max_completion_tokens) || 0, Number(genCfg.maxOutputTokens) || 0);
     return body;
   }
 

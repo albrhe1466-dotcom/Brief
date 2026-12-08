@@ -917,8 +917,6 @@ async function synthesizeWinRtNeuralTts(text, langHint) {
       '$allV = [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices',
       `$pick = $allV | Where-Object { $_.DisplayName -notmatch "Naayf|David|Zira|Mark|Hazel|Richard|Desktop" -and $_.Language -like "${langPrefix}*" -and $_.Gender -eq "Male" } | Select-Object -First 1`,
       `if (-not $pick) { $pick = $allV | Where-Object { $_.DisplayName -notmatch "Naayf|David|Zira|Mark|Hazel|Richard|Desktop" -and $_.Language -like "${langPrefix}*" } | Select-Object -First 1 }`,
-      `if (-not $pick) { $pick = $allV | Where-Object { $_.DisplayName -notmatch "Naayf" -and $_.Language -like "${langPrefix}*" -and $_.Gender -eq "Male" } | Select-Object -First 1 }`,
-      `if (-not $pick) { $pick = $allV | Where-Object { $_.DisplayName -notmatch "Naayf" -and $_.Language -like "${langPrefix}*" } | Select-Object -First 1 }`,
       `if (-not $pick) { throw "No matching WinRT voice for ${langPrefix}" }`,
       '$synth.Voice = $pick',
       `$txt = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("${safeTextB64}"))`,
@@ -1090,7 +1088,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 254,
+      buildNumber: 255,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1253,7 +1251,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.7', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -2456,6 +2454,13 @@ function setupIpc() {
   });
 
   const BRIEF_VOICE_CATALOG = [
+    // Built-In API-Free Voices (Zero Quota · Zero API Key Needed)
+    { id: 'free:Brian', provider: 'free', voice: 'Brian', name: 'Brian (API-Free)', gender: 'Male', badge: 'British Natural · Free', desc: 'Crisp natural British male voice — 0 API quota used' },
+    { id: 'free:Matthew', provider: 'free', voice: 'Matthew', name: 'Matthew (API-Free)', gender: 'Male', badge: 'Warm Clear · Free', desc: 'Smooth warm conversational male voice — 0 API quota used' },
+    { id: 'free:Russell', provider: 'free', voice: 'Russell', name: 'Russell (API-Free)', gender: 'Male', badge: 'Deep Studio · Free', desc: 'Deep clear studio male voice — 0 API quota used' },
+    { id: 'free:Amy', provider: 'free', voice: 'Amy', name: 'Amy (API-Free)', gender: 'Female', badge: 'British Clear · Free', desc: 'Natural British female voice — 0 API quota used' },
+    { id: 'free:Joanna', provider: 'free', voice: 'Joanna', name: 'Joanna (API-Free)', gender: 'Female', badge: 'Natural Warm · Free', desc: 'Clear studio female voice — 0 API quota used' },
+    { id: 'free:Multilingual', provider: 'free', voice: 'Multilingual', name: 'Brief Multilingual (API-Free)', gender: 'Neutral', badge: 'Global · Zero Quota', desc: 'Natural multilingual voice for English, Arabic, Hindi & more — 0 quota' },
     // All 30 Official Gemini Prebuilt Neural Voices
     { id: 'gemini:Orus', provider: 'gemini', voice: 'Orus', name: 'Orus', gender: 'Male', badge: 'British-Style · Default', desc: 'Firm, warm, clear conversational male voice' },
     { id: 'gemini:Puck', provider: 'gemini', voice: 'Puck', name: 'Puck', gender: 'Male', badge: 'Upbeat & Clear', desc: 'Friendly, bright, natural conversational male' },
@@ -2542,15 +2547,18 @@ function setupIpc() {
     const [selProv, ...selRest] = selectedVoiceRaw.includes(':') ? selectedVoiceRaw.split(':') : ['', selectedVoiceRaw];
     const selVoiceName = selRest.join(':').trim();
 
-    // Persona hint when previewing/speaking an OpenAI/ElevenLabs voice using another active neural engine
+    // Persona hint when previewing/speaking another voice using active neural engine or free fallback
     const voiceEntry = BRIEF_VOICE_CATALOG.find((v) => v.id === selectedVoiceRaw) || null;
-    const isFemaleWanted = !!(voiceEntry && /female/i.test(voiceEntry.gender)) || /sarah|nova|shimmer|coral|sage|aoede|kore|zephyr|leda/i.test(selVoiceName);
+    const isFemaleWanted = !!(voiceEntry && /female/i.test(voiceEntry.gender)) || /sarah|nova|shimmer|coral|sage|aoede|kore|zephyr|leda|amy|joanna/i.test(selVoiceName);
     const mappedGeminiVoice = selProv === 'gemini' && selVoiceName
       ? selVoiceName
-      : (isFemaleWanted ? 'Aoede' : (selVoiceName === 'pNInz6obpgDQGcFmaJgB' || selVoiceName === 'onyx' ? 'Algenib' : (selVoiceName === 'nPczCjzI2devNBz1zQrb' ? 'Umbriel' : 'Orus')));
+      : (isFemaleWanted ? 'Aoede' : (selVoiceName === 'pNInz6obpgDQGcFmaJgB' || selVoiceName === 'onyx' || selVoiceName === 'Russell' ? 'Algenib' : (selVoiceName === 'nPczCjzI2devNBz1zQrb' ? 'Umbriel' : 'Orus')));
     const mappedOpenAiVoice = selProv === 'openai' && selVoiceName
       ? selVoiceName
       : (isFemaleWanted ? 'nova' : 'ballad');
+    const mappedFreeVoice = (selProv === 'free' && selVoiceName && selVoiceName !== 'Multilingual')
+      ? selVoiceName
+      : (isFemaleWanted ? 'Amy' : 'Brian');
 
     // Tier 1: Official ElevenLabs API (if user picked an ElevenLabs voice or saved an ElevenLabs key)
     const elevenKey = await keyStore.getAsync('elevenlabs');
@@ -2768,22 +2776,51 @@ function setupIpc() {
             signal: ttsAc.signal,
             body: JSON.stringify({
               model: orAudioModel,
+              stream: true,
               modalities: ['text', 'audio'],
-              audio: { voice: orVoice, format: 'wav' },
+              audio: { voice: orVoice, format: 'pcm16' },
               messages: [
                 {
                   role: 'system',
-                  content: "Speak verbatim only the user text in a warm, clear conversational voice."
+                  content: 'Speak verbatim only the user text in a warm, clear conversational voice.'
                 },
                 { role: 'user', content: spokenText }
               ]
             })
           });
-          if (res.ok) {
-            const j = await res.json();
-            const aud = ((((j && j.choices) || [])[0] || {}).message || {}).audio;
-            if (aud && aud.data) {
-              return cacheAndReturn({ ok: true, audioBase64: aud.data, mimeType: 'audio/wav', engine: 'openrouter-buttery-audio:' + orAudioModel });
+          if (res.ok && res.body) {
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let sseBuf = '';
+            const pcmChunks = [];
+            for (;;) {
+              if (ttsAc.signal.aborted) {
+                try { reader.cancel(); } catch (_) {}
+                return { ok: false, aborted: true };
+              }
+              const { done, value } = await reader.read();
+              sseBuf += done ? (decoder.decode() + '\n') : decoder.decode(value, { stream: true });
+              let nl;
+              while ((nl = sseBuf.indexOf('\n')) >= 0) {
+                const line = sseBuf.slice(0, nl).trim();
+                sseBuf = sseBuf.slice(nl + 1);
+                if (!line.startsWith('data:')) continue;
+                const payloadStr = line.slice(5).trim();
+                if (payloadStr === '[DONE]') continue;
+                let chunkObj = null;
+                try { chunkObj = JSON.parse(payloadStr); } catch (_) { continue; }
+                const ch0 = chunkObj && chunkObj.choices && chunkObj.choices[0];
+                const dAud = (ch0 && ch0.delta && ch0.delta.audio) || (ch0 && ch0.message && ch0.message.audio);
+                if (dAud && dAud.data) {
+                  pcmChunks.push(Buffer.from(dAud.data, 'base64'));
+                }
+              }
+              if (done) break;
+            }
+            const totalPcm = Buffer.concat(pcmChunks);
+            if (totalPcm.length > 200) {
+              const wavB64 = pcm24kToWavBase64(totalPcm, 24000);
+              return cacheAndReturn({ ok: true, audioBase64: wavB64, mimeType: 'audio/wav', engine: 'openrouter-buttery-audio:' + orAudioModel });
             }
           } else {
             errNote = 'HTTP ' + res.status;
@@ -2796,12 +2833,94 @@ function setupIpc() {
       return errNote ? { ok: false, reason: 'OpenRouter TTS: ' + errNote } : null;
     };
 
-    const effectiveProv = (selProv === 'gemini' || selProv === 'openai') ? selProv : primaryProv;
-    const ttsRunners = effectiveProv === 'openai'
-      ? [tryOpenAiTts, tryGeminiTts, tryOpenRouterTts]
-      : (effectiveProv === 'openrouter'
-        ? [tryOpenRouterTts, tryGeminiTts, tryOpenAiTts]
-        : [tryGeminiTts, tryOpenAiTts, tryOpenRouterTts]);
+    const splitTtsChunks = (inputTxt, maxLen) => {
+      const words = String(inputTxt || '').trim().split(/\s+/).filter(Boolean);
+      const chunks = [];
+      let cur = '';
+      for (const w of words) {
+        if ((cur + ' ' + w).trim().length > maxLen) {
+          if (cur) chunks.push(cur.trim());
+          cur = w.slice(0, maxLen);
+        } else {
+          cur = cur ? (cur + ' ' + w) : w;
+        }
+      }
+      if (cur) chunks.push(cur.trim());
+      return chunks;
+    };
+
+    const tryFreeBuiltInTts = async () => {
+      const wantAr = /[\u0600-\u06FF]/.test(spokenText) || /^ar/i.test(langHint);
+      const wantHi = /[\u0900-\u097F]/.test(spokenText) || /^hi/i.test(langHint);
+      const gLang = wantAr ? 'ar' : (wantHi ? 'hi' : ((langHint && /^[a-z]{2}/i.test(langHint)) ? langHint.slice(0, 2).toLowerCase() : 'en'));
+      const seVoice = wantAr ? 'Zeina' : (wantHi ? 'Aditi' : (gLang === 'en' ? mappedFreeVoice : ''));
+      if (seVoice) {
+        try {
+          const seChunks = splitTtsChunks(spokenText, 420);
+          const seBufs = [];
+          for (const ch of seChunks) {
+            if (ttsAc.signal.aborted) return { ok: false, aborted: true };
+            const r = await fetch('https://api.streamelements.com/kappa/v2/speech?voice=' + encodeURIComponent(seVoice) + '&text=' + encodeURIComponent(ch), {
+              headers: { 'User-Agent': 'Brief/2.2.8', 'Accept': 'audio/mpeg,*/*' },
+              signal: ttsAc.signal
+            });
+            if (!r.ok) { seBufs.length = 0; break; }
+            const ab = Buffer.from(await r.arrayBuffer());
+            if (ab.length <= 160) { seBufs.length = 0; break; }
+            seBufs.push(ab);
+          }
+          if (seBufs.length === seChunks.length && seBufs.length > 0) {
+            return cacheAndReturn({
+              ok: true,
+              audioBase64: Buffer.concat(seBufs).toString('base64'),
+              mimeType: 'audio/mpeg',
+              engine: 'brief-free-neural:' + seVoice
+            });
+          }
+        } catch (e) {
+          if (ttsAc.signal.aborted) return { ok: false, aborted: true };
+        }
+      }
+      try {
+        const gChunks = splitTtsChunks(spokenText, 180);
+        const gBufs = [];
+        for (const ch of gChunks) {
+          if (ttsAc.signal.aborted) return { ok: false, aborted: true };
+          const url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' + encodeURIComponent(gLang) + '&q=' + encodeURIComponent(ch);
+          const r = await fetch(url, {
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36',
+              'Referer': 'https://translate.google.com/'
+            },
+            signal: ttsAc.signal
+          });
+          if (!r.ok) { gBufs.length = 0; break; }
+          const ab = Buffer.from(await r.arrayBuffer());
+          if (ab.length <= 160) { gBufs.length = 0; break; }
+          gBufs.push(ab);
+        }
+        if (gBufs.length === gChunks.length && gBufs.length > 0) {
+          return cacheAndReturn({
+            ok: true,
+            audioBase64: Buffer.concat(gBufs).toString('base64'),
+            mimeType: 'audio/mpeg',
+            engine: 'brief-free-multilingual:' + gLang
+          });
+        }
+      } catch (e) {
+        if (ttsAc.signal.aborted) return { ok: false, aborted: true };
+      }
+      return null;
+    };
+
+    const effectiveProv = selProv === 'free' ? 'free' : ((selProv === 'gemini' || selProv === 'openai') ? selProv : primaryProv);
+    const ttsRunners = effectiveProv === 'free'
+      ? [tryFreeBuiltInTts, tryGeminiTts, tryOpenAiTts, tryOpenRouterTts]
+      : (effectiveProv === 'openai'
+        ? [tryOpenAiTts, tryGeminiTts, tryOpenRouterTts, tryFreeBuiltInTts]
+        : (effectiveProv === 'openrouter'
+          ? [tryOpenRouterTts, tryGeminiTts, tryOpenAiTts, tryFreeBuiltInTts]
+          : [tryGeminiTts, tryOpenAiTts, tryOpenRouterTts, tryFreeBuiltInTts]));
     let lastTtsReason = '';
     for (const runTts of ttsRunners) {
       if (ttsAc.signal.aborted) return { ok: false, aborted: true };
@@ -2904,7 +3023,7 @@ function setupIpc() {
 
     const systemPrompt = [
       'You are Brief — a razor-sharp, warm, deeply helpful real-time Live Mode voice and vision companion.',
-      'Give direct, insightful, genuinely useful answers in 1 to 2 crisp spoken sentences unless the user explicitly asks for deep step-by-step detail. Never waste time on robotic filler like "I am speaking to you right now" or "What is on your mind today?" — jump straight into the real answer. Use ZERO markdown characters (*, #, $, backticks, bullet lists) so every word sounds natural out loud.',
+      'Give direct, insightful, genuinely useful answers in 1 to 2 crisp spoken sentences unless the user explicitly asks for deep step-by-step detail. NEVER open with filler like "Oh, you mean that", "Oh, you mean...", "Based on my search", "According to my search", "I am speaking to you right now", or "What is on your mind today?" — jump straight into the real answer. Use ZERO markdown characters (*, #, $, backticks, bullet lists) so every word sounds natural out loud.',
       'Always reply in the EXACT language the user spoke (English, Arabic, Hindi, Spanish, French, etc.).',
       frameBase64 ? [
         isCameraTurn
@@ -3125,7 +3244,7 @@ function setupIpc() {
           'Original user question: "' + transcript + '"',
           'Live search query: "' + searchQuery + '"',
           'Verified multi-source web results:\n' + (searchDigest || '(No live web hits available; answer honestly.)'),
-          'Now give a natural, accurate, conversational answer in the user\'s language without any markdown symbols. If highlighting something in the attached image helps, include the [[HIGHLIGHT:...]] tag at the end.'
+          'Do NOT say "Oh, you mean that", "Oh yes", or "According to my search". Deliver the verified, direct conversational answer immediately in 1 to 2 crisp natural spoken sentences in the user\'s language without any markdown symbols. If highlighting something in the attached image helps, include the [[HIGHLIGHT:...]] tag at the end.'
         ].join('\n\n');
 
         turnOut = await callLiveModel(groundedPrompt, true);

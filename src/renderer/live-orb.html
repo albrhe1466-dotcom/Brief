@@ -397,128 +397,106 @@
   let t = 0;
   let smoothAmp = 0.18;
 
+  const orbDots = {
+    barMorph: 0, orbitMorph: 0, colorMix: 0,
+    rotX: 0.4, rotY: 0.8, rotZ: 0.2,
+    vx: 0.9, vy: 1.35, vz: -0.65,
+    bars: [0, 0, 0]
+  };
+
   function drawOrbPhase(targetCtx, lw, lh, dpr, phaseName, amp) {
     const isListen = phaseName === 'listening';
+    const isBriefSpeak = phaseName === 'speaking';
     const isSearch = phaseName === 'researching' || phaseName === 'thinking' || phaseName === 'controlling';
+    const isUserVoice = isListen && !orbState.micMuted && amp > 0.16;
 
     const pal = isListen ? {
-      deep: '#0d1320',
-      mid: 'rgba(148, 163, 184, 0.85)',
-      bright: 'rgba(241, 245, 249, 0.96)',
+      deep: '#070a14',
       crest: 'rgba(255, 255, 255, 0.98)',
-      lobeA: 'rgba(255, 255, 255, 0.44)',
-      lobeB: 'rgba(203, 213, 225, 0.36)',
-      lobeC: 'rgba(226, 232, 240, 0.30)',
       rim: 'rgba(255, 255, 255, 0.62)'
     } : (isSearch ? {
-      deep: '#070618',
-      mid: 'rgba(99, 102, 241, 0.86)',
-      bright: 'rgba(167, 139, 250, 0.96)',
+      deep: '#060816',
       crest: 'rgba(224, 231, 255, 0.96)',
-      lobeA: 'rgba(139, 92, 246, 0.56)',
-      lobeB: 'rgba(56, 189, 248, 0.42)',
-      lobeC: 'rgba(192, 132, 252, 0.36)',
       rim: 'rgba(196, 181, 253, 0.64)'
     } : {
       deep: '#030816',
-      mid: 'rgba(29, 78, 216, 0.88)',
-      bright: 'rgba(56, 189, 248, 0.96)',
       crest: 'rgba(186, 230, 253, 0.98)',
-      lobeA: 'rgba(37, 99, 235, 0.58)',
-      lobeB: 'rgba(14, 165, 233, 0.46)',
-      lobeC: 'rgba(125, 211, 252, 0.34)',
       rim: 'rgba(147, 197, 253, 0.66)'
     });
 
     const baseGrad = targetCtx.createRadialGradient(lw * 0.36, lh * 0.28, 2, lw * 0.52, lh * 0.55, Math.max(lw, lh) * 0.78);
-    baseGrad.addColorStop(0, isListen ? '#1e293b' : (isSearch ? '#16133a' : '#0b1d45'));
-    baseGrad.addColorStop(0.55, pal.deep);
+    baseGrad.addColorStop(0, isListen ? '#111827' : (isSearch ? '#11162e' : '#08183a'));
+    baseGrad.addColorStop(0.65, pal.deep);
     baseGrad.addColorStop(1, '#02040a');
     targetCtx.fillStyle = baseGrad;
     targetCtx.fillRect(0, 0, lw, lh);
 
+    const tgtOrbit = isSearch ? 1 : 0;
+    const tgtBar = isSearch ? 0 : (isBriefSpeak ? Math.max(0.24, Math.min(1, 0.20 + amp * 1.25)) : (isUserVoice ? Math.max(0.16, Math.min(1, (amp - 0.14) * 2.1)) : 0));
+    const tgtMix = isBriefSpeak ? 1 : 0;
+    orbDots.orbitMorph += (tgtOrbit - orbDots.orbitMorph) * 0.12;
+    orbDots.barMorph += (tgtBar - orbDots.barMorph) * 0.2;
+    orbDots.colorMix += (tgtMix - orbDots.colorMix) * 0.12;
+
+    const spin = 0.024 * (0.25 + 0.95 * orbDots.orbitMorph);
+    orbDots.rotX += orbDots.vx * spin;
+    orbDots.rotY += orbDots.vy * spin;
+    orbDots.rotZ += orbDots.vz * spin;
+
+    const cx = lw * 0.5;
+    const cy = lh * 0.5;
+    const dotR = Math.max(3.6, Math.min(lw, lh) * 0.105);
+    const spread = Math.min(lw * 0.26, dotR * 2.8);
+    const orbR = Math.min(lw, lh) * 0.25;
+    const targets = [
+      dotR * 2 + (lh * 0.42) * orbDots.barMorph * (0.58 + 0.42 * Math.abs(Math.sin(t * 3.4 + 0.2))),
+      dotR * 2 + (lh * 0.54) * orbDots.barMorph * (0.68 + 0.32 * Math.abs(Math.cos(t * 2.9 + 1.1))),
+      dotR * 2 + (lh * 0.42) * orbDots.barMorph * (0.55 + 0.45 * Math.abs(Math.sin(t * 3.8 + 2.3)))
+    ];
+    for (let i = 0; i < 3; i += 1) orbDots.bars[i] += (targets[i] - orbDots.bars[i]) * 0.26;
+
+    const cxX = Math.cos(orbDots.rotX), sxX = Math.sin(orbDots.rotX);
+    const cxY = Math.cos(orbDots.rotY), sxY = Math.sin(orbDots.rotY);
+    const cxZ = Math.cos(orbDots.rotZ), sxZ = Math.sin(orbDots.rotZ);
+
+    const nodes = [];
+    for (let i = 0; i < 3; i += 1) {
+      const bx = (i - 1) * spread;
+      const ang = (i * Math.PI * 2) / 3 + t * 1.4;
+      const ox = Math.cos(ang) * orbR, oy = Math.sin(ang) * orbR * 0.72, oz = Math.sin(ang * 1.5 + i) * orbR * 0.55;
+      const y1 = oy * cxX - oz * sxX, z1 = oy * sxX + oz * cxX;
+      const x2 = ox * cxY + z1 * sxY, z2 = -ox * sxY + z1 * cxY;
+      const x3 = x2 * cxZ - y1 * sxZ, y3 = x2 * sxZ + y1 * cxZ;
+      const px = cx + bx * (1 - orbDots.orbitMorph) + x3 * orbDots.orbitMorph;
+      const py = cy + y3 * orbDots.orbitMorph;
+      const z = z2 * orbDots.orbitMorph;
+      const persp = 1 + (z / Math.max(24, orbR * 2.4)) * 0.24;
+      const barH = Math.max(dotR * 2, orbDots.bars[i] * (1 - orbDots.orbitMorph * 0.92) + (dotR * 2) * (orbDots.orbitMorph * 0.92));
+      nodes.push({ px, py, z, r: dotR * Math.max(0.76, Math.min(1.22, persp)), h: barH });
+    }
+    nodes.sort((a, b) => a.z - b.z);
+
     targetCtx.save();
     targetCtx.globalCompositeOperation = 'lighter';
-    const lobes = [
-      { cx: 0.5 + 0.22 * Math.sin(t * 0.72), cy: 0.68 + 0.10 * Math.cos(t * 0.55), r: 0.58, col: pal.lobeA },
-      { cx: 0.48 - 0.24 * Math.cos(t * 0.61), cy: 0.60 + 0.14 * Math.sin(t * 0.84), r: 0.48, col: pal.lobeB },
-      { cx: 0.52 + 0.18 * Math.sin(t * 1.05 + 1.7), cy: 0.76 - 0.10 * Math.cos(t * 0.73), r: 0.42 + amp * 0.18, col: pal.lobeC }
-    ];
-    for (const lb of lobes) {
-      const gx = lw * lb.cx;
-      const gy = lh * lb.cy;
-      const gr = Math.max(lw, lh) * lb.r;
-      const g = targetCtx.createRadialGradient(gx, gy, 1, gx, gy, gr);
-      g.addColorStop(0, lb.col);
-      g.addColorStop(0.55, lb.col.replace(/[\d.]+\)$/, '0.16)'));
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      targetCtx.fillStyle = g;
-      targetCtx.fillRect(0, 0, lw, lh);
-    }
-
-    for (let layer = 0; layer < 4; layer += 1) {
-      const speed = 0.68 + layer * 0.22;
-      const freq1 = 0.048 + layer * 0.011;
-      const freq2 = 0.029 - layer * 0.004;
-      const baseY = lh * (0.72 - layer * 0.045);
-      const waveAmp = (4.2 + amp * (orbState.expanded ? 11 : 15)) * (1 - layer * 0.12);
-
-      targetCtx.beginPath();
-      targetCtx.moveTo(0, lh);
-      for (let x = 0; x <= lw; x += 1) {
-        const u = x / lw;
-        const env = 0.45 + 0.55 * Math.sin(u * Math.PI);
-        const h1 = Math.sin(x * freq1 + t * speed + layer * 1.18);
-        const h2 = Math.cos(x * freq2 - t * (speed * 0.72) + layer * 2.1);
-        const h3 = Math.sin(x * (freq1 * 1.8) + t * 1.15 - layer * 0.9) * 0.35;
-        const y = baseY - (h1 * 0.52 + h2 * 0.34 + h3 * 0.24 + 0.42) * waveAmp * env;
-        targetCtx.lineTo(x, y);
-      }
-      targetCtx.lineTo(lw, lh);
-      targetCtx.closePath();
-
-      const wGrad = targetCtx.createLinearGradient(0, baseY - waveAmp * 1.4, 0, lh);
-      if (layer < 2) {
-        wGrad.addColorStop(0, pal.mid);
-        wGrad.addColorStop(1, pal.deep);
+    for (const n of nodes) {
+      const w = n.r * 2;
+      const h = Math.max(w, n.h);
+      const x0 = n.px - w * 0.5;
+      const y0 = n.py - h * 0.5;
+      if (orbDots.colorMix > 0.15) {
+        const bg = targetCtx.createLinearGradient(0, y0, 0, y0 + h);
+        bg.addColorStop(0, '#ffffff');
+        bg.addColorStop(0.35, '#60a5fa');
+        bg.addColorStop(0.7, '#1d4ed8');
+        bg.addColorStop(1, '#091a4a');
+        targetCtx.fillStyle = bg;
       } else {
-        wGrad.addColorStop(0, pal.crest);
-        wGrad.addColorStop(0.42, pal.bright);
-        wGrad.addColorStop(1, pal.mid);
+        targetCtx.fillStyle = '#ffffff';
       }
-      targetCtx.fillStyle = wGrad;
-      targetCtx.globalAlpha = layer === 0 ? 0.32 : (layer === 1 ? 0.44 : (layer === 2 ? 0.62 : 0.78));
-      targetCtx.fill();
-
-      if (layer === 3) {
-        targetCtx.beginPath();
-        for (let x = 0; x <= lw; x += 1) {
-          const u = x / lw;
-          const env = 0.45 + 0.55 * Math.sin(u * Math.PI);
-          const h1 = Math.sin(x * freq1 + t * speed + layer * 1.18);
-          const h2 = Math.cos(x * freq2 - t * (speed * 0.72) + layer * 2.1);
-          const h3 = Math.sin(x * (freq1 * 1.8) + t * 1.15 - layer * 0.9) * 0.35;
-          const y = baseY - (h1 * 0.52 + h2 * 0.34 + h3 * 0.24 + 0.42) * waveAmp * env;
-          if (x === 0) targetCtx.moveTo(x, y); else targetCtx.lineTo(x, y);
-        }
-        targetCtx.strokeStyle = pal.crest;
-        targetCtx.lineWidth = 1.4;
-        targetCtx.globalAlpha = 0.92;
-        targetCtx.stroke();
-      }
-    }
-
-    for (const m of motes) {
-      const mx = lw * (0.16 + 0.68 * ((m.ax + 0.08 * Math.sin(t * m.sp + m.ph)) % 1));
-      const my = lh * (0.18 + 0.66 * ((m.ay + 0.12 * Math.cos(t * m.sp * 0.8 + m.ph)) % 1));
-      const alpha = (0.28 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.1 + m.ph))) * (0.65 + amp * 0.35);
-      const mg = targetCtx.createRadialGradient(mx, my, 0, mx, my, m.r * 3.2);
-      mg.addColorStop(0, pal.crest);
-      mg.addColorStop(1, 'rgba(255,255,255,0)');
-      targetCtx.globalAlpha = alpha;
-      targetCtx.fillStyle = mg;
+      targetCtx.globalAlpha = orbState.micMuted && !isBriefSpeak && !isSearch ? 0.42 : 0.96;
       targetCtx.beginPath();
-      targetCtx.arc(mx, my, m.r * 3.2, 0, Math.PI * 2);
+      if (typeof targetCtx.roundRect === 'function') targetCtx.roundRect(x0, y0, w, h, n.r);
+      else targetCtx.arc(n.px, n.py, n.r, 0, Math.PI * 2);
       targetCtx.fill();
     }
     targetCtx.restore();

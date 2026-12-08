@@ -1,37 +1,37 @@
 {
-  "version": "2.2.7",
-  "build": 254,
-  "releasedAt": "2026-12-07",
+  "version": "2.2.8",
+  "build": 255,
+  "releasedAt": "2026-12-08",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.7/Brief-Android-v2.2.7.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.7/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.7/Brief-Linux-x64.deb",
-  "headline": "Brief v2.2.7 (Official Release) — Google Welcome Showcase, Dedicated Account Profile, Surgical 1600px Highlighting & Echo-Free Fast Live Mode",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.8/Brief-Android-v2.2.8.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.8/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.8/Brief-Linux-x64.deb",
+  "headline": "Brief v2.2.8 (Official Release) — 3-Dot Live Spectrum & 3D Search Orbit, API-Free Zero-Quota Voices (Zero Naayf), Real Google Avatars & Codex-Grade Intelligence",
   "bullets": [
-    "Rich Google OAuth Welcome Landing Page: Displays Brief’s logo, your Google profile avatar & name, a subscription-free API key welcome message, and embedded visual showcase cards right when you log in.",
-    "Dedicated Account Profile Modal + Session Persistence: Clicking your account opens your profile card (join date & exact time, Brief Vault status, Switch Account & Log Out) instead of signing you out — and signed-in accounts stay logged in across updates while keeping keys encrypted in Brief Vault.",
-    "Surgical Live Eye Upgrade: Captures your desktop at 1600px HD with a 0..1000 coordinate grid, live UI bounding boxes, and Medium vision thinking so desktop highlights lock cleanly onto the exact requested app or button.",
-    "Forceful Audible Live Voice + Smarter Faster Replies: Raises Gemini TTS budget to 20s, plays Live speech via boosted speaker AudioContext + GainNode (zero silent fallback trap), routes Android TTS via Media speaker, and tunes Live Mode for sharper 1–2 sentence answers."
+    "New 3-Dot Live Mode + 3D Search Orbit: Centered 3-dot visualizer turns into a pure white spectrum when you speak and blue+white+navy when Brief speaks — shrinking into 3 circles that orbit in 3D random-axis space during search (zero search sound), then smoothly sliding down into the dock when Subtitles are enabled.",
+    "API-Free Zero-Quota Voices & Zero Naayf Forever: Built-in zero-quota multilingual voices ensure Brief never goes silent on Gemini quotas or Claude/OpenRouter keys, plus streaming PCM16 audio support for OpenRouter.",
+    "Fixed Google Profile Photo & Upgraded v2.2.8 Welcome Page: Caches your real Google avatar directly during OAuth login so header, sidebar, phone bar, and Account Modal always display your real picture.",
+    "Always-Visible Usage Counter & Voice Listening Fixes: Keeps the API usage counter visible in both Power Saving and Endless Mode, eliminates Interrupt dead-zones, and prevents duplicate STT turns."
   ],
   "photos": [
     {
       "src": "assets/news-v227-oauth-welcome.svg",
-      "tag": "Google OAuth Showcase · v2.2.7",
-      "title": "Rich Google Welcome Page",
-      "caption": "Shows Brief’s logo, your Google photo & name, a subscription-free welcome message, and visual showcase cards after logging in."
+      "tag": "Google Avatar & Security · v2.2.8",
+      "title": "Real Google Photo & v2.2.8 Welcome Showcase",
+      "caption": "Embeds your real Google profile picture and hardens OAuth loopback callbacks with constant-time state verification and strict no-store headers."
     },
     {
       "src": "assets/news-v227-eye-surgery.svg",
-      "tag": "Eye Surgery · Build 254",
-      "title": "Surgical 1600px Live Highlighting",
-      "caption": "Uses 1600px HD desktop eyes, 0..1000 vision grid lines, and live UI bounding boxes so apps like Audacity are highlighted accurately."
+      "tag": "Codex Parity · Build 255",
+      "title": "Full Model Power & OpenRouter Audio",
+      "caption": "Unlocks full completion token budgets across Gemini, OpenAI, Claude, and OpenRouter alongside principal-engineer coding rigor."
     },
     {
       "src": "assets/news-v227-account-echo.svg",
-      "tag": "Forceful Live Voice · v2.2.7",
-      "title": "Audible Neural Voice & Faster Live AI",
-      "caption": "Speaker AudioContext boost, 20s TTS budget, zero silent fallback trap, and concise 1–2 sentence answers the moment you finish speaking."
+      "tag": "3-Dot Live & Free Voice · v2.2.8",
+      "title": "3-Dot Spectrum, 3D Orbit & API-Free Voices",
+      "caption": "Centered 3-dot white/blue-navy spectrum, 3D random-axis search orbit (no search chime), smooth Subtitle dock glide, and 6 built-in API-free voices."
     }
   ]
 }

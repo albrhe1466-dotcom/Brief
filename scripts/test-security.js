@@ -29,5 +29,7 @@ assert(android.includes('return !isLocalApp') && android.includes('ByteArrayInpu
 assert(android.includes('host == "raw.githubusercontent.com"') && android.includes('host == "api.github.com"'), 'Android must retain only the trusted GitHub feed and release API resources it uses');
 assert(overlay.includes('mouse-warning-active') && overlay.includes('}, 7000);'), 'The desktop overlay must show the mouse warning for seven seconds');
 assert(!overlay.includes('layer.classList.toggle(\'controlling\', isWorkActive)'), 'The overlay must not show a persistent working banner');
+const authJs = fs.readFileSync(path.join(root, 'src/main/auth.js'), 'utf8');
+assert(authJs.includes('timingSafeEqual') && authJs.includes('no-store'), 'OAuth callbacks and 2FA hashes must use constant-time checks and strict no-store headers');
 
 console.log('Security regression tests passed: renderer-safe keys, confirmed web navigation, and local-only Android WebView access.');
