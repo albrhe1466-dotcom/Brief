@@ -241,7 +241,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v2.2.9"
-          NOTES="Brief v2.2.9 (Build 259 — Official Release) for Windows, Linux and Android. Clean distraction-free full-screen Sign-In & Setup (hiding workspace bars and composer until signed in), streamlined top bar & side rail without duplicate Widget/Account/Settings/Action-Log buttons, working Regular Email Sign-In without broken setup prompts, and clean Android Google OAuth handling."
+          NOTES="Brief v2.2.9 (Build 260 — Official Release) for Windows, Linux and Android. Fixes Android Google OAuth foreground token exchange (deep-link return + retry before token request), force-hides topbar and chat composer during Sign-In & Setup, streamlines header & side rail, and fixes Regular Email Sign-In."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --prerelease=false --latest
           fi

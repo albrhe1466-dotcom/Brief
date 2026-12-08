@@ -10779,7 +10779,16 @@
     body.is-key-gate #sidebar-backdrop,
     body.is-key-gate #composer-dock,
     body.is-key-gate .composer-shell,
-    body.is-key-gate #gemini-mode-bar {
+    body.is-key-gate #gemini-mode-bar,
+    html[data-device="phone"] body[data-provider].is-auth .composer-shell,
+    html[data-device="phone"] body[data-provider].is-key-gate .composer-shell,
+    html[data-device="phone"] body[data-provider].auth-locked .composer-shell,
+    html[data-device="phone"] body[data-provider].is-auth #composer-dock,
+    html[data-device="phone"] body[data-provider].is-key-gate #composer-dock,
+    html[data-device="phone"] body[data-provider].auth-locked #composer-dock,
+    html[data-device="phone"] body[data-provider].is-auth #phone-mobile-topbar,
+    html[data-device="phone"] body[data-provider].is-key-gate #phone-mobile-topbar,
+    html[data-device="phone"] body[data-provider].auth-locked #phone-mobile-topbar {
       display: none !important;
     }
     body.is-auth #view-auth.active,
@@ -15304,6 +15313,22 @@
         document.body.classList.toggle('is-welcome', name === 'welcome');
         document.body.classList.toggle('is-key-gate', name === 'key-gate');
         document.documentElement.classList.toggle('is-key-gate-root', name === 'key-gate' || name === 'auth');
+        const hideChromeForSetup = (name === 'auth' || name === 'key-gate');
+        const dockEl = $('composer-dock');
+        const phoneTopEl = $('phone-mobile-topbar');
+        const topHdrEl = $('top-header');
+        if (dockEl) {
+          if (hideChromeForSetup) dockEl.style.setProperty('display', 'none', 'important');
+          else dockEl.style.removeProperty('display');
+        }
+        if (phoneTopEl) {
+          if (hideChromeForSetup) phoneTopEl.style.setProperty('display', 'none', 'important');
+          else phoneTopEl.style.removeProperty('display');
+        }
+        if (topHdrEl) {
+          if (hideChromeForSetup) topHdrEl.style.setProperty('display', 'none', 'important');
+          else topHdrEl.style.removeProperty('display');
+        }
         syncSensitiveScreenShield();
         if (name === 'welcome') {
           renderWelcomeView({ triggerLogoAnim: !noAnim && (prev !== 'welcome' || !!forcedDir) });
@@ -22375,7 +22400,7 @@
       ==================================================================== */
 
       const BRIEF_NEWS_VERSION = '2.2.9';
-      const BRIEF_BUILD_NUMBER = 259;
+      const BRIEF_BUILD_NUMBER = 260;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {

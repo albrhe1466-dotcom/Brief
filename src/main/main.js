@@ -1088,7 +1088,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 259,
+      buildNumber: 260,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
