@@ -1,37 +1,37 @@
 {
-  "version": "2.2.8",
-  "build": 256,
+  "version": "2.2.9",
+  "build": 257,
   "releasedAt": "2026-12-08",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.8/Brief-Android-v2.2.8.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.8/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.8/Brief-Linux-x64.deb",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.9/Brief-Android-v2.2.9.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.9/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.9/Brief-Linux-x64.deb",
   "headline": "Brief",
   "bullets": [
-    "New 3-Dot Live Animation: Centered white / blue-white-navy 3-dot spectrum with smooth Claude-style 3D search orbit (no search sound) and top-right Subtitles shrink-and-glide dock.",
-    "Live Highlighting Fix: DPI-accurate full-screen OCR and UI snapping so desktop highlights land on the exact app or button you ask for.",
-    "All Voices & Audio Fix: Loud, clear playback for every neural and API-free voice (zero Naayf, no old Google English fallback), plus OpenRouter streaming audio.",
-    "Real Google Photo & Usage Counter: Shows your real Google profile picture across Brief and keeps the API usage counter visible in both Power Saving and Endless Mode."
+    "Endless Live Talking & Sharper Speech: Talk as long as you want in Live Mode without getting cut off, with upgraded high-accuracy transcription for both Mic dictation and Live.",
+    "Endless Voices & Voice-Off Fix: Seamless long replies across ElevenLabs, OpenAI, Gemini, and OpenRouter until usage reaches 100%, with zero leaked audio when Voice is off and zero surprise Google browser voices.",
+    "Upgraded Search Orbit & Top Search Bar: Wider-spaced, smoother 3-dot search orbit with the Searching panel moved cleanly to the top of Live Mode.",
+    "Android UI Fit Fix: Crisp responsive viewport, header, composer, and Live Mode fit across Android phones and tablets."
   ],
   "photos": [
-    {
-      "src": "assets/news-v227-oauth-welcome.svg",
-      "tag": "Google",
-      "title": "Google",
-      "caption": "Real Google profile picture across Brief."
-    },
-    {
-      "src": "assets/news-v227-eye-surgery.svg",
-      "tag": "Highlight",
-      "title": "Highlight",
-      "caption": "Exact desktop highlighting & full model quota power."
-    },
     {
       "src": "assets/news-v227-account-echo.svg",
       "tag": "Live",
       "title": "Live",
-      "caption": "3-dot Live spectrum, smooth search orbit & all voices fixed."
+      "caption": "Endless Live talk, sharper STT, wider search orbit & top search bar."
+    },
+    {
+      "src": "assets/news-v227-eye-surgery.svg",
+      "tag": "Voices",
+      "title": "Voices",
+      "caption": "Endless ElevenLabs, OpenAI & Gemini voices with zero Voice-Off leaks."
+    },
+    {
+      "src": "assets/news-v227-oauth-welcome.svg",
+      "tag": "Android",
+      "title": "Android",
+      "caption": "Crisp viewport & responsive Android phone and tablet UI fit."
     }
   ]
 }

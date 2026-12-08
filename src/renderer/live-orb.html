@@ -442,12 +442,12 @@
     const cy = lh * 0.5;
     const dotR = Math.max(3.6, Math.min(lw, lh) * 0.105);
     const spread = Math.min(lw * 0.26, dotR * 2.8);
-    const ellA = Math.min(lw, lh) * 0.34;
-    const ellB = ellA * 0.37;
+    const ellA = Math.min(lw, lh) * 0.44;
+    const ellB = ellA * 0.54;
     const tSec = performance.now() / 1000;
     const baseDeg = [-30, 30, 90];
-    const driftDeg = [14.8, -10.8, 17.5];
-    const orbSpeeds = [2.00, 1.48, 2.52];
+    const driftDeg = [19.0, -14.5, 22.5];
+    const orbSpeeds = [2.48, 1.92, 2.96];
     const targets = [
       dotR * 2 + (lh * 0.42) * orbDots.barMorph * (0.58 + 0.42 * Math.abs(Math.sin(t * 3.4 + 0.2))),
       dotR * 2 + (lh * 0.54) * orbDots.barMorph * (0.68 + 0.32 * Math.abs(Math.cos(t * 2.9 + 1.1))),
@@ -460,7 +460,7 @@
       const bx = (i - 1) * spread;
       const deg = baseDeg[i] + tSec * driftDeg[i];
       const tilt = (deg * Math.PI) / 180;
-      const ph = tSec * orbSpeeds[i] + i * 2.1;
+      const ph = tSec * orbSpeeds[i] + i * ((Math.PI * 2) / 3);
       const ox = ellA * Math.cos(ph);
       const oy = ellB * Math.sin(ph);
       const orbX = ox * Math.cos(tilt) - oy * Math.sin(tilt);

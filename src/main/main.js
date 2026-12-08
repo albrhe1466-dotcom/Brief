@@ -1088,7 +1088,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 256,
+      buildNumber: 257,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1251,7 +1251,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -2079,6 +2079,9 @@ function setupIpc() {
       }
     };
     const wavB64 = String((payload && (payload.wavBase64 || payload.audioBase64)) || '').trim();
+    const rawLangHint = String((payload && payload.language) || '').trim();
+    const isoLang = /^[a-z]{2}(?:[-_][a-z0-9]+)?$/i.test(rawLangHint) ? rawLangHint.slice(0, 2).toLowerCase() : '';
+    const langHintLine = rawLangHint ? ` Expected primary language hint: ${rawLangHint} (still transcribe exact spoken language if speaker switches).` : '';
     if (!wavB64 || wavB64.length < 120) {
       return { ok: false, error: 'Voice memo was too short or silent.' };
     }
@@ -2102,8 +2105,10 @@ function setupIpc() {
       if (!apiKey) continue;
       if (prov === 'openai') {
         hadCloudSttKey = true;
-        const baseOai = isLivePreview ? ['gpt-4o-mini-transcribe'] : ['gpt-4o-mini-transcribe', 'whisper-1'];
-        const oaiModels = (cachedSttTarget && cachedSttTarget.prov === 'openai')
+        const baseOai = isLivePreview
+          ? ['gpt-4o-mini-transcribe']
+          : ['gpt-4o-transcribe', 'gpt-4o-mini-transcribe', 'whisper-1'];
+        const oaiModels = (cachedSttTarget && cachedSttTarget.prov === 'openai' && isLivePreview)
           ? [cachedSttTarget.model, ...baseOai.filter((m) => m !== cachedSttTarget.model)]
           : baseOai;
         for (const sttModel of oaiModels) {
@@ -2111,6 +2116,8 @@ function setupIpc() {
             const fd = new FormData();
             fd.append('file', new Blob([wavBuf], { type: 'audio/wav' }), 'memo.wav');
             fd.append('model', sttModel);
+            if (isoLang) fd.append('language', isoLang);
+            fd.append('prompt', 'Accurate verbatim speech transcription with crisp punctuation and exact names or technical terms.');
             const r = await fetchWithLimit('https://api.openai.com/v1/audio/transcriptions', {
               method: 'POST',
               headers: { 'Authorization': 'Bearer ' + apiKey },
@@ -2135,16 +2142,18 @@ function setupIpc() {
         }
       } else if (prov === 'gemini') {
         hadCloudSttKey = true;
-        const baseGem = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.1-flash-lite-preview', 'gemini-3.5-flash-lite']
-          .filter((m) => !deadSttModels.has(m));
-        const gModels = (cachedSttTarget && cachedSttTarget.prov === 'gemini' && !deadSttModels.has(cachedSttTarget.model))
+        const baseGem = (isLivePreview
+          ? ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.1-flash-lite-preview', 'gemini-3.5-flash-lite']
+          : ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-3.5-flash-lite']
+        ).filter((m) => !deadSttModels.has(m));
+        const gModels = (cachedSttTarget && cachedSttTarget.prov === 'gemini' && !deadSttModels.has(cachedSttTarget.model) && isLivePreview)
           ? [cachedSttTarget.model, ...baseGem.filter((m) => m !== cachedSttTarget.model)]
           : baseGem;
         for (const gModel of gModels) {
           try {
             const genCfg = {
               temperature: 0,
-              maxOutputTokens: isLivePreview ? 320 : 1400
+              maxOutputTokens: isLivePreview ? 420 : 4096
             };
             if (/^gemini-2\.5-/i.test(gModel)) {
               genCfg.thinkingConfig = { thinkingBudget: 0 };
@@ -2153,7 +2162,7 @@ function setupIpc() {
               contents: [{
                 role: 'user',
                 parts: [
-                  { text: 'Transcribe ONLY the exact spoken words verbatim. Output ONLY the spoken words, nothing else.' },
+                  { text: 'Transcribe ONLY the exact spoken words verbatim with accurate spelling, capitalization, and natural punctuation. Preserve exact spoken language(s), names, and technical terms. If the audio is silent or only background noise, output an empty string. Never invent filler words.' + langHintLine },
                   { inlineData: { mimeType: 'audio/wav', data: wavB64 } }
                 ]
               }],
@@ -2184,8 +2193,8 @@ function setupIpc() {
         hadCloudSttKey = true;
         const baseOr = isLivePreview
           ? ['google/gemini-2.5-flash-lite', 'google/gemini-2.5-flash', 'openai/gpt-4o-mini-audio-preview']
-          : ['google/gemini-2.5-flash-lite', 'google/gemini-2.5-flash', 'openai/gpt-4o-audio-preview'];
-        const orModels = (cachedSttTarget && cachedSttTarget.prov === 'openrouter')
+          : ['google/gemini-2.5-flash', 'google/gemini-2.5-flash-lite', 'openai/gpt-4o-audio-preview'];
+        const orModels = (cachedSttTarget && cachedSttTarget.prov === 'openrouter' && isLivePreview)
           ? [cachedSttTarget.model, ...baseOr.filter((m) => m !== cachedSttTarget.model)]
           : baseOr;
         for (const orModel of orModels) {
@@ -2201,11 +2210,11 @@ function setupIpc() {
               body: JSON.stringify({
                 model: orModel,
                 temperature: 0,
-                max_tokens: isLivePreview ? 512 : 2048,
+                max_tokens: isLivePreview ? 512 : 4096,
                 messages: [{
                   role: 'user',
                   content: [
-                    { type: 'text', text: 'Transcribe ONLY the exact spoken words in this audio verbatim. Output ONLY the spoken transcript, nothing else. If silent, output nothing.' },
+                    { type: 'text', text: 'Transcribe ONLY the exact spoken words verbatim with accurate spelling and natural punctuation. Output ONLY the spoken transcript, nothing else. If silent, output nothing.' + langHintLine },
                     { type: 'input_audio', input_audio: { data: wavB64, format: 'wav' } }
                   ]
                 }]
@@ -2519,7 +2528,7 @@ function setupIpc() {
     const langHint = String((payload && payload.langHint) || '').trim();
     const isPreview = !!(payload && payload.isPreview);
     if (!rawText) return { ok: false, error: 'Nothing to speak.' };
-    const spokenText = rawText.slice(0, 1400);
+    const spokenText = rawText.slice(0, 8000);
     let selectedVoiceRaw = String((payload && payload.voiceId) || settingsStore.get().selectedVoiceId || 'gemini:Orus').trim();
     if (/^(?:system:)|(?:naayf|zira|david|desktop|espeak|hazel|mark|richard)/i.test(selectedVoiceRaw)) {
       selectedVoiceRaw = 'gemini:Orus';
@@ -2571,43 +2580,83 @@ function setupIpc() {
       return null;
     };
 
-    // Tier 1: Official ElevenLabs API (if user picked an ElevenLabs voice or saved an ElevenLabs key)
-    const elevenKey = await keyStore.getAsync('elevenlabs');
-    if (elevenKey && (selProv === 'elevenlabs' || !selProv)) {
-      const elOrder = (selProv === 'elevenlabs' && selVoiceName)
-        ? [[selVoiceName, 'eleven_flash_v2_5'], [selVoiceName, 'eleven_multilingual_v2']]
-        : [['JBFqnCBsd6RMkjVDRZzb', 'eleven_flash_v2_5'], ['nPczCjzI2devNBz1zQrb', 'eleven_multilingual_v2']];
-      for (const [voiceId, elModel] of elOrder) {
-        if (ttsAc.signal.aborted) return { ok: false, aborted: true };
-        try {
-          const res = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + voiceId + '?output_format=mp3_44100_128', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'xi-api-key': elevenKey.trim(),
-              'Accept': 'audio/mpeg'
-            },
-            signal: ttsAc.signal,
-            body: JSON.stringify({
-              text: spokenText,
-              model_id: elModel,
-              voice_settings: { stability: 0.46, similarity_boost: 0.80, style: 0.16, use_speaker_boost: true }
-            })
-          });
-          if (res.ok) {
-            const buf = Buffer.from(await res.arrayBuffer());
-            if (buf.length > 200) {
-              return cacheAndReturn({ ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/mpeg', engine: 'elevenlabs-claude-buttery:' + voiceId });
-            }
-          } else if (res.status === 401 || res.status === 403 || res.status === 429) {
-            break;
-          }
-        } catch (_) { if (ttsAc.signal.aborted) return { ok: false, aborted: true }; }
+    const splitTtsChunks = (inputTxt, maxLen) => {
+      const words = String(inputTxt || '').trim().split(/\s+/).filter(Boolean);
+      const chunks = [];
+      let cur = '';
+      for (const w of words) {
+        if ((cur + ' ' + w).trim().length > maxLen) {
+          if (cur) chunks.push(cur.trim());
+          cur = w.slice(0, maxLen);
+        } else {
+          cur = cur ? (cur + ' ' + w) : w;
+        }
       }
-    }
+      if (cur) chunks.push(cur.trim());
+      return chunks;
+    };
 
     const primaryKey = await keyStore.getAsync();
     const primaryProv = primaryKey ? keyStore.detectProvider(primaryKey) : String(settingsStore.get().provider || 'gemini').toLowerCase();
+
+    const tryElevenLabsTts = async () => {
+      const elevenKey = await keyStore.getAsync('elevenlabs');
+      if (!elevenKey) return null;
+      const elOrder = (selProv === 'elevenlabs' && selVoiceName)
+        ? [[selVoiceName, 'eleven_flash_v2_5'], [selVoiceName, 'eleven_multilingual_v2']]
+        : [[isFemaleWanted ? 'EXAVITQu4vr4xnSDxMaL' : 'JBFqnCBsd6RMkjVDRZzb', 'eleven_flash_v2_5'], ['nPczCjzI2devNBz1zQrb', 'eleven_multilingual_v2']];
+      let errNote = '';
+      const elChunks = splitTtsChunks(spokenText, 2400);
+      for (const [voiceId, elModel] of elOrder) {
+        if (ttsAc.signal.aborted) return { ok: false, aborted: true };
+        try {
+          const mp3Bufs = [];
+          let aborted = false;
+          let failed = false;
+          for (const ch of elChunks) {
+            if (ttsAc.signal.aborted) { aborted = true; break; }
+            const res = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + voiceId + '?output_format=mp3_44100_128', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'xi-api-key': elevenKey.trim(),
+                'Accept': 'audio/mpeg'
+              },
+              signal: ttsAc.signal,
+              body: JSON.stringify({
+                text: ch,
+                model_id: elModel,
+                voice_settings: { stability: 0.46, similarity_boost: 0.80, style: 0.16, use_speaker_boost: true }
+              })
+            });
+            if (res.ok) {
+              const buf = Buffer.from(await res.arrayBuffer());
+              if (buf.length > 200) {
+                mp3Bufs.push(buf);
+              } else {
+                failed = true;
+                break;
+              }
+            } else {
+              errNote = 'HTTP ' + res.status;
+              failed = true;
+              if (res.status === 401 || res.status === 403 || res.status === 429) {
+                return { ok: false, reason: 'ElevenLabs TTS: ' + errNote };
+              }
+              break;
+            }
+          }
+          if (aborted) return { ok: false, aborted: true };
+          if (!failed && mp3Bufs.length === elChunks.length && mp3Bufs.length > 0) {
+            return cacheAndReturn({ ok: true, audioBase64: Buffer.concat(mp3Bufs).toString('base64'), mimeType: 'audio/mpeg', engine: 'elevenlabs-claude-buttery:' + voiceId });
+          }
+        } catch (e) {
+          if (ttsAc.signal.aborted) return { ok: false, aborted: true };
+          errNote = redactSecrets((e && e.message) || errNote);
+        }
+      }
+      return errNote ? { ok: false, reason: 'ElevenLabs TTS: ' + errNote } : null;
+    };
 
     const tryGeminiTts = async () => {
       const geminiKey = (primaryKey && keyStore.detectProvider(primaryKey) === 'gemini')
@@ -2617,7 +2666,6 @@ function setupIpc() {
       const discoveredTts = (Array.isArray(cachedModels) ? cachedModels : [])
         .map((m) => stripModelPrefix(m && m.id))
         .filter((id) => /tts/i.test(id));
-      // Flash-first for ultra-fast preview & live response latency; skip models known to 404/fail
       const baseTts = ['gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-tts', ...discoveredTts, 'gemini-2.5-pro-preview-tts']
         .filter((m) => !deadTtsModels.has(m));
       const orderedBase = (cachedTtsModel && !deadTtsModels.has(cachedTtsModel))
@@ -2626,86 +2674,105 @@ function setupIpc() {
       const ttsModels = [...new Set(orderedBase)];
       const preferredGemVoice = mappedGeminiVoice || 'Orus';
       const voiceCandidates = [...new Set([preferredGemVoice, 'Orus'])];
+      const gemChunks = splitTtsChunks(spokenText, 900);
       let errNote = '';
       for (const ttsModel of ttsModels) {
         if (ttsAc.signal.aborted) return { ok: false, aborted: true };
         let deadModel = false;
         for (const voiceName of voiceCandidates) {
           if (ttsAc.signal.aborted) return { ok: false, aborted: true };
-          const ttsTimeoutMs = isPreview ? 15000 : 20000;
-          const callGeminiTtsOnce = (textToRead) => fetchGoogleGenAi(geminiKey, ttsModel, {
-            contents: [{ role: 'user', parts: [{ text: textToRead }] }],
-            generationConfig: {
-              responseModalities: ['AUDIO'],
-              speechConfig: {
-                voiceConfig: { prebuiltVoiceConfig: { voiceName } }
-              }
-            }
-          }, ttsAc.signal, ttsTimeoutMs);
-          try {
-            let res;
-            let j;
-            try {
-              ({ res, data: j } = await callGeminiTtsOnce(spokenText));
-            } catch (firstNetErr) {
-              if (ttsAc.signal.aborted) return { ok: false, aborted: true };
-              ({ res, data: j } = await callGeminiTtsOnce(spokenText));
-            }
-            if (!res.ok && res.status === 400 && /voice/i.test(JSON.stringify(j))) {
-              continue;
-            }
-            if (!res.ok && res.status === 400) {
-              ({ res, data: j } = await callGeminiTtsOnce('Say aloud naturally and clearly:\n' + spokenText));
-            }
-            if (!res.ok) {
-              const eMsg = redactSecrets((j && j.error && j.error.message) || ('HTTP ' + res.status));
-              errNote = eMsg;
-              if (res.status === 404) {
-                deadTtsModels.add(ttsModel);
-                if (cachedTtsModel === ttsModel) cachedTtsModel = null;
-                deadModel = true;
-                break;
-              }
-              if (res.status === 429 || res.status === 401 || res.status === 403 || res.status === 400) {
-                if (cachedTtsModel === ttsModel) cachedTtsModel = null;
-                deadModel = true;
-                break;
-              }
-              continue;
-            }
-            let cand0 = (((j && j.candidates) || [])[0]) || {};
-            let parts = (cand0.content && cand0.content.parts) || [];
-            let aud = parts.find((p) => p && p.inlineData && p.inlineData.data);
-            if (!aud || !aud.inlineData || !aud.inlineData.data) {
-              const retry2 = await callGeminiTtsOnce('Say aloud naturally and clearly:\n' + spokenText).catch(() => null);
-              if (retry2 && retry2.res && retry2.res.ok && retry2.data) {
-                j = retry2.data;
-                cand0 = (((j && j.candidates) || [])[0]) || {};
-                parts = (cand0.content && cand0.content.parts) || [];
-                aud = parts.find((p) => p && p.inlineData && p.inlineData.data);
-              }
-            }
-            if (aud && aud.inlineData && aud.inlineData.data) {
-              cachedTtsModel = ttsModel;
-              const mime = String(aud.inlineData.mimeType || 'audio/L16').toLowerCase();
-              const rawB64 = aud.inlineData.data;
-              const note = (selProv && selProv !== 'gemini')
-                ? ('Playing via your active Gemini neural voice (' + voiceName + '). Add a' + (selProv === 'elevenlabs' ? 'n ElevenLabs' : 'n OpenAI') + ' key for native ' + selProv.toUpperCase() + ' timbre.')
-                : '';
-              if (mime.includes('l16') || mime.includes('pcm')) {
-                const rateM = /rate=(\d+)/.exec(mime);
-                const sampleRate = rateM ? Math.max(8000, parseInt(rateM[1], 10) || 24000) : 24000;
-                const wavB64 = pcm24kToWavBase64(Buffer.from(rawB64, 'base64'), sampleRate);
-                return cacheAndReturn({ ok: true, audioBase64: wavB64, mimeType: 'audio/wav', engine: 'gemini-buttery-tts:' + ttsModel + ':' + voiceName, crossProviderNote: note });
-              }
-              return cacheAndReturn({ ok: true, audioBase64: rawB64, mimeType: aud.inlineData.mimeType || 'audio/wav', engine: 'gemini-buttery-tts:' + ttsModel + ':' + voiceName, crossProviderNote: note });
-            }
-            errNote = cand0.finishReason ? ('finishReason ' + cand0.finishReason) : 'Empty audio response';
-            deadModel = true;
-            break;
-          } catch (e) {
+          const ttsTimeoutMs = isPreview ? 15000 : 24000;
+          const pcmParts = [];
+          let chunkSampleRate = 24000;
+          let rawFallback = null;
+          let chunkFailed = false;
+          for (const ch of gemChunks) {
             if (ttsAc.signal.aborted) return { ok: false, aborted: true };
-            errNote = redactSecrets((e && e.message) || errNote);
+            const callGeminiTtsOnce = (textToRead) => fetchGoogleGenAi(geminiKey, ttsModel, {
+              contents: [{ role: 'user', parts: [{ text: textToRead }] }],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: {
+                  voiceConfig: { prebuiltVoiceConfig: { voiceName } }
+                }
+              }
+            }, ttsAc.signal, ttsTimeoutMs);
+            try {
+              let res;
+              let j;
+              try {
+                ({ res, data: j } = await callGeminiTtsOnce(ch));
+              } catch (firstNetErr) {
+                if (ttsAc.signal.aborted) return { ok: false, aborted: true };
+                ({ res, data: j } = await callGeminiTtsOnce(ch));
+              }
+              if (!res.ok && res.status === 400 && /voice/i.test(JSON.stringify(j))) {
+                chunkFailed = true;
+                break;
+              }
+              if (!res.ok && res.status === 400) {
+                ({ res, data: j } = await callGeminiTtsOnce('Say aloud naturally and clearly:\n' + ch));
+              }
+              if (!res.ok) {
+                const eMsg = redactSecrets((j && j.error && j.error.message) || ('HTTP ' + res.status));
+                errNote = eMsg;
+                if (res.status === 404) {
+                  deadTtsModels.add(ttsModel);
+                  if (cachedTtsModel === ttsModel) cachedTtsModel = null;
+                  deadModel = true;
+                } else if (res.status === 429 || res.status === 401 || res.status === 403 || res.status === 400) {
+                  if (cachedTtsModel === ttsModel) cachedTtsModel = null;
+                  deadModel = true;
+                }
+                chunkFailed = true;
+                break;
+              }
+              let cand0 = (((j && j.candidates) || [])[0]) || {};
+              let parts = (cand0.content && cand0.content.parts) || [];
+              let aud = parts.find((p) => p && p.inlineData && p.inlineData.data);
+              if (!aud || !aud.inlineData || !aud.inlineData.data) {
+                const retry2 = await callGeminiTtsOnce('Say aloud naturally and clearly:\n' + ch).catch(() => null);
+                if (retry2 && retry2.res && retry2.res.ok && retry2.data) {
+                  j = retry2.data;
+                  cand0 = (((j && j.candidates) || [])[0]) || {};
+                  parts = (cand0.content && cand0.content.parts) || [];
+                  aud = parts.find((p) => p && p.inlineData && p.inlineData.data);
+                }
+              }
+              if (aud && aud.inlineData && aud.inlineData.data) {
+                const mime = String(aud.inlineData.mimeType || 'audio/L16').toLowerCase();
+                const rawB64 = aud.inlineData.data;
+                if (mime.includes('l16') || mime.includes('pcm')) {
+                  const rateM = /rate=(\d+)/.exec(mime);
+                  chunkSampleRate = rateM ? Math.max(8000, parseInt(rateM[1], 10) || 24000) : 24000;
+                  pcmParts.push(Buffer.from(rawB64, 'base64'));
+                } else {
+                  rawFallback = { rawB64, mimeType: aud.inlineData.mimeType || 'audio/wav' };
+                }
+              } else {
+                errNote = cand0.finishReason ? ('finishReason ' + cand0.finishReason) : 'Empty audio response';
+                deadModel = true;
+                chunkFailed = true;
+                break;
+              }
+            } catch (e) {
+              if (ttsAc.signal.aborted) return { ok: false, aborted: true };
+              errNote = redactSecrets((e && e.message) || errNote);
+              chunkFailed = true;
+              break;
+            }
+          }
+          if (deadModel) break;
+          if (!chunkFailed && (pcmParts.length === gemChunks.length || rawFallback)) {
+            cachedTtsModel = ttsModel;
+            const note = (selProv && selProv !== 'gemini')
+              ? ('Playing via your active Gemini neural voice (' + voiceName + ').')
+              : '';
+            if (pcmParts.length) {
+              const wavB64 = pcm24kToWavBase64(Buffer.concat(pcmParts), chunkSampleRate);
+              return cacheAndReturn({ ok: true, audioBase64: wavB64, mimeType: 'audio/wav', engine: 'gemini-buttery-tts:' + ttsModel + ':' + voiceName, crossProviderNote: note });
+            }
+            return cacheAndReturn({ ok: true, audioBase64: rawFallback.rawB64, mimeType: rawFallback.mimeType, engine: 'gemini-buttery-tts:' + ttsModel + ':' + voiceName, crossProviderNote: note });
           }
         }
         if (deadModel) continue;
@@ -2724,39 +2791,51 @@ function setupIpc() {
         ...(prefOai !== 'ballad' ? [['gpt-4o-mini-tts', 'ballad']] : []),
         ['tts-1', ['alloy', 'ash', 'coral', 'echo', 'fable', 'onyx', 'nova', 'sage', 'shimmer'].includes(prefOai) ? prefOai : 'fable']
       ];
+      const oaiChunks = splitTtsChunks(spokenText, 1800);
       let errNote = '';
       for (const [ttsModel, voiceChoice] of oaiPairs) {
         if (ttsAc.signal.aborted) return { ok: false, aborted: true };
         try {
-          const bodyObj = {
-            model: ttsModel,
-            voice: voiceChoice,
-            input: spokenText,
-            response_format: 'mp3'
-          };
-          if (ttsModel === 'gpt-4o-mini-tts') {
-            bodyObj.instructions = "Warm, clear, natural conversational cadence in the exact language of the text.";
-          }
-          const res = await fetch('https://api.openai.com/v1/audio/speech', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer ' + openaiKey
-            },
-            signal: ttsAc.signal,
-            body: JSON.stringify(bodyObj)
-          });
-          if (res.ok) {
-            const buf = Buffer.from(await res.arrayBuffer());
-            if (buf.length > 100) {
-              const note = (selProv && selProv !== 'openai')
-                ? ('Playing via your active OpenAI neural voice (' + voiceChoice + ').')
-                : '';
-              return cacheAndReturn({ ok: true, audioBase64: buf.toString('base64'), mimeType: 'audio/mpeg', engine: 'openai-buttery-tts:' + ttsModel + ':' + voiceChoice, crossProviderNote: note });
+          const mp3Bufs = [];
+          let failed = false;
+          for (const ch of oaiChunks) {
+            if (ttsAc.signal.aborted) return { ok: false, aborted: true };
+            const bodyObj = {
+              model: ttsModel,
+              voice: voiceChoice,
+              input: ch,
+              response_format: 'mp3'
+            };
+            if (ttsModel === 'gpt-4o-mini-tts') {
+              bodyObj.instructions = "Warm, clear, natural conversational cadence in the exact language of the text.";
             }
-          } else {
-            errNote = 'HTTP ' + res.status;
-            if (res.status === 401 || res.status === 403 || res.status === 429) break;
+            const res = await fetch('https://api.openai.com/v1/audio/speech', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + openaiKey
+              },
+              signal: ttsAc.signal,
+              body: JSON.stringify(bodyObj)
+            });
+            if (res.ok) {
+              const buf = Buffer.from(await res.arrayBuffer());
+              if (buf.length > 100) mp3Bufs.push(buf);
+              else { failed = true; break; }
+            } else {
+              errNote = 'HTTP ' + res.status;
+              failed = true;
+              if (res.status === 401 || res.status === 403 || res.status === 429) {
+                return { ok: false, reason: 'OpenAI TTS: ' + errNote };
+              }
+              break;
+            }
+          }
+          if (!failed && mp3Bufs.length === oaiChunks.length && mp3Bufs.length > 0) {
+            const note = (selProv && selProv !== 'openai')
+              ? ('Playing via your active OpenAI neural voice (' + voiceChoice + ').')
+              : '';
+            return cacheAndReturn({ ok: true, audioBase64: Buffer.concat(mp3Bufs).toString('base64'), mimeType: 'audio/mpeg', engine: 'openai-buttery-tts:' + ttsModel + ':' + voiceChoice, crossProviderNote: note });
           }
         } catch (e) {
           if (ttsAc.signal.aborted) return { ok: false, aborted: true };
@@ -2844,22 +2923,6 @@ function setupIpc() {
       return errNote ? { ok: false, reason: 'OpenRouter TTS: ' + errNote } : null;
     };
 
-    const splitTtsChunks = (inputTxt, maxLen) => {
-      const words = String(inputTxt || '').trim().split(/\s+/).filter(Boolean);
-      const chunks = [];
-      let cur = '';
-      for (const w of words) {
-        if ((cur + ' ' + w).trim().length > maxLen) {
-          if (cur) chunks.push(cur.trim());
-          cur = w.slice(0, maxLen);
-        } else {
-          cur = cur ? (cur + ' ' + w) : w;
-        }
-      }
-      if (cur) chunks.push(cur.trim());
-      return chunks;
-    };
-
     const tryFreeBuiltInTts = async (fallbackReasonNote) => {
       const wantAr = /[\u0600-\u06FF]/.test(spokenText) || /^ar/i.test(langHint);
       const wantHi = /[\u0900-\u097F]/.test(spokenText) || /^hi/i.test(langHint);
@@ -2877,7 +2940,7 @@ function setupIpc() {
           for (const ch of seChunks) {
             if (ttsAc.signal.aborted) return { ok: false, aborted: true };
             const r = await fetch('https://api.streamelements.com/kappa/v2/speech?voice=' + encodeURIComponent(seVoice) + '&text=' + encodeURIComponent(ch), {
-              headers: { 'User-Agent': 'Brief/2.2.8', 'Accept': 'audio/mpeg,*/*' },
+              headers: { 'User-Agent': 'Brief/2.2.9', 'Accept': 'audio/mpeg,*/*' },
               signal: ttsAc.signal
             });
             if (!r.ok) { seBufs.length = 0; break; }
@@ -2932,14 +2995,18 @@ function setupIpc() {
       return null;
     };
 
-    const effectiveProv = selProv === 'free' ? 'free' : ((selProv === 'gemini' || selProv === 'openai') ? selProv : primaryProv);
+    const effectiveProv = selProv === 'free'
+      ? 'free'
+      : ((selProv === 'elevenlabs' || selProv === 'openai' || selProv === 'gemini' || selProv === 'openrouter') ? selProv : primaryProv);
     const ttsRunners = effectiveProv === 'free'
-      ? [tryFreeBuiltInTts, tryGeminiTts, tryOpenAiTts, tryOpenRouterTts]
-      : (effectiveProv === 'openai'
-        ? [tryOpenAiTts, tryGeminiTts, tryOpenRouterTts, tryFreeBuiltInTts]
-        : (effectiveProv === 'openrouter'
-          ? [tryOpenRouterTts, tryGeminiTts, tryOpenAiTts, tryFreeBuiltInTts]
-          : [tryGeminiTts, tryOpenAiTts, tryOpenRouterTts, tryFreeBuiltInTts]));
+      ? [tryFreeBuiltInTts, tryElevenLabsTts, tryOpenAiTts, tryGeminiTts, tryOpenRouterTts]
+      : (effectiveProv === 'elevenlabs'
+        ? [tryElevenLabsTts, tryOpenAiTts, tryGeminiTts, tryOpenRouterTts, tryFreeBuiltInTts]
+        : (effectiveProv === 'openai'
+          ? [tryOpenAiTts, tryElevenLabsTts, tryGeminiTts, tryOpenRouterTts, tryFreeBuiltInTts]
+          : (effectiveProv === 'openrouter'
+            ? [tryOpenRouterTts, tryElevenLabsTts, tryOpenAiTts, tryGeminiTts, tryFreeBuiltInTts]
+            : [tryGeminiTts, tryElevenLabsTts, tryOpenAiTts, tryOpenRouterTts, tryFreeBuiltInTts])));
     let lastTtsReason = '';
     for (const runTts of ttsRunners) {
       if (ttsAc.signal.aborted) return { ok: false, aborted: true };
@@ -3083,7 +3150,7 @@ function setupIpc() {
 
     const systemPrompt = [
       'You are Brief — a razor-sharp, warm, deeply helpful real-time Live Mode voice and vision companion.',
-      'Give direct, insightful, genuinely useful answers in 1 to 2 crisp spoken sentences unless the user explicitly asks for deep step-by-step detail. NEVER open with filler like "Oh, you mean that", "Oh, you mean...", "Based on my search", "According to my search", "I am speaking to you right now", or "What is on your mind today?" — jump straight into the real answer. Use ZERO markdown characters (*, #, $, backticks, bullet lists) so every word sounds natural out loud.',
+      'Give direct, insightful, genuinely useful natural spoken answers — crisp (1 to 3 sentences) for quick questions, and rich, complete, thorough explanations whenever the user talks at length or asks for details. NEVER open with filler like "Oh, you mean that", "Oh, you mean...", "Based on my search", "According to my search", "I am speaking to you right now", or "What is on your mind today?" — jump straight into the real answer. Use ZERO markdown characters (*, #, $, backticks, bullet lists) so every word sounds natural out loud.',
       'Always reply in the EXACT language the user spoke (English, Arabic, Hindi, Spanish, French, etc.).',
       frameBase64 ? [
         isCameraTurn
@@ -3187,7 +3254,7 @@ function setupIpc() {
         for (const mId of liveModelOrder) {
           if (ac.signal.aborted) return { aborted: true };
           const tryGeminiOnce = async (withThinking) => {
-            const genCfg = { temperature: wantsHighlight ? 0.35 : 0.42, maxOutputTokens: needsDeepVision ? 380 : 200 };
+            const genCfg = { temperature: wantsHighlight ? 0.35 : 0.42, maxOutputTokens: needsDeepVision ? 900 : 800 };
             if (withThinking) {
               if (mId.includes('3.5') || mId.includes('3.')) {
                 if (wantsHighlight && needsDeepVision) {
@@ -3304,7 +3371,7 @@ function setupIpc() {
           'Original user question: "' + transcript + '"',
           'Live search query: "' + searchQuery + '"',
           'Verified multi-source web results:\n' + (searchDigest || '(No live web hits available; answer honestly.)'),
-          'Do NOT say "Oh, you mean that", "Oh yes", or "According to my search". Deliver the verified, direct conversational answer immediately in 1 to 2 crisp natural spoken sentences in the user\'s language without any markdown symbols. If highlighting something in the attached image helps, include the [[HIGHLIGHT:...]] tag at the end.'
+          'Do NOT say "Oh, you mean that", "Oh yes", or "According to my search". Deliver the verified, direct conversational answer immediately in clear natural speech in the user\'s language without any markdown symbols. If highlighting something in the attached image helps, include the [[HIGHLIGHT:...]] tag at the end.'
         ].join('\n\n');
 
         turnOut = await callLiveModel(groundedPrompt, true);

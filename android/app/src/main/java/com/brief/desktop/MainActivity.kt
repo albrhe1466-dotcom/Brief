@@ -168,7 +168,12 @@ class MainActivity : AppCompatActivity() {
                 databaseEnabled = true
                 allowFileAccess = false
                 allowContentAccess = false
-                textZoom = if (OemCompatibilityHelper.isTablet(this@MainActivity)) 92 else 82
+                textZoom = if (OemCompatibilityHelper.isTablet(this@MainActivity)) 98 else 96
+                useWideViewPort = true
+                loadWithOverviewMode = true
+                setSupportZoom(false)
+                builtInZoomControls = false
+                displayZoomControls = false
                 mediaPlaybackRequiresUserGesture = false
                 cacheMode = WebSettings.LOAD_NO_CACHE
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -235,7 +240,7 @@ class MainActivity : AppCompatActivity() {
                     val isApprovedAppResource = uri.scheme == "https" && when {
                         host == "raw.githubusercontent.com" -> path.startsWith("/albrhe1466-dotcom/Brief/main/")
                         host == "albrhe1466-dotcom.github.io" -> path.startsWith("/Brief/")
-                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
+                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
                         host == "fonts.googleapis.com" || host == "fonts.gstatic.com" -> true
                         host == "www.google.com" || host == "icons.duckduckgo.com" || host.endsWith(".gstatic.com") -> true
                         else -> false
@@ -275,7 +280,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(webView)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=256")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=257")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -561,12 +566,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.2.8"
+        val actualVersionName = pkgInfo?.versionName ?: "2.2.9"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 256
+            pkgInfo?.versionCode ?: 257
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -784,7 +789,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()
@@ -1105,8 +1110,8 @@ class MainActivity : AppCompatActivity() {
                                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, speechLanguage.replace('_', '-'))
                                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-                                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4500L)
-                                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3200L)
+                                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 5500L)
+                                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3800L)
                             }
                             rec.startListening(intent)
                         } catch (e: Exception) {
@@ -1499,7 +1504,7 @@ class MainActivity : AppCompatActivity() {
                                     "<!DOCTYPE html><html><body style='margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070a12;color:#f8fafc;font-family:sans-serif;'><div style='text-align:center;padding:28px;border-radius:20px;background:#111827;'><h2>Verification Failed</h2><p>Return to Brief and try again.</p></div></body></html>"
                                 } else {
                                     code = gotCode
-                                    """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Successfully logged into Brief v2.2.8!</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 80% 45% at 50% 0%,rgba(37,99,235,0.32),transparent 65%),#060913;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.card{width:100%;max-width:440px;padding:30px 22px;border-radius:26px;background:linear-gradient(180deg,rgba(16,23,41,.95),rgba(9,13,24,.98));border:1px solid rgba(148,163,184,.22);text-align:center;box-shadow:0 28px 72px rgba(0,0,0,.78)}.badge{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.16);border:2px solid #4ade80;display:flex;align-items:center;justify-content:center;font-size:28px;color:#4ade80}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 20px}.t{padding:11px 6px;border-radius:14px;background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.1);font-size:11px;font-weight:700;color:#cbd5e1}.pill{display:inline-block;padding:10px 18px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:13px;font-weight:700}</style></head><body><div class='card'><div class='badge'>✓</div><h1 style='margin:0 0 8px;font-size:23px;'>Successfully logged into Brief v2.2.8!</h1><p style='margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;'>Enjoy the fantastic, work-free, and subscription-free work for as long as you have quota in your API key.</p><div class='grid'><div class='t'>3-Dot Live</div><div class='t'>Codex Parity</div><div class='t'>Brief Vault</div></div><div class='pill'>Returning you to Brief…</div></div></body></html>"""
+                                    """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Successfully logged into Brief v2.2.9!</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 80% 45% at 50% 0%,rgba(37,99,235,0.32),transparent 65%),#060913;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.card{width:100%;max-width:440px;padding:30px 22px;border-radius:26px;background:linear-gradient(180deg,rgba(16,23,41,.95),rgba(9,13,24,.98));border:1px solid rgba(148,163,184,.22);text-align:center;box-shadow:0 28px 72px rgba(0,0,0,.78)}.badge{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.16);border:2px solid #4ade80;display:flex;align-items:center;justify-content:center;font-size:28px;color:#4ade80}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 20px}.t{padding:11px 6px;border-radius:14px;background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.1);font-size:11px;font-weight:700;color:#cbd5e1}.pill{display:inline-block;padding:10px 18px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:13px;font-weight:700}</style></head><body><div class='card'><div class='badge'>✓</div><h1 style='margin:0 0 8px;font-size:23px;'>Successfully logged into Brief v2.2.9!</h1><p style='margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;'>Enjoy the fantastic, work-free, and subscription-free work for as long as you have quota in your API key.</p><div class='grid'><div class='t'>3-Dot Live</div><div class='t'>Endless Talk</div><div class='t'>Brief Vault</div></div><div class='pill'>Returning you to Brief…</div></div></body></html>"""
                                 }
                                 val bodyBytes = htmlBody.toByteArray(Charsets.UTF_8)
                                 val hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store, no-cache, must-revalidate\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Length: ${bodyBytes.size}\r\nConnection: close\r\n\r\n"
@@ -1602,7 +1607,7 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun synthesizeLiveVoiceAsync(callId: String, payloadJson: String) {
             val payload = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
-            val text = cleanLiveSpokenText(payload.optString("text")).take(1400)
+            val text = cleanLiveSpokenText(payload.optString("text")).take(8000)
             val langHint = payload.optString("langHint")
             var rawVoiceId = payload.optString("voiceId").trim()
             if (Regex("^(?:system:)|(?:naayf|zira|david|desktop|espeak|hazel|mark|richard)", RegexOption.IGNORE_CASE).containsMatchIn(rawVoiceId)) {
@@ -1702,7 +1707,7 @@ class MainActivity : AppCompatActivity() {
                             for (ch in seChunks) {
                                 if (myTtsSeq != liveTtsSeq) return JSONObject().put("ok", false).put("aborted", true)
                                 val url = "https://api.streamelements.com/kappa/v2/speech?voice=${URLEncoder.encode(seVoice, "UTF-8")}&text=${URLEncoder.encode(ch, "UTF-8")}"
-                                val req = Request.Builder().url(url).header("User-Agent", "Brief/2.2.8").build()
+                                val req = Request.Builder().url(url).header("User-Agent", "Brief/2.2.9").build()
                                 val call = ttsHttp.newCall(req)
                                 liveTtsCall = call
                                 var gotOk = false
@@ -1769,97 +1774,121 @@ class MainActivity : AppCompatActivity() {
                     if (selProv == "free") {
                         tryFreeBuiltInTtsAndroid()?.let { return@withContext it }
                     }
-                    val elevenKey = vault.getAux("elevenlabs")
-                    if (!elevenKey.isNullOrBlank() && (selProv.isBlank() || selProv == "elevenlabs")) {
+                    fun tryElevenLabsAndroid(): JSONObject? {
+                        val elevenKey = vault.getAux("elevenlabs")
+                        if (elevenKey.isNullOrBlank()) return null
                         val elOrder = if (selProv == "elevenlabs" && selVoice.isNotBlank()) {
                             listOf(selVoice to "eleven_flash_v2_5", selVoice to "eleven_multilingual_v2")
                         } else {
-                            listOf("JBFqnCBsd6RMkjVDRZzb" to "eleven_flash_v2_5", "nPczCjzI2devNBz1zQrb" to "eleven_multilingual_v2")
+                            listOf((if (isFemaleWanted) "EXAVITQu4vr4xnSDxMaL" else "JBFqnCBsd6RMkjVDRZzb") to "eleven_flash_v2_5", "nPczCjzI2devNBz1zQrb" to "eleven_multilingual_v2")
                         }
+                        val elChunks = splitTtsChunks(text, 2400)
                         for ((voiceId, elModel) in elOrder) {
-                            if (myTtsSeq != liveTtsSeq) return@withContext JSONObject().put("ok", false).put("aborted", true)
-                            val elBody = JSONObject().apply {
-                                put("text", text)
-                                put("model_id", elModel)
-                                put("voice_settings", JSONObject().put("stability", 0.46).put("similarity_boost", 0.80).put("style", 0.16).put("use_speaker_boost", true))
-                            }
-                            val req = Request.Builder()
-                                .url("https://api.elevenlabs.io/v1/text-to-speech/$voiceId?output_format=mp3_44100_128")
-                                .header("Content-Type", "application/json")
-                                .header("xi-api-key", elevenKey.trim())
-                                .header("Accept", "audio/mpeg")
-                                .post(elBody.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-                                .build()
-                            val call = ttsHttp.newCall(req)
-                            liveTtsCall = call
-                            val r = runCatching { call.execute() }.getOrNull()
-                            if (r != null) {
-                                r.use { resp ->
-                                    if (resp.isSuccessful) {
+                            if (myTtsSeq != liveTtsSeq) return JSONObject().put("ok", false).put("aborted", true)
+                            val baos = java.io.ByteArrayOutputStream()
+                            var allOk = elChunks.isNotEmpty()
+                            for (ch in elChunks) {
+                                if (myTtsSeq != liveTtsSeq) return JSONObject().put("ok", false).put("aborted", true)
+                                val elBody = JSONObject().apply {
+                                    put("text", ch)
+                                    put("model_id", elModel)
+                                    put("voice_settings", JSONObject().put("stability", 0.46).put("similarity_boost", 0.80).put("style", 0.16).put("use_speaker_boost", true))
+                                }
+                                val req = Request.Builder()
+                                    .url("https://api.elevenlabs.io/v1/text-to-speech/$voiceId?output_format=mp3_44100_128")
+                                    .header("Content-Type", "application/json")
+                                    .header("xi-api-key", elevenKey.trim())
+                                    .header("Accept", "audio/mpeg")
+                                    .post(elBody.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                                    .build()
+                                val call = ttsHttp.newCall(req)
+                                liveTtsCall = call
+                                var gotChunk = false
+                                runCatching {
+                                    call.execute().use { resp ->
                                         val bytes = resp.body?.bytes()
-                                        if (bytes != null && bytes.size > 200) {
-                                            return@withContext cacheAndReturn(
-                                                JSONObject()
-                                                    .put("ok", true)
-                                                    .put("audioBase64", Base64.encodeToString(bytes, Base64.NO_WRAP))
-                                                    .put("mimeType", "audio/mpeg")
-                                                    .put("engine", "elevenlabs-claude-buttery:$voiceId")
-                                            )
+                                        if (resp.isSuccessful && bytes != null && bytes.size > 200) {
+                                            baos.write(bytes)
+                                            gotChunk = true
                                         }
                                     }
                                 }
+                                if (!gotChunk) { allOk = false; break }
+                            }
+                            val combined = baos.toByteArray()
+                            if (allOk && combined.size > 200) {
+                                return cacheAndReturn(
+                                    JSONObject()
+                                        .put("ok", true)
+                                        .put("audioBase64", Base64.encodeToString(combined, Base64.NO_WRAP))
+                                        .put("mimeType", "audio/mpeg")
+                                        .put("engine", "elevenlabs-claude-buttery:$voiceId")
+                                )
                             }
                         }
+                        return null
+                    }
+                    if (selProv == "elevenlabs" || selProv.isBlank()) {
+                        tryElevenLabsAndroid()?.let { return@withContext it }
                     }
 
                     fun tryOpenAiAndroid(): JSONObject? {
                         val openaiKey = vault.getKey(ProviderId.OPENAI)
                         if (openaiKey.isNullOrBlank()) return null
-                        var outObj: JSONObject? = null
+                        val oaiChunks = splitTtsChunks(text, 1800)
                         for ((ttsModel, voiceChoice) in listOf("gpt-4o-mini-tts" to mappedOpenAiVoice, "gpt-4o-mini-tts" to "ballad", "gpt-4o-mini-tts" to "ash", "tts-1" to (if (mappedOpenAiVoice in listOf("alloy", "ash", "coral", "echo", "fable", "onyx", "nova", "sage", "shimmer")) mappedOpenAiVoice else "fable")).distinct()) {
                             if (myTtsSeq != liveTtsSeq) return null
-                            val bodyObj = JSONObject().apply {
-                                put("model", ttsModel)
-                                put("voice", voiceChoice)
-                                put("input", text)
-                                put("response_format", "mp3")
-                                if (ttsModel == "gpt-4o-mini-tts") {
-                                    put("instructions", "Warm, clear, natural conversational cadence in the language of the text.")
+                            val baos = java.io.ByteArrayOutputStream()
+                            var allOk = oaiChunks.isNotEmpty()
+                            for (ch in oaiChunks) {
+                                if (myTtsSeq != liveTtsSeq) return JSONObject().put("ok", false).put("aborted", true)
+                                val bodyObj = JSONObject().apply {
+                                    put("model", ttsModel)
+                                    put("voice", voiceChoice)
+                                    put("input", ch)
+                                    put("response_format", "mp3")
+                                    if (ttsModel == "gpt-4o-mini-tts") {
+                                        put("instructions", "Warm, clear, natural conversational cadence in the language of the text.")
+                                    }
                                 }
-                            }
-                            val req = Request.Builder()
-                                .url("https://api.openai.com/v1/audio/speech")
-                                .header("Authorization", "Bearer $openaiKey")
-                                .post(bodyObj.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-                                .build()
-                            val call = ttsHttp.newCall(req)
-                            liveTtsCall = call
-                            val r = runCatching { call.execute() }.getOrNull()
-                            if (r != null) {
-                                r.use { resp ->
-                                    if (resp.isSuccessful) {
+                                val req = Request.Builder()
+                                    .url("https://api.openai.com/v1/audio/speech")
+                                    .header("Authorization", "Bearer $openaiKey")
+                                    .post(bodyObj.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                                    .build()
+                                val call = ttsHttp.newCall(req)
+                                liveTtsCall = call
+                                var gotChunk = false
+                                runCatching {
+                                    call.execute().use { resp ->
                                         val bytes = resp.body?.bytes()
-                                        if (bytes != null && bytes.size > 100) {
-                                            val note = if (selProv.isNotBlank() && selProv != "openai") "Playing via your active OpenAI neural voice ($voiceChoice)." else ""
-                                            outObj = cacheAndReturn(
-                                                JSONObject()
-                                                    .put("ok", true)
-                                                    .put("audioBase64", Base64.encodeToString(bytes, Base64.NO_WRAP))
-                                                    .put("mimeType", "audio/mpeg")
-                                                    .put("engine", "openai-buttery-tts:$ttsModel:$voiceChoice")
-                                                    .put("crossProviderNote", note)
-                                            )
+                                        if (resp.isSuccessful && bytes != null && bytes.size > 100) {
+                                            baos.write(bytes)
+                                            gotChunk = true
                                         }
                                     }
                                 }
+                                if (!gotChunk) { allOk = false; break }
                             }
-                            if (outObj != null) break
+                            val combined = baos.toByteArray()
+                            if (allOk && combined.size > 100) {
+                                val note = if (selProv.isNotBlank() && selProv != "openai") "Playing via your active OpenAI neural voice ($voiceChoice)." else ""
+                                return cacheAndReturn(
+                                    JSONObject()
+                                        .put("ok", true)
+                                        .put("audioBase64", Base64.encodeToString(combined, Base64.NO_WRAP))
+                                        .put("mimeType", "audio/mpeg")
+                                        .put("engine", "openai-buttery-tts:$ttsModel:$voiceChoice")
+                                        .put("crossProviderNote", note)
+                                )
+                            }
                         }
-                        return outObj
+                        return null
                     }
 
                     if (selProv == "openai") {
                         tryOpenAiAndroid()?.let { return@withContext it }
+                        tryElevenLabsAndroid()?.let { return@withContext it }
                     }
 
                     val geminiKey = vault.getKey(ProviderId.GEMINI)
@@ -1983,6 +2012,9 @@ class MainActivity : AppCompatActivity() {
 
                     if (selProv != "openai") {
                         tryOpenAiAndroid()?.let { return@withContext it }
+                    }
+                    if (selProv != "elevenlabs" && selProv.isNotBlank()) {
+                        tryElevenLabsAndroid()?.let { return@withContext it }
                     }
 
                     val openrouterKey = vault.getKey(ProviderId.OPENROUTER)

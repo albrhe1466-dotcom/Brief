@@ -9022,6 +9022,21 @@
       letter-spacing: -0.01em;
     }
 
+    #live-research-top-slot {
+      position: relative;
+      z-index: 6;
+      width: 100%;
+      max-width: min(460px, calc(100vw - 24px));
+      margin: 4px auto 0;
+      padding: 0 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+    #live-research-top-slot > * {
+      pointer-events: auto;
+    }
     #live-aura-top-slot {
       position: relative;
       z-index: 6;
@@ -9341,8 +9356,8 @@
     }
     #live-aura-pill {
       position: relative;
-      width: 122px;
-      height: 58px;
+      width: 146px;
+      height: 74px;
       border-radius: 999px;
       background: transparent;
       border: none;
@@ -9985,19 +10000,24 @@
       padding: 4px 7px !important;
       font-size: 11px !important;
     }
-    html[data-device="phone"] #live-top-bar { padding: max(12px, env(safe-area-inset-top, 12px)) 10px 6px; }
+    html[data-device="phone"] #live-top-bar { padding: 8px 10px 4px; }
     html[data-device="phone"] .live-top-right-group { gap: 6px; }
     html[data-device="phone"] .live-round-btn,
     html[data-device="phone"] #live-usage-ring-btn { width: 34px; height: 34px; }
     html[data-device="phone"] .live-top-pill .live-round-btn { width: 30px; height: 30px; }
     html[data-device="phone"] #live-usage-ring-btn svg { inset: 1px; width: 32px; height: 32px; }
-    html[data-device="phone"] .live-idle-title { font-size: 22px; }
-    html[data-device="phone"] #live-aura-top-slot { max-width: calc(100vw - 16px); padding: 0 8px; }
-    html[data-device="phone"] #live-caption-box { font-size: 14px; padding: 10px 14px; }
-    html[data-device="phone"] #live-bottom-dock { gap: 6px; padding: 6px 8px max(16px, env(safe-area-inset-bottom, 16px)); }
+    html[data-device="phone"] .live-idle-title { font-size: 21px; }
+    html[data-device="phone"] #live-research-top-slot { max-width: calc(100vw - 16px); padding: 0 8px; }
+    html[data-device="phone"] #live-aura-top-slot { max-width: calc(100vw - 16px); padding: 0 8px; margin-bottom: 6px; }
+    html[data-device="phone"] #live-caption-box { font-size: 13.5px; padding: 10px 13px; max-height: 24vh; }
+    html[data-device="phone"] #live-bottom-dock { gap: 8px; padding: 6px 8px max(12px, env(safe-area-inset-bottom, 12px)); }
     html[data-device="phone"] .live-dock-btn { width: 44px; height: 44px; }
-    html[data-device="phone"] .live-mic-picker-btn { width: 20px; height: 38px; }
-    html[data-device="phone"] #live-aura-pill { width: 92px; height: 48px; }
+    html[data-platform="android"] .live-mic-picker-btn,
+    html[data-device="phone"] .live-mic-picker-btn { display: none !important; }
+    html[data-device="phone"] #live-aura-pill { width: 112px; height: 60px; transform: translate3d(0, calc(-26vh + 8px), 0) scale(1.42); }
+    html[data-device="phone"] #live-aura-pill:active { transform: translate3d(0, calc(-26vh + 8px), 0) scale(1.34); }
+    html[data-device="phone"] #live-mode-screen.subtitles-docked #live-aura-pill,
+    html[data-device="phone"] #live-mode-screen.has-video #live-aura-pill { transform: translate3d(0, 0, 0) scale(1); }
     html[data-device="phone"] #live-plus-tray { left: 10px; right: 10px; max-width: calc(100vw - 20px); transform: none; }
     html[data-device="phone"] #live-mic-popover { right: 10px; max-width: calc(100vw - 20px); bottom: 76px; }
     html[data-device="phone"] .auth-field input,
@@ -10007,8 +10027,8 @@
       .composer-controls-right { gap: 4px !important; }
       .live-entry-btn { width: 30px; height: 30px; }
       .live-dock-btn { width: 44px; height: 44px; }
-      #live-aura-pill { width: 92px; height: 48px; }
-      #live-bottom-dock { gap: 6px; padding: 6px 8px max(16px, env(safe-area-inset-bottom, 16px)); }
+      #live-aura-pill { width: 112px; height: 60px; }
+      #live-bottom-dock { gap: 8px; padding: 6px 8px max(12px, env(safe-area-inset-bottom, 12px)); }
       .auth-card { padding: 18px 14px !important; border-radius: 18px !important; }
     }
 
@@ -10049,19 +10069,35 @@
       transform: translateX(-108%) !important;
       pointer-events: none;
     }
+    html[data-platform="android"],
+    html[data-platform="android"] body,
+    html[data-platform="android"] #app-shell,
+    html[data-platform="android"] #main-area {
+      width: 100% !important;
+      max-width: 100vw !important;
+      box-sizing: border-box !important;
+      overflow-x: hidden !important;
+    }
+    html[data-platform="android"] .msg-prose pre,
+    html[data-platform="android"] .msg-prose table {
+      max-width: 100% !important;
+      overflow-x: auto !important;
+    }
     html[data-device="phone"] #phone-mobile-topbar {
       display: flex !important;
       align-items: center;
-      gap: 10px;
-      padding: max(12px, env(safe-area-inset-top, 12px)) 14px 8px;
+      gap: 6px;
+      padding: 8px 10px 6px;
       width: 100%;
+      max-width: 100vw;
+      box-sizing: border-box;
       flex: 0 0 auto;
       z-index: 12;
       background: transparent;
     }
     .phone-top-circle-btn {
-      width: 38px;
-      height: 38px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.12);
       background: rgba(255, 255, 255, 0.08);
@@ -10091,12 +10127,12 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 5px 10px;
+      padding: 4px 8px;
       border-radius: 999px;
       border: none;
       background: transparent;
       color: #94a3b8;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
       transition: background 0.18s ease, color 0.18s ease, transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
@@ -10114,25 +10150,30 @@
     .phone-model-trigger {
       display: none;
       align-items: center;
-      gap: 5px;
-      padding: 6px 10px;
+      gap: 4px;
+      padding: 4px 6px;
+      max-width: 112px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       border: none;
-      border-radius: 12px;
+      border-radius: 10px;
       background: transparent;
       color: #f8fafc;
-      font-size: 17px;
-      font-weight: 500;
+      font-size: 13.5px;
+      font-weight: 600;
       cursor: pointer;
     }
     .phone-account-avatar-btn {
       display: none;
-      width: 36px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       border: 1.5px solid rgba(147, 197, 253, 0.6);
       background: linear-gradient(135deg, #2563eb, #4f46e5);
       color: #ffffff;
-      font-size: 14px;
+      font-size: 12.5px;
       font-weight: 700;
       align-items: center;
       justify-content: center;
@@ -10176,18 +10217,32 @@
     }
 
     /* Phone Rounded-Square Claude-Style Composer Card (fits 100% cleanly on every phone, Send & X always clickable!) */
-    html[data-device="phone"] #composer-dock {
-      padding: 4px 10px max(12px, env(safe-area-inset-bottom, 12px)) !important;
+    html[data-device="phone"] body.is-welcome #workspace-body {
+      flex: 1 1 auto !important;
       margin: 0 !important;
+      justify-content: center !important;
+    }
+    html[data-device="phone"] #composer-dock,
+    html[data-device="phone"] body.is-welcome #composer-dock {
+      flex: 0 0 auto !important;
+      padding: 4px 10px max(10px, env(safe-area-inset-bottom, 10px)) !important;
+      margin: 0 !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    html[data-device="phone"] body .composer-wrap {
+      width: 100% !important;
+      max-width: calc(100vw - 20px) !important;
+      margin: 0 auto !important;
     }
     html[data-device="phone"] #composer-capsule:not(.is-recording-memo) {
       display: flex !important;
       flex-direction: column !important;
       align-items: stretch !important;
-      gap: 8px !important;
-      padding: 10px 12px 9px !important;
-      border-radius: 22px !important;
-      min-height: 88px !important;
+      gap: 6px !important;
+      padding: 8px 10px !important;
+      border-radius: 20px !important;
+      min-height: 76px !important;
       border: 1px solid rgba(255, 255, 255, 0.12) !important;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42) !important;
       transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
@@ -10247,9 +10302,9 @@
     html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #voice-mic-btn,
     html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #live-mode-open-btn,
     html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #send-btn {
-      width: 36px !important;
-      height: 36px !important;
-      border-radius: 12px !important;
+      width: 32px !important;
+      height: 32px !important;
+      border-radius: 10px !important;
       flex-shrink: 0 !important;
       display: inline-flex !important;
       align-items: center !important;
@@ -10271,16 +10326,16 @@
       color: #e5e7eb !important;
     }
     html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #model-trigger-btn {
-      max-width: 112px !important;
-      padding: 5px 8px !important;
-      font-size: 11px !important;
-      border-radius: 10px !important;
+      max-width: 94px !important;
+      padding: 4px 7px !important;
+      font-size: 10.5px !important;
+      border-radius: 9px !important;
     }
     html[data-device="phone"] #composer-capsule:not(.is-recording-memo) #perm-trigger-btn {
-      max-width: 96px !important;
-      padding: 5px 8px !important;
-      font-size: 11px !important;
-      border-radius: 10px !important;
+      max-width: 78px !important;
+      padding: 4px 7px !important;
+      font-size: 10.5px !important;
+      border-radius: 9px !important;
     }
     html[data-device="phone"] #composer-capsule.is-recording-memo {
       flex-direction: column !important;
@@ -10978,7 +11033,7 @@
             <span id="header-update-label">Update</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.2.8">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.2.9">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -12443,7 +12498,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.2.8</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.2.9</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -12454,7 +12509,7 @@
               Brief
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.2.8</strong>
+              <strong>v2.2.9</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -12464,27 +12519,27 @@
         </div>
 
         <div class="news-gallery-grid" id="whats-new-gallery">
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-oauth-welcome.svg" data-news-caption="Google">
-            <img class="news-photo-thumb" src="assets/news-v227-oauth-welcome.svg" alt="Google">
-            <div class="news-photo-caption">
-              <div class="news-photo-title">Google</div>
-              <div class="news-photo-sub">Real Google profile picture across Brief.</div>
-            </div>
-          </button>
-
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-eye-surgery.svg" data-news-caption="Highlight">
-            <img class="news-photo-thumb" src="assets/news-v227-eye-surgery.svg" alt="Highlight">
-            <div class="news-photo-caption">
-              <div class="news-photo-title">Highlight</div>
-              <div class="news-photo-sub">Exact desktop highlighting &amp; full model quota power.</div>
-            </div>
-          </button>
-
           <button class="news-photo-card" type="button" data-news-src="assets/news-v227-account-echo.svg" data-news-caption="Live">
             <img class="news-photo-thumb" src="assets/news-v227-account-echo.svg" alt="Live">
             <div class="news-photo-caption">
               <div class="news-photo-title">Live</div>
-              <div class="news-photo-sub">3-dot Live spectrum, smooth search orbit &amp; all voices fixed.</div>
+              <div class="news-photo-sub">Endless Live talk, sharper STT, wider search orbit &amp; top search bar.</div>
+            </div>
+          </button>
+
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-eye-surgery.svg" data-news-caption="Voices">
+            <img class="news-photo-thumb" src="assets/news-v227-eye-surgery.svg" alt="Voices">
+            <div class="news-photo-caption">
+              <div class="news-photo-title">Voices</div>
+              <div class="news-photo-sub">Endless ElevenLabs, OpenAI &amp; Gemini voices with zero Voice-Off leaks.</div>
+            </div>
+          </button>
+
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-oauth-welcome.svg" data-news-caption="Android">
+            <img class="news-photo-thumb" src="assets/news-v227-oauth-welcome.svg" alt="Android">
+            <div class="news-photo-caption">
+              <div class="news-photo-title">Android</div>
+              <div class="news-photo-sub">Crisp viewport &amp; responsive Android phone and tablet UI fit.</div>
             </div>
           </button>
         </div>
@@ -12493,13 +12548,13 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.2.8</span>
+              <span id="news-col-ver-label">What’s New in v2.2.9</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>New 3-Dot Live Animation:</strong> Centered white / blue-white-navy 3-dot spectrum with smooth Claude-style 3D search orbit (no search sound) and top-right Subtitles shrink-and-glide dock.</li>
-              <li><strong>Live Highlighting Fix:</strong> DPI-accurate full-screen OCR and UI snapping so desktop highlights land on the exact app or button you ask for.</li>
-              <li><strong>All Voices &amp; Audio Fix:</strong> Loud, clear playback for every neural and API-free voice (zero Naayf, no old Google English fallback), plus OpenRouter streaming audio.</li>
-              <li><strong>Real Google Photo &amp; Usage Counter:</strong> Shows your real Google profile picture across Brief and keeps the API usage counter visible in both Power Saving and Endless Mode.</li>
+              <li><strong>Endless Live Talking &amp; Sharper Speech:</strong> Talk as long as you want in Live Mode without getting cut off, with upgraded high-accuracy transcription for both Mic dictation and Live.</li>
+              <li><strong>Endless Voices &amp; Voice-Off Fix:</strong> Seamless long replies across ElevenLabs, OpenAI, Gemini, and OpenRouter until usage reaches 100%, with zero leaked audio when Voice is off and zero surprise Google browser voices.</li>
+              <li><strong>Upgraded Search Orbit &amp; Top Search Bar:</strong> Wider-spaced, smoother 3-dot search orbit with the Searching panel moved cleanly to the top of Live Mode.</li>
+              <li><strong>Android UI Fit Fix:</strong> Crisp responsive viewport, header, composer, and Live Mode fit across Android phones and tablets.</li>
             </ul>
           </div>
         </div>
@@ -12652,15 +12707,7 @@
       </div>
     </div>
 
-    <div id="live-center-stage">
-      <div id="live-idle-hero">
-        <div id="live-idle-star-slot" aria-hidden="true"></div>
-        <div class="live-idle-title" id="live-idle-greeting">The mic is yours</div>
-      </div>
-      <div id="live-transcript-feed" aria-live="polite"></div>
-    </div>
-
-    <div id="live-aura-top-slot">
+    <div id="live-research-top-slot">
       <div id="live-research-card">
         <div class="live-research-head">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -12672,7 +12719,17 @@
         <div class="live-research-domains" id="live-research-domains"></div>
         <div class="live-research-thumbs" id="live-research-thumbs"></div>
       </div>
+    </div>
 
+    <div id="live-center-stage">
+      <div id="live-idle-hero">
+        <div id="live-idle-star-slot" aria-hidden="true"></div>
+        <div class="live-idle-title" id="live-idle-greeting">The mic is yours</div>
+      </div>
+      <div id="live-transcript-feed" aria-live="polite"></div>
+    </div>
+
+    <div id="live-aura-top-slot">
       <button id="live-interrupt-btn" type="button" title="Stop Brief speaking &amp; take over immediately">
         <span>Interrupt Brief</span>
       </button>
@@ -22170,8 +22227,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.2.8';
-      const BRIEF_BUILD_NUMBER = 256;
+      const BRIEF_NEWS_VERSION = '2.2.9';
+      const BRIEF_BUILD_NUMBER = 257;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -22337,7 +22394,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -24637,7 +24694,8 @@
               const snap = getVoicePcmSliceFromSample(VoiceMemoState.liveSegmentStartSample, 8.0);
               const wavBase64 = encodeFloat32ToWavBase64(snap, sr);
               if (wavBase64) {
-                const res = await api.transcribeVoice({ wavBase64, isLivePreview: true });
+                const voiceLangHint = (State.settings && State.settings.voiceLanguage) || document.documentElement.lang || '';
+                const res = await api.transcribeVoice({ wavBase64, isLivePreview: true, language: voiceLangHint });
                 if (
                   VoiceMemoState.active &&
                   !VoiceMemoState.converting &&
@@ -24724,7 +24782,8 @@
           try {
             const wavBase64 = encodeFloat32ToWavBase64(chunks, sr);
             if (wavBase64) {
-              const res = await api.transcribeVoice({ wavBase64 });
+              const voiceLangHint = (State.settings && State.settings.voiceLanguage) || document.documentElement.lang || '';
+              const res = await api.transcribeVoice({ wavBase64, language: voiceLangHint });
               if (res && res.ok && res.text) {
                 const mergedFull = mergeVoiceTranscript(VoiceMemoState.liveServerText, res.text);
                 if (!transcribed || mergedFull.length > transcribed.length) {
@@ -26666,13 +26725,13 @@
         const cy = lh * 0.5;
         const dotR = Math.max(4.4, Math.min(lw * 0.095, lh * 0.155));
         const alignSpread = Math.min(lw * 0.27, dotR * 3.15);
-        // Smooth Claude-style drifting elliptical 3-ball orbit (~1.12x speed — graceful, never dizzyingly fast)
+        // Smooth Claude-style drifting elliptical 3-ball orbit — spaced comfortably apart & slightly brisker
         const tSec = performance.now() / 1000;
         const baseDeg = [-30, 30, 90];
-        const driftDeg = [14.8, -10.8, 17.5];
-        const orbSpeeds = [2.00, 1.48, 2.52];
-        const ellA = Math.min(lw, lh) * 0.36;
-        const ellB = ellA * 0.37;
+        const driftDeg = [19.0, -14.5, 22.5];
+        const orbSpeeds = [2.48, 1.92, 2.96];
+        const ellA = Math.min(lw, lh) * 0.45;
+        const ellB = ellA * 0.56;
 
         const targetBarH = [
           dotR * 2 + (lh * 0.56) * dv.barMorph * (0.58 + 0.42 * Math.abs(Math.sin(LiveState.wavePhase * 3.4 + 0.2))),
@@ -26692,7 +26751,7 @@
           const baseX = (i - 1) * alignSpread;
           const deg = baseDeg[i] + tSec * driftDeg[i];
           const tilt = (deg * Math.PI) / 180;
-          const ph = tSec * orbSpeeds[i] + i * 2.1;
+          const ph = tSec * orbSpeeds[i] + i * ((Math.PI * 2) / 3);
           const ox = ellA * Math.cos(ph);
           const oy = ellB * Math.sin(ph);
           const orbX = ox * Math.cos(tilt) - oy * Math.sin(tilt);
@@ -26842,6 +26901,7 @@
       }
 
       function stopLiveSpeechOutput() {
+        LiveState.speechSeq = (LiveState.speechSeq || 0) + 1;
         try {
           if (typeof LiveState._speechUnblock === 'function') {
             const u = LiveState._speechUnblock;
@@ -26907,15 +26967,23 @@
         const estSpeechMs = Math.max(850, Math.round(clean.split(/\s+/).length * 360));
 
         const myTurnSeq = LiveState.turnSeq || 0;
+        const mySpeechSeq = (LiveState.speechSeq = (LiveState.speechSeq || 0) + 1);
+        const isSpeechStillAllowed = () => (
+          LiveState.active &&
+          !LiveState.silentMode &&
+          (LiveState.turnSeq || 0) === myTurnSeq &&
+          LiveState.speechSeq === mySpeechSeq
+        );
         let preferredSysVoice = '';
+        let allowBrowserFallback = false;
         try {
           if (api && api.synthesizeLiveVoice) {
             const voiceId = (State.settings && State.settings.selectedVoiceId) || 'gemini:Orus';
             let tts = await api.synthesizeLiveVoice({ text: clean, langHint, voiceId });
-            if ((!tts || (!tts.ok && !tts.aborted && !tts.spokenNatively)) && voiceId !== 'gemini:Orus' && LiveState.active && !LiveState.silentMode && (LiveState.turnSeq || 0) === myTurnSeq) {
+            if ((!tts || (!tts.ok && !tts.aborted && !tts.spokenNatively)) && voiceId !== 'gemini:Orus' && isSpeechStillAllowed()) {
               tts = await api.synthesizeLiveVoice({ text: clean, langHint, voiceId: 'gemini:Orus' }).catch(() => tts);
             }
-            if (!LiveState.active || LiveState.silentMode || (LiveState.turnSeq || 0) !== myTurnSeq) { triggerReveal(0); return; }
+            if (!isSpeechStillAllowed()) { triggerReveal(estSpeechMs); return; }
             if (tts && tts.aborted) { triggerReveal(0); return; }
             if (tts && tts.preferredSystemVoice) preferredSysVoice = String(tts.preferredSystemVoice);
             if (tts && tts.spokenNatively) {
@@ -26927,7 +26995,7 @@
                 const elapsedSinceMicStop = Date.now() - micStoppedAt;
                 if (elapsedSinceMicStop < 120) {
                   await new Promise((r) => setTimeout(r, 120 - elapsedSinceMicStop));
-                  if (!LiveState.active || LiveState.silentMode || (LiveState.turnSeq || 0) !== myTurnSeq) { triggerReveal(0); return; }
+                  if (!isSpeechStillAllowed()) { triggerReveal(estSpeechMs); return; }
                 }
               }
               const bin = atob(tts.audioBase64);
@@ -26943,7 +27011,9 @@
                   spkCtx = (LiveState._spkAudioCtx && LiveState._spkAudioCtx.state !== 'closed') ? LiveState._spkAudioCtx : new AC();
                   LiveState._spkAudioCtx = spkCtx;
                   if (spkCtx.state === 'suspended') await spkCtx.resume();
+                  if (!isSpeechStillAllowed()) { triggerReveal(estSpeechMs); return; }
                   decoded = await spkCtx.decodeAudioData(bytes.buffer.slice(0));
+                  if (!isSpeechStillAllowed()) { triggerReveal(estSpeechMs); return; }
                   if (decoded && decoded.duration > 0.05) {
                     decodedDurMs = Math.round(decoded.duration * 1000);
                     const ch0 = decoded.getChannelData(0);
@@ -26960,13 +27030,15 @@
                   }
                 }
               } catch (_) {}
+              if (!isSpeechStillAllowed()) { LiveState.ttsEnvelope = null; triggerReveal(estSpeechMs); return; }
 
               // Primary Speaker Output: Dedicated speaker-only WebAudio context -> GainNode (1.25x) -> Limiter -> Analyser -> Speakers
               let webAudioPlayed = false;
               let webAudioAborted = false;
               try {
-                if (spkCtx && decoded && decoded.duration > 0.05 && (LiveState.turnSeq || 0) === myTurnSeq && LiveState.active) {
+                if (spkCtx && decoded && decoded.duration > 0.05 && isSpeechStillAllowed()) {
                   if (spkCtx.state === 'suspended') await spkCtx.resume();
+                  if (!isSpeechStillAllowed()) { LiveState.ttsEnvelope = null; triggerReveal(estSpeechMs); return; }
                   if (spkCtx.state === 'running') {
                     const syncMs = Math.max(450, Math.round(decoded.duration * 1000 * 0.94));
                     const src = spkCtx.createBufferSource();
@@ -27044,7 +27116,7 @@
                     });
                     LiveState.ttsSource = null;
                     LiveState.ttsAnalyser = null;
-                    if (webAudioAborted || webAudioPlayed) {
+                    if (webAudioAborted || webAudioPlayed || !isSpeechStillAllowed()) {
                       LiveState.ttsEnvelope = null;
                       return;
                     }
@@ -27053,7 +27125,7 @@
               } catch (_) {
                 LiveState.ttsSource = null;
                 LiveState.ttsAnalyser = null;
-                if (webAudioAborted || (LiveState.turnSeq || 0) !== myTurnSeq) { LiveState.ttsEnvelope = null; return; }
+                if (webAudioAborted || !isSpeechStillAllowed()) { LiveState.ttsEnvelope = null; return; }
               }
 
               // Secondary Speaker Output: HTMLAudioElement Blob URL with stall detection
@@ -27062,7 +27134,7 @@
               const blob = new Blob([bytes], { type: tts.mimeType || 'audio/wav' });
               const blobUrl = URL.createObjectURL(blob);
               try {
-                if ((LiveState.turnSeq || 0) !== myTurnSeq || !LiveState.active) {
+                if (!isSpeechStillAllowed()) {
                   URL.revokeObjectURL(blobUrl);
                   LiveState.ttsEnvelope = null;
                   return;
@@ -27117,17 +27189,20 @@
               } catch (_) {
                 URL.revokeObjectURL(blobUrl);
                 LiveState._htmlAudio = null;
-                if (playedBlobAudio || abortedByInterrupt || (LiveState.turnSeq || 0) !== myTurnSeq) { LiveState.ttsEnvelope = null; return; }
+                if (playedBlobAudio || abortedByInterrupt || !isSpeechStillAllowed()) { LiveState.ttsEnvelope = null; return; }
               }
               LiveState.ttsEnvelope = null;
-            } else if (tts && tts.reason && !LiveState._ttsWarned) {
-              LiveState._ttsWarned = true;
-              showToast(tts.reason, 'warn');
+            } else {
+              allowBrowserFallback = !!(tts && tts.fallback === 'browser-neural' && !tts.aborted && isSpeechStillAllowed());
+              if (tts && tts.reason && !LiveState._ttsWarned) {
+                LiveState._ttsWarned = true;
+                showToast(tts.reason, 'warn');
+              }
             }
           }
-        } catch (_) { /* fall back to tuned browser synthesis */ }
+        } catch (_) { /* only allow non-Google fallback if explicitly authorized */ }
 
-        if (!LiveState.active || LiveState.silentMode || (LiveState.turnSeq || 0) !== myTurnSeq || !window.speechSynthesis) {
+        if (!isSpeechStillAllowed() || !allowBrowserFallback || !window.speechSynthesis) {
           triggerReveal(estSpeechMs);
           return;
         }
@@ -27136,8 +27211,9 @@
           await new Promise((r) => setTimeout(r, 240));
           voices = window.speechSynthesis.getVoices() || [];
         }
+        if (!isSpeechStillAllowed()) { triggerReveal(estSpeechMs); return; }
         const langPrefix = langHint.slice(0, 2).toLowerCase();
-        const blockedVoiceRe = /naayf|espeak|zira|david|desktop|mark|richard|hazel/i;
+        const blockedVoiceRe = /google\s*(?:us|uk)?\s*english|google\s*translate|naayf|espeak|zira|david|desktop|mark|richard|hazel/i;
         const cleanMatching = voices.filter((v) => (
           v.lang &&
           v.lang.toLowerCase().startsWith(langPrefix) &&
@@ -27146,9 +27222,9 @@
         const softLangMatching = voices.filter((v) => (
           v.lang &&
           v.lang.toLowerCase().startsWith(langPrefix) &&
-          !/naayf|espeak/i.test(String(v.name || ''))
+          !blockedVoiceRe.test(String(v.name || ''))
         ));
-        const anySafeVoice = voices.filter((v) => !/naayf|espeak/i.test(String(v.name || '')));
+        const anySafeVoice = voices.filter((v) => !blockedVoiceRe.test(String(v.name || '')));
         const matching = cleanMatching.length
           ? cleanMatching
           : (softLangMatching.length ? softLangMatching : anySafeVoice);
@@ -27488,8 +27564,8 @@
             if (LiveState.phase === 'speaking' || Date.now() < (LiveState.speakingUntilTs || 0)) return;
             const combined = normalizeVoiceTranscript(LiveState.liveCommittedText || LiveState.liveInterimText);
             if (!combined || isBriefSelfEcho(combined) || !LiveState.active || LiveState.micMuted || LiveState.sendingTurn) return;
-            if (LiveState.hadSpeechInUtterance && (Date.now() - (LiveState.lastSpeechAt || 0) < 480)) {
-              scheduleLiveCommittedSend(360);
+            if (LiveState.hadSpeechInUtterance && (Date.now() - (LiveState.lastSpeechAt || 0) < 1800)) {
+              scheduleLiveCommittedSend(1200);
               return;
             }
             LiveState.liveCommittedText = '';
@@ -27502,7 +27578,7 @@
             }
             stopLiveMicrophoneLoop();
             sendLiveUserTurn(combined);
-          }, delayMs || 540);
+          }, delayMs || 2300);
         };
         if (api.onVoiceRms) {
           api.onVoiceRms((p) => {
@@ -27524,7 +27600,7 @@
             showLiveCaption(disp, true);
             if (p && p.isFinal === true) {
               LiveState.liveCommittedText = disp;
-              scheduleLiveCommittedSend(540);
+              scheduleLiveCommittedSend(2300);
             }
           });
         }
@@ -27537,7 +27613,7 @@
               LiveState.liveCommittedText = disp;
               LiveState.liveInterimText = disp;
               showLiveCaption(disp, true);
-              scheduleLiveCommittedSend(500);
+              scheduleLiveCommittedSend(2100);
             } else if (LiveState.active && !LiveState.micMuted && window.BriefAndroidBridge) {
               setTimeout(() => {
                 if (LiveState.active && !LiveState.micMuted && LiveState.phase === 'listening' && !LiveState.sendingTurn) {
@@ -27607,11 +27683,14 @@
               }
               if ((fin.trim() || LiveState.liveCommittedText) && !LiveState.sendingTurn) {
                 clearTimeout(webSpeechTimer);
-                webSpeechTimer = setTimeout(() => {
+                const runWebSpeechCommit = () => {
                   if (LiveState.phase === 'speaking' || Date.now() < (LiveState.speakingUntilTs || 0)) return;
+                  if (LiveState.hadSpeechInUtterance && (Date.now() - (LiveState.lastSpeechAt || 0) < 1800)) {
+                    webSpeechTimer = setTimeout(runWebSpeechCommit, 1100);
+                    return;
+                  }
                   const finalSpoken = normalizeVoiceTranscript(LiveState.liveCommittedText || disp);
                   if (!finalSpoken || isBriefSelfEcho(finalSpoken) || !LiveState.active || LiveState.micMuted || LiveState.sendingTurn) return;
-                  if (LiveState.hadSpeechInUtterance && (Date.now() - (LiveState.lastSpeechAt || 0) < 550)) return;
                   LiveState.liveCommittedText = '';
                   LiveState.liveInterimText = '';
                   LiveState.micChunks = [];
@@ -27622,7 +27701,8 @@
                   }
                   stopLiveMicrophoneLoop();
                   sendLiveUserTurn(finalSpoken);
-                }, 700);
+                };
+                webSpeechTimer = setTimeout(runWebSpeechCommit, 2400);
               }
             };
             lrec.onerror = () => {};
@@ -27732,11 +27812,12 @@
             }
             if (LiveState.hadSpeechInUtterance) {
               LiveState.micChunks.push(new Float32Array(ch));
+              const voiceLangHint = (State.settings && State.settings.voiceLanguage) || document.documentElement.lang || '';
               if (!LiveState._previewInFlight && now - (LiveState._lastInterimAt || 0) > 520 && LiveState.micChunks.length >= 4 && api && api.transcribeVoice) {
                 LiveState._previewInFlight = true;
                 LiveState._lastInterimAt = now;
                 const wavPreview = encodeFloat32ToWavBase64(LiveState.micChunks.slice(-40), LiveState.micSampleRate);
-                api.transcribeVoice({ wavBase64: wavPreview, mimeType: 'audio/wav', isLivePreview: true })
+                api.transcribeVoice({ wavBase64: wavPreview, mimeType: 'audio/wav', isLivePreview: true, language: voiceLangHint })
                   .then((r) => {
                     if (r && r.ok && r.text && isCleanSpokenTranscript(r.text) && LiveState.active && LiveState.hadSpeechInUtterance) {
                       const combinedPrev = mergeVoiceTranscript(LiveState.liveCommittedText || '', r.text.trim());
@@ -27747,8 +27828,8 @@
                   .catch(() => {})
                   .finally(() => { LiveState._previewInFlight = false; });
               }
-              if (LiveState.micChunks.length >= 140 || (now - LiveState.lastSpeechAt > 580 && LiveState.micChunks.length >= 4)) {
-                const isChunkRollover = LiveState.micChunks.length >= 140 && (now - LiveState.lastSpeechAt <= 580);
+              if (LiveState.micChunks.length >= 140 || (now - LiveState.lastSpeechAt > 2400 && LiveState.micChunks.length >= 4)) {
+                const isChunkRollover = LiveState.micChunks.length >= 140 && (now - LiveState.lastSpeechAt <= 2400);
                 const chunksToSend = LiveState.micChunks.splice(0);
                 const interimFallback = (isCleanSpokenTranscript(LiveState.liveInterimText) && !isBriefSelfEcho(LiveState.liveInterimText)) ? LiveState.liveInterimText : '';
                 if (!isChunkRollover) {
@@ -27759,7 +27840,7 @@
                 }
                 if (api && api.transcribeVoice) {
                   const wavB64 = encodeFloat32ToWavBase64(chunksToSend, LiveState.micSampleRate);
-                  api.transcribeVoice({ wavBase64: wavB64, mimeType: 'audio/wav', isLivePreview: isChunkRollover })
+                  api.transcribeVoice({ wavBase64: wavB64, mimeType: 'audio/wav', isLivePreview: isChunkRollover, language: voiceLangHint })
                     .then((r) => {
                       if (LiveState.phase === 'speaking' || Date.now() < (LiveState.speakingUntilTs || 0)) return;
                       const rawFin = (r && r.ok && r.text && r.text.trim()) ? r.text.trim() : '';
@@ -28264,8 +28345,22 @@
         if (restBtn) restBtn.addEventListener('click', restartLiveTurn);
         const auraPill = $('live-aura-pill');
         if (auraPill) auraPill.addEventListener('click', () => {
-          if (LiveState.phase === 'speaking') interruptLiveSpeaking();
-          else if (LiveState.micMuted) toggleLiveMicMute();
+          if (LiveState.phase === 'speaking') {
+            interruptLiveSpeaking();
+          } else if (LiveState.micMuted) {
+            toggleLiveMicMute();
+          } else if (LiveState.phase === 'listening' && !LiveState.sendingTurn) {
+            const readyTxt = normalizeVoiceTranscript(LiveState.liveCommittedText || LiveState.liveInterimText);
+            if (readyTxt && !isBriefSelfEcho(readyTxt)) {
+              if (LiveState._nativeTurnTimer) { clearTimeout(LiveState._nativeTurnTimer); LiveState._nativeTurnTimer = null; }
+              LiveState.liveCommittedText = '';
+              LiveState.liveInterimText = '';
+              LiveState.micChunks = [];
+              LiveState.hadSpeechInUtterance = false;
+              stopLiveMicrophoneLoop();
+              sendLiveUserTurn(readyTxt);
+            }
+          }
         });
         const subBtn = $('live-subtitle-btn');
         if (subBtn) subBtn.addEventListener('click', () => {
