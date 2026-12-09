@@ -1,37 +1,37 @@
 {
-  "version": "2.2.9",
-  "build": 260,
-  "releasedAt": "2026-12-08",
+  "version": "2.3.0",
+  "build": 261,
+  "releasedAt": "2026-12-09",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.9/Brief-Android-v2.2.9.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.9/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.9/Brief-Linux-x64.deb",
-  "headline": "Brief",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.0/Brief-Android-v2.3.0.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.0/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.0/Brief-Linux-x64.deb",
+  "headline": "Brief v2.3.0",
   "bullets": [
-    "Distraction-Free Sign-In & Setup: Hides top bars, sidebars, and chat composer completely during Sign-In and first-time onboarding across Android, Windows, and Linux.",
-    "Streamlined Top Bar & Side Rail: Removes duplicate Widget, Top Settings, Top Account, Local-Badge Settings, and redundant left rail icons while keeping the Logo, 3-dots, and single Settings.",
-    "Fixed Regular Email Sign-In: Clean direct email & password sign-in with zero developer SMTP/OAuth setup forms shown to users.",
-    "Android Screen Fit & Zero Robotic Voices: Inset-padded phone layout, continuous SpeechRecognizer listening, and zero Naayf or Google Nest voices."
+    "Instant New UI Launch: Eliminates the 3-second old gray UI flash across Windows, Linux, and Android with a smooth boot transition straight into your workspace.",
+    "Multi-Engine Live Search & Fast Photos: Searches Google News, Bing, Wikipedia, Yahoo, and Wikimedia Commons in parallel with zero DuckDuckGo-only lock-in.",
+    "Futuristic Live Mode & Endless Voices: Majestic cosmic aura visuals, hides spoken words by default for a clean canvas, removes ElevenLabs to keep endless OpenAI & Gemini neural voices, and fixes Android Live mic response timing.",
+    "Precision Highlights, Vault Recovery & Spring Motion: Eliminates stray focus highlights, never re-asks your name after sign-in, adds atomic encrypted vault backups, and adds crisp tactile UI animations."
   ],
   "photos": [
     {
-      "src": "assets/news-v227-oauth-welcome.svg",
-      "tag": "Sign-In",
-      "title": "Clean Auth",
-      "caption": "Full-screen distraction-free Sign-In, Email login & Setup on every device."
-    },
-    {
       "src": "assets/news-v227-account-echo.svg",
-      "tag": "Workspace",
-      "title": "Streamlined",
-      "caption": "Decluttered header & side rail keeping only Logo, 3-dots & single Settings."
+      "tag": "Live",
+      "title": "Futuristic Live",
+      "caption": "Majestic nebula visuals, caption-free canvas, fast Android mic & endless OpenAI voices."
     },
     {
       "src": "assets/news-v227-eye-surgery.svg",
-      "tag": "Android",
-      "title": "Android",
-      "caption": "Crisp phone fit, continuous SpeechRecognizer & zero Naayf/Google Nest voice."
+      "tag": "Search",
+      "title": "Live Multi-Search",
+      "caption": "Google, Bing, Wikipedia & Yahoo search with fast photos and accurate highlights."
+    },
+    {
+      "src": "assets/news-v227-oauth-welcome.svg",
+      "tag": "Vault",
+      "title": "Instant Launch",
+      "caption": "Zero old-UI flash, atomic encrypted vault backup & spring animations."
     }
   ]
 }

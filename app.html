@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="brief-booting">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -10816,9 +10816,106 @@
     html[data-device="phone"] #sidebar-settings-btn {
       display: inline-flex !important;
     }
+
+    /* Instant Boot Veil: completely eliminates any 3-second flash of generic un-themed gray UI on startup */
+    html.brief-booting body {
+      background: #060913 !important;
+    }
+    html.brief-booting #app-shell {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    #brief-boot-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: radial-gradient(ellipse 75% 55% at 50% 35%, rgba(37, 99, 235, 0.16), transparent 72%), #060913;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html.brief-booting #brief-boot-veil {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #brief-boot-veil img {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      box-shadow: 0 0 38px rgba(59, 130, 246, 0.35);
+      animation: briefBootPulse 1.6s ease-in-out infinite;
+    }
+    @keyframes briefBootPulse {
+      0%, 100% { transform: scale(1); opacity: 0.88; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    #app-shell {
+      transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Cinematic tactile spring motion & futuristic polish */
+    .btn-primary,
+    .btn-secondary,
+    .header-pill-btn,
+    .auth-submit-btn,
+    .auth-prov-btn,
+    .live-dock-btn,
+    .live-round-btn,
+    .new-chat-btn,
+    .claude-nav-row,
+    .mode-seg-btn,
+    .phone-mode-btn {
+      transition:
+        transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        background 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.18s ease !important;
+    }
+    .btn-primary:active,
+    .btn-secondary:active,
+    .auth-submit-btn:active,
+    .auth-prov-btn:active,
+    .live-dock-btn:active,
+    .live-round-btn:active,
+    .new-chat-btn:active,
+    .mode-seg-btn:active {
+      transform: scale(0.95) !important;
+    }
+    .modal-box.open {
+      animation: briefModalSpring 0.30s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes briefModalSpring {
+      0% { opacity: 0; transform: translateY(18px) scale(0.96); filter: blur(4px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    .msg-row {
+      animation: briefMsgArrive 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes briefMsgArrive {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    #live-mode-screen {
+      background:
+        radial-gradient(ellipse 90% 60% at 50% 42%, rgba(37, 99, 235, 0.16), transparent 68%),
+        radial-gradient(ellipse 60% 45% at 22% 80%, rgba(14, 165, 233, 0.10), transparent 70%),
+        #040711 !important;
+    }
+    #live-mode-screen:not(.subtitles-docked) #live-caption-box {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
+  <div id="brief-boot-veil" aria-hidden="true">
+    <img src="assets/logo.png" alt="Brief">
+  </div>
   <div id="provider-morph-overlay" aria-hidden="true"></div>
   <div id="app-shell">
     <!-- =================================================================
@@ -11137,7 +11234,7 @@
             <span id="header-update-label">Update</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.2.9">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.3.0">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -12146,7 +12243,7 @@
             <div class="settings-card">
               <div class="settings-card-title">Choose Brief’s Voice — Built-In API-Free &amp; Cloud Neural Voices</div>
               <div class="settings-card-desc">
-                Audition and pick from 6 built-in API-Free voices (zero quota, zero key needed), 30 Gemini neural voices, 11 OpenAI neural voices, and 5 optional ElevenLabs voices. Click <strong>Preview</strong> on any card to hear how it sounds right now.
+                Audition and pick from 6 built-in API-Free voices (zero quota, zero key needed), 30 Gemini neural voices, and 11 endless OpenAI neural voices. Click <strong>Preview</strong> on any card to hear how it sounds right now.
               </div>
               <div class="perm-check-row" style="margin-bottom:10px;">
                 <div>
@@ -12159,19 +12256,11 @@
                 <label class="field-label" for="voice-sample-input">Preview Sentence</label>
                 <input class="text-input" id="voice-sample-input" type="text" value="Hi! I'm Brief, ready to help you right now.">
               </div>
-              <div class="field-group" style="margin-bottom:10px;">
-                <label class="field-label" for="settings-elevenlabs-key-input">ElevenLabs API Key (Optional — unlocks native ElevenLabs voices)</label>
-                <div class="input-row">
-                  <input class="text-input mono" id="settings-elevenlabs-key-input" type="password" placeholder="Paste ElevenLabs xi-api-key…" autocomplete="new-password" spellcheck="false">
-                  <button class="btn-secondary" id="settings-elevenlabs-key-save-btn" type="button">Save Key</button>
-                </div>
-              </div>
               <div class="voice-filter-bar" id="voice-filter-bar">
                 <button class="voice-filter-btn active" type="button" data-voice-filter="all">All Voices</button>
                 <button class="voice-filter-btn" type="button" data-voice-filter="free">API-Free (6)</button>
                 <button class="voice-filter-btn" type="button" data-voice-filter="gemini">Gemini Neural (30)</button>
                 <button class="voice-filter-btn" type="button" data-voice-filter="openai">OpenAI Neural (11)</button>
-                <button class="voice-filter-btn" type="button" data-voice-filter="elevenlabs">ElevenLabs (5)</button>
               </div>
               <div class="voice-studio-grid" id="voice-studio-grid"></div>
             </div>
@@ -12587,7 +12676,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.2.9</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.3.0</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -12598,7 +12687,7 @@
               Brief
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.2.9</strong>
+              <strong>v2.3.0</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -12611,24 +12700,24 @@
           <button class="news-photo-card" type="button" data-news-src="assets/news-v227-account-echo.svg" data-news-caption="Live">
             <img class="news-photo-thumb" src="assets/news-v227-account-echo.svg" alt="Live">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Live</div>
-              <div class="news-photo-sub">Endless Live talk, sharper STT, wider search orbit &amp; top search bar.</div>
+              <div class="news-photo-title">Futuristic Live</div>
+              <div class="news-photo-sub">Majestic nebula visuals, caption-free canvas, fast Android mic &amp; endless OpenAI voices.</div>
             </div>
           </button>
 
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-eye-surgery.svg" data-news-caption="Voices">
-            <img class="news-photo-thumb" src="assets/news-v227-eye-surgery.svg" alt="Voices">
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-eye-surgery.svg" data-news-caption="Search">
+            <img class="news-photo-thumb" src="assets/news-v227-eye-surgery.svg" alt="Search">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Voices</div>
-              <div class="news-photo-sub">Endless ElevenLabs, OpenAI &amp; Gemini voices with zero Voice-Off leaks.</div>
+              <div class="news-photo-title">Live Multi-Search</div>
+              <div class="news-photo-sub">Google, Bing, Wikipedia &amp; Yahoo search with fast photos and accurate highlights.</div>
             </div>
           </button>
 
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-oauth-welcome.svg" data-news-caption="Android">
-            <img class="news-photo-thumb" src="assets/news-v227-oauth-welcome.svg" alt="Android">
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-oauth-welcome.svg" data-news-caption="Vault">
+            <img class="news-photo-thumb" src="assets/news-v227-oauth-welcome.svg" alt="Vault">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Android</div>
-              <div class="news-photo-sub">Crisp viewport &amp; responsive Android phone and tablet UI fit.</div>
+              <div class="news-photo-title">Instant Launch</div>
+              <div class="news-photo-sub">Zero old-UI flash, atomic encrypted vault backup &amp; spring animations.</div>
             </div>
           </button>
         </div>
@@ -12637,13 +12726,13 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.2.9</span>
+              <span id="news-col-ver-label">What’s New in v2.3.0</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Endless Live Talking &amp; Sharper Speech:</strong> Talk as long as you want in Live Mode without getting cut off, with upgraded high-accuracy transcription for both Mic dictation and Live.</li>
-              <li><strong>Endless Voices &amp; Voice-Off Fix:</strong> Seamless long replies across ElevenLabs, OpenAI, Gemini, and OpenRouter until usage reaches 100%, with zero leaked audio when Voice is off and zero surprise Google browser voices.</li>
-              <li><strong>Upgraded Search Orbit &amp; Top Search Bar:</strong> Wider-spaced, smoother 3-dot search orbit with the Searching panel moved cleanly to the top of Live Mode.</li>
-              <li><strong>Android UI Fit Fix:</strong> Crisp responsive viewport, header, composer, and Live Mode fit across Android phones and tablets.</li>
+              <li><strong>Instant New UI Launch:</strong> Eliminates the 3-second old gray UI flash across Windows, Linux, and Android with a smooth boot transition straight into your workspace.</li>
+              <li><strong>Multi-Engine Live Search &amp; Fast Photos:</strong> Searches Google News, Bing, Wikipedia, Yahoo, and Wikimedia Commons in parallel with zero DuckDuckGo-only lock-in.</li>
+              <li><strong>Futuristic Live Mode &amp; Endless Voices:</strong> Majestic cosmic aura visuals, hides spoken words by default for a clean canvas, removes ElevenLabs to keep endless OpenAI &amp; Gemini neural voices, and fixes Android Live mic response timing.</li>
+              <li><strong>Precision Highlights, Vault Recovery &amp; Spring Motion:</strong> Eliminates stray focus highlights, never re-asks your name after sign-in, adds atomic encrypted vault backups, and adds crisp tactile UI animations.</li>
             </ul>
           </div>
         </div>
@@ -13387,7 +13476,6 @@
           runWork: (payload) => callAndroidAsync('runWorkAsync', payload),
           runLiveTurn: (payload) => callAndroidAsync('runLiveTurnAsync', payload),
           synthesizeLiveVoice: (payload) => callAndroidAsync('synthesizeLiveVoiceAsync', payload),
-          saveElevenLabsVoiceKey: (rawKey) => JSON.parse(window.BriefAndroidBridge.saveElevenLabsVoiceKeyJson(String(rawKey || ''))),
           abortLiveMode: async () => JSON.parse(window.BriefAndroidBridge.abortLiveMode()),
           abortLiveTts: async () => {
             try {
@@ -18952,7 +19040,7 @@
               const qk = String(ws.query).trim().toLowerCase();
               if (qk && !seenQuery.has(qk)) {
                 seenQuery.add(qk);
-                queries.push({ query: String(ws.query).trim(), engine: parseCleanDomain(ws.engine || 'duckduckgo.com') });
+                queries.push({ query: String(ws.query).trim(), engine: parseCleanDomain(ws.engine || 'bing.com') });
               }
             }
             if (Array.isArray(ws.sources)) {
@@ -18967,7 +19055,7 @@
             const t = String(st.tool || '');
             if (t === 'web_search') {
               const q = (st.args && st.args.query) || (st.result && st.result.query) || '';
-              const eng = parseCleanDomain((st.result && st.result.engine) || 'duckduckgo.com');
+              const eng = parseCleanDomain((st.result && st.result.engine) || 'bing.com');
               pushDomain(eng);
               if (q) {
                 const qk = String(q).trim().toLowerCase();
@@ -18994,7 +19082,11 @@
 
         const isActivelySearching = !!(msg.streaming && (msg._liveWebSearching || /Searching (?:the )?web|Reading web page|extra web research/i.test(String(msg.liveStatus || ''))));
         if (isActivelySearching && msg._liveWebEngine) pushDomain(msg._liveWebEngine);
-        if (isActivelySearching && !domains.length) pushDomain('duckduckgo.com');
+        if (isActivelySearching && !domains.length) {
+          pushDomain('google.com');
+          pushDomain('bing.com');
+          pushDomain('wikipedia.org');
+        }
 
         if (!isActivelySearching && !queries.length && !links.length) return null;
         return { isActivelySearching, liveQuery: msg._liveWebQuery || '', queries, links, domains };
@@ -19107,7 +19199,7 @@
         const siteDomains = (info.links.length ? info.links.map((l) => l.domain) : info.domains)
           .filter((d, idx, arr) => d && arr.indexOf(d) === idx)
           .slice(0, 8);
-        if (!siteDomains.length) siteDomains.push('duckduckgo.com');
+        if (!siteDomains.length) siteDomains.push('google.com', 'bing.com', 'wikipedia.org');
 
         let liveDomBadge = null;
         if (info.isActivelySearching) {
@@ -19143,7 +19235,7 @@
           const qStrip = createElement('div', { className: 'web-queries-strip' });
           for (const qObj of info.queries) {
             const chip = createElement('div', { className: 'web-query-chip', title: 'Searched via ' + (qObj.engine || 'web') + ': ' + qObj.query });
-            chip.appendChild(createSiteFaviconNode(qObj.engine || 'duckduckgo.com', 'web-favicon-chip'));
+            chip.appendChild(createSiteFaviconNode(qObj.engine || 'bing.com', 'web-favicon-chip'));
             chip.appendChild(createElement('span', { text: 'Searched: "' + qObj.query + '"' }));
             qStrip.appendChild(chip);
           }
@@ -19817,7 +19909,7 @@
               const d = parseCleanDomain(st.args.url);
               if (d) stepDoms.push(d);
             }
-            if (!stepDoms.length) stepDoms.push('duckduckgo.com');
+            if (!stepDoms.length) stepDoms.push('google.com', 'bing.com');
             for (const d of stepDoms.slice(0, 4)) {
               stepFavStack.appendChild(createSiteFaviconNode(d, 'web-favicon-chip'));
             }
@@ -21644,12 +21736,7 @@
         { id: 'openai:sage', provider: 'openai', voice: 'sage', name: 'Sage', gender: 'Female', badge: 'Calm Wise', desc: 'Calm, measured female voice' },
         { id: 'openai:coral', provider: 'openai', voice: 'coral', name: 'Coral', gender: 'Female', badge: 'Warm Friendly', desc: 'Warm, inviting conversational female' },
         { id: 'openai:nova', provider: 'openai', voice: 'nova', name: 'Nova', gender: 'Female', badge: 'Bright', desc: 'Energetic, crisp female voice' },
-        { id: 'openai:shimmer', provider: 'openai', voice: 'shimmer', name: 'Shimmer', gender: 'Female', badge: 'Soft Clear', desc: 'Gentle, clear female voice' },
-        { id: 'elevenlabs:JBFqnCBsd6RMkjVDRZzb', provider: 'elevenlabs', voice: 'JBFqnCBsd6RMkjVDRZzb', name: 'George (ElevenLabs)', gender: 'Male', badge: 'British Gentleman', desc: 'Warm British male voice (requires ElevenLabs key)' },
-        { id: 'elevenlabs:onwK4e9ZLuTAKqWW03F9', provider: 'elevenlabs', voice: 'onwK4e9ZLuTAKqWW03F9', name: 'Daniel (ElevenLabs)', gender: 'Male', badge: 'British Studio', desc: 'Crisp British presenter (requires ElevenLabs key)' },
-        { id: 'elevenlabs:nPczCjzI2devNBz1zQrb', provider: 'elevenlabs', voice: 'nPczCjzI2devNBz1zQrb', name: 'Brian (ElevenLabs)', gender: 'Male', badge: 'Velvety Deep', desc: 'Deep velvety male voice (requires ElevenLabs key)' },
-        { id: 'elevenlabs:pNInz6obpgDQGcFmaJgB', provider: 'elevenlabs', voice: 'pNInz6obpgDQGcFmaJgB', name: 'Adam (ElevenLabs)', gender: 'Male', badge: 'Smooth Male', desc: 'Rich studio male voice (requires ElevenLabs key)' },
-        { id: 'elevenlabs:EXAVITQu4vr4xnSDxMaL', provider: 'elevenlabs', voice: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah (ElevenLabs)', gender: 'Female', badge: 'Soft Natural', desc: 'Warm natural female voice (requires ElevenLabs key)' }
+        { id: 'openai:shimmer', provider: 'openai', voice: 'shimmer', name: 'Shimmer', gender: 'Female', badge: 'Soft Clear', desc: 'Gentle, clear female voice' }
       ];
 
       let activeVoiceFilter = 'all';
@@ -21859,7 +21946,7 @@
               return;
             }
             if (res && res.spokenNatively) return;
-            showToast((res && res.reason) || 'Add a Gemini, OpenAI, or ElevenLabs key in Settings or pick an API-Free voice.', 'warn');
+            showToast((res && res.reason) || 'Add an OpenAI or Gemini key in Settings or pick an API-Free voice.', 'warn');
           }
         } catch (e) {
           if (mySeq === previewVoiceSeq) {
@@ -21889,12 +21976,10 @@
         const sumEl = $('voice-active-summary');
         const filterBar = $('voice-filter-bar');
         const testActBtn = $('voice-test-active-btn');
-        const elSaveBtn = $('settings-elevenlabs-key-save-btn');
-        const elKeyInp = $('settings-elevenlabs-key-input');
         if (!grid) return;
         const allVoices = getAllAvailableBriefVoices();
         let curId = (State.settings && State.settings.selectedVoiceId) || 'gemini:Orus';
-        if (/^(?:system:)|(?:naayf|zira|david|desktop|espeak)/i.test(String(curId))) {
+        if (/^(?:system:|elevenlabs:)|(?:naayf|zira|david|desktop|espeak)/i.test(String(curId))) {
           curId = 'gemini:Orus';
           if (State.settings) State.settings.selectedVoiceId = curId;
         }
@@ -21906,20 +21991,6 @@
           testActBtn._bound = true;
           testActBtn.addEventListener('click', () => {
             previewBriefVoiceById((State.settings && State.settings.selectedVoiceId) || 'gemini:Orus', testActBtn);
-          });
-        }
-        if (elSaveBtn && !elSaveBtn._bound) {
-          elSaveBtn._bound = true;
-          elSaveBtn.addEventListener('click', async () => {
-            if (!api || !api.saveElevenLabsVoiceKey) return;
-            const raw = elKeyInp ? elKeyInp.value.trim() : '';
-            const res = await api.saveElevenLabsVoiceKey(raw).catch(() => ({ ok: false }));
-            if (res && res.ok) {
-              if (elKeyInp && raw) elKeyInp.value = '';
-              showToast(res.has ? 'ElevenLabs key saved & encrypted!' : 'ElevenLabs key cleared.', 'ok');
-            } else {
-              showToast('Could not save ElevenLabs key.', 'error');
-            }
           });
         }
         if (filterBar && !filterBar._bound) {
@@ -22399,8 +22470,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.2.9';
-      const BRIEF_BUILD_NUMBER = 260;
+      const BRIEF_NEWS_VERSION = '2.3.0';
+      const BRIEF_BUILD_NUMBER = 261;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -22566,7 +22637,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -25275,13 +25346,13 @@
             if (ws.phase === 'searching') {
               msg._liveWebSearching = true;
               msg._liveWebQuery = ws.query || '';
-              msg._liveWebEngine = ws.engine || 'duckduckgo.com';
+              msg._liveWebEngine = ws.engine || 'google.com';
             } else if (ws.phase === 'done') {
               msg._liveWebSearching = false;
               msg.webSearches = Array.isArray(msg.webSearches) ? msg.webSearches : [];
               msg.webSearches.push({
                 query: ws.query || '',
-                engine: ws.engine || 'duckduckgo.com',
+                engine: ws.engine || 'google.com',
                 visited: !!ws.visited,
                 sources: Array.isArray(ws.sources) ? ws.sources : []
               });
@@ -25628,10 +25699,16 @@
         bindUiEvents();
         bindIpcSubscriptions();
 
+        const finishBootReveal = () => {
+          document.documentElement.classList.remove('brief-booting');
+        };
+        setTimeout(finishBootReveal, 3200);
+
         if (!api) {
           DOM.sidebarMachineStatus.textContent = 'Preview Mode';
           renderKeySlots();
           setView('welcome');
+          finishBootReveal();
           return;
         }
 
@@ -25712,14 +25789,18 @@
 
           const isSignedIn = !!(State.auth && State.auth.signedIn);
           document.body.classList.toggle('auth-locked', !isSignedIn);
-          const hasSavedName = !!String((State.settings && State.settings.userName) || '').trim();
+          if (isSignedIn && State.auth.account && State.auth.account.name && !String((State.settings && State.settings.userName) || '').trim()) {
+            State.settings.userName = State.auth.account.name;
+            if (api && api.updateSettings) api.updateSettings({ userName: State.auth.account.name }).catch(() => {});
+          }
+          const hasSavedName = !!String((State.settings && State.settings.userName) || (State.auth && State.auth.account && State.auth.account.name) || '').trim();
           const showOnboarding = !!data.firstRunRequested || !State.hasKey;
 
           if (!isSignedIn) {
             setAuthPanel('signin');
             setView('auth', '', { noAnim: true });
           } else if (showOnboarding) {
-            setOnboardingStep(data.firstRunRequested || !hasSavedName ? 0 : 2);
+            setOnboardingStep(hasSavedName ? 2 : 0);
             setView('key-gate', '', { noAnim: true });
           } else {
             // Open completely still and silent on Main Menu (New Chat) — zero startup sound or motion
@@ -25728,12 +25809,14 @@
               setTimeout(() => { try { $('welcome-name-input').focus(); } catch (_) {} }, 120);
             }
           }
+          finishBootReveal();
           if (isSignedIn) {
             if (!showOnboarding && !data.firstRunRequested && shouldShowWhatsNew()) {
               setTimeout(() => openWhatsNewModal(), 320);
             }
           }
         } catch (err) {
+          finishBootReveal();
           showToast('Startup error: ' + err.message, 'error');
         }
       }
@@ -26027,9 +26110,13 @@
           if (cardEl) cardEl.classList.remove('is-unlocking');
           document.body.classList.remove('auth-locked');
           if (toastMsg) showToast(toastMsg, 'ok');
+          const resolvedProfileName = String((State.settings && State.settings.userName) || (State.auth && State.auth.account && State.auth.account.name) || fallbackName || '').trim();
+          if (resolvedProfileName && !String((State.settings && State.settings.userName) || '').trim()) {
+            State.settings.userName = resolvedProfileName;
+            if (api && api.updateSettings) api.updateSettings({ userName: resolvedProfileName }).catch(() => {});
+          }
           if (!State.hasKey) {
-            const hasName = !forceWelcome && !!String((State.settings && State.settings.userName) || fallbackName || '').trim();
-            setOnboardingStep(hasName ? 2 : 0);
+            setOnboardingStep(resolvedProfileName ? 2 : 0);
             setView('key-gate');
           } else {
             startNewChat({ silent: true });
@@ -26285,7 +26372,7 @@
         phase: 'idle', // idle | listening | thinking | researching | controlling | speaking
         micMuted: false,
         silentMode: false,
-        subtitlesOn: true,
+        subtitlesOn: false,
         cameraOn: false,
         screenShareOn: false,
         controlling: false,
@@ -26518,9 +26605,9 @@
         const box = $('live-caption-box');
         const clean = String(text || '').trim();
         const hasVideoOrWork = !!(LiveState.cameraOn || LiveState.screenShareOn || LiveState.controlling);
-        // Inside the app: user speech shows in the top-aura square until done; Brief replies show here ONLY when camera/screen-share is active (otherwise single feed displays it).
-        const showInsideApp = !!clean && (isInterimUser || (hasVideoOrWork && (LiveState.subtitlesOn || LiveState.silentMode || LiveState.phase === 'speaking')));
-        const syncToOrb = !!clean && (LiveState.silentMode || LiveState.subtitlesOn || isInterimUser || hasVideoOrWork || LiveState.phase === 'speaking');
+        // Keep Live Mode clean and futuristic by default — only render words when Subtitles (CC) or Silent Mode is explicitly enabled.
+        const showInsideApp = !!clean && (LiveState.subtitlesOn || LiveState.silentMode);
+        const syncToOrb = !!clean && (LiveState.silentMode || LiveState.subtitlesOn);
         LiveState.lastCaptionText = syncToOrb ? clean : '';
         LiveState.lastCaptionIsUser = !!isInterimUser;
         LiveState.lastCaptionSyncMs = Number(syncDurationMs) || 0;
@@ -26725,10 +26812,14 @@
         const ease = 1 - Math.pow(1 - elapsed, 3);
         const scale = LiveState.hlScaleFrom + (1 - LiveState.hlScaleFrom) * ease;
 
-        const cx = ox + ((hl.xmin + hl.xmax) * 0.5 / 1000) * rw;
-        const cy = oy + ((hl.ymin + hl.ymax) * 0.5 / 1000) * rh;
-        const baseW = Math.max(46, ((hl.xmax - hl.xmin) / 1000) * rw * 1.12);
-        const baseH = Math.max(46, ((hl.ymax - hl.ymin) / 1000) * rh * 1.12);
+        const clampedXmin = Math.max(0, Math.min(990, Number(hl.xmin) || 0));
+        const clampedXmax = Math.max(clampedXmin + 12, Math.min(1000, Number(hl.xmax) || clampedXmin + 60));
+        const clampedYmin = Math.max(0, Math.min(990, Number(hl.ymin) || 0));
+        const clampedYmax = Math.max(clampedYmin + 12, Math.min(1000, Number(hl.ymax) || clampedYmin + 60));
+        const cx = ox + ((clampedXmin + clampedXmax) * 0.5 / 1000) * rw;
+        const cy = oy + ((clampedYmin + clampedYmax) * 0.5 / 1000) * rh;
+        const baseW = Math.max(44, ((clampedXmax - clampedXmin) / 1000) * rw * 1.04);
+        const baseH = Math.max(44, ((clampedYmax - clampedYmin) / 1000) * rh * 1.04);
         const w = baseW * scale;
         const h = baseH * scale;
         const rad = Math.min(w, h) * (hl.shape === 'rect' ? 0.24 : 0.48);
@@ -27019,7 +27110,7 @@
           ctx.restore();
         }
 
-        // Solid opaque backdrop glow on full-screen canvas when camera is off
+        // Majestic futuristic volumetric nebula backdrop when camera is off
         const bgCvs = $('live-ambient-bg-canvas');
         if (bgCvs && !LiveState.cameraOn && !LiveState.screenShareOn) {
           const rect = bgCvs.getBoundingClientRect();
@@ -27028,13 +27119,22 @@
           if (bgCvs.width !== bw || bgCvs.height !== bh) { bgCvs.width = bw; bgCvs.height = bh; }
           const bctx = bgCvs.getContext('2d');
           bctx.clearRect(0, 0, bw, bh);
-          const bgG = bctx.createRadialGradient(bw * 0.5, bh * 0.5, 18, bw * 0.5, bh * 0.5, Math.max(bw, bh) * 0.65);
+          const tBg = now * 0.0009;
+          const pulse = 1 + Math.sin(tBg * 2.1) * 0.06 + (LiveState.smoothLevel || 0) * 0.24;
+          const cxBg = bw * 0.5 + Math.cos(tBg) * bw * 0.04;
+          const cyBg = bh * 0.46 + Math.sin(tBg * 1.3) * bh * 0.03;
+          const radMain = Math.max(bw, bh) * 0.58 * pulse;
+          const bgG = bctx.createRadialGradient(cxBg, cyBg, 16, cxBg, cyBg, radMain);
           if (LiveState.phase === 'speaking') {
-            bgG.addColorStop(0, 'rgba(37, 99, 235, 0.16)');
-            bgG.addColorStop(0.5, 'rgba(15, 23, 42, 0.08)');
+            bgG.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+            bgG.addColorStop(0.32, 'rgba(37, 99, 235, 0.16)');
+            bgG.addColorStop(0.66, 'rgba(30, 58, 138, 0.08)');
+          } else if (LiveState.phase === 'researching' || LiveState.phase === 'thinking') {
+            bgG.addColorStop(0, 'rgba(147, 197, 253, 0.16)');
+            bgG.addColorStop(0.45, 'rgba(79, 70, 229, 0.10)');
           } else {
-            bgG.addColorStop(0, 'rgba(255, 255, 255, 0.05)');
-            bgG.addColorStop(0.5, 'rgba(15, 23, 42, 0.04)');
+            bgG.addColorStop(0, 'rgba(255, 255, 255, 0.09)');
+            bgG.addColorStop(0.42, 'rgba(59, 130, 246, 0.06)');
           }
           bgG.addColorStop(1, 'rgba(0, 0, 0, 0)');
           bctx.fillStyle = bgG;
@@ -27709,8 +27809,8 @@
             if (LiveState.phase === 'speaking' || Date.now() < (LiveState.speakingUntilTs || 0)) return;
             const combined = normalizeVoiceTranscript(LiveState.liveCommittedText || LiveState.liveInterimText);
             if (!combined || isBriefSelfEcho(combined) || !LiveState.active || LiveState.micMuted || LiveState.sendingTurn) return;
-            if (LiveState.hadSpeechInUtterance && (Date.now() - (LiveState.lastSpeechAt || 0) < 1800)) {
-              scheduleLiveCommittedSend(1200);
+            if (!window.BriefAndroidBridge && LiveState.hadSpeechInUtterance && (Date.now() - (LiveState.lastSpeechAt || 0) < 1150)) {
+              scheduleLiveCommittedSend(950);
               return;
             }
             LiveState.liveCommittedText = '';
@@ -27723,14 +27823,15 @@
             }
             stopLiveMicrophoneLoop();
             sendLiveUserTurn(combined);
-          }, delayMs || 2300);
+          }, delayMs || 1400);
         };
         if (api.onVoiceRms) {
           api.onVoiceRms((p) => {
             if (!LiveState.active || LiveState.micMuted || LiveState.phase !== 'listening') return;
             const lvl = Math.max(0.10, Math.min(1, Number(p && p.level) || 0));
             LiveState.liveMicLevel = lvl;
-            if (lvl > 0.25) LiveState.lastSpeechAt = Date.now();
+            // On Android, ambient room RMS stays above 0.25 constantly; never let RMS stall speech commits.
+            if (!window.BriefAndroidBridge && lvl > 0.48) LiveState.lastSpeechAt = Date.now();
           });
         }
         if (api.onVoicePartial) {
@@ -27745,7 +27846,9 @@
             showLiveCaption(disp, true);
             if (p && p.isFinal === true) {
               LiveState.liveCommittedText = disp;
-              scheduleLiveCommittedSend(2300);
+              scheduleLiveCommittedSend(1400);
+            } else if (window.BriefAndroidBridge) {
+              scheduleLiveCommittedSend(2500);
             }
           });
         }
@@ -27758,7 +27861,7 @@
               LiveState.liveCommittedText = disp;
               LiveState.liveInterimText = disp;
               showLiveCaption(disp, true);
-              scheduleLiveCommittedSend(2100);
+              scheduleLiveCommittedSend(1250);
             } else if ((!p || !p.stopped) && LiveState.active && !LiveState.micMuted && window.BriefAndroidBridge) {
               setTimeout(() => {
                 if (LiveState.active && !LiveState.micMuted && LiveState.phase === 'listening' && !LiveState.sendingTurn) {

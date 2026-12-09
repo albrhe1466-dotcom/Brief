@@ -1088,7 +1088,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 260,
+      buildNumber: 261,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1251,7 +1251,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -2449,18 +2449,7 @@ function setupIpc() {
     return { ok: true };
   });
 
-  ipcMain.handle('live:elevenlabs-key', async (_e, payload) => {
-    await keyStore.init();
-    const trimmed = String((payload && payload.key) || '').trim();
-    if (trimmed) {
-      await keyStore.setAuxiliary('elevenlabs', trimmed);
-      authManager.syncCurrentAccountVault().catch(() => {});
-      return { ok: true, has: true };
-    }
-    keyStore.removeAuxiliary('elevenlabs');
-    authManager.syncCurrentAccountVault().catch(() => {});
-    return { ok: true, has: false };
-  });
+  ipcMain.handle('live:elevenlabs-key', async () => ({ ok: true, has: false }));
 
   const BRIEF_VOICE_CATALOG = [
     // Built-In API-Free Voices (Zero Quota · Zero API Key Needed)
@@ -2512,13 +2501,7 @@ function setupIpc() {
     { id: 'openai:sage', provider: 'openai', voice: 'sage', name: 'Sage', gender: 'Female', badge: 'Calm Wise', desc: 'Calm, measured female voice' },
     { id: 'openai:coral', provider: 'openai', voice: 'coral', name: 'Coral', gender: 'Female', badge: 'Warm Friendly', desc: 'Warm, inviting conversational female' },
     { id: 'openai:nova', provider: 'openai', voice: 'nova', name: 'Nova', gender: 'Female', badge: 'Bright', desc: 'Energetic, crisp female voice' },
-    { id: 'openai:shimmer', provider: 'openai', voice: 'shimmer', name: 'Shimmer', gender: 'Female', badge: 'Soft Clear', desc: 'Gentle, clear female voice' },
-    // ElevenLabs Voices (Optional Key)
-    { id: 'elevenlabs:JBFqnCBsd6RMkjVDRZzb', provider: 'elevenlabs', voice: 'JBFqnCBsd6RMkjVDRZzb', name: 'George (ElevenLabs)', gender: 'Male', badge: 'British Gentleman', desc: 'Warm British male voice (requires ElevenLabs key)' },
-    { id: 'elevenlabs:onwK4e9ZLuTAKqWW03F9', provider: 'elevenlabs', voice: 'onwK4e9ZLuTAKqWW03F9', name: 'Daniel (ElevenLabs)', gender: 'Male', badge: 'British Studio', desc: 'Crisp British presenter (requires ElevenLabs key)' },
-    { id: 'elevenlabs:nPczCjzI2devNBz1zQrb', provider: 'elevenlabs', voice: 'nPczCjzI2devNBz1zQrb', name: 'Brian (ElevenLabs)', gender: 'Male', badge: 'Velvety Deep', desc: 'Deep velvety male voice (requires ElevenLabs key)' },
-    { id: 'elevenlabs:pNInz6obpgDQGcFmaJgB', provider: 'elevenlabs', voice: 'pNInz6obpgDQGcFmaJgB', name: 'Adam (ElevenLabs)', gender: 'Male', badge: 'Smooth Male', desc: 'Rich studio male voice (requires ElevenLabs key)' },
-    { id: 'elevenlabs:EXAVITQu4vr4xnSDxMaL', provider: 'elevenlabs', voice: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah (ElevenLabs)', gender: 'Female', badge: 'Soft Natural', desc: 'Warm natural female voice (requires ElevenLabs key)' }
+    { id: 'openai:shimmer', provider: 'openai', voice: 'shimmer', name: 'Shimmer', gender: 'Female', badge: 'Soft Clear', desc: 'Gentle, clear female voice' }
   ];
 
   ipcMain.handle('live:voices-list', () => ({ ok: true, voices: BRIEF_VOICE_CATALOG }));
@@ -2598,65 +2581,6 @@ function setupIpc() {
 
     const primaryKey = await keyStore.getAsync();
     const primaryProv = primaryKey ? keyStore.detectProvider(primaryKey) : String(settingsStore.get().provider || 'gemini').toLowerCase();
-
-    const tryElevenLabsTts = async () => {
-      const elevenKey = await keyStore.getAsync('elevenlabs');
-      if (!elevenKey) return null;
-      const elOrder = (selProv === 'elevenlabs' && selVoiceName)
-        ? [[selVoiceName, 'eleven_flash_v2_5'], [selVoiceName, 'eleven_multilingual_v2']]
-        : [[isFemaleWanted ? 'EXAVITQu4vr4xnSDxMaL' : 'JBFqnCBsd6RMkjVDRZzb', 'eleven_flash_v2_5'], ['nPczCjzI2devNBz1zQrb', 'eleven_multilingual_v2']];
-      let errNote = '';
-      const elChunks = splitTtsChunks(spokenText, 2400);
-      for (const [voiceId, elModel] of elOrder) {
-        if (ttsAc.signal.aborted) return { ok: false, aborted: true };
-        try {
-          const mp3Bufs = [];
-          let aborted = false;
-          let failed = false;
-          for (const ch of elChunks) {
-            if (ttsAc.signal.aborted) { aborted = true; break; }
-            const res = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + voiceId + '?output_format=mp3_44100_128', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'xi-api-key': elevenKey.trim(),
-                'Accept': 'audio/mpeg'
-              },
-              signal: ttsAc.signal,
-              body: JSON.stringify({
-                text: ch,
-                model_id: elModel,
-                voice_settings: { stability: 0.46, similarity_boost: 0.80, style: 0.16, use_speaker_boost: true }
-              })
-            });
-            if (res.ok) {
-              const buf = Buffer.from(await res.arrayBuffer());
-              if (buf.length > 200) {
-                mp3Bufs.push(buf);
-              } else {
-                failed = true;
-                break;
-              }
-            } else {
-              errNote = 'HTTP ' + res.status;
-              failed = true;
-              if (res.status === 401 || res.status === 403 || res.status === 429) {
-                return { ok: false, reason: 'ElevenLabs TTS: ' + errNote };
-              }
-              break;
-            }
-          }
-          if (aborted) return { ok: false, aborted: true };
-          if (!failed && mp3Bufs.length === elChunks.length && mp3Bufs.length > 0) {
-            return cacheAndReturn({ ok: true, audioBase64: Buffer.concat(mp3Bufs).toString('base64'), mimeType: 'audio/mpeg', engine: 'elevenlabs-claude-buttery:' + voiceId });
-          }
-        } catch (e) {
-          if (ttsAc.signal.aborted) return { ok: false, aborted: true };
-          errNote = redactSecrets((e && e.message) || errNote);
-        }
-      }
-      return errNote ? { ok: false, reason: 'ElevenLabs TTS: ' + errNote } : null;
-    };
 
     const tryGeminiTts = async () => {
       const geminiKey = (primaryKey && keyStore.detectProvider(primaryKey) === 'gemini')
@@ -2791,7 +2715,7 @@ function setupIpc() {
         ...(prefOai !== 'ballad' ? [['gpt-4o-mini-tts', 'ballad']] : []),
         ['tts-1', ['alloy', 'ash', 'coral', 'echo', 'fable', 'onyx', 'nova', 'sage', 'shimmer'].includes(prefOai) ? prefOai : 'fable']
       ];
-      const oaiChunks = splitTtsChunks(spokenText, 1800);
+      const oaiChunks = splitTtsChunks(spokenText, 3400);
       let errNote = '';
       for (const [ttsModel, voiceChoice] of oaiPairs) {
         if (ttsAc.signal.aborted) return { ok: false, aborted: true };
@@ -2941,7 +2865,7 @@ function setupIpc() {
             for (const ch of seChunks) {
               if (ttsAc.signal.aborted) return { ok: false, aborted: true };
               const r = await fetch('https://api.streamelements.com/kappa/v2/speech?voice=' + encodeURIComponent(seVoice) + '&text=' + encodeURIComponent(ch), {
-                headers: { 'User-Agent': 'Brief/2.2.9', 'Accept': 'audio/mpeg,*/*' },
+                headers: { 'User-Agent': 'Brief/2.3.0', 'Accept': 'audio/mpeg,*/*' },
                 signal: ttsAc.signal
               });
               if (!r.ok) { seBufs.length = 0; break; }
@@ -3001,16 +2925,14 @@ function setupIpc() {
 
     const effectiveProv = selProv === 'free'
       ? 'free'
-      : ((selProv === 'elevenlabs' || selProv === 'openai' || selProv === 'gemini' || selProv === 'openrouter') ? selProv : primaryProv);
+      : ((selProv === 'openai' || selProv === 'gemini' || selProv === 'openrouter') ? selProv : primaryProv);
     const ttsRunners = effectiveProv === 'free'
-      ? [tryFreeBuiltInTts, tryElevenLabsTts, tryOpenAiTts, tryGeminiTts, tryOpenRouterTts]
-      : (effectiveProv === 'elevenlabs'
-        ? [tryElevenLabsTts, tryOpenAiTts, tryGeminiTts, tryOpenRouterTts, tryFreeBuiltInTts]
-        : (effectiveProv === 'openai'
-          ? [tryOpenAiTts, tryElevenLabsTts, tryGeminiTts, tryOpenRouterTts, tryFreeBuiltInTts]
-          : (effectiveProv === 'openrouter'
-            ? [tryOpenRouterTts, tryElevenLabsTts, tryOpenAiTts, tryGeminiTts, tryFreeBuiltInTts]
-            : [tryGeminiTts, tryElevenLabsTts, tryOpenAiTts, tryOpenRouterTts, tryFreeBuiltInTts])));
+      ? [tryFreeBuiltInTts, tryOpenAiTts, tryGeminiTts, tryOpenRouterTts]
+      : (effectiveProv === 'openai'
+        ? [tryOpenAiTts, tryGeminiTts, tryOpenRouterTts, tryFreeBuiltInTts]
+        : (effectiveProv === 'openrouter'
+          ? [tryOpenRouterTts, tryOpenAiTts, tryGeminiTts, tryFreeBuiltInTts]
+          : [tryGeminiTts, tryOpenAiTts, tryOpenRouterTts, tryFreeBuiltInTts]));
     let lastTtsReason = '';
     for (const runTts of ttsRunners) {
       if (ttsAc.signal.aborted) return { ok: false, aborted: true };
@@ -3025,7 +2947,7 @@ function setupIpc() {
     if (winRtOut && winRtOut.ok) return cacheAndReturn(winRtOut);
 
     if (!lastTtsReason && primaryProv === 'anthropic') {
-      lastTtsReason = 'Anthropic has no audio endpoint — add a Gemini, OpenAI, or ElevenLabs key for neural voice.';
+      lastTtsReason = 'Anthropic has no audio endpoint — add an OpenAI or Gemini key for neural voice, or pick an API-Free voice.';
     }
     return { ok: false, langHint, reason: lastTtsReason || 'Neural voice unavailable — check your internet connection or API key.' };
   });

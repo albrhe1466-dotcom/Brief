@@ -3050,7 +3050,7 @@ const TOOLS = [
       }
       const results = await runLiveWebSearch(qStr, Math.max(1, Math.min(10, Number(a.max_results) || 6)));
       const engines = [...new Set(results.map((r) => r && r.engine).filter(Boolean))];
-      return { query: qStr, engine: engines[0] || 'duckduckgo.com', engines, count: results.length, results };
+      return { query: qStr, engine: engines[0] || 'bing.com', engines, count: results.length, results };
     }
   },
   {
@@ -3160,7 +3160,7 @@ async function runLiveWebSearch(query, maxResults = 6, opts = {}) {
   const includeImages = opts.includeImages !== false;
   const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
   const fetchWithTimeout = (url, init = {}) => {
-    const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(4500) : undefined;
+    const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(3400) : undefined;
     return fetch(url, Object.assign({ headers: { 'User-Agent': ua, 'Accept-Language': 'en-US,en;q=0.9' }, signal }, init));
   };
 
@@ -3258,29 +3258,55 @@ async function runLiveWebSearch(query, maxResults = 6, opts = {}) {
     return imgs;
   })() : Promise.resolve([]);
 
-  const ddgTask = (async () => {
+  const googleNewsTask = (async () => {
     const items = [];
     try {
-      const res = await fetchWithTimeout('https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q));
+      const res = await fetchWithTimeout('https://news.google.com/rss/search?q=' + encodeURIComponent(q) + '&hl=en-US&gl=US&ceid=US:en');
       if (!res.ok) return items;
-      const html = await res.text();
-      const blockRe = /<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?(?:<a[^>]+class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>|<div[^>]+class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/div>)/gi;
+      const xml = await res.text();
+      const itemRe = /<item>([\s\S]*?)<\/item>/gi;
       let m;
-      while ((m = blockRe.exec(html)) !== null && items.length < 4) {
-        const href = normalizeSearchTargetUrl(m[1] || '');
-        const title = decodeHtmlEntities(m[2]);
-        const snippet = decodeHtmlEntities(m[3] || m[4] || '');
-        const domain = extractDomainFromUrl(href);
-        if (title && /^https?:/i.test(href) && domain) {
-          items.push({ title, url: href, snippet, domain, engine: 'duckduckgo.com', favicon: faviconForDomain(domain), image: '' });
+      while ((m = itemRe.exec(xml)) !== null && items.length < 4) {
+        const blk = m[1] || '';
+        const title = decodeHtmlEntities((/<title>([\s\S]*?)<\/title>/i.exec(blk) || [])[1]);
+        const link = decodeHtmlEntities((/<link>([\s\S]*?)<\/link>/i.exec(blk) || [])[1]);
+        const srcUrlM = /<source[^>]+url="(https?:\/\/[^"]+)"/i.exec(blk);
+        const srcDomain = srcUrlM ? extractDomainFromUrl(srcUrlM[1]) : extractDomainFromUrl(link);
+        const snippet = decodeHtmlEntities((/<description>([\s\S]*?)<\/description>/i.exec(blk) || [])[1]);
+        if (title && /^https?:/i.test(link) && srcDomain) {
+          items.push({ title, url: link, snippet, domain: srcDomain, engine: 'google.com', favicon: faviconForDomain(srcDomain), image: '' });
         }
       }
     } catch (_) {}
     return items;
   })();
 
-  const [bingRes, newsRes, wikiRes, commonsImgs, ddgRes] = await Promise.all([
-    bingWebTask, bingNewsTask, wikiTask, commonsTask, ddgTask
+  const yahooWebTask = (async () => {
+    const items = [];
+    try {
+      const res = await fetchWithTimeout('https://search.yahoo.com/search?p=' + encodeURIComponent(q));
+      if (!res.ok) return items;
+      const html = await res.text();
+      const aRe = /<h3[^>]*class="[^"]*title[^"]*"[^>]*>[\s\S]*?<a[^>]+href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+      let m;
+      while ((m = aRe.exec(html)) !== null && items.length < 4) {
+        let href = m[1] || '';
+        const ruM = /\/RU=([^/]+)\/R[KQ]=/i.exec(href);
+        if (ruM) {
+          try { href = decodeURIComponent(ruM[1]); } catch (_) {}
+        }
+        const title = decodeHtmlEntities(m[2]);
+        const domain = extractDomainFromUrl(href);
+        if (title && /^https?:/i.test(href) && domain && !/yahoo\.com$/i.test(domain)) {
+          items.push({ title, url: href, snippet: '', domain, engine: 'yahoo.com', favicon: faviconForDomain(domain), image: '' });
+        }
+      }
+    } catch (_) {}
+    return items;
+  })();
+
+  const [bingRes, googleNewsRes, newsRes, wikiRes, yahooRes, commonsImgs] = await Promise.all([
+    bingWebTask, googleNewsTask, bingNewsTask, wikiTask, yahooWebTask, commonsTask
   ]);
 
   const seenUrls = new Set();
@@ -3293,8 +3319,8 @@ async function runLiveWebSearch(query, maxResults = 6, opts = {}) {
     merged.push(item);
   };
 
-  // Interleave diverse real sources (Bing Web, Bing News, Wikipedia, DDG) instead of defaulting to one engine
-  const buckets = [bingRes, wikiRes, newsRes, ddgRes];
+  // Interleave diverse real live sources (Google News, Bing Web, Wikipedia, Bing News, Yahoo) — zero DuckDuckGo-only lock-in
+  const buckets = [bingRes, googleNewsRes, wikiRes, newsRes, yahooRes];
   for (let round = 0; round < limit && merged.length < limit; round += 1) {
     let added = false;
     for (const b of buckets) {

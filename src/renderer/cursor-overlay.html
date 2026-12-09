@@ -512,7 +512,11 @@
         layerText.textContent = 'Brief Watching · ' + String(evt.label).slice(0, 58) + ' · Ctrl+Alt+Q to Stop';
       }
       if (typeof evt.x === 'number' && typeof evt.y === 'number') {
-        showTargetSpotlight(evt.x, evt.y, evt.kind === 'click');
+        if (evt.kind === 'click' || evt.kind === 'double_click' || evt.kind === 'right_click' || evt.kind === 'highlight') {
+          showTargetSpotlight(evt.x, evt.y, evt.kind === 'click' || evt.kind === 'double_click');
+        } else if (spotlight) {
+          spotlight.classList.remove('visible', 'clicking');
+        }
         if (evt.kind === 'move' || evt.kind === 'drag') {
           animateTo(evt.x, evt.y, evt.ms || 200);
         } else if (!isAnimating) {

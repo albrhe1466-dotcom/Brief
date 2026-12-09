@@ -69,7 +69,7 @@ jobs:
 
       - name: Build Brief Windows Setup & Archive
         env:
-          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.2.9/brief-package.zip
+          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.0/brief-package.zip
           BRIEF_CERT_PFX_BASE64: ${{ secrets.BRIEF_CERT_PFX_BASE64 }}
           BRIEF_CERT_PASSWORD: ${{ secrets.BRIEF_CERT_PASSWORD }}
         run: node scripts/build-installer.js
@@ -212,7 +212,7 @@ jobs:
           gradle -p android assembleRelease --no-daemon
           mkdir -p download-site/public/downloads
           cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android.apk
-          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.2.9.apk
+          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.3.0.apk
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
@@ -236,12 +236,12 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Publish to GitHub Release v2.2.9
+      - name: Publish to GitHub Release v2.3.0
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v2.2.9"
-          NOTES="Brief v2.2.9 (Build 260 — Official Release) for Windows, Linux and Android. Fixes Android Google OAuth foreground token exchange (deep-link return + retry before token request), force-hides topbar and chat composer during Sign-In & Setup, streamlines header & side rail, and fixes Regular Email Sign-In."
+          TAG="v2.3.0"
+          NOTES="Brief v2.3.0 (Build 261 — Official Release) for Windows, Linux and Android. Instant launch with zero old-UI startup flash, multi-engine live search (Google News, Bing, Wikipedia, Yahoo & Wikimedia Commons) with fast photos and zero DuckDuckGo-only lock-in, futuristic caption-free Live Mode with cosmic nebula visuals, fixed Android Live mic response timing, removed ElevenLabs to keep endless OpenAI & Gemini neural voices, precision highlighting, atomic encrypted vault recovery (never re-asking your name after login), and smooth tactile spring animations."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --prerelease=false --latest
           fi

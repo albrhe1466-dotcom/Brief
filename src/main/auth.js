@@ -364,24 +364,30 @@ class AuthManager {
   _load() {
     if (this.loaded) return;
     this.loaded = true;
-    try {
-      if (fs.existsSync(this.accountsFile)) {
-        const parsed = JSON.parse(fs.readFileSync(this.accountsFile, 'utf8'));
-        if (parsed && Array.isArray(parsed.accounts)) {
-          this.data = {
-            currentAccountId: parsed.currentAccountId || null,
-            accounts: parsed.accounts
-          };
+    const candidates = [this.accountsFile, this.accountsFile + '.bak'];
+    for (const filePath of candidates) {
+      try {
+        if (fs.existsSync(filePath)) {
+          const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+          if (parsed && Array.isArray(parsed.accounts)) {
+            this.data = {
+              currentAccountId: parsed.currentAccountId || null,
+              accounts: parsed.accounts
+            };
+            return;
+          }
         }
-      }
-    } catch (_) { /* start empty */ }
+      } catch (_) { /* try backup */ }
+    }
   }
 
   _save() {
     fs.mkdirSync(this.dir, { recursive: true });
+    const serialized = JSON.stringify(this.data, null, 2);
     const tmp = this.accountsFile + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2), { mode: 0o600 });
+    fs.writeFileSync(tmp, serialized, { mode: 0o600 });
     fs.renameSync(tmp, this.accountsFile);
+    try { fs.writeFileSync(this.accountsFile + '.bak', serialized, { mode: 0o600 }); } catch (_) {}
   }
 
   async _ensureMasterSecret() {
@@ -416,32 +422,37 @@ class AuthManager {
     const enc = Buffer.concat([cipher.update(plain), cipher.final()]);
     const tag = cipher.getAuthTag();
     const outPath = path.join(this.dir, 'brief-vault-' + accountId + '.enc');
-    await fsp.writeFile(outPath, JSON.stringify({
-      v: 1,
+    const serializedVault = JSON.stringify({
+      v: 2,
       salt,
       iv: iv.toString('hex'),
       tag: tag.toString('hex'),
       data: enc.toString('base64')
-    }), { mode: 0o600 });
+    });
+    const tmpVault = outPath + '.tmp';
+    await fsp.writeFile(tmpVault, serializedVault, { mode: 0o600 });
+    await fsp.rename(tmpVault, outPath);
+    await fsp.writeFile(outPath + '.bak', serializedVault, { mode: 0o600 }).catch(() => {});
   }
 
   async _decryptAccountVault(accountId) {
-    const vPath = path.join(this.dir, 'brief-vault-' + accountId + '.enc');
-    if (!fs.existsSync(vPath)) return null;
-    try {
-      const raw = JSON.parse(await fsp.readFile(vPath, 'utf8'));
-      const master = await this._ensureMasterSecret();
-      const key = crypto.scryptSync(master + ':' + accountId, raw.salt, 32);
-      const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(raw.iv, 'hex'));
-      decipher.setAuthTag(Buffer.from(raw.tag, 'hex'));
-      const plain = Buffer.concat([
-        decipher.update(Buffer.from(raw.data, 'base64')),
-        decipher.final()
-      ]).toString('utf8');
-      return JSON.parse(plain);
-    } catch (_) {
-      return null;
+    const basePath = path.join(this.dir, 'brief-vault-' + accountId + '.enc');
+    for (const vPath of [basePath, basePath + '.bak']) {
+      if (!fs.existsSync(vPath)) continue;
+      try {
+        const raw = JSON.parse(await fsp.readFile(vPath, 'utf8'));
+        const master = await this._ensureMasterSecret();
+        const key = crypto.scryptSync(master + ':' + accountId, raw.salt, 32);
+        const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(raw.iv, 'hex'));
+        decipher.setAuthTag(Buffer.from(raw.tag, 'hex'));
+        const plain = Buffer.concat([
+          decipher.update(Buffer.from(raw.data, 'base64')),
+          decipher.final()
+        ]).toString('utf8');
+        return JSON.parse(plain);
+      } catch (_) { /* try backup */ }
     }
+    return null;
   }
 
   async syncCurrentAccountVault() {
