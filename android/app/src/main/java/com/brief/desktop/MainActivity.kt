@@ -249,7 +249,7 @@ class MainActivity : AppCompatActivity() {
                     val isApprovedAppResource = uri.scheme == "https" && when {
                         host == "raw.githubusercontent.com" -> path.startsWith("/albrhe1466-dotcom/Brief/main/")
                         host == "albrhe1466-dotcom.github.io" -> path.startsWith("/Brief/")
-                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
+                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
                         host == "fonts.googleapis.com" || host == "fonts.gstatic.com" -> true
                         host == "www.google.com" || host == "icons.duckduckgo.com" || host.endsWith(".gstatic.com") -> true
                         else -> false
@@ -303,7 +303,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(rootContainer)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=261")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=262")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -589,12 +589,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.3.0"
+        val actualVersionName = pkgInfo?.versionName ?: "2.3.1"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 261
+            pkgInfo?.versionCode ?: 262
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -812,7 +812,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()
@@ -1692,7 +1692,7 @@ class MainActivity : AppCompatActivity() {
                                     "<!DOCTYPE html><html><body style='margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070a12;color:#f8fafc;font-family:sans-serif;'><div style='text-align:center;padding:28px;border-radius:20px;background:#111827;'><h2>Verification Failed</h2><p>Return to Brief and try again.</p></div></body></html>"
                                 } else {
                                     code = gotCode
-                                    """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Successfully logged into Brief v2.3.0!</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 80% 45% at 50% 0%,rgba(37,99,235,0.32),transparent 65%),#060913;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.card{width:100%;max-width:440px;padding:30px 22px;border-radius:26px;background:linear-gradient(180deg,rgba(16,23,41,.95),rgba(9,13,24,.98));border:1px solid rgba(148,163,184,.22);text-align:center;box-shadow:0 28px 72px rgba(0,0,0,.78)}.badge{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.16);border:2px solid #4ade80;display:flex;align-items:center;justify-content:center;font-size:28px;color:#4ade80}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 20px}.t{padding:11px 6px;border-radius:14px;background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.1);font-size:11px;font-weight:700;color:#cbd5e1}.pill{display:inline-block;padding:10px 18px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:13px;font-weight:700;text-decoration:none}</style></head><body><div class='card'><div class='badge'>✓</div><h1 style='margin:0 0 8px;font-size:23px;'>Successfully logged into Brief v2.3.0!</h1><p style='margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;'>Enjoy the fantastic, work-free, and subscription-free work for as long as you have quota in your API key.</p><div class='grid'><div class='t'>3-Dot Live</div><div class='t'>Endless Talk</div><div class='t'>Brief Vault</div></div><a class='pill' href='com.brief.desktop://oauth2callback?done=1'>Returning you to Brief…</a></div><script>setTimeout(function(){window.location.href='com.brief.desktop://oauth2callback?done=1';},180);</script></body></html>"""
+                                    """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Successfully logged into Brief v2.3.1!</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 80% 45% at 50% 0%,rgba(37,99,235,0.32),transparent 65%),#060913;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.card{width:100%;max-width:440px;padding:30px 22px;border-radius:26px;background:linear-gradient(180deg,rgba(16,23,41,.95),rgba(9,13,24,.98));border:1px solid rgba(148,163,184,.22);text-align:center;box-shadow:0 28px 72px rgba(0,0,0,.78)}.badge{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.16);border:2px solid #4ade80;display:flex;align-items:center;justify-content:center;font-size:28px;color:#4ade80}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 20px}.t{padding:11px 6px;border-radius:14px;background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.1);font-size:11px;font-weight:700;color:#cbd5e1}.pill{display:inline-block;padding:10px 18px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:13px;font-weight:700;text-decoration:none}</style></head><body><div class='card'><div class='badge'>✓</div><h1 style='margin:0 0 8px;font-size:23px;'>Successfully logged into Brief v2.3.1!</h1><p style='margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;'>Enjoy the fantastic, work-free, and subscription-free work for as long as you have quota in your API key.</p><div class='grid'><div class='t'>3-Dot Live</div><div class='t'>Endless Talk</div><div class='t'>Brief Vault</div></div><a class='pill' href='com.brief.desktop://oauth2callback?done=1'>Returning you to Brief…</a></div><script>setTimeout(function(){window.location.href='com.brief.desktop://oauth2callback?done=1';},180);</script></body></html>"""
                                 }
                                 val bodyBytes = htmlBody.toByteArray(Charsets.UTF_8)
                                 val hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store, no-cache, must-revalidate\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Length: ${bodyBytes.size}\r\nConnection: close\r\n\r\n"
@@ -1911,7 +1911,7 @@ class MainActivity : AppCompatActivity() {
                         }
                         if (seVoice.isNotBlank()) {
                             val seChunks = splitTtsChunks(text, 420)
-                            for (voiceTry in listOf(seVoice, "Matthew").distinct()) {
+                            for (voiceTry in listOf(seVoice, "Matthew", "Amy").distinct()) {
                                 val baos = java.io.ByteArrayOutputStream()
                                 var allOk = seChunks.isNotEmpty()
                                 for (ch in seChunks) {
@@ -1919,7 +1919,7 @@ class MainActivity : AppCompatActivity() {
                                     for (attempt in 1..2) {
                                         if (myTtsSeq != liveTtsSeq) return JSONObject().put("ok", false).put("aborted", true)
                                         val url = "https://api.streamelements.com/kappa/v2/speech?voice=${URLEncoder.encode(voiceTry, "UTF-8")}&text=${URLEncoder.encode(ch, "UTF-8")}"
-                                        val req = Request.Builder().url(url).header("User-Agent", "Brief/2.3.0").build()
+                                        val req = Request.Builder().url(url).header("User-Agent", "Brief/2.3.1").build()
                                         val call = ttsHttp.newCall(req)
                                         liveTtsCall = call
                                         runCatching {

@@ -817,7 +817,7 @@ class AgentRunner extends EventEmitter {
           mode: 'chat',
           phase: 'searching',
           query: searchQ,
-          engine: 'duckduckgo.com',
+          engine: 'bing.com',
           sources: []
         });
         let hits = [];
@@ -850,13 +850,13 @@ class AgentRunner extends EventEmitter {
             title: h.title || h.url,
             url: h.url,
             domain: h.domain || extractDomainSafe(h.url),
-            engine: h.engine || 'duckduckgo.com',
+            engine: h.engine || 'bing.com',
             snippet: h.snippet || '',
             visited: false
           }));
           const searchEntry = {
             query: searchQ,
-            engine: (normSources[0] && normSources[0].engine) || 'duckduckgo.com',
+            engine: (normSources[0] && normSources[0].engine) || 'bing.com',
             sources: normSources
           };
           collectedWebSearches.push(searchEntry);
@@ -1014,7 +1014,7 @@ class AgentRunner extends EventEmitter {
             mode: 'chat',
             phase: 'searching',
             query: qPrimary,
-            engine: 'duckduckgo.com',
+            engine: 'bing.com',
             sources: []
           });
           const [r1, r2] = await Promise.race([
@@ -1037,13 +1037,13 @@ class AgentRunner extends EventEmitter {
               title: h.title || h.url,
               url: h.url,
               domain: h.domain || extractDomainSafe(h.url),
-              engine: h.engine || 'duckduckgo.com',
+              engine: h.engine || 'bing.com',
               snippet: h.snippet || '',
               visited: false
             }));
             const searchEntry = {
               query: qPrimary,
-              engine: (normSources[0] && normSources[0].engine) || 'duckduckgo.com',
+              engine: (normSources[0] && normSources[0].engine) || 'bing.com',
               sources: normSources
             };
             collectedWebSearches.push(searchEntry);
@@ -1324,7 +1324,7 @@ class AgentRunner extends EventEmitter {
             mode: 'chat',
             phase: 'searching',
             query: wcQuery,
-            engine: fc.name === 'fetch_url' ? (extractDomainSafe(wcQuery) || 'duckduckgo.com') : 'duckduckgo.com',
+            engine: fc.name === 'fetch_url' ? (extractDomainSafe(wcQuery) || 'bing.com') : 'bing.com',
             sources: []
           });
           let out = { ok: false, error: 'Tool unavailable' };
@@ -1338,11 +1338,11 @@ class AgentRunner extends EventEmitter {
               title: h.title || h.url,
               url: h.url,
               domain: h.domain || extractDomainSafe(h.url),
-              engine: h.engine || out.engine || 'duckduckgo.com',
+              engine: h.engine || out.engine || 'bing.com',
               snippet: h.snippet || '',
               visited: false
             }));
-            const entry = { query: out.query || wcQuery, engine: out.engine || 'duckduckgo.com', sources: normSources };
+            const entry = { query: out.query || wcQuery, engine: out.engine || 'bing.com', sources: normSources };
             collectedWebSearches.push(entry);
             this.emit('web-sources', { runId, chatId, mode: 'chat', phase: 'done', query: entry.query, engine: entry.engine, sources: normSources });
           } else if (fc.name === 'fetch_url' && out && out.url) {
@@ -1876,11 +1876,11 @@ class AgentRunner extends EventEmitter {
           title: h.title || h.url,
           url: h.url,
           domain: h.domain || extractDomainSafe(h.url),
-          engine: h.engine || 'duckduckgo.com',
+          engine: h.engine || 'bing.com',
           snippet: h.snippet || '',
           visited: false
         }));
-        const initEntry = { query: String(task).trim().slice(0, 160), engine: (initSources[0] && initSources[0].engine) || 'duckduckgo.com', sources: initSources };
+        const initEntry = { query: String(task).trim().slice(0, 160), engine: (initSources[0] && initSources[0].engine) || 'bing.com', sources: initSources };
         workWebSearches.push(initEntry);
         this.emit('web-sources', { runId, chatId, mode: 'work', phase: 'done', query: initEntry.query, engine: initEntry.engine, sources: initSources });
       }
@@ -2671,7 +2671,7 @@ class AgentRunner extends EventEmitter {
                 mode: 'work',
                 phase: 'searching',
                 query: liveQ,
-                engine: name === 'web_search' ? 'duckduckgo.com' : (extractDomainSafe(liveQ) || 'duckduckgo.com'),
+                engine: name === 'web_search' ? 'bing.com' : (extractDomainSafe(liveQ) || 'bing.com'),
                 sources: []
               });
             }
@@ -2837,11 +2837,11 @@ class AgentRunner extends EventEmitter {
                 title: h.title || h.url,
                 url: h.url,
                 domain: h.domain || extractDomainSafe(h.url),
-                engine: h.engine || resultObj.engine || 'duckduckgo.com',
+                engine: h.engine || resultObj.engine || 'bing.com',
                 snippet: h.snippet || '',
                 visited: false
               }));
-              const entry = { query: resultObj.query || (args && args.query) || '', engine: resultObj.engine || 'duckduckgo.com', sources: stepSources };
+              const entry = { query: resultObj.query || (args && args.query) || '', engine: resultObj.engine || 'bing.com', sources: stepSources };
               workWebSearches.push(entry);
               this.emit('web-sources', { runId, chatId, mode: 'work', phase: 'done', query: entry.query, engine: entry.engine, sources: stepSources });
             } else if ((name === 'fetch_url' || name === 'open_url' || name === 'navigate') && (resultObj.url || resultObj.opened || (args && args.url))) {

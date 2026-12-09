@@ -1,37 +1,37 @@
 {
-  "version": "2.3.0",
-  "build": 261,
+  "version": "2.3.1",
+  "build": 262,
   "releasedAt": "2026-12-09",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.0/Brief-Android-v2.3.0.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.0/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.0/Brief-Linux-x64.deb",
-  "headline": "Brief v2.3.0",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.1/Brief-Android-v2.3.1.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.1/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.1/Brief-Linux-x64.deb",
+  "headline": "Brief v2.3.1",
   "bullets": [
-    "Instant New UI Launch: Eliminates the 3-second old gray UI flash across Windows, Linux, and Android with a smooth boot transition straight into your workspace.",
-    "Multi-Engine Live Search & Fast Photos: Searches Google News, Bing, Wikipedia, Yahoo, and Wikimedia Commons in parallel with zero DuckDuckGo-only lock-in.",
-    "Futuristic Live Mode & Endless Voices: Majestic cosmic aura visuals, hides spoken words by default for a clean canvas, removes ElevenLabs to keep endless OpenAI & Gemini neural voices, and fixes Android Live mic response timing.",
-    "Precision Highlights, Vault Recovery & Spring Motion: Eliminates stray focus highlights, never re-asks your name after sign-in, adds atomic encrypted vault backups, and adds crisp tactile UI animations."
+    "New Slides & Design Powers + Artifacts Studio: Brief now builds live sandboxed HTML apps with Red/Yellow/Green console logs, interactive Projector Slides (Next/Prev), and Canvas Designs with camera pan & zoom — plus Desktop multi-tab Docs/Slides/Design Studio with Ask Brief.",
+    "Read Aloud Button (Between Copy & Like): Click, hover-point, or long-press the speaker icon on any assistant message to hear it read aloud in your selected Brief voice.",
+    "Zero DuckDuckGo & Clean Background Chat: Removes all remaining DuckDuckGo search sources on Windows, Linux & Android and keeps Chat mode cleanly focused on background research & creation.",
+    "Voice Playback, Windows Live Mic & Security Upgrade: Fixes silent voice fallbacks across Windows & Android, speeds up Windows Live mic commits, enforces strict iframe sandboxing, and adds bold spring animations."
   ],
   "photos": [
     {
       "src": "assets/news-v227-account-echo.svg",
-      "tag": "Live",
-      "title": "Futuristic Live",
-      "caption": "Majestic nebula visuals, caption-free canvas, fast Android mic & endless OpenAI voices."
+      "tag": "Artifacts",
+      "title": "Artifacts & Live Preview",
+      "caption": "Sandboxed HTML preview, Red/Yellow/Green console log, 1-click Fix with Brief & Read Aloud."
     },
     {
       "src": "assets/news-v227-eye-surgery.svg",
-      "tag": "Search",
-      "title": "Live Multi-Search",
-      "caption": "Google, Bing, Wikipedia & Yahoo search with fast photos and accurate highlights."
+      "tag": "Studio",
+      "title": "Slides & Design Power",
+      "caption": "Interactive projector slides, infinite canvas camera pan/zoom & multi-tab Desktop Studio."
     },
     {
       "src": "assets/news-v227-oauth-welcome.svg",
-      "tag": "Vault",
-      "title": "Instant Launch",
-      "caption": "Zero old-UI flash, atomic encrypted vault backup & spring animations."
+      "tag": "Voice",
+      "title": "Voice, Live Mic & Clean Chat",
+      "caption": "Fixed Windows & Android voice playback, Live mic commits, zero DuckDuckGo & bold spring motion."
     }
   ]
 }

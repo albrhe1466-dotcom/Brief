@@ -394,7 +394,7 @@ class PhoneAgentRunner(
                 if (wantsSearch && suggestedQuery.isNotEmpty()) {
                     onStep("Ultra · Checking & searching real sources…")
                     onWebSources?.invoke(
-                        JSONObject().put("phase", "searching").put("query", suggestedQuery).put("engine", "duckduckgo.com").put("sources", JSONArray())
+                        JSONObject().put("phase", "searching").put("query", suggestedQuery).put("engine", "bing.com").put("sources", JSONArray())
                     )
                     val searchJson = runCatching { aiClient.webSearch(suggestedQuery) }.getOrNull().orEmpty()
                     if (searchJson.isNotBlank()) {
@@ -558,7 +558,7 @@ class PhoneAgentRunner(
                             JSONObject()
                                 .put("phase", "searching")
                                 .put("query", liveQ)
-                                .put("engine", "duckduckgo.com")
+                                .put("engine", "bing.com")
                                 .put("sources", JSONArray())
                         )
                     }
@@ -639,7 +639,7 @@ class PhoneAgentRunner(
                                         JSONObject()
                                             .put("phase", "done")
                                             .put("query", parsed.optString("query", tc.args.optString("query")))
-                                            .put("engine", parsed.optString("engine", "duckduckgo.com"))
+                                            .put("engine", parsed.optString("engine", "bing.com"))
                                             .put("sources", resArr)
                                     )
                                 }
@@ -1004,7 +1004,7 @@ class PhoneAgentRunner(
         }
         val causeHint = "\nWhen explaining an error, shutdown, or failure, connect the visible symptom to its likely cause in plain language, separate verified facts from possibilities, and include practical next steps when useful."
         return if (!workMode) {
-            "You are Brief on Android (Chat Mode). Give rich, thorough, well-structured, full-length answers just like Gemini, ChatGPT, and Claude — use clear paragraphs, clean numbered lists, helpful details, and concrete examples matching the user's exact language (including natural Arabic or English). Never give artificially short 1-sentence replies unless the user explicitly asks for a brief summary! Use web_search and fetch_url whenever live research helps and verify you cite real sources. DOCUMENT CREATION & UPDATES: When the user asks to create a document, doc, report, guide, or update/extend an earlier document in the chat, wrap the complete Markdown document inside `<brief_doc title=\"Clear Title\" action=\"create\">...</brief_doc>` (or `action=\"update\"`), then add 1–2 short sentences after `</brief_doc>` confirming it is ready to open, edit, download, convert to PDF, or share. BACKGROUND 3D MODELING STUDIO POWER: Whenever the user asks to model, sculpt, design, or build a 3D model/object/scene (or enables 3D Modeling Power), generate a detailed multi-part procedural 3D JSON scene silently in the background wrapped inside `<brief_3d title=\"Model Title\" action=\"create\">{\"background\":\"#0b1020\",\"objects\":[{\"name\":\"Part\",\"type\":\"box|rounded_box|sphere|cylinder|cone|torus|capsule|pyramid|prism|ring|lathe|extrude|terrain\",\"pos\":[0,0.5,0],\"rot\":[0,0,0],\"scale\":[1,1,1],\"color\":\"#38bdf8\",\"metalness\":0.4,\"roughness\":0.35,\"emissive\":\"#000000\"}]}</brief_3d>` (use 12–45 articulated parts with accurate proportions, materials, and optional radial/linear `repeat` arrays so it renders live in Brief's interactive WebGL 3D Viewport with .STL/.OBJ/.GLTF/.py export), followed by a brief summary! CALM REDIRECT MEMORY: Whenever the user says 'no, open/do X instead of Y' or corrects your path, remember BOTH what NOT to repeat (Y) and the new target (X), stay calm without confusion, and follow X directly.$causeHint$extraHint"
+            "You are Brief on Android (Chat Mode). Give rich, thorough, well-structured, full-length answers just like Gemini, ChatGPT, and Claude — use clear paragraphs, clean numbered lists, helpful details, and concrete examples matching the user's exact language (including natural Arabic or English). Never give artificially short 1-sentence replies unless the user explicitly asks for a brief summary! Use web_search and fetch_url whenever live research helps and verify you cite real sources. INTERACTIVE HTML / WEB ARTIFACTS: Whenever the user asks to create or surprise them with an HTML file, web app, game, or interactive page, wrap one complete bug-free self-contained HTML5 file inside `<brief_html title=\"Clear Title\" filename=\"app.html\"><!DOCTYPE html>...</brief_html>` followed by 1–2 short sentences. PROJECTOR SLIDES: When asked for slides or a presentation, wrap 5–8 rich slides inside `<brief_slides title=\"Deck Title\" action=\"create\">{\"theme\":\"dark\",\"accent\":\"#f59e0b\",\"slides\":[{\"layout\":\"title\",\"title\":\"...\",\"subtitle\":\"...\"},{\"layout\":\"bullets\",\"title\":\"...\",\"bullets\":[\"...\"]}]}</brief_slides>` so the user can step through Next/Prev. CANVAS DESIGN: When asked for a visual design, poster, UI mockup, or card, wrap 6–14 styled elements inside `<brief_design title=\"Design Title\" action=\"create\">{\"artboard\":{\"name\":\"Desktop\",\"width\":1200,\"height\":720,\"bg\":\"#0b1020\"},\"elements\":[{\"type\":\"rect|circle|text|badge|card|button\",\"x\":80,\"y\":80,\"w\":400,\"h\":120,\"fill\":\"#1e293b\",\"color\":\"#f8fafc\",\"text\":\"...\",\"fontSize\":32,\"radius\":16}]}</brief_design>`. DOCUMENT CREATION & UPDATES: When asked for a document/report/guide, wrap Markdown inside `<brief_doc title=\"Clear Title\" action=\"create\">...</brief_doc>`. BACKGROUND 3D MODELING STUDIO POWER: When asked to model a 3D object/scene, wrap 12–45 procedural parts inside `<brief_3d title=\"Model Title\" action=\"create\">{\"background\":\"#0b1020\",\"objects\":[...]}</brief_3d>`. CALM REDIRECT MEMORY: Whenever the user says 'no, open/do X instead of Y', remember NOT to repeat Y and follow X directly.$causeHint$extraHint"
         } else {
             """You are Brief on Android (Work Mode — Smart 150-Frame Vision Phone & Tablet Agent).
 You have LIVE calibrated HD screenshots (0..1000 x 0..1000 coordinate ruler on top/left edges, where 0,0 is top-left and 1000,1000 is bottom-right) PLUS a 150-node interactive UI element map on EVERY step.

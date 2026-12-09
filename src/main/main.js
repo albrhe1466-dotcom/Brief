@@ -915,8 +915,9 @@ async function synthesizeWinRtNeuralTts(text, langHint) {
       '[Windows.Media.SpeechSynthesis.SpeechSynthesizer,Windows.Media.SpeechSynthesis,ContentType=WindowsRuntime] | Out-Null',
       '$synth = New-Object Windows.Media.SpeechSynthesis.SpeechSynthesizer',
       '$allV = [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices',
-      `$pick = $allV | Where-Object { $_.DisplayName -notmatch "Google|Android|Samsung|Naayf|David|Zira|Mark|Hazel|Richard|Desktop" -and $_.Language -like "${langPrefix}*" -and $_.Gender -eq "Male" } | Select-Object -First 1`,
-      `if (-not $pick) { $pick = $allV | Where-Object { $_.DisplayName -notmatch "Google|Android|Samsung|Naayf|David|Zira|Mark|Hazel|Richard|Desktop" -and $_.Language -like "${langPrefix}*" } | Select-Object -First 1 }`,
+      `$pick = $allV | Where-Object { $_.DisplayName -notmatch "Google|Android|Samsung|Naayf|David|Zira|Mark|Desktop" -and $_.Language -like "${langPrefix}*" -and $_.Gender -eq "Male" } | Select-Object -First 1`,
+      `if (-not $pick) { $pick = $allV | Where-Object { $_.DisplayName -notmatch "Google|Android|Samsung|Naayf|David|Zira|Mark|Desktop" -and $_.Language -like "${langPrefix}*" } | Select-Object -First 1 }`,
+      `if (-not $pick) { $pick = $allV | Where-Object { $_.DisplayName -notmatch "Google|Android|Samsung|Naayf" -and $_.Language -like "${langPrefix}*" } | Select-Object -First 1 }`,
       `if (-not $pick) { throw "No matching WinRT voice for ${langPrefix}" }`,
       '$synth.Voice = $pick',
       `$txt = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("${safeTextB64}"))`,
@@ -1088,7 +1089,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 261,
+      buildNumber: 262,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1251,7 +1252,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -2859,36 +2860,39 @@ function setupIpc() {
         : '';
       if (seVoice) {
         const seChunks = splitTtsChunks(spokenText, 420);
-        for (let attempt = 0; attempt < 2; attempt++) {
-          try {
-            const seBufs = [];
-            for (const ch of seChunks) {
+        const seVoicePool = ['Brian', 'Matthew', 'Amy'];
+        for (const tryV of seVoicePool) {
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              const seBufs = [];
+              for (const ch of seChunks) {
+                if (ttsAc.signal.aborted) return { ok: false, aborted: true };
+                const r = await fetch('https://api.streamelements.com/kappa/v2/speech?voice=' + encodeURIComponent(tryV) + '&text=' + encodeURIComponent(ch), {
+                  headers: { 'User-Agent': 'Brief/2.3.1', 'Accept': 'audio/mpeg,*/*' },
+                  signal: ttsAc.signal
+                });
+                if (!r.ok) { seBufs.length = 0; break; }
+                const ab = Buffer.from(await r.arrayBuffer());
+                if (ab.length <= 160) { seBufs.length = 0; break; }
+                seBufs.push(ab);
+              }
+              if (seBufs.length === seChunks.length && seBufs.length > 0) {
+                return cacheAndReturn({
+                  ok: true,
+                  audioBase64: Buffer.concat(seBufs).toString('base64'),
+                  mimeType: 'audio/mpeg',
+                  engine: 'brief-free-neural:' + tryV,
+                  ...(voiceProfile ? { voiceProfile } : {}),
+                  ...(cloudFallbackNote ? { crossProviderNote: cloudFallbackNote } : {})
+                });
+              }
+            } catch (e) {
               if (ttsAc.signal.aborted) return { ok: false, aborted: true };
-              const r = await fetch('https://api.streamelements.com/kappa/v2/speech?voice=' + encodeURIComponent(seVoice) + '&text=' + encodeURIComponent(ch), {
-                headers: { 'User-Agent': 'Brief/2.3.0', 'Accept': 'audio/mpeg,*/*' },
-                signal: ttsAc.signal
-              });
-              if (!r.ok) { seBufs.length = 0; break; }
-              const ab = Buffer.from(await r.arrayBuffer());
-              if (ab.length <= 160) { seBufs.length = 0; break; }
-              seBufs.push(ab);
             }
-            if (seBufs.length === seChunks.length && seBufs.length > 0) {
-              return cacheAndReturn({
-                ok: true,
-                audioBase64: Buffer.concat(seBufs).toString('base64'),
-                mimeType: 'audio/mpeg',
-                engine: 'brief-free-neural:' + seVoice,
-                ...(voiceProfile ? { voiceProfile } : {}),
-                ...(cloudFallbackNote ? { crossProviderNote: cloudFallbackNote } : {})
-              });
-            }
-          } catch (e) {
-            if (ttsAc.signal.aborted) return { ok: false, aborted: true };
+            if (attempt === 0) await new Promise((r) => setTimeout(r, 180));
           }
-          if (attempt === 0) await new Promise((r) => setTimeout(r, 220));
         }
-        return { ok: false, reason: 'Could not reach built-in English neural voice — please check your internet or API key.' };
+        return { ok: false, reason: 'Could not reach built-in English neural voice — falling back to local neural voice.' };
       }
       try {
         const gChunks = splitTtsChunks(spokenText, 180);
@@ -2949,7 +2953,7 @@ function setupIpc() {
     if (!lastTtsReason && primaryProv === 'anthropic') {
       lastTtsReason = 'Anthropic has no audio endpoint — add an OpenAI or Gemini key for neural voice, or pick an API-Free voice.';
     }
-    return { ok: false, langHint, reason: lastTtsReason || 'Neural voice unavailable — check your internet connection or API key.' };
+    return { ok: false, fallback: 'browser-neural', langHint, reason: lastTtsReason || 'Neural voice unavailable — using browser natural voice.' };
   });
 
   ipcMain.handle('live:turn', async (_e, payload) => {

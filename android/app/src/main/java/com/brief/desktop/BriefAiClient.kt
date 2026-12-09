@@ -755,53 +755,105 @@ class BriefAiClient {
     }
 
     fun webSearch(query: String): String {
-        val url = "https://html.duckduckgo.com/html/?q=" + URLEncoder.encode(query, "UTF-8")
-        val req = Request.Builder()
-            .url(url)
-            .header("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36")
-            .get()
-            .build()
-        return try {
+        val enc = URLEncoder.encode(query, "UTF-8")
+        val results = JSONArray()
+        val seenUrls = HashSet<String>()
+        val ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+
+        fun addResult(title: String, rawUrl: String, snippet: String, engine: String) {
+            val cleanUrl = rawUrl.trim()
+            if (!(cleanUrl.startsWith("http://") || cleanUrl.startsWith("https://"))) return
+            if (!seenUrls.add(cleanUrl)) return
+            val dom = extractHostDomain(cleanUrl)
+            results.put(
+                JSONObject()
+                    .put("title", title.replace(Regex("<[^>]+>"), "").replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").trim().ifEmpty { dom })
+                    .put("url", cleanUrl)
+                    .put("domain", dom)
+                    .put("engine", engine)
+                    .put("snippet", snippet.replace(Regex("<[^>]+>"), "").replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").trim())
+            )
+        }
+
+        // 1) Bing Web Search (primary fast web engine)
+        runCatching {
+            val req = Request.Builder()
+                .url("https://www.bing.com/search?q=$enc&count=8&setlang=en")
+                .header("User-Agent", ua)
+                .header("Accept-Language", "en-US,en;q=0.9")
+                .get()
+                .build()
             http.newCall(req).execute().use { resp ->
                 val html = resp.body?.string().orEmpty()
-                val titleRegex = Regex("""<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
-                val snipRegex = Regex("""<a[^>]*class="result__snippet"[^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
-                val titles = titleRegex.findAll(html).take(6).toList()
-                val snips = snipRegex.findAll(html).take(6).toList()
-                val results = JSONArray()
-                for (i in titles.indices) {
-                    val m = titles[i]
-                    val cleanTitle = m.groupValues[2].replace(Regex("<[^>]+>"), "").trim()
-                    var cleanUrl = m.groupValues[1].replace("&amp;", "&")
-                    val uddgMatch = Regex("[?&]uddg=([^&]+)").find(cleanUrl)
-                    if (uddgMatch != null) {
-                        cleanUrl = runCatching { URLDecoder.decode(uddgMatch.groupValues[1], "UTF-8") }.getOrDefault(cleanUrl)
-                    } else if (cleanUrl.startsWith("//")) {
-                        cleanUrl = "https:$cleanUrl"
-                    }
-                    val domain = extractHostDomain(cleanUrl)
-                    val cleanSnip = snips.getOrNull(i)?.groupValues?.getOrNull(1)?.replace(Regex("<[^>]+>"), "")?.trim().orEmpty()
-                    if (cleanUrl.startsWith("http://") || cleanUrl.startsWith("https://")) {
-                        results.put(
-                            JSONObject()
-                                .put("title", cleanTitle)
-                                .put("url", cleanUrl)
-                                .put("domain", domain)
-                                .put("engine", "duckduckgo.com")
-                                .put("snippet", cleanSnip)
-                        )
+                val blockRe = Regex("""<li[^>]*class="[^"]*b_algo[^"]*"[^>]*>(.*?)</li>""", RegexOption.DOT_MATCHES_ALL)
+                val linkRe = Regex("""<h2[^>]*>\s*<a[^>]*href="(https?://[^"]+)"[^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
+                val pRe = Regex("""<p[^>]*>(.*?)</p>""", RegexOption.DOT_MATCHES_ALL)
+                for (m in blockRe.findAll(html)) {
+                    if (results.length() >= 6) break
+                    val chunk = m.groupValues[1]
+                    val lm = linkRe.find(chunk) ?: continue
+                    val rawHref = lm.groupValues[1].replace("&amp;", "&")
+                    val snip = pRe.find(chunk)?.groupValues?.getOrNull(1).orEmpty()
+                    addResult(lm.groupValues[2], rawHref, snip, "bing.com")
+                }
+            }
+        }
+
+        // 2) Wikipedia API (fast authoritative encyclopedia + summary)
+        runCatching {
+            val req = Request.Builder()
+                .url("https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=$enc&srlimit=3&utf8=1&format=json")
+                .header("User-Agent", "BriefApp/2.3 (https://github.com/albrhe1466-dotcom/Brief)")
+                .get()
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val body = resp.body?.string().orEmpty()
+                val arr = JSONObject(body).optJSONObject("query")?.optJSONArray("search")
+                if (arr != null) {
+                    for (i in 0 until arr.length()) {
+                        if (results.length() >= 8) break
+                        val item = arr.optJSONObject(i) ?: continue
+                        val title = item.optString("title")
+                        val slug = URLEncoder.encode(title.replace(" ", "_"), "UTF-8")
+                        addResult(title, "https://en.wikipedia.org/wiki/$slug", item.optString("snippet"), "wikipedia.org")
                     }
                 }
-                JSONObject()
-                    .put("query", query)
-                    .put("engine", "duckduckgo.com")
-                    .put("count", results.length())
-                    .put("results", results)
-                    .toString()
             }
-        } catch (e: Exception) {
-            JSONObject().put("error", e.message ?: "Search failed").toString()
         }
+
+        // 3) Google News RSS (fast real-time headlines & events)
+        if (results.length() < 6) {
+            runCatching {
+                val req = Request.Builder()
+                    .url("https://news.google.com/rss/search?q=$enc&hl=en-US&gl=US&ceid=US:en")
+                    .header("User-Agent", ua)
+                    .get()
+                    .build()
+                http.newCall(req).execute().use { resp ->
+                    val xml = resp.body?.string().orEmpty()
+                    val itemRe = Regex("""<item>(.*?)</item>""", RegexOption.DOT_MATCHES_ALL)
+                    val titleRe = Regex("""<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>""", RegexOption.DOT_MATCHES_ALL)
+                    val linkRe = Regex("""<link>(https?://[^<]+)</link>""", RegexOption.DOT_MATCHES_ALL)
+                    for (m in itemRe.findAll(xml)) {
+                        if (results.length() >= 8) break
+                        val block = m.groupValues[1]
+                        val t = titleRe.find(block)?.groupValues?.getOrNull(1).orEmpty()
+                        val l = linkRe.find(block)?.groupValues?.getOrNull(1).orEmpty()
+                        if (t.isNotEmpty() && l.isNotEmpty()) {
+                            addResult(t, l, "", "news.google.com")
+                        }
+                    }
+                }
+            }
+        }
+
+        val primaryEngine = if (results.length() > 0) results.optJSONObject(0)?.optString("engine", "bing.com") ?: "bing.com" else "bing.com"
+        return JSONObject()
+            .put("query", query)
+            .put("engine", primaryEngine)
+            .put("count", results.length())
+            .put("results", results)
+            .toString()
     }
 
     fun fetchUrlText(rawUrl: String): String {

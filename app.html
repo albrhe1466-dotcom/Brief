@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="color-scheme" content="only dark">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; img-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://www.google.com https://icons.duckduckgo.com https://*.gstatic.com https://*.googleusercontent.com data: blob:; media-src 'self' https://appassets.androidplatform.net data: blob:; style-src 'self' 'unsafe-inline' https://appassets.androidplatform.net https://fonts.googleapis.com; font-src 'self' data: https://appassets.androidplatform.net https://fonts.gstatic.com; connect-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://api.github.com https://github.com https://objects.githubusercontent.com https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://appassets.androidplatform.net;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; img-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://www.google.com https://*.gstatic.com https://*.googleusercontent.com data: blob:; media-src 'self' https://appassets.androidplatform.net data: blob:; style-src 'self' 'unsafe-inline' https://appassets.androidplatform.net https://fonts.googleapis.com; font-src 'self' data: https://appassets.androidplatform.net https://fonts.gstatic.com; connect-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://api.github.com https://github.com https://objects.githubusercontent.com https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://appassets.androidplatform.net; frame-src 'self' data: blob:;">
   <title>Brief</title>
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10663,6 +10663,697 @@
       color: #e0e7ff;
     }
     #composer-3d-power-pill.active { display: inline-flex; }
+    /* =====================================================================
+       v2.3.1 BRIEF ARTIFACTS STUDIO (HTML + CONSOLE, DOCS, SLIDES, DESIGN)
+       + READ ALOUD + CINEMATIC SPRING ANIMATIONS + ANDROID VIEWER SHEET
+    ===================================================================== */
+    .msg-icon-btn.msg-read-aloud-btn.reading-aloud {
+      color: #60a5fa !important;
+      background: rgba(59, 130, 246, 0.18) !important;
+      box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.42), 0 0 14px rgba(59, 130, 246, 0.28);
+      animation: briefReadPulse 1.35s ease-in-out infinite;
+    }
+    @keyframes briefReadPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.35), 0 0 10px rgba(59, 130, 246, 0.22); }
+      50% { transform: scale(1.07); box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.65), 0 0 18px rgba(59, 130, 246, 0.45); }
+    }
+    /* Bold cinematic transitions & tactile micro-interactions */
+    .brief-doc-card {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.28s ease, background 0.24s ease;
+      animation: briefCardRise 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .brief-doc-card:hover {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36), 0 0 0 1px rgba(96, 165, 250, 0.32);
+    }
+    .brief-doc-card:active {
+      transform: translateY(0) scale(0.985);
+    }
+    @keyframes briefCardRise {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .doc-split-pane {
+      animation: docPaneSpringIn 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .doc-split-pane.studio-expanded {
+      flex: 1 1 100% !important;
+      max-width: 100% !important;
+    }
+    #view-chat.has-open-doc.studio-expanded-mode .chat-main-col,
+    #view-chat.has-open-doc.studio-expanded-mode .doc-split-resizer {
+      display: none !important;
+    }
+    @keyframes docPaneSpringIn {
+      from { opacity: 0; transform: translateX(30px) scale(0.985); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    .doc-pane-top-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .doc-tab-btn {
+      padding: 5px 8px 5px 10px;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+    .doc-tab-btn:hover { transform: translateY(-1px); }
+    .doc-tab-close-x {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      margin-left: 4px;
+      font-size: 10px;
+      opacity: 0.62;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    .doc-tab-close-x:hover { opacity: 1; background: rgba(255, 255, 255, 0.14); }
+    .studio-new-tab-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      line-height: 1;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, color 0.18s ease;
+      flex-shrink: 0;
+    }
+    .studio-new-tab-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      transform: scale(1.06);
+    }
+    /* Strict Android restriction: NEVER show Docs/Slides/Design authoring creation controls on Android phones or tablets */
+    html[data-platform="android"] .studio-desktop-only {
+      display: none !important;
+    }
+    html[data-platform="android"] #view-chat.has-open-doc .doc-split-pane {
+      position: fixed;
+      inset: 0;
+      z-index: 620;
+      border-left: none;
+      background: #101218;
+      animation: androidSheetSlideUp 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html[data-platform="android"] #view-chat.has-open-doc .doc-split-resizer {
+      display: none !important;
+    }
+    @keyframes androidSheetSlideUp {
+      from { opacity: 0; transform: translateY(36px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    /* Outputs + Make Something New Hub */
+    #studio-hub-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 22px;
+      padding: 26px 24px 32px;
+      overflow-y: auto;
+      height: 100%;
+      animation: briefCardRise 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .studio-hub-heading {
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(226, 232, 240, 0.85);
+      letter-spacing: 0.02em;
+      margin: 0 0 10px;
+    }
+    .studio-outputs-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .studio-output-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #f1f5f9;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease;
+    }
+    .studio-output-row:hover {
+      transform: translateX(4px);
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(96, 165, 250, 0.35);
+    }
+    .studio-output-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .studio-output-badge.kind-html { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .studio-output-badge.kind-doc { background: rgba(59, 130, 246, 0.16); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35); }
+    .studio-output-badge.kind-slides { background: rgba(249, 115, 22, 0.16); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.35); }
+    .studio-output-badge.kind-design { background: rgba(168, 85, 247, 0.16); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.35); }
+    .studio-output-badge.kind-3d { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .studio-create-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .studio-create-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 16px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #f8fafc;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.22s ease, border-color 0.22s ease, box-shadow 0.24s ease;
+    }
+    .studio-create-card:hover {
+      transform: translateY(-4px) scale(1.02);
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(148, 163, 184, 0.34);
+      box-shadow: 0 14px 26px rgba(0, 0, 0, 0.32);
+    }
+    .studio-create-card:active { transform: translateY(-1px) scale(0.985); }
+    .studio-create-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .studio-create-icon.docs { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
+    .studio-create-icon.slides { background: rgba(249, 115, 22, 0.18); color: #fb923c; }
+    .studio-create-icon.design { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
+    .studio-create-title { font-size: 14px; font-weight: 700; color: #f8fafc; }
+    .studio-create-sub { font-size: 11.5px; color: var(--text-muted); line-height: 1.35; }
+    /* HTML Live Preview + Red/Yellow/Green Console Status Bar */
+    #studio-html-wrap {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      background: #0d1017;
+    }
+    .studio-html-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.025);
+      flex-shrink: 0;
+    }
+    .studio-seg-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .studio-seg-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .studio-seg-btn.active {
+      background: rgba(255, 255, 255, 0.13);
+      color: #fff;
+    }
+    .studio-html-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    #studio-html-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #090d16;
+      flex: 1 1 auto;
+    }
+    #studio-html-code-view {
+      display: none;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 16px;
+      overflow: auto;
+      background: #0a0d14;
+      color: #dbeafe;
+      font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+      box-sizing: border-box;
+    }
+    .studio-console-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+      transition: background 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+    }
+    .studio-console-banner.state-ok {
+      background: rgba(16, 185, 129, 0.12);
+      border-top-color: rgba(16, 185, 129, 0.34);
+      color: #6ee7b7;
+    }
+    .studio-console-banner.state-warn {
+      background: rgba(245, 158, 11, 0.14);
+      border-top-color: rgba(245, 158, 11, 0.42);
+      color: #fcd34d;
+    }
+    .studio-console-banner.state-error {
+      background: rgba(239, 68, 68, 0.16);
+      border-top-color: rgba(239, 68, 68, 0.48);
+      color: #fca5a5;
+    }
+    .studio-console-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .studio-console-status-icon {
+      width: 19px;
+      height: 19px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .state-ok .studio-console-status-icon { background: rgba(16, 185, 129, 0.25); color: #34d399; }
+    .state-warn .studio-console-status-icon { background: rgba(245, 158, 11, 0.28); color: #fbbf24; }
+    .state-error .studio-console-status-icon { background: rgba(239, 68, 68, 0.32); color: #f87171; }
+    .studio-console-summary {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .studio-console-fix-btn {
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+    .studio-console-fix-btn:hover { background: rgba(255, 255, 255, 0.2); transform: translateY(-1px); }
+    .studio-console-drawer-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 13px;
+      background: #12141a;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .studio-console-drawer-toggle:hover { color: #e2e8f0; }
+    #studio-console-log-list {
+      display: none;
+      max-height: 155px;
+      overflow-y: auto;
+      background: #0b0d12;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 6px 10px;
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 11.5px;
+      flex-shrink: 0;
+    }
+    #studio-console-log-list.open { display: block; }
+    .studio-console-entry {
+      padding: 4px 6px;
+      border-radius: 6px;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .studio-console-entry.lvl-error { background: rgba(239, 68, 68, 0.12); color: #fca5a5; }
+    .studio-console-entry.lvl-warn { background: rgba(245, 158, 11, 0.12); color: #fde68a; }
+    .studio-console-entry.lvl-log { color: #cbd5e1; }
+    /* Docs Bottom Formatting Dock + Ask Brief Inline Bar */
+    .studio-bottom-dock {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      background: rgba(18, 20, 26, 0.96);
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      flex-shrink: 0;
+    }
+    .studio-dock-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-width: 30px;
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease;
+    }
+    .studio-dock-btn:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-1px); }
+    .studio-dock-btn.active { background: rgba(59, 130, 246, 0.24); border-color: rgba(96, 165, 250, 0.5); color: #fff; }
+    .studio-dock-btn.ask-brief-pill {
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.24), rgba(59, 130, 246, 0.24));
+      border-color: rgba(251, 146, 60, 0.46);
+      color: #fff;
+      padding: 0 12px;
+    }
+    .studio-ask-inline-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #141720;
+      border-top: 1px solid rgba(96, 165, 250, 0.28);
+      animation: briefCardRise 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      flex-shrink: 0;
+    }
+    .studio-ask-inline-bar.open { display: flex; }
+    .studio-ask-inline-bar input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 9px;
+      padding: 7px 11px;
+      color: #fff;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .studio-ask-inline-bar input:focus { border-color: rgba(96, 165, 250, 0.65); }
+    /* Interactive Projector Slides Studio */
+    #studio-slides-wrap {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.08), #111319 52%);
+    }
+    .slides-main-area {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+    }
+    .slides-thumb-rail {
+      width: 126px;
+      border-right: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(0, 0, 0, 0.24);
+      padding: 10px 8px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .slide-thumb-card {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 8px;
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      background: #1a1f2d;
+      padding: 6px;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      color: #e2e8f0;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .slide-thumb-card.active {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+      transform: scale(1.02);
+    }
+    .slide-thumb-num {
+      position: absolute;
+      top: 4px;
+      left: 5px;
+      font-size: 9px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.55);
+    }
+    .slide-thumb-title {
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.2;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      padding-top: 6px;
+    }
+    .slides-projector-viewport {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow: auto;
+      position: relative;
+    }
+    .slides-projector-screen {
+      width: 100%;
+      max-width: 760px;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #161b29 0%, #0d111c 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.62), 0 0 80px rgba(245, 158, 11, 0.10);
+      padding: 34px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      animation: projectorSlidePop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes projectorSlidePop {
+      from { opacity: 0; transform: translateX(18px) scale(0.975); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    .slide-accent-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #f59e0b, #fb923c, #3b82f6);
+    }
+    .slide-badge-pill {
+      display: inline-flex;
+      align-self: flex-start;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      color: #fbbf24;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .slide-stage-title {
+      font-size: clamp(20px, 2.8vw, 34px);
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.18;
+      margin: 0 0 12px;
+      outline: none;
+    }
+    .slide-stage-subtitle {
+      font-size: clamp(13px, 1.5vw, 17px);
+      color: #cbd5e1;
+      line-height: 1.5;
+      margin: 0;
+      outline: none;
+    }
+    .slide-bullets-list {
+      margin: 8px 0 0;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      color: #e2e8f0;
+      font-size: clamp(13px, 1.4vw, 16px);
+      line-height: 1.48;
+    }
+    .slide-split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 10px;
+    }
+    .slide-split-col {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .slide-starter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    /* Interactive Canvas Design Studio (with Camera Pan & Zoom) */
+    #studio-design-wrap {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      background: #0d1016;
+    }
+    .design-viewport {
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+      background-color: #0e1118;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+      background-size: 22px 22px;
+      cursor: grab;
+      touch-action: none;
+    }
+    .design-viewport.panning { cursor: grabbing; }
+    .design-camera-layer {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform-origin: center center;
+      transition: transform 0.08s ease-out;
+    }
+    .design-artboard {
+      position: relative;
+      border-radius: 14px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      user-select: none;
+    }
+    .design-el-node {
+      position: absolute;
+      box-sizing: border-box;
+      cursor: move;
+      transition: box-shadow 0.16s ease;
+    }
+    .design-el-node.selected {
+      box-shadow: 0 0 0 2px #60a5fa, 0 0 18px rgba(96, 165, 250, 0.35);
+    }
+    .design-camera-hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .design-camera-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(12, 16, 28, 0.86);
+      border: 1px solid rgba(168, 85, 247, 0.36);
+      color: #e9d5ff;
+      font-size: 11.5px;
+      font-weight: 600;
+      backdrop-filter: blur(10px);
+    }
+    .design-artboard-presets {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    @media (max-width: 720px) {
+      .slides-thumb-rail { display: none; }
+      .slides-projector-screen { padding: 18px 20px; }
+      .studio-create-grid { grid-template-columns: 1fr; }
+    }
     #studio-3d-wrap {
       display: none;
       flex-direction: column;
@@ -11234,7 +11925,15 @@
             <span id="header-update-label">Update</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.3.0">
+          <button class="header-pill-btn studio-desktop-only" id="studio-open-hub-btn" type="button" title="Open Brief Studio (Outputs, Docs, Slides &amp; Design)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="15" height="15">
+              <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+              <line x1="15" y1="3" x2="15" y2="21"></line>
+            </svg>
+            <span>Studio</span>
+          </button>
+
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.3.1">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -11643,18 +12342,22 @@
               </div>
             </div>
             <div class="doc-split-resizer" id="doc-split-resizer" title="Drag to resize Document panel"></div>
-            <aside class="doc-split-pane" id="doc-split-pane" aria-label="Document Studio">
+            <aside class="doc-split-pane" id="doc-split-pane" aria-label="Brief Artifacts Studio">
               <div class="doc-pane-top">
                 <div class="doc-tab-strip" id="doc-tab-strip"></div>
-                <button class="icon-btn" id="doc-close-btn" type="button" title="Close document split view" aria-label="Close document">✕</button>
+                <div class="doc-pane-top-actions">
+                  <button class="studio-new-tab-btn studio-desktop-only" id="doc-new-tab-btn" type="button" title="Outputs &amp; Make something new">+</button>
+                  <button class="icon-btn" id="doc-expand-btn" type="button" title="Expand / Restore panel" aria-label="Expand panel">⤢</button>
+                  <button class="icon-btn" id="doc-close-btn" type="button" title="Close Artifacts panel" aria-label="Close panel">✕</button>
+                </div>
               </div>
-              <div class="doc-pane-toolbar">
+              <div class="doc-pane-toolbar" id="doc-pane-toolbar">
                 <div class="doc-pane-brand-wrap">
                   <span class="doc-provider-pill" id="doc-pane-provider-pill">Brief Docs</span>
                   <span class="doc-pane-stats" id="doc-pane-stats">0 words</span>
                 </div>
-                <div class="doc-pane-actions">
-                  <div class="doc-mode-seg">
+                <div class="doc-pane-actions" id="doc-pane-actions">
+                  <div class="doc-mode-seg studio-desktop-only">
                     <button class="doc-mode-btn active" id="doc-mode-preview-btn" type="button">Preview</button>
                     <button class="doc-mode-btn" id="doc-mode-edit-btn" type="button">Edit</button>
                   </div>
@@ -11673,14 +12376,151 @@
                 </div>
               </div>
               <div class="doc-pane-content">
+                <!-- 1. OUTPUTS & MAKE SOMETHING NEW HUB -->
+                <div id="studio-hub-wrap">
+                  <div>
+                    <h4 class="studio-hub-heading">Outputs</h4>
+                    <div class="studio-outputs-list" id="studio-outputs-list"></div>
+                  </div>
+                  <div class="studio-desktop-only">
+                    <h4 class="studio-hub-heading">Make something new</h4>
+                    <div class="studio-create-grid">
+                      <button class="studio-create-card" id="studio-create-docs-btn" type="button">
+                        <span class="studio-create-icon docs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></span>
+                        <span class="studio-create-title">Docs</span>
+                        <span class="studio-create-sub">Write &amp; format documents or ask Brief to draft</span>
+                      </button>
+                      <button class="studio-create-card" id="studio-create-slides-btn" type="button">
+                        <span class="studio-create-icon slides"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>
+                        <span class="studio-create-title">Slides</span>
+                        <span class="studio-create-sub">Interactive widescreen projector presentations</span>
+                      </button>
+                      <button class="studio-create-card" id="studio-create-design-btn" type="button">
+                        <span class="studio-create-icon design"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></span>
+                        <span class="studio-create-title">Design</span>
+                        <span class="studio-create-sub">Interactive infinite canvas with pan &amp; zoom camera</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 2. LIVE HTML / CODE ARTIFACT PREVIEW + RED/YELLOW/GREEN CONSOLE LOG -->
+                <div id="studio-html-wrap">
+                  <div class="studio-html-bar">
+                    <div class="studio-seg-group">
+                      <button class="studio-seg-btn active" id="studio-html-preview-btn" type="button" title="Live Preview">👁 Preview</button>
+                      <button class="studio-seg-btn" id="studio-html-code-btn" type="button" title="View Source Code">&lt;/&gt; Code</button>
+                    </div>
+                    <div class="doc-pane-top-actions">
+                      <button class="doc-act-btn" id="studio-html-reload-btn" type="button" title="Reload preview">↻ Reload</button>
+                      <button class="doc-act-btn" id="studio-html-copy-btn" type="button" title="Copy HTML code">Copy</button>
+                      <button class="doc-act-btn" id="studio-html-download-btn" type="button" title="Download HTML file">Download</button>
+                    </div>
+                  </div>
+                  <div class="studio-html-stage">
+                    <iframe id="studio-html-iframe" sandbox="allow-scripts allow-forms allow-modals allow-downloads" referrerpolicy="no-referrer" title="Brief Live Artifact Preview"></iframe>
+                    <pre id="studio-html-code-view"></pre>
+                  </div>
+                  <div class="studio-console-banner state-ok" id="studio-console-banner">
+                    <div class="studio-console-banner-left">
+                      <span class="studio-console-status-icon" id="studio-console-status-icon">✓</span>
+                      <span class="studio-console-summary" id="studio-console-summary">Perfect · Running cleanly with 0 errors</span>
+                    </div>
+                    <button class="studio-console-fix-btn" id="studio-console-fix-btn" type="button" style="display:none;">Fix with Brief</button>
+                  </div>
+                  <div class="studio-console-drawer-toggle" id="studio-console-drawer-toggle">
+                    <span id="studio-console-count-label">Console messages (0)</span>
+                    <span id="studio-console-chevron">▾</span>
+                  </div>
+                  <div id="studio-console-log-list"></div>
+                </div>
+
+                <!-- 3. INTERACTIVE DOCS STUDIO -->
                 <div class="doc-preview-scroll" id="doc-preview-scroll">
                   <h1 class="doc-preview-h1" id="doc-preview-title"></h1>
                   <div class="doc-preview-body msg-prose" id="doc-preview-body"></div>
                 </div>
                 <div class="doc-editor-wrap" id="doc-editor-wrap" style="display:none;">
                   <input class="text-input doc-title-input" id="doc-title-input" type="text" placeholder="Document title…">
-                  <textarea class="doc-editor-textarea" id="doc-editor-textarea" dir="auto" spellcheck="true" placeholder="Edit your document inline…"></textarea>
+                  <textarea class="doc-editor-textarea" id="doc-editor-textarea" dir="auto" spellcheck="true" placeholder="Type directly or click Ask Brief below…"></textarea>
                 </div>
+                <div class="studio-bottom-dock studio-desktop-only" id="doc-bottom-dock" style="display:none;">
+                  <button class="studio-dock-btn" type="button" data-doc-fmt="h1" title="Heading 1">H1</button>
+                  <button class="studio-dock-btn" type="button" data-doc-fmt="h2" title="Heading 2">H2</button>
+                  <button class="studio-dock-btn" type="button" data-doc-fmt="bold" title="Bold"><strong>B</strong></button>
+                  <button class="studio-dock-btn" type="button" data-doc-fmt="italic" title="Italic"><em>I</em></button>
+                  <button class="studio-dock-btn" type="button" data-doc-fmt="list" title="Bullet List">• List</button>
+                  <button class="studio-dock-btn" type="button" data-doc-fmt="quote" title="Quote">❝</button>
+                  <button class="studio-dock-btn" type="button" data-doc-fmt="code" title="Code Block">&lt;/&gt;</button>
+                  <button class="studio-dock-btn ask-brief-pill" id="doc-ask-brief-btn" type="button">✦ Ask Brief</button>
+                </div>
+
+                <!-- 4. INTERACTIVE PROJECTOR SLIDES STUDIO -->
+                <div id="studio-slides-wrap">
+                  <div class="slides-main-area">
+                    <div class="slides-thumb-rail" id="slides-thumb-rail"></div>
+                    <div class="slides-projector-viewport">
+                      <div class="slides-projector-screen" id="slides-projector-screen"></div>
+                      <div class="slide-starter-bar studio-desktop-only" id="slides-starter-bar">
+                        <button class="studio-dock-btn" type="button" data-slide-tpl="title">+ Title Slide</button>
+                        <button class="studio-dock-btn" type="button" data-slide-tpl="bullets">+ Bullets</button>
+                        <button class="studio-dock-btn" type="button" data-slide-tpl="split">+ Comparison</button>
+                        <button class="studio-dock-btn" type="button" data-slide-tpl="blank">+ Blank</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="studio-bottom-dock" id="slides-bottom-dock">
+                    <button class="studio-dock-btn" id="slides-prev-btn" type="button" title="Previous Slide">‹ Prev</button>
+                    <span class="doc-pane-stats" id="slides-counter-label" style="min-width:68px;text-align:center;">1 / 1</span>
+                    <button class="studio-dock-btn" id="slides-next-btn" type="button" title="Next Slide">Next ›</button>
+                    <button class="studio-dock-btn" id="slides-present-btn" type="button" title="Toggle Projector Fullscreen">📽 Present</button>
+                    <button class="studio-dock-btn studio-desktop-only" id="slides-add-btn" type="button" title="Add Slide">+ Slide</button>
+                    <button class="studio-dock-btn studio-desktop-only" id="slides-dup-btn" type="button" title="Duplicate Slide">⧉</button>
+                    <button class="studio-dock-btn studio-desktop-only" id="slides-del-btn" type="button" title="Delete Slide">🗑</button>
+                    <button class="studio-dock-btn studio-desktop-only" id="slides-export-btn" type="button" title="Export HTML Presentation">Export</button>
+                    <button class="studio-dock-btn ask-brief-pill studio-desktop-only" id="slides-ask-brief-btn" type="button">✦ Ask Brief</button>
+                  </div>
+                </div>
+
+                <!-- 5. INTERACTIVE CANVAS DESIGN STUDIO (WITH CAMERA PAN & ZOOM) -->
+                <div id="studio-design-wrap">
+                  <div class="design-viewport" id="design-viewport">
+                    <div class="design-camera-hud">
+                      <span class="design-camera-pill" id="design-camera-pill">🎥 Canvas Camera · 100%</span>
+                      <div class="design-artboard-presets studio-desktop-only" id="design-artboard-presets">
+                        <button class="studio-dock-btn" type="button" data-artboard="desktop">Desktop</button>
+                        <button class="studio-dock-btn" type="button" data-artboard="phone">Phone</button>
+                        <button class="studio-dock-btn" type="button" data-artboard="square">Square</button>
+                      </div>
+                    </div>
+                    <div class="design-camera-layer" id="design-camera-layer">
+                      <div class="design-artboard" id="design-artboard"></div>
+                    </div>
+                  </div>
+                  <div class="studio-bottom-dock" id="design-bottom-dock">
+                    <button class="studio-dock-btn active" id="design-tool-hand" type="button" title="Camera Pan (Drag Canvas)">✋ Camera</button>
+                    <button class="studio-dock-btn studio-desktop-only" id="design-tool-select" type="button" title="Select &amp; Move Elements">➤ Select</button>
+                    <button class="studio-dock-btn" id="design-zoom-out" type="button" title="Zoom Out">−</button>
+                    <button class="studio-dock-btn" id="design-zoom-fit" type="button" title="Reset Camera">Fit</button>
+                    <button class="studio-dock-btn" id="design-zoom-in" type="button" title="Zoom In">+</button>
+                    <button class="studio-dock-btn studio-desktop-only" id="design-add-text" type="button" title="Add Text">T</button>
+                    <button class="studio-dock-btn studio-desktop-only" id="design-add-rect" type="button" title="Add Frame / Card">▭</button>
+                    <button class="studio-dock-btn studio-desktop-only" id="design-add-circle" type="button" title="Add Circle">○</button>
+                    <button class="studio-dock-btn studio-desktop-only" id="design-color-cycle" type="button" title="Cycle Selected Accent Color">🎨</button>
+                    <button class="studio-dock-btn studio-desktop-only" id="design-del-el" type="button" title="Delete Selected Element">🗑</button>
+                    <button class="studio-dock-btn" id="design-export-svg" type="button" title="Export Design (.svg)">Export SVG</button>
+                    <button class="studio-dock-btn ask-brief-pill studio-desktop-only" id="design-ask-brief-btn" type="button">✦ Ask Brief</button>
+                  </div>
+                </div>
+
+                <!-- 6. SHARED INLINE "ASK BRIEF" BAR (DESKTOP ONLY) -->
+                <div class="studio-ask-inline-bar studio-desktop-only" id="studio-ask-inline-bar">
+                  <input id="studio-ask-input" type="text" placeholder="Ask Brief to edit, expand, redesign, or polish this…">
+                  <button class="doc-act-btn primary-pdf" id="studio-ask-send-btn" type="button">Send</button>
+                  <button class="icon-btn" id="studio-ask-close-btn" type="button" aria-label="Close">✕</button>
+                </div>
+
+                <!-- 7. BRIEF 3D MODELING STUDIO -->
                 <div id="studio-3d-wrap">
                   <canvas id="studio-3d-canvas" width="900" height="640"></canvas>
                   <div class="studio-3d-hud">
@@ -12676,7 +13516,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.3.0</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.3.1</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -12687,7 +13527,7 @@
               Brief
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.3.0</strong>
+              <strong>v2.3.1</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -12700,24 +13540,24 @@
           <button class="news-photo-card" type="button" data-news-src="assets/news-v227-account-echo.svg" data-news-caption="Live">
             <img class="news-photo-thumb" src="assets/news-v227-account-echo.svg" alt="Live">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Futuristic Live</div>
-              <div class="news-photo-sub">Majestic nebula visuals, caption-free canvas, fast Android mic &amp; endless OpenAI voices.</div>
+              <div class="news-photo-title">Artifacts &amp; Live Preview</div>
+              <div class="news-photo-sub">Sandboxed HTML preview, Red/Yellow/Green console log, 1-click Fix with Brief &amp; Read Aloud.</div>
             </div>
           </button>
 
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-eye-surgery.svg" data-news-caption="Search">
-            <img class="news-photo-thumb" src="assets/news-v227-eye-surgery.svg" alt="Search">
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-eye-surgery.svg" data-news-caption="Slides &amp; Design">
+            <img class="news-photo-thumb" src="assets/news-v227-eye-surgery.svg" alt="Slides &amp; Design">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Live Multi-Search</div>
-              <div class="news-photo-sub">Google, Bing, Wikipedia &amp; Yahoo search with fast photos and accurate highlights.</div>
+              <div class="news-photo-title">Slides &amp; Design Power</div>
+              <div class="news-photo-sub">Interactive projector slides, infinite canvas camera pan/zoom &amp; multi-tab Desktop Studio.</div>
             </div>
           </button>
 
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-oauth-welcome.svg" data-news-caption="Vault">
-            <img class="news-photo-thumb" src="assets/news-v227-oauth-welcome.svg" alt="Vault">
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-oauth-welcome.svg" data-news-caption="Voice &amp; Search">
+            <img class="news-photo-thumb" src="assets/news-v227-oauth-welcome.svg" alt="Voice &amp; Search">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Instant Launch</div>
-              <div class="news-photo-sub">Zero old-UI flash, atomic encrypted vault backup &amp; spring animations.</div>
+              <div class="news-photo-title">Voice, Live Mic &amp; Clean Chat</div>
+              <div class="news-photo-sub">Fixed Windows &amp; Android voice playback, Live mic commits, zero DuckDuckGo &amp; bold spring motion.</div>
             </div>
           </button>
         </div>
@@ -12726,13 +13566,13 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.3.0</span>
+              <span id="news-col-ver-label">What’s New in v2.3.1</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Instant New UI Launch:</strong> Eliminates the 3-second old gray UI flash across Windows, Linux, and Android with a smooth boot transition straight into your workspace.</li>
-              <li><strong>Multi-Engine Live Search &amp; Fast Photos:</strong> Searches Google News, Bing, Wikipedia, Yahoo, and Wikimedia Commons in parallel with zero DuckDuckGo-only lock-in.</li>
-              <li><strong>Futuristic Live Mode &amp; Endless Voices:</strong> Majestic cosmic aura visuals, hides spoken words by default for a clean canvas, removes ElevenLabs to keep endless OpenAI &amp; Gemini neural voices, and fixes Android Live mic response timing.</li>
-              <li><strong>Precision Highlights, Vault Recovery &amp; Spring Motion:</strong> Eliminates stray focus highlights, never re-asks your name after sign-in, adds atomic encrypted vault backups, and adds crisp tactile UI animations.</li>
+              <li><strong>New Slides &amp; Design Powers + Artifacts Studio:</strong> Brief now builds live sandboxed HTML apps with Red/Yellow/Green console logs, interactive Projector Slides (Next/Prev), and Canvas Designs with camera pan &amp; zoom — plus Desktop multi-tab Docs/Slides/Design Studio with Ask Brief.</li>
+              <li><strong>Read Aloud Button (Between Copy &amp; Like):</strong> Click, hover-point, or long-press the speaker icon on any assistant message to hear it read aloud in your selected Brief voice.</li>
+              <li><strong>Zero DuckDuckGo &amp; Clean Background Chat:</strong> Removes all remaining DuckDuckGo search sources on Windows, Linux &amp; Android and keeps Chat mode cleanly focused on background research &amp; creation.</li>
+              <li><strong>Voice Playback, Windows Live Mic &amp; Security Upgrade:</strong> Fixes silent voice fallbacks across Windows &amp; Android, speeds up Windows Live mic commits, enforces strict iframe sandboxing, and adds bold spring animations.</li>
             </ul>
           </div>
         </div>
@@ -13623,7 +14463,7 @@
         projects: [],
         activeChatId: null,
         activeProjectId: null,
-        workspaceTab: 'work',
+        workspaceTab: 'chat',
         attachments: [],
         running: false,
         mouseWorkGuard: {
@@ -15068,7 +15908,7 @@
         chat = {
           id: uid('chat'),
           title: 'New chat',
-          mode: modeHint || State.workspaceTab || 'work',
+          mode: modeHint || State.workspaceTab || 'chat',
           pinned: false,
           projectId: State.activeProjectId || null,
           createdAt: new Date().toISOString(),
@@ -16943,7 +17783,110 @@
         }
       }
 
-      function docBrandLabel(prov) {
+      function isAndroidMobileOrTablet() {
+        return document.documentElement.getAttribute('data-platform') === 'android' || !!window.BriefAndroidBridge;
+      }
+
+      function stopBriefReadAloud() {
+        const cur = window._briefReadAloud;
+        if (!cur) return;
+        window._briefReadAloud = null;
+        try { if (cur.audio) { cur.audio.pause(); cur.audio.src = ''; } } catch (_) {}
+        try { if (cur.blobUrl) URL.revokeObjectURL(cur.blobUrl); } catch (_) {}
+        try { if (cur.source) { cur.source.stop(); cur.source.disconnect(); } } catch (_) {}
+        try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
+        try { if (api && api.abortLiveTts) api.abortLiveTts(); } catch (_) {}
+        document.querySelectorAll('.msg-read-aloud-btn.reading-aloud').forEach((b) => {
+          b.classList.remove('reading-aloud');
+          if (cur.speakerSvg) b.innerHTML = cur.speakerSvg;
+        });
+      }
+
+      async function toggleBriefMessageReadAloud(msg, btnEl, speakerSvg, stopSpeakSvg) {
+        if (!msg) return;
+        const alreadySame = window._briefReadAloud && window._briefReadAloud.msgId === msg.id;
+        stopBriefReadAloud();
+        if (alreadySame) return;
+
+        const cleanRaw = String(extractBriefDocsFromText(msg.text || '').cleanChatText || msg.text || '')
+          .replace(/```[\s\S]*?```/g, ' Code block omitted. ')
+          .replace(/[#*_`~>\[\]]+/g, ' ')
+          .replace(/https?:\/\/\S+/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!cleanRaw) return;
+        const readText = cleanRaw.slice(0, 2600);
+        const token = Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+        const session = { token, msgId: msg.id, speakerSvg, audio: null, blobUrl: null, source: null };
+        window._briefReadAloud = session;
+        if (btnEl) {
+          btnEl.classList.add('reading-aloud');
+          btnEl.innerHTML = stopSpeakSvg;
+        }
+        const isStillMine = () => window._briefReadAloud && window._briefReadAloud.token === token;
+        const finishMine = () => {
+          if (isStillMine()) stopBriefReadAloud();
+        };
+
+        const langHint = /[\u0600-\u06FF]/.test(readText) ? 'ar-SA' : ((State.settings && State.settings.voiceLanguage) || 'en-US');
+        try {
+          if (api && api.synthesizeLiveVoice) {
+            const voiceId = (State.settings && State.settings.selectedVoiceId) || '';
+            const tts = await api.synthesizeLiveVoice({ text: readText, voiceId, language: langHint });
+            if (!isStillMine()) return;
+            if (tts && tts.ok && tts.audioBase64) {
+              const bin = atob(tts.audioBase64);
+              const bytes = new Uint8Array(bin.length);
+              for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+              const blob = new Blob([bytes], { type: tts.mimeType || 'audio/mpeg' });
+              const blobUrl = URL.createObjectURL(blob);
+              session.blobUrl = blobUrl;
+              const aud = new Audio(blobUrl);
+              aud.volume = 1.0;
+              session.audio = aud;
+              aud.onended = finishMine;
+              aud.onerror = finishMine;
+              await aud.play();
+              return;
+            }
+          }
+        } catch (_) { /* fall through to natural browser fallback below */ }
+
+        if (!isStillMine()) return;
+        try {
+          if (window.speechSynthesis) {
+            let voices = window.speechSynthesis.getVoices() || [];
+            if (!voices.length) {
+              await new Promise((r) => setTimeout(r, 180));
+              voices = window.speechSynthesis.getVoices() || [];
+            }
+            if (!isStillMine()) return;
+            const lp = langHint.slice(0, 2).toLowerCase();
+            const blockedRe = /google|naayf|samsung|android|espeak/i;
+            const picked = voices
+              .filter((v) => v.lang && v.lang.toLowerCase().startsWith(lp) && !blockedRe.test(String(v.name || '')))
+              .sort((a, b) => (/online.*natural|neural/i.test(b.name) ? 1 : 0) - (/online.*natural|neural/i.test(a.name) ? 1 : 0))[0];
+            if (picked) {
+              const u = new SpeechSynthesisUtterance(readText);
+              u.voice = picked;
+              u.lang = picked.lang || langHint;
+              u.rate = 1.02;
+              u.onend = finishMine;
+              u.onerror = finishMine;
+              window.speechSynthesis.cancel();
+              window.speechSynthesis.speak(u);
+              return;
+            }
+          }
+        } catch (_) {}
+        finishMine();
+      }
+
+      function docBrandLabel(prov, kind) {
+        if (kind === 'html') return 'Brief Preview';
+        if (kind === 'slides') return 'Brief Slides';
+        if (kind === 'design') return 'Brief Design';
+        if (kind === '3d') return 'Brief 3D Studio';
         const p = String(prov || getActiveUiProvider() || 'gemini').toLowerCase();
         if (p === 'anthropic' || p === 'claude') return 'Claude Docs';
         if (p === 'openai') return 'OpenAI Docs';
@@ -16951,27 +17894,50 @@
         return 'Brief Docs';
       }
 
-      // Extracts complete and in-progress <brief_doc> AND <brief_3d> studio blocks from replies.
+      function hasAnyBriefArtifactTag(txt) {
+        const s = String(txt || '');
+        return /<(?:brief_doc|brief_3d|brief_html|brief_artifact|brief_slides|brief_design)\b/i.test(s) ||
+          /```html\s*\n[\s\S]*?(?:<!doctype\s+html|<html\b)/i.test(s);
+      }
+
+      // Extracts complete and in-progress <brief_html>, <brief_artifact>, <brief_doc>, <brief_slides>, <brief_design>, <brief_3d> AND full ```html blocks.
       function extractBriefDocsFromText(rawText) {
         const raw = String(rawText || '');
-        if (!raw.includes('<brief_doc') && !raw.includes('<brief_3d')) {
+        if (!/<(?:brief_doc|brief_3d|brief_html|brief_artifact|brief_slides|brief_design)\b/i.test(raw) && !/```html\s*\n[\s\S]*?(?:<!doctype\s+html|<html\b)/i.test(raw)) {
           return { cleanChatText: raw, docs: [] };
         }
         const docs = [];
         let clean = '';
         let last = 0;
-        const completeRe = /<(brief_doc|brief_3d)(?:\s+([^>]*))?>([\s\S]*?)<\/\1>/gi;
+        const completeRe = /<(brief_doc|brief_3d|brief_html|brief_artifact|brief_slides|brief_design)(?:\s+([^>]*))?>([\s\S]*?)<\/\1>/gi;
+        const mapTagKind = (tag) => {
+          const t = String(tag || '').toLowerCase();
+          if (t === 'brief_3d') return '3d';
+          if (t === 'brief_html' || t === 'brief_artifact') return 'html';
+          if (t === 'brief_slides') return 'slides';
+          if (t === 'brief_design') return 'design';
+          return 'doc';
+        };
+        const defaultTitleFor = (k, pending) => {
+          if (k === '3d') return pending ? 'Sculpting 3D Model…' : 'Brief 3D Model';
+          if (k === 'html') return pending ? 'Building HTML App…' : 'Interactive HTML App';
+          if (k === 'slides') return pending ? 'Creating Presentation…' : 'Brief Presentation';
+          if (k === 'design') return pending ? 'Designing Canvas…' : 'Brief Design';
+          return pending ? 'Drafting Document…' : 'Brief Document';
+        };
         let m;
         let guard = 0;
         while ((m = completeRe.exec(raw)) && guard++ < 25) {
           clean += raw.slice(last, m.index);
-          const tagKind = String(m[1] || '').toLowerCase() === 'brief_3d' ? '3d' : 'doc';
+          const tagKind = mapTagKind(m[1]);
           const attrs = m[2] || '';
           const tM = /title=["']([^"']+)["']/i.exec(attrs);
+          const fM = /filename=["']([^"']+)["']/i.exec(attrs);
           const aM = /action=["']([^"']+)["']/i.exec(attrs);
           docs.push({
             kind: tagKind,
-            title: (tM && tM[1]) ? tM[1].trim() : (tagKind === '3d' ? 'Brief 3D Model' : 'Brief Document'),
+            title: (tM && tM[1]) ? tM[1].trim() : ((fM && fM[1]) ? fM[1].trim() : defaultTitleFor(tagKind, false)),
+            filename: (fM && fM[1]) ? fM[1].trim() : '',
             action: (aM && aM[1]) ? aM[1].trim().toLowerCase() : 'create',
             content: String(m[3] || '').trim(),
             complete: true
@@ -16979,19 +17945,22 @@
           last = m.index + m[0].length;
         }
         let tail = raw.slice(last);
-        const openIdx = tail.search(/<(?:brief_doc|brief_3d)\b/i);
+        const openIdx = tail.search(/<(?:brief_doc|brief_3d|brief_html|brief_artifact|brief_slides|brief_design)\b/i);
         if (openIdx >= 0) {
           clean += tail.slice(0, openIdx);
           const afterOpen = tail.slice(openIdx);
-          const is3dOpen = /^<brief_3d\b/i.test(afterOpen);
+          const tagM = /^<(brief_doc|brief_3d|brief_html|brief_artifact|brief_slides|brief_design)\b/i.exec(afterOpen);
+          const openKind = mapTagKind(tagM && tagM[1]);
           const gtIdx = afterOpen.indexOf('>');
           if (gtIdx >= 0) {
             const attrs = afterOpen.slice(0, gtIdx);
             const tM = /title=["']([^"']+)["']/i.exec(attrs);
+            const fM = /filename=["']([^"']+)["']/i.exec(attrs);
             const aM = /action=["']([^"']+)["']/i.exec(attrs);
             docs.push({
-              kind: is3dOpen ? '3d' : 'doc',
-              title: (tM && tM[1]) ? tM[1].trim() : (is3dOpen ? 'Sculpting 3D Model…' : 'Drafting Document…'),
+              kind: openKind,
+              title: (tM && tM[1]) ? tM[1].trim() : ((fM && fM[1]) ? fM[1].trim() : defaultTitleFor(openKind, true)),
+              filename: (fM && fM[1]) ? fM[1].trim() : '',
               action: (aM && aM[1]) ? aM[1].trim().toLowerCase() : 'create',
               content: afterOpen.slice(gtIdx + 1).trim(),
               complete: false
@@ -17000,6 +17969,31 @@
           tail = '';
         }
         clean += tail;
+
+        // Auto-extract complete standalone ```html ... ``` code fences when no explicit <brief_html> tag was used
+        if (!docs.length) {
+          const fenceRe = /```html\s*\n([\s\S]*?)```/gi;
+          let fm;
+          let replaced = clean;
+          while ((fm = fenceRe.exec(clean)) !== null) {
+            const htmlSrc = String(fm[1] || '').trim();
+            if (/<!doctype\s+html|<html\b/i.test(htmlSrc) && htmlSrc.length > 120) {
+              const titleTag = /<title[^>]*>([^<]+)<\/title>/i.exec(htmlSrc);
+              const titleText = (titleTag && titleTag[1]) ? titleTag[1].trim() : 'Interactive HTML App';
+              const slug = titleText.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'brief-app';
+              docs.push({
+                kind: 'html',
+                title: titleText,
+                filename: slug + '.html',
+                action: 'create',
+                content: htmlSrc,
+                complete: true
+              });
+              replaced = replaced.replace(fm[0], '').trim();
+            }
+          }
+          clean = replaced;
+        }
         return { cleanChatText: clean.replace(/^\s*\n+|\n+\s*$/g, '').trim(), docs };
       }
 
@@ -17018,13 +18012,16 @@
         const docInfo = parsed.docs[parsed.docs.length - 1];
         let targetDoc = msg.docId ? chat.documents.find((d) => d.id === msg.docId) : null;
         if (!targetDoc && docInfo.action === 'update' && chat.documents.length) {
-          targetDoc = chat.documents[chat.documents.length - 1];
+          const sameKind = [...chat.documents].reverse().find((d) => d.kind === docInfo.kind);
+          targetDoc = sameKind || chat.documents[chat.documents.length - 1];
         }
+        const pendingTitles = ['Drafting Document…', 'Sculpting 3D Model…', 'Building HTML App…', 'Creating Presentation…', 'Designing Canvas…'];
         if (!targetDoc) {
           targetDoc = {
             id: msg.docId || uid('doc'),
             kind: docInfo.kind || 'doc',
-            title: docInfo.title || (docInfo.kind === '3d' ? 'Brief 3D Model' : 'Brief Document'),
+            title: docInfo.title || 'Brief Artifact',
+            filename: docInfo.filename || '',
             content: docInfo.content || '',
             provider: getActiveUiProvider(),
             createdAt: new Date().toISOString(),
@@ -17033,14 +18030,18 @@
           chat.documents.push(targetDoc);
         } else {
           if (docInfo.kind) targetDoc.kind = docInfo.kind;
-          if (docInfo.title && docInfo.title !== 'Drafting Document…' && docInfo.title !== 'Sculpting 3D Model…') targetDoc.title = docInfo.title;
+          if (docInfo.title && !pendingTitles.includes(docInfo.title)) targetDoc.title = docInfo.title;
+          if (docInfo.filename) targetDoc.filename = docInfo.filename;
           targetDoc.content = docInfo.content || targetDoc.content;
           targetDoc.updatedAt = new Date().toISOString();
           targetDoc.provider = getActiveUiProvider();
         }
         msg.docId = targetDoc.id;
+        if (!Array.isArray(State.openStudioTabIds)) State.openStudioTabIds = [];
+        if (!State.openStudioTabIds.includes(targetDoc.id)) State.openStudioTabIds.push(targetDoc.id);
         if (openIfNew && State.activeDocId !== targetDoc.id) {
           State.activeDocId = targetDoc.id;
+          State.studioHubOpen = false;
           State.docEditMode = false;
         }
         renderDocumentSplitPane();
@@ -17060,6 +18061,7 @@
         const fallbackTitle = clipWorkLabel((headingM && headingM[1]) || msg.taskPrompt || 'Brief Document', 52);
         const doc = {
           id: uid('doc'),
+          kind: 'doc',
           title: fallbackTitle || 'Brief Document',
           content: raw,
           provider: getActiveUiProvider(),
@@ -17074,6 +18076,69 @@
         return doc;
       }
 
+      function createBlankStudioItem(kind) {
+        if (isAndroidMobileOrTablet()) return null;
+        const chat = ensureActiveChat('chat');
+        if (!Array.isArray(chat.documents)) chat.documents = [];
+        let doc = null;
+        if (kind === 'slides') {
+          doc = {
+            id: uid('doc'),
+            kind: 'slides',
+            title: 'Untitled Presentation',
+            content: JSON.stringify({
+              theme: 'dark',
+              accent: '#f59e0b',
+              slides: [
+                { layout: 'title', badge: 'Brief Slides', title: 'Untitled Presentation', subtitle: 'Click any text to edit, use the starter templates below, or click Ask Brief.' },
+                { layout: 'bullets', badge: 'Agenda', title: 'Key Highlights', bullets: ['First clear takeaway', 'Supporting detail or metric', 'Actionable next step'] }
+              ]
+            }),
+            provider: getActiveUiProvider(),
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          };
+        } else if (kind === 'design') {
+          doc = {
+            id: uid('doc'),
+            kind: 'design',
+            title: 'Untitled Design',
+            content: JSON.stringify({
+              artboard: { name: 'Desktop', width: 1080, height: 640, bg: '#0c1222' },
+              elements: [
+                { id: 'el1', type: 'rect', x: 48, y: 48, w: 984, h: 544, fill: '#131c31', stroke: '#334155', radius: 24 },
+                { id: 'el2', type: 'badge', x: 96, y: 92, w: 170, h: 36, fill: '#7c3aed', color: '#ffffff', text: 'BRIEF STUDIO', radius: 18 },
+                { id: 'el3', type: 'text', x: 96, y: 152, w: 720, h: 88, color: '#f8fafc', text: 'Design on an Infinite Canvas', fontSize: 44, bold: true },
+                { id: 'el4', type: 'card', x: 96, y: 274, w: 420, h: 240, fill: '#1e293b', stroke: '#60a5fa', color: '#e2e8f0', title: 'Interactive Layout', text: 'Drag elements, pan & zoom the camera, or click Ask Brief to generate a complete poster.', radius: 18 },
+                { id: 'el5', type: 'circle', x: 640, y: 270, w: 230, h: 230, fill: '#2563eb', stroke: '#93c5fd', radius: 999 }
+              ]
+            }),
+            provider: getActiveUiProvider(),
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          };
+        } else {
+          doc = {
+            id: uid('doc'),
+            kind: 'doc',
+            title: 'Untitled Document',
+            content: '# Untitled Document\n\nStart writing here or click **Ask Brief** below to draft, summarize, or polish this document.\n',
+            provider: getActiveUiProvider(),
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          };
+        }
+        chat.documents.push(doc);
+        saveChatsNow();
+        openDocumentTab(doc.id);
+        if (kind === 'doc') {
+          State.docEditMode = true;
+          renderDocumentSplitPane();
+          setTimeout(() => { const a = $('doc-editor-textarea'); if (a) a.focus(); }, 60);
+        }
+        return doc;
+      }
+
       function getActiveDocument() {
         const chat = getActiveChat();
         if (!chat || !Array.isArray(chat.documents) || !chat.documents.length || !State.activeDocId) return null;
@@ -17081,71 +18146,656 @@
       }
 
       function openDocumentTab(docId) {
+        if (!Array.isArray(State.openStudioTabIds)) State.openStudioTabIds = [];
+        if (docId && !State.openStudioTabIds.includes(docId)) State.openStudioTabIds.push(docId);
         State.activeDocId = docId;
+        State.studioHubOpen = false;
         State.docEditMode = false;
+        renderDocumentSplitPane();
+      }
+
+      function openStudioHub() {
+        if (isAndroidMobileOrTablet()) {
+          closeDocumentTab();
+          return;
+        }
+        State.activeDocId = null;
+        State.studioHubOpen = true;
+        State.docEditMode = false;
+        renderDocumentSplitPane();
+      }
+
+      function closeSingleStudioTab(docId) {
+        if (!Array.isArray(State.openStudioTabIds)) State.openStudioTabIds = [];
+        State.openStudioTabIds = State.openStudioTabIds.filter((id) => id !== docId);
+        if (State.activeDocId === docId) {
+          const nextId = State.openStudioTabIds[State.openStudioTabIds.length - 1] || null;
+          if (nextId) {
+            State.activeDocId = nextId;
+            State.studioHubOpen = false;
+          } else if (!isAndroidMobileOrTablet()) {
+            State.activeDocId = null;
+            State.studioHubOpen = true;
+          } else {
+            State.activeDocId = null;
+            State.studioHubOpen = false;
+          }
+        }
         renderDocumentSplitPane();
       }
 
       function closeDocumentTab() {
         State.activeDocId = null;
+        State.studioHubOpen = false;
         State.docEditMode = false;
+        State.studioExpanded = false;
+        const pane = $('doc-split-pane');
+        const vc = $('view-chat');
+        if (pane) pane.classList.remove('studio-expanded');
+        if (vc) vc.classList.remove('studio-expanded-mode');
+        const askBar = $('studio-ask-inline-bar');
+        if (askBar) askBar.classList.remove('open');
         renderDocumentSplitPane();
+      }
+
+      /* ===================================================================
+         BRIEF LIVE HTML PREVIEW + SANDBOXED CONSOLE MONITOR (RED/YELLOW/GREEN)
+      ==================================================================== */
+      const StudioHtml = {
+        activeDocId: '',
+        lastContent: '',
+        viewMode: 'preview',
+        consoleToken: '',
+        logs: []
+      };
+
+      function renderHtmlConsoleStatus() {
+        const banner = $('studio-console-banner');
+        const icon = $('studio-console-status-icon');
+        const summary = $('studio-console-summary');
+        const fixBtn = $('studio-console-fix-btn');
+        const countLabel = $('studio-console-count-label');
+        const logList = $('studio-console-log-list');
+        if (!banner) return;
+        const errors = StudioHtml.logs.filter((l) => l.level === 'error');
+        const warns = StudioHtml.logs.filter((l) => l.level === 'warn');
+        banner.classList.remove('state-ok', 'state-warn', 'state-error');
+        if (errors.length) {
+          banner.classList.add('state-error');
+          if (icon) icon.textContent = '✕';
+          if (summary) summary.textContent = errors[errors.length - 1].message;
+          if (fixBtn) fixBtn.style.display = 'inline-flex';
+        } else if (warns.length) {
+          banner.classList.add('state-warn');
+          if (icon) icon.textContent = '⚠';
+          if (summary) summary.textContent = warns.length + ' warning(s): ' + warns[warns.length - 1].message;
+          if (fixBtn) fixBtn.style.display = 'inline-flex';
+        } else {
+          banner.classList.add('state-ok');
+          if (icon) icon.textContent = '✓';
+          if (summary) summary.textContent = 'Perfect · Running cleanly with 0 errors';
+          if (fixBtn) fixBtn.style.display = 'none';
+        }
+        if (countLabel) countLabel.textContent = 'Console messages (' + StudioHtml.logs.length + ')';
+        if (logList) {
+          logList.innerHTML = '';
+          if (!StudioHtml.logs.length) {
+            logList.appendChild(createElement('div', { className: 'studio-console-entry lvl-log', text: '✓ No console errors or warnings.' }));
+          } else {
+            for (const entry of StudioHtml.logs.slice(-60)) {
+              const badge = entry.level === 'error' ? '✕' : (entry.level === 'warn' ? '⚠' : '•');
+              logList.appendChild(createElement('div', {
+                className: 'studio-console-entry lvl-' + entry.level,
+                text: badge + ' [' + entry.time + '] ' + entry.message
+              }));
+            }
+          }
+        }
+      }
+
+      function buildSandboxedHtmlSrcdoc(rawHtml, token) {
+        const safeToken = String(token || '').replace(/[^a-zA-Z0-9_-]/g, '');
+        const bridgeScript = '<script>(function(){var T="' + safeToken + '";function send(lv,msg){try{parent.postMessage({__briefConsole:true,token:T,level:lv,message:String(msg||"").slice(0,400)},"*");}catch(_){}}window.addEventListener("error",function(e){send("error","Uncaught Error: "+(e&&e.message?e.message:"Script error")+(e&&e.lineno?" (line "+e.lineno+")":""));});window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;send("error","Unhandled Promise Rejection: "+(r&&r.message?r.message:String(r||"Unknown")));});["log","warn","error"].forEach(function(k){var orig=console[k];console[k]=function(){try{var s=Array.prototype.slice.call(arguments).map(function(a){if(typeof a==="object"){try{return JSON.stringify(a);}catch(_){return String(a);}}return String(a);}).join(" ");send(k,s);}catch(_){}if(orig)return orig.apply(console,arguments);};});})();<\/script>';
+        const src = String(rawHtml || '');
+        if (/<head[^>]*>/i.test(src)) {
+          return src.replace(/<head[^>]*>/i, (match) => match + bridgeScript);
+        }
+        if (/<html[^>]*>/i.test(src)) {
+          return src.replace(/<html[^>]*>/i, (match) => match + '<head>' + bridgeScript + '</head>');
+        }
+        return '<!DOCTYPE html><html><head><meta charset="UTF-8">' + bridgeScript + '</head><body>' + src + '</body></html>';
+      }
+
+      function loadHtmlIntoStudio(doc, forceReload) {
+        const iframe = $('studio-html-iframe');
+        const codeView = $('studio-html-code-view');
+        const pBtn = $('studio-html-preview-btn');
+        const cBtn = $('studio-html-code-btn');
+        if (!doc) return;
+        const isCode = StudioHtml.viewMode === 'code';
+        if (pBtn) pBtn.classList.toggle('active', !isCode);
+        if (cBtn) cBtn.classList.toggle('active', isCode);
+        if (iframe) iframe.style.display = isCode ? 'none' : 'block';
+        if (codeView) {
+          codeView.style.display = isCode ? 'block' : 'none';
+          codeView.textContent = doc.content || '';
+        }
+        if (forceReload || StudioHtml.activeDocId !== doc.id || StudioHtml.lastContent !== doc.content) {
+          StudioHtml.activeDocId = doc.id;
+          StudioHtml.lastContent = doc.content || '';
+          StudioHtml.consoleToken = 'bc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+          StudioHtml.logs = [];
+          renderHtmlConsoleStatus();
+          if (iframe) {
+            iframe.srcdoc = buildSandboxedHtmlSrcdoc(doc.content || '', StudioHtml.consoleToken);
+          }
+        }
+      }
+
+      if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('message', (ev) => {
+        const d = ev && ev.data;
+        if (!d || d.__briefConsole !== true) return;
+        if (!StudioHtml.consoleToken || d.token !== StudioHtml.consoleToken) return;
+        const lvl = (d.level === 'error' || d.level === 'warn') ? d.level : 'log';
+        const now = new Date();
+        const ts = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
+        StudioHtml.logs.push({ level: lvl, message: String(d.message || '').slice(0, 420), time: ts });
+        if (StudioHtml.logs.length > 80) StudioHtml.logs.shift();
+        renderHtmlConsoleStatus();
+      });
+
+      /* ===================================================================
+         BRIEF INTERACTIVE PROJECTOR SLIDES ENGINE
+      ==================================================================== */
+      const StudioSlides = { activeDocId: '', index: 0, data: null };
+
+      function parseSlidesDoc(doc) {
+        try {
+          const obj = JSON.parse(String((doc && doc.content) || '{}'));
+          if (obj && Array.isArray(obj.slides) && obj.slides.length) return obj;
+        } catch (_) {}
+        return {
+          theme: 'dark',
+          accent: '#f59e0b',
+          slides: [{ layout: 'title', badge: 'Brief Slides', title: (doc && doc.title) || 'Presentation', subtitle: 'Interactive projector deck' }]
+        };
+      }
+
+      function saveSlidesDoc(doc) {
+        if (!doc || !StudioSlides.data) return;
+        doc.content = JSON.stringify(StudioSlides.data);
+        doc.updatedAt = new Date().toISOString();
+        saveChatsNow();
+      }
+
+      function renderSlidesStudio(doc) {
+        if (!doc) return;
+        if (StudioSlides.activeDocId !== doc.id || !StudioSlides.data) {
+          StudioSlides.activeDocId = doc.id;
+          StudioSlides.data = parseSlidesDoc(doc);
+          StudioSlides.index = 0;
+        }
+        const deck = StudioSlides.data;
+        if (!deck.slides.length) deck.slides.push({ layout: 'title', title: doc.title || 'New Slide', subtitle: '' });
+        StudioSlides.index = Math.max(0, Math.min(deck.slides.length - 1, StudioSlides.index));
+        const slide = deck.slides[StudioSlides.index];
+        const rail = $('slides-thumb-rail');
+        const stage = $('slides-projector-screen');
+        const counter = $('slides-counter-label');
+        const canEdit = !isAndroidMobileOrTablet();
+
+        if (counter) counter.textContent = (StudioSlides.index + 1) + ' / ' + deck.slides.length;
+        if (rail) {
+          rail.innerHTML = '';
+          deck.slides.forEach((sl, idx) => {
+            const card = createElement('button', {
+              className: 'slide-thumb-card' + (idx === StudioSlides.index ? ' active' : ''),
+              type: 'button',
+              onClick: () => { StudioSlides.index = idx; renderSlidesStudio(doc); }
+            });
+            card.appendChild(createElement('span', { className: 'slide-thumb-num', text: String(idx + 1) }));
+            card.appendChild(createElement('span', { className: 'slide-thumb-title', text: sl.title || ('Slide ' + (idx + 1)) }));
+            rail.appendChild(card);
+          });
+        }
+        if (stage) {
+          stage.innerHTML = '';
+          stage.style.animation = 'none';
+          void stage.offsetWidth;
+          stage.style.animation = '';
+          stage.appendChild(createElement('div', { className: 'slide-accent-bar' }));
+          if (slide.badge) {
+            stage.appendChild(createElement('span', { className: 'slide-badge-pill', text: slide.badge }));
+          }
+          const h = createElement('h2', { className: 'slide-stage-title', text: slide.title || 'Slide Title' });
+          if (canEdit) {
+            h.contentEditable = 'true';
+            h.spellcheck = true;
+            h.addEventListener('input', () => {
+              slide.title = h.textContent || '';
+              if (StudioSlides.index === 0 && slide.title.trim()) doc.title = slide.title.trim().slice(0, 64);
+              saveSlidesDoc(doc);
+            });
+          }
+          stage.appendChild(h);
+
+          if (slide.subtitle || slide.layout === 'title' || slide.layout === 'quote') {
+            const sub = createElement('p', { className: 'slide-stage-subtitle', text: slide.subtitle || (canEdit ? 'Click to add subtitle…' : '') });
+            if (canEdit) {
+              sub.contentEditable = 'true';
+              sub.addEventListener('input', () => { slide.subtitle = sub.textContent || ''; saveSlidesDoc(doc); });
+            }
+            stage.appendChild(sub);
+          }
+          if (Array.isArray(slide.bullets) && slide.bullets.length) {
+            const ul = createElement('ul', { className: 'slide-bullets-list' });
+            slide.bullets.forEach((b, bIdx) => {
+              const li = createElement('li', { text: String(b || '') });
+              if (canEdit) {
+                li.contentEditable = 'true';
+                li.addEventListener('input', () => { slide.bullets[bIdx] = li.textContent || ''; saveSlidesDoc(doc); });
+              }
+              ul.appendChild(li);
+            });
+            stage.appendChild(ul);
+          }
+          if (slide.layout === 'split') {
+            const grid = createElement('div', { className: 'slide-split-grid' });
+            const c1 = createElement('div', { className: 'slide-split-col' });
+            const c1t = createElement('div', { style: 'font-weight:700;color:#fbbf24;margin-bottom:6px;', text: slide.leftTitle || 'Column A' });
+            const c1b = createElement('div', { style: 'font-size:13.5px;color:#cbd5e1;line-height:1.45;', text: slide.leftText || 'Add details here…' });
+            if (canEdit) {
+              c1t.contentEditable = 'true'; c1b.contentEditable = 'true';
+              c1t.addEventListener('input', () => { slide.leftTitle = c1t.textContent || ''; saveSlidesDoc(doc); });
+              c1b.addEventListener('input', () => { slide.leftText = c1b.textContent || ''; saveSlidesDoc(doc); });
+            }
+            c1.appendChild(c1t); c1.appendChild(c1b);
+            const c2 = createElement('div', { className: 'slide-split-col' });
+            const c2t = createElement('div', { style: 'font-weight:700;color:#60a5fa;margin-bottom:6px;', text: slide.rightTitle || 'Column B' });
+            const c2b = createElement('div', { style: 'font-size:13.5px;color:#cbd5e1;line-height:1.45;', text: slide.rightText || 'Add comparison details…' });
+            if (canEdit) {
+              c2t.contentEditable = 'true'; c2b.contentEditable = 'true';
+              c2t.addEventListener('input', () => { slide.rightTitle = c2t.textContent || ''; saveSlidesDoc(doc); });
+              c2b.addEventListener('input', () => { slide.rightText = c2b.textContent || ''; saveSlidesDoc(doc); });
+            }
+            c2.appendChild(c2t); c2.appendChild(c2b);
+            grid.appendChild(c1); grid.appendChild(c2);
+            stage.appendChild(grid);
+          }
+        }
+      }
+
+      /* ===================================================================
+         BRIEF INTERACTIVE CANVAS DESIGN STUDIO (WITH CAMERA PAN & ZOOM)
+      ==================================================================== */
+      const StudioDesign = {
+        activeDocId: '',
+        data: null,
+        camX: 0,
+        camY: 0,
+        zoom: 0.62,
+        tool: 'hand',
+        selectedId: ''
+      };
+
+      function parseDesignDoc(doc) {
+        try {
+          const obj = JSON.parse(String((doc && doc.content) || '{}'));
+          if (obj && obj.artboard && Array.isArray(obj.elements)) {
+            obj.elements.forEach((el, idx) => { if (!el.id) el.id = 'el_' + (idx + 1); });
+            return obj;
+          }
+        } catch (_) {}
+        return {
+          artboard: { name: 'Desktop', width: 1080, height: 640, bg: '#0b1020' },
+          elements: [
+            { id: 'el_1', type: 'text', x: 80, y: 120, w: 680, h: 80, color: '#f8fafc', text: (doc && doc.title) || 'Brief Canvas Design', fontSize: 42, bold: true }
+          ]
+        };
+      }
+
+      function saveDesignDoc(doc) {
+        if (!doc || !StudioDesign.data) return;
+        doc.content = JSON.stringify(StudioDesign.data);
+        doc.updatedAt = new Date().toISOString();
+        saveChatsNow();
+      }
+
+      function applyDesignCameraTransform() {
+        const layer = $('design-camera-layer');
+        const pill = $('design-camera-pill');
+        if (layer) {
+          layer.style.transform = 'translate(calc(-50% + ' + Math.round(StudioDesign.camX) + 'px), calc(-50% + ' + Math.round(StudioDesign.camY) + 'px)) scale(' + StudioDesign.zoom.toFixed(3) + ')';
+        }
+        if (pill) {
+          const ab = (StudioDesign.data && StudioDesign.data.artboard) || { name: 'Canvas', width: 1080, height: 640 };
+          pill.textContent = '🎥 ' + (ab.name || 'Canvas') + ' · ' + Math.round(StudioDesign.zoom * 100) + '%';
+        }
+      }
+
+      function fitDesignCamera() {
+        const vp = $('design-viewport');
+        const ab = (StudioDesign.data && StudioDesign.data.artboard) || { width: 1080, height: 640 };
+        StudioDesign.camX = 0;
+        StudioDesign.camY = 0;
+        if (vp) {
+          const vw = Math.max(260, vp.clientWidth - 64);
+          const vh = Math.max(220, vp.clientHeight - 84);
+          StudioDesign.zoom = Math.max(0.25, Math.min(1.25, Math.min(vw / (ab.width || 1080), vh / (ab.height || 640))));
+        } else {
+          StudioDesign.zoom = 0.58;
+        }
+        applyDesignCameraTransform();
+      }
+
+      function renderDesignStudio(doc, resetCam) {
+        if (!doc) return;
+        const isNew = StudioDesign.activeDocId !== doc.id;
+        if (isNew || !StudioDesign.data) {
+          StudioDesign.activeDocId = doc.id;
+          StudioDesign.data = parseDesignDoc(doc);
+          StudioDesign.selectedId = '';
+          if (isAndroidMobileOrTablet()) StudioDesign.tool = 'hand';
+        }
+        const ab = StudioDesign.data.artboard || { name: 'Desktop', width: 1080, height: 640, bg: '#0b1020' };
+        const board = $('design-artboard');
+        const handBtn = $('design-tool-hand');
+        const selBtn = $('design-tool-select');
+        if (handBtn) handBtn.classList.toggle('active', StudioDesign.tool === 'hand');
+        if (selBtn) selBtn.classList.toggle('active', StudioDesign.tool === 'select');
+        const canEdit = !isAndroidMobileOrTablet();
+
+        if (board) {
+          board.style.width = (ab.width || 1080) + 'px';
+          board.style.height = (ab.height || 640) + 'px';
+          board.style.background = ab.bg || '#0b1020';
+          board.innerHTML = '';
+          for (const el of StudioDesign.data.elements) {
+            const node = document.createElement('div');
+            node.className = 'design-el-node' + (el.id === StudioDesign.selectedId ? ' selected' : '');
+            node.style.left = (Number(el.x) || 0) + 'px';
+            node.style.top = (Number(el.y) || 0) + 'px';
+            node.style.width = (Number(el.w) || 180) + 'px';
+            node.style.height = (Number(el.h) || 64) + 'px';
+            if (el.fill && el.type !== 'text') node.style.background = el.fill;
+            if (el.stroke) node.style.border = '1.5px solid ' + el.stroke;
+            if (el.type === 'circle') node.style.borderRadius = '9999px';
+            else if (el.radius !== undefined) node.style.borderRadius = Number(el.radius) + 'px';
+            if (el.type === 'badge' || el.type === 'button') {
+              node.style.display = 'flex';
+              node.style.alignItems = 'center';
+              node.style.justifyContent = 'center';
+              node.style.fontWeight = '700';
+              node.style.fontSize = (Number(el.fontSize) || 14) + 'px';
+              node.style.color = el.color || '#ffffff';
+              node.textContent = el.text || '';
+            } else if (el.type === 'text') {
+              node.style.color = el.color || '#f8fafc';
+              node.style.fontSize = (Number(el.fontSize) || 32) + 'px';
+              node.style.fontWeight = el.bold ? '800' : '500';
+              node.style.lineHeight = '1.2';
+              node.textContent = el.text || '';
+            } else if (el.type === 'card') {
+              node.style.padding = '18px 20px';
+              node.style.display = 'flex';
+              node.style.flexDirection = 'column';
+              node.style.gap = '8px';
+              node.style.color = el.color || '#e2e8f0';
+              if (el.title) node.appendChild(createElement('div', { style: 'font-size:20px;font-weight:700;color:#fff;', text: el.title }));
+              if (el.text) node.appendChild(createElement('div', { style: 'font-size:14px;line-height:1.5;opacity:0.86;', text: el.text }));
+            }
+            if (canEdit) {
+              node.addEventListener('pointerdown', (ev) => {
+                if (StudioDesign.tool !== 'select') return;
+                ev.stopPropagation();
+                StudioDesign.selectedId = el.id;
+                renderDesignStudio(doc, false);
+                const startX = ev.clientX;
+                const startY = ev.clientY;
+                const origX = Number(el.x) || 0;
+                const origY = Number(el.y) || 0;
+                const onMove = (mv) => {
+                  el.x = Math.round(origX + (mv.clientX - startX) / StudioDesign.zoom);
+                  el.y = Math.round(origY + (mv.clientY - startY) / StudioDesign.zoom);
+                  node.style.left = el.x + 'px';
+                  node.style.top = el.y + 'px';
+                };
+                const onUp = () => {
+                  window.removeEventListener('pointermove', onMove);
+                  window.removeEventListener('pointerup', onUp);
+                  saveDesignDoc(doc);
+                };
+                window.addEventListener('pointermove', onMove);
+                window.addEventListener('pointerup', onUp);
+              });
+              node.addEventListener('dblclick', (ev) => {
+                if (!['text', 'badge', 'button', 'card'].includes(el.type)) return;
+                ev.stopPropagation();
+                const nextTxt = window.prompt('Edit text:', el.text || el.title || '');
+                if (nextTxt !== null) {
+                  el.text = nextTxt;
+                  saveDesignDoc(doc);
+                  renderDesignStudio(doc, false);
+                }
+              });
+            }
+            board.appendChild(node);
+          }
+        }
+        if (isNew || resetCam) {
+          setTimeout(() => fitDesignCamera(), 30);
+        } else {
+          applyDesignCameraTransform();
+        }
+      }
+
+      function exportDesignAsSvg(doc) {
+        if (!doc || !StudioDesign.data) return;
+        const ab = StudioDesign.data.artboard || { width: 1080, height: 640, bg: '#0b1020' };
+        const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const parts = [
+          '<svg xmlns="http://www.w3.org/2000/svg" width="' + ab.width + '" height="' + ab.height + '" viewBox="0 0 ' + ab.width + ' ' + ab.height + '">',
+          '<rect width="100%" height="100%" fill="' + esc(ab.bg || '#0b1020') + '"/>'
+        ];
+        for (const el of StudioDesign.data.elements) {
+          const x = Number(el.x) || 0, y = Number(el.y) || 0, w = Number(el.w) || 120, h = Number(el.h) || 60;
+          if (el.type === 'circle') {
+            parts.push('<ellipse cx="' + (x + w / 2) + '" cy="' + (y + h / 2) + '" rx="' + (w / 2) + '" ry="' + (h / 2) + '" fill="' + esc(el.fill || '#3b82f6') + '" stroke="' + esc(el.stroke || 'none') + '"/>');
+          } else if (el.type !== 'text') {
+            parts.push('<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (Number(el.radius) || 12) + '" fill="' + esc(el.fill || '#1e293b') + '" stroke="' + esc(el.stroke || 'none') + '"/>');
+          }
+          if (el.title) {
+            parts.push('<text x="' + (x + 20) + '" y="' + (y + 38) + '" fill="#ffffff" font-family="sans-serif" font-size="20" font-weight="700">' + esc(el.title) + '</text>');
+          }
+          if (el.text) {
+            const fs = Number(el.fontSize) || (el.type === 'card' ? 14 : 24);
+            const ty = el.type === 'card' ? (y + 68) : (y + Math.min(h * 0.65, fs + 10));
+            const tx = (el.type === 'badge' || el.type === 'button') ? (x + w / 2) : (x + (el.type === 'card' ? 20 : 0));
+            const anchor = (el.type === 'badge' || el.type === 'button') ? 'middle' : 'start';
+            parts.push('<text x="' + tx + '" y="' + ty + '" text-anchor="' + anchor + '" fill="' + esc(el.color || '#f8fafc') + '" font-family="sans-serif" font-size="' + fs + '" font-weight="' + (el.bold ? '700' : '500') + '">' + esc(el.text) + '</text>');
+          }
+        }
+        parts.push('</svg>');
+        const blob = new Blob([parts.join('\n')], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (doc.title || 'brief-design').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.svg';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Design exported as SVG.', 'ok');
+      }
+
+      function renderStudioHub(chat) {
+        const list = $('studio-outputs-list');
+        if (!list) return;
+        list.innerHTML = '';
+        const docs = (chat && Array.isArray(chat.documents)) ? chat.documents : [];
+        if (!docs.length) {
+          list.appendChild(createElement('div', {
+            style: 'font-size:12.5px;color:var(--text-muted);padding:10px 2px;',
+            text: 'No outputs yet in this chat. Ask Brief to create an HTML app, slides, design, or doc.'
+          }));
+          return;
+        }
+        for (const d of [...docs].reverse()) {
+          const k = d.kind || 'doc';
+          const iconTxt = k === 'html' ? '</>' : (k === 'slides' ? '📽' : (k === 'design' ? '🎨' : (k === '3d' ? '3D' : '📄')));
+          const subTxt = k === 'html' ? 'Code · HTML' : (k === 'slides' ? 'Interactive Projector Slides' : (k === 'design' ? 'Interactive Canvas Design' : (k === '3d' ? 'Interactive 3D Studio' : (countDocStats(d.content).words + ' words'))));
+          const row = createElement('button', {
+            className: 'studio-output-row',
+            type: 'button',
+            onClick: () => openDocumentTab(d.id)
+          });
+          row.appendChild(createElement('span', { className: 'studio-output-badge kind-' + k, text: iconTxt }));
+          const meta = createElement('div', { style: 'min-width:0;flex:1;' });
+          meta.appendChild(createElement('div', { style: 'font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;', text: d.filename || d.title || 'Untitled' }));
+          meta.appendChild(createElement('div', { style: 'font-size:11.5px;color:var(--text-muted);margin-top:2px;', text: subTxt }));
+          row.appendChild(meta);
+          list.appendChild(row);
+        }
       }
 
       function renderDocumentSplitPane() {
         const vc = $('view-chat');
         const strip = $('doc-tab-strip');
+        const toolbar = $('doc-pane-toolbar');
         const pill = $('doc-pane-provider-pill');
         const stats = $('doc-pane-stats');
         const prevScroll = $('doc-preview-scroll');
         const prevTitle = $('doc-preview-title');
         const prevBody = $('doc-preview-body');
         const editWrap = $('doc-editor-wrap');
+        const docDock = $('doc-bottom-dock');
         const titleInp = $('doc-title-input');
         const area = $('doc-editor-textarea');
         const prevBtn = $('doc-mode-preview-btn');
         const editBtn = $('doc-mode-edit-btn');
         const wrap3d = $('studio-3d-wrap');
+        const wrapHub = $('studio-hub-wrap');
+        const wrapHtml = $('studio-html-wrap');
+        const wrapSlides = $('studio-slides-wrap');
+        const wrapDesign = $('studio-design-wrap');
         const chat = getActiveChat();
         const doc = getActiveDocument();
-        if (vc) vc.classList.toggle('has-open-doc', !!doc);
-        if (!doc) {
+        const showHub = !doc && !!State.studioHubOpen && !isAndroidMobileOrTablet();
+        const isOpen = !!doc || showHub;
+
+        if (vc) vc.classList.toggle('has-open-doc', isOpen);
+        if (!isOpen) {
           stopStudio3dLoop();
           return;
         }
-        const is3d = doc.kind === '3d';
-        const actionsBar = document.querySelector('.doc-pane-actions');
-        if (actionsBar) actionsBar.style.display = is3d ? 'none' : 'flex';
+
+        // Render multi-tab strip
         if (strip && chat && Array.isArray(chat.documents)) {
           strip.innerHTML = '';
-          for (const d of chat.documents) {
-            strip.appendChild(createElement('button', {
-              className: 'doc-tab-btn' + (d.id === doc.id ? ' active' : ''),
+          const openIds = Array.isArray(State.openStudioTabIds) && State.openStudioTabIds.length
+            ? State.openStudioTabIds
+            : chat.documents.map((d) => d.id);
+          const tabDocs = chat.documents.filter((d) => openIds.includes(d.id));
+          for (const d of tabDocs) {
+            const tabBtn = createElement('button', {
+              className: 'doc-tab-btn' + (doc && d.id === doc.id ? ' active' : ''),
               type: 'button',
-              title: d.title,
-              text: (d.kind === '3d' ? '[3D] ' : '') + d.title,
+              title: d.filename || d.title,
               onClick: () => openDocumentTab(d.id)
-            }));
+            });
+            const tagPrefix = d.kind === '3d' ? '[3D] ' : (d.kind === 'slides' ? '📽 ' : (d.kind === 'design' ? '🎨 ' : (d.kind === 'html' ? '🌐 ' : '')));
+            tabBtn.appendChild(createElement('span', { text: tagPrefix + (d.filename || d.title || 'Untitled') }));
+            if (!isAndroidMobileOrTablet()) {
+              const xBtn = createElement('span', {
+                className: 'doc-tab-close-x',
+                title: 'Close tab',
+                text: '×'
+              });
+              xBtn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                closeSingleStudioTab(d.id);
+              });
+              tabBtn.appendChild(xBtn);
+            }
+            strip.appendChild(tabBtn);
           }
         }
-        if (is3d) {
+
+        // Hide all sub-views first
+        if (wrapHub) wrapHub.style.display = 'none';
+        if (wrapHtml) wrapHtml.style.display = 'none';
+        if (wrapSlides) wrapSlides.style.display = 'none';
+        if (wrapDesign) wrapDesign.style.display = 'none';
+        if (wrap3d) wrap3d.style.display = 'none';
+        if (prevScroll) prevScroll.style.display = 'none';
+        if (editWrap) editWrap.style.display = 'none';
+        if (docDock) docDock.style.display = 'none';
+
+        if (showHub) {
+          stopStudio3dLoop();
+          if (toolbar) toolbar.style.display = 'none';
+          if (wrapHub) wrapHub.style.display = 'flex';
+          renderStudioHub(chat);
+          return;
+        }
+
+        const kind = doc.kind || 'doc';
+        const actionsBar = $('doc-pane-actions');
+
+        if (kind === 'html') {
+          stopStudio3dLoop();
+          if (toolbar) toolbar.style.display = 'none';
+          if (wrapHtml) wrapHtml.style.display = 'flex';
+          loadHtmlIntoStudio(doc, false);
+          return;
+        }
+
+        if (kind === 'slides') {
+          stopStudio3dLoop();
+          if (toolbar) toolbar.style.display = 'flex';
+          if (actionsBar) actionsBar.style.display = 'none';
+          if (pill) pill.textContent = 'Brief Slides';
+          const parsedS = parseSlidesDoc(doc);
+          if (stats) stats.textContent = parsedS.slides.length + ' slide' + (parsedS.slides.length === 1 ? '' : 's') + ' · Projector View';
+          if (wrapSlides) wrapSlides.style.display = 'flex';
+          renderSlidesStudio(doc);
+          return;
+        }
+
+        if (kind === 'design') {
+          stopStudio3dLoop();
+          if (toolbar) toolbar.style.display = 'flex';
+          if (actionsBar) actionsBar.style.display = 'none';
+          if (pill) pill.textContent = 'Brief Design';
+          const parsedD = parseDesignDoc(doc);
+          if (stats) stats.textContent = (parsedD.elements ? parsedD.elements.length : 0) + ' layers · Interactive Canvas';
+          if (wrapDesign) wrapDesign.style.display = 'flex';
+          renderDesignStudio(doc, false);
+          return;
+        }
+
+        if (kind === '3d') {
+          if (toolbar) toolbar.style.display = 'flex';
+          if (actionsBar) actionsBar.style.display = 'none';
           if (pill) pill.textContent = 'Brief 3D Studio';
-          if (prevScroll) prevScroll.style.display = 'none';
-          if (editWrap) editWrap.style.display = 'none';
           if (wrap3d) wrap3d.style.display = 'flex';
           loadSceneIntoStudio3d(doc);
           return;
         }
+
+        // Standard Docs view
         stopStudio3dLoop();
-        if (wrap3d) wrap3d.style.display = 'none';
-        if (pill) pill.textContent = docBrandLabel(doc.provider);
+        if (toolbar) toolbar.style.display = 'flex';
+        if (actionsBar) actionsBar.style.display = 'flex';
+        if (pill) pill.textContent = docBrandLabel(doc.provider, 'doc');
         const st = countDocStats(doc.content);
         if (stats) stats.textContent = formatNumber(st.words) + ' words · ' + formatNumber(st.sentences) + ' sentences';
-        const isEdit = !!State.docEditMode;
+        const isEdit = !isAndroidMobileOrTablet() && !!State.docEditMode;
         if (prevBtn) prevBtn.classList.toggle('active', !isEdit);
         if (editBtn) editBtn.classList.toggle('active', isEdit);
         if (prevScroll) prevScroll.style.display = isEdit ? 'none' : 'block';
         if (editWrap) editWrap.style.display = isEdit ? 'flex' : 'none';
+        if (docDock) docDock.style.display = isAndroidMobileOrTablet() ? 'none' : 'flex';
         if (prevTitle) prevTitle.textContent = doc.title || 'Untitled Document';
         if (prevBody && !isEdit) renderMarkdownInto(prevBody, doc.content || '');
         if (titleInp && document.activeElement !== titleInp) titleInp.value = doc.title || '';
@@ -18446,13 +20096,36 @@
           }
         } else {
           if (linkedDoc) {
-            const is3dCard = linkedDoc.kind === '3d';
+            const lk = linkedDoc.kind || 'doc';
+            const readyText = lk === '3d' ? 'Your 3D model is ready: '
+              : (lk === 'html' ? 'Created interactive file: '
+                : (lk === 'slides' ? 'Your slides are ready: '
+                  : (lk === 'design' ? 'Your canvas design is ready: ' : 'Your doc is up: ')));
+            const cardIconSvg = lk === '3d'
+              ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/><path d="M3 7l9 5 9-5M12 22V12"/></svg>'
+              : (lk === 'html'
+                ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>'
+                : (lk === 'slides'
+                  ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>'
+                  : (lk === 'design'
+                    ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>'
+                    : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>')));
+            const cardSub = lk === '3d'
+              ? 'Brief 3D Studio · Interactive WebGL (.STL · .OBJ · .GLTF)'
+              : (lk === 'html'
+                ? 'Code · HTML · Tap to open live preview & console'
+                : (lk === 'slides'
+                  ? 'Slides · Projector View (' + parseSlidesDoc(linkedDoc).slides.length + ' slides)'
+                  : (lk === 'design'
+                    ? 'Design · Interactive Canvas Camera'
+                    : (docBrandLabel(linkedDoc.provider, 'doc') + ' · Only you · ' + formatNumber(countDocStats(linkedDoc.content || '').words) + ' words'))));
+
             const upLine = createElement('div', { className: 'brief-doc-up-line' });
-            upLine.appendChild(document.createTextNode(is3dCard ? 'Your 3D model is ready: ' : 'Your doc is up: '));
+            upLine.appendChild(document.createTextNode(readyText));
             upLine.appendChild(createElement('button', {
               className: 'brief-doc-inline-link',
               type: 'button',
-              text: linkedDoc.title || (is3dCard ? 'Brief 3D Model' : 'Brief Document'),
+              text: linkedDoc.filename || linkedDoc.title || 'Brief Artifact',
               onClick: () => openDocumentTab(linkedDoc.id)
             }));
             col.appendChild(upLine);
@@ -18462,19 +20135,10 @@
               type: 'button',
               onClick: () => openDocumentTab(linkedDoc.id)
             });
-            dCard.appendChild(createElement('span', {
-              className: 'brief-doc-card-icon',
-              html: is3dCard
-                ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/><path d="M3 7l9 5 9-5M12 22V12"/></svg>'
-                : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>'
-            }));
+            dCard.appendChild(createElement('span', { className: 'brief-doc-card-icon', html: cardIconSvg }));
             const dMeta = createElement('div', { className: 'brief-doc-card-meta' });
-            const st = countDocStats(linkedDoc.content || '');
-            dMeta.appendChild(createElement('div', { className: 'brief-doc-card-title', text: linkedDoc.title || (is3dCard ? 'Brief 3D Model' : 'Brief Document') }));
-            dMeta.appendChild(createElement('div', {
-              className: 'brief-doc-card-sub',
-              text: is3dCard ? 'Brief 3D Studio · Interactive WebGL (.STL · .OBJ · .GLTF)' : (docBrandLabel(linkedDoc.provider) + ' · Only you · ' + formatNumber(st.words) + ' words')
-            }));
+            dMeta.appendChild(createElement('div', { className: 'brief-doc-card-title', text: linkedDoc.title || linkedDoc.filename || 'Brief Artifact' }));
+            dMeta.appendChild(createElement('div', { className: 'brief-doc-card-sub', text: cardSub }));
             dCard.appendChild(dMeta);
             col.appendChild(dCard);
           }
@@ -18500,7 +20164,73 @@
           const acts = createElement('div', { className: 'msg-actions' });
           const isLiked = !!msg.liked;
 
-          // 1. Like (saves & keeps the liked response highlighted)
+          // 1. Copy (dual-sheet copy icon with instant checkmark morph)
+          const copySvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+          const checkSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+          const copyBtn = createElement('button', {
+            className: 'msg-icon-btn',
+            type: 'button',
+            title: 'Copy response',
+            ariaLabel: 'Copy response',
+            html: copySvg,
+            onClick: () => {
+              copyToClipboard(extractBriefDocsFromText(msg.text || '').cleanChatText || msg.text || '', 'Reply copied.');
+              copyBtn.classList.add('copied');
+              copyBtn.innerHTML = checkSvg;
+              setTimeout(() => {
+                copyBtn.classList.remove('copied');
+                copyBtn.innerHTML = copySvg;
+              }, 1400);
+            }
+          });
+          acts.appendChild(copyBtn);
+
+          // 2. Read Aloud (positioned right between Copy and Like — click, hover-point, or long-press!)
+          const speakerSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+          const stopSpeakSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+          const isCurrentlyReading = !!(window._briefReadAloud && window._briefReadAloud.msgId === msg.id);
+          const readAloudBtn = createElement('button', {
+            className: 'msg-icon-btn msg-read-aloud-btn' + (isCurrentlyReading ? ' reading-aloud' : ''),
+            type: 'button',
+            title: 'Read aloud (click, hover, or long-press)',
+            ariaLabel: 'Read aloud',
+            html: isCurrentlyReading ? stopSpeakSvg : speakerSvg
+          });
+          let hoverReadTimer = null;
+          let longTouchTimer = null;
+          let triggeredByTouchHold = false;
+          const runReadAloud = (autoOnly) => {
+            if (autoOnly && window._briefReadAloud && window._briefReadAloud.msgId === msg.id) return;
+            toggleBriefMessageReadAloud(msg, readAloudBtn, speakerSvg, stopSpeakSvg);
+          };
+          readAloudBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (triggeredByTouchHold) { triggeredByTouchHold = false; return; }
+            clearTimeout(hoverReadTimer);
+            runReadAloud(false);
+          });
+          readAloudBtn.addEventListener('mouseenter', () => {
+            if ('ontouchstart' in window && navigator.maxTouchPoints > 0 && document.documentElement.getAttribute('data-platform') === 'android') return;
+            clearTimeout(hoverReadTimer);
+            hoverReadTimer = setTimeout(() => runReadAloud(true), 460);
+          });
+          readAloudBtn.addEventListener('mouseleave', () => {
+            clearTimeout(hoverReadTimer);
+          });
+          readAloudBtn.addEventListener('touchstart', () => {
+            triggeredByTouchHold = false;
+            clearTimeout(longTouchTimer);
+            longTouchTimer = setTimeout(() => {
+              triggeredByTouchHold = true;
+              runReadAloud(false);
+            }, 440);
+          }, { passive: true });
+          readAloudBtn.addEventListener('touchend', () => { clearTimeout(longTouchTimer); }, { passive: true });
+          readAloudBtn.addEventListener('touchmove', () => { clearTimeout(longTouchTimer); }, { passive: true });
+          readAloudBtn.addEventListener('touchcancel', () => { clearTimeout(longTouchTimer); }, { passive: true });
+          acts.appendChild(readAloudBtn);
+
+          // 3. Like (saves & keeps the liked response highlighted)
           const likeBtn = createElement('button', {
             className: 'msg-icon-btn' + (isLiked ? ' liked' : ''),
             type: 'button',
@@ -18517,7 +20247,7 @@
           });
           acts.appendChild(likeBtn);
 
-          // 2. Dislike (removes the disliked response cleanly from the thread!)
+          // 4. Dislike (removes the disliked response cleanly from the thread!)
           const dislikeBtn = createElement('button', {
             className: 'msg-icon-btn',
             type: 'button',
@@ -18542,7 +20272,7 @@
           });
           acts.appendChild(dislikeBtn);
 
-          // 3. Regenerate (circular refresh icon)
+          // 5. Regenerate (circular refresh icon)
           if (typeof index === 'number') {
             acts.appendChild(createElement('button', {
               className: 'msg-icon-btn',
@@ -18554,7 +20284,7 @@
             }));
           }
 
-          // 4. Share (3-node share icon)
+          // 6. Share (3-node share icon)
           acts.appendChild(createElement('button', {
             className: 'msg-icon-btn',
             type: 'button',
@@ -18562,7 +20292,7 @@
             ariaLabel: 'Share response',
             html: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>',
             onClick: async () => {
-              const shareText = String(msg.text || '').trim();
+              const shareText = String(extractBriefDocsFromText(msg.text || '').cleanChatText || msg.text || '').trim();
               if (!shareText) return;
               if (navigator.share) {
                 try {
@@ -18574,28 +20304,8 @@
             }
           }));
 
-          // 5. Copy (dual-sheet copy icon with instant checkmark morph)
-          const copySvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-          const checkSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-          const copyBtn = createElement('button', {
-            className: 'msg-icon-btn',
-            type: 'button',
-            title: 'Copy response',
-            ariaLabel: 'Copy response',
-            html: copySvg,
-            onClick: () => {
-              copyToClipboard(msg.text || '', 'Reply copied.');
-              copyBtn.classList.add('copied');
-              copyBtn.innerHTML = checkSvg;
-              setTimeout(() => {
-                copyBtn.classList.remove('copied');
-                copyBtn.innerHTML = copySvg;
-              }, 1400);
-            }
-          });
-          acts.appendChild(copyBtn);
-
-          if (msg.mode !== 'work' && String(msg.text || '').trim()) {
+          // 7. Turn into Document (Desktop ONLY — hidden on Android phones & tablets!)
+          if (!isAndroidMobileOrTablet() && msg.mode !== 'work' && String(msg.text || '').trim()) {
             acts.appendChild(createElement('button', {
               className: 'msg-icon-btn',
               type: 'button',
@@ -18981,12 +20691,7 @@
         img.referrerPolicy = 'no-referrer';
         img.src = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(dom) + '&sz=64';
         img.onerror = function () {
-          if (!img.dataset.triedDdg) {
-            img.dataset.triedDdg = '1';
-            img.src = 'https://icons.duckduckgo.com/ip3/' + encodeURIComponent(dom) + '.ico';
-          } else {
-            box.innerHTML = fallbackSvg;
-          }
+          box.innerHTML = fallbackSvg;
         };
         box.appendChild(img);
         return box;
@@ -20507,7 +22212,12 @@
 
         const is3dPowerOn = !!(State.settings && State.settings.threeDModelingPower);
         const wantsInApp3d = is3dPowerOn || (/\b(?:3d\s+(?:model|object|scene|car|house|castle|robot|sword|character|design|sculpt)|model\s+.*\bin\s+3d)\b/i.test(text) && !/\b(?:open\s+blender|roblox\s+studio)\b/i.test(text));
-        const isChatOnly = wantsInApp3d || State.settings.permissionMode === 'chat' || State.workspaceTab === 'chat';
+        const wantsDesktopAction = /\b(?:open\s+(?:app|chrome|edge|firefox|notepad|word|powerpoint|excel|vscode|code|studio|blender|roblox|youtube|spotify|discord|audacity|tiktok|calculator|settings|terminal|cmd|powershell)|click|type|scroll|screenshot|highlight|my\s+(?:screen|desktop|pc|computer|mouse|keyboard|file|folder|terminal)|run\s+command|install|flash|close\s+window|switch\s+tab|fix\s+my\s+pc)\b/i.test(text);
+        const isPureChatOrArtifact = !wantsDesktopAction && (
+          /^(?:hi|hello|hey|yo|sup|good\s+(?:morning|afternoon|evening)|thanks|thank\s+you|how\s+are\s+you|who\s+are\s+you|what\s+can\s+you\s+do)[!?. ]*$/i.test(text.trim()) ||
+          /\b(?:html\s*file|surprise\s+me\s+with\s+a?\s*html|create\s+(?:me\s+)?(?:a|an|any)?\s*(?:html|web\s*page|web\s*app|doc|document|report|slide|slides|presentation|deck|design|poster|card|canvas)|make\s+(?:me\s+)?(?:a|an)?\s*(?:html|slides?|presentation|design|poster|doc|document))\b/i.test(text)
+        );
+        const isChatOnly = wantsInApp3d || isPureChatOrArtifact || State.settings.permissionMode === 'chat' || State.workspaceTab === 'chat';
         const mode = isChatOnly ? 'chat' : 'work';
         const safeCoveredUserText = redactUiSecrets(text);
 
@@ -20657,7 +22367,7 @@
               assistantMsg.webSearches = res.webSearches;
             }
             if (typeof State._cancelStreamTyping === 'function') State._cancelStreamTyping();
-            if (finalChatTxt && (finalChatTxt.includes('<brief_doc') || finalChatTxt.includes('<brief_3d'))) {
+            if (finalChatTxt && hasAnyBriefArtifactTag(finalChatTxt)) {
               assistantMsg.text = finalChatTxt;
               try { syncChatDocumentFromMessage(chat, assistantMsg, true); } catch (_) {}
             } else {
@@ -20723,7 +22433,7 @@
               }
             } catch (_) {}
             assistantMsg.text = finalTxt;
-            if (finalTxt && (finalTxt.includes('<brief_doc') || finalTxt.includes('<brief_3d'))) {
+            if (finalTxt && hasAnyBriefArtifactTag(finalTxt)) {
               try { syncChatDocumentFromMessage(chat, assistantMsg, true); } catch (_) {}
             }
           }
@@ -22470,8 +24180,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.3.0';
-      const BRIEF_BUILD_NUMBER = 261;
+      const BRIEF_NEWS_VERSION = '2.3.1';
+      const BRIEF_BUILD_NUMBER = 262;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -22637,7 +24347,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -23764,8 +25474,287 @@
           }
         });
 
-        // Document Studio Split View Controls
+        // Document & Artifacts Studio Split View Controls
+        $('studio-open-hub-btn').addEventListener('click', () => {
+          if (isAndroidMobileOrTablet()) return;
+          const chat = ensureActiveChat('chat');
+          setView('chat');
+          if (State.activeDocId || State.studioHubOpen) {
+            closeDocumentTab();
+          } else {
+            openStudioHub();
+          }
+        });
         $('doc-close-btn').addEventListener('click', () => closeDocumentTab());
+        $('doc-new-tab-btn').addEventListener('click', () => openStudioHub());
+        $('doc-expand-btn').addEventListener('click', () => {
+          State.studioExpanded = !State.studioExpanded;
+          const pane = $('doc-split-pane');
+          const vc = $('view-chat');
+          if (pane) pane.classList.toggle('studio-expanded', State.studioExpanded);
+          if (vc) vc.classList.toggle('studio-expanded-mode', State.studioExpanded);
+          if (getActiveDocument() && getActiveDocument().kind === 'design') setTimeout(() => fitDesignCamera(), 60);
+        });
+        $('studio-create-docs-btn').addEventListener('click', () => createBlankStudioItem('doc'));
+        $('studio-create-slides-btn').addEventListener('click', () => createBlankStudioItem('slides'));
+        $('studio-create-design-btn').addEventListener('click', () => createBlankStudioItem('design'));
+
+        // HTML Preview + Console Controls
+        $('studio-html-preview-btn').addEventListener('click', () => {
+          StudioHtml.viewMode = 'preview';
+          loadHtmlIntoStudio(getActiveDocument(), false);
+        });
+        $('studio-html-code-btn').addEventListener('click', () => {
+          StudioHtml.viewMode = 'code';
+          loadHtmlIntoStudio(getActiveDocument(), false);
+        });
+        $('studio-html-reload-btn').addEventListener('click', () => loadHtmlIntoStudio(getActiveDocument(), true));
+        $('studio-html-copy-btn').addEventListener('click', () => {
+          const d = getActiveDocument();
+          if (d) copyToClipboard(d.content || '', 'HTML code copied.');
+        });
+        $('studio-html-download-btn').addEventListener('click', () => {
+          const d = getActiveDocument();
+          if (!d) return;
+          const blob = new Blob([d.content || ''], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = d.filename || ((d.title || 'brief-app').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.html');
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Downloaded ' + a.download, 'ok');
+        });
+        $('studio-console-drawer-toggle').addEventListener('click', () => {
+          const list = $('studio-console-log-list');
+          const chev = $('studio-console-chevron');
+          if (!list) return;
+          const open = list.classList.toggle('open');
+          if (chev) chev.textContent = open ? '▴' : '▾';
+        });
+        $('studio-console-fix-btn').addEventListener('click', () => {
+          const d = getActiveDocument();
+          const issues = StudioHtml.logs.filter((l) => l.level === 'error' || l.level === 'warn').map((l) => l.message).slice(-4).join(' | ');
+          if (!d || !issues) return;
+          sendMessage('Fix the runtime error in "' + (d.filename || d.title) + '": ' + issues + '. Output the complete fixed HTML inside <brief_html title="' + (d.title || 'Fixed App') + '" filename="' + (d.filename || 'app.html') + '" action="update">…</brief_html>.', 'chat');
+        });
+
+        // Docs Bottom Formatting Dock + Shared Ask Brief Bar (Desktop Only)
+        document.querySelectorAll('#doc-bottom-dock [data-doc-fmt]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const d = getActiveDocument();
+            if (!d || d.kind !== 'doc') return;
+            if (!State.docEditMode) { State.docEditMode = true; renderDocumentSplitPane(); }
+            const ta = $('doc-editor-textarea');
+            if (!ta) return;
+            const s = ta.selectionStart || 0;
+            const e = ta.selectionEnd || 0;
+            const sel = ta.value.slice(s, e) || 'Text';
+            const fmt = btn.getAttribute('data-doc-fmt');
+            const rep = fmt === 'h1' ? ('\n# ' + sel)
+              : (fmt === 'h2' ? ('\n## ' + sel)
+                : (fmt === 'bold' ? ('**' + sel + '**')
+                  : (fmt === 'italic' ? ('*' + sel + '*')
+                    : (fmt === 'list' ? ('\n- ' + sel)
+                      : (fmt === 'quote' ? ('\n> ' + sel) : ('\n```\n' + sel + '\n```\n'))))));
+            ta.value = ta.value.slice(0, s) + rep + ta.value.slice(e);
+            d.content = ta.value;
+            d.updatedAt = new Date().toISOString();
+            saveChatsNow();
+            ta.focus();
+          });
+        });
+        const openStudioAskBar = () => {
+          if (isAndroidMobileOrTablet()) return;
+          const bar = $('studio-ask-inline-bar');
+          const inp = $('studio-ask-input');
+          if (bar) bar.classList.add('open');
+          if (inp) { inp.value = ''; inp.focus(); }
+        };
+        $('doc-ask-brief-btn').addEventListener('click', openStudioAskBar);
+        $('slides-ask-brief-btn').addEventListener('click', openStudioAskBar);
+        $('design-ask-brief-btn').addEventListener('click', openStudioAskBar);
+        $('studio-ask-close-btn').addEventListener('click', () => {
+          const bar = $('studio-ask-inline-bar');
+          if (bar) bar.classList.remove('open');
+        });
+        const submitStudioAsk = () => {
+          const inp = $('studio-ask-input');
+          const q = inp ? String(inp.value || '').trim() : '';
+          const d = getActiveDocument();
+          if (!q || !d) return;
+          const bar = $('studio-ask-inline-bar');
+          if (bar) bar.classList.remove('open');
+          const tag = d.kind === 'slides' ? 'brief_slides' : (d.kind === 'design' ? 'brief_design' : 'brief_doc');
+          sendMessage('Update my active ' + (d.kind || 'doc') + ' titled "' + (d.title || 'Untitled') + '": ' + q + '\nReturn the complete updated result inside <' + tag + ' title="' + (d.title || 'Updated') + '" action="update">…</' + tag + '>.', 'chat');
+        };
+        $('studio-ask-send-btn').addEventListener('click', submitStudioAsk);
+        $('studio-ask-input').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); submitStudioAsk(); } });
+
+        // Projector Slides Controls
+        $('slides-prev-btn').addEventListener('click', () => {
+          const d = getActiveDocument();
+          if (!d || d.kind !== 'slides') return;
+          StudioSlides.index = Math.max(0, StudioSlides.index - 1);
+          renderSlidesStudio(d);
+        });
+        $('slides-next-btn').addEventListener('click', () => {
+          const d = getActiveDocument();
+          if (!d || d.kind !== 'slides' || !StudioSlides.data) return;
+          StudioSlides.index = Math.min(StudioSlides.data.slides.length - 1, StudioSlides.index + 1);
+          renderSlidesStudio(d);
+        });
+        $('slides-present-btn').addEventListener('click', () => {
+          $('doc-expand-btn').click();
+        });
+        $('slides-add-btn').addEventListener('click', () => {
+          const d = getActiveDocument();
+          if (!d || d.kind !== 'slides' || !StudioSlides.data) return;
+          StudioSlides.data.slides.push({ layout: 'bullets', badge: 'Slide ' + (StudioSlides.data.slides.length + 1), title: 'New Slide', bullets: ['Point one', 'Point two'] });
+          StudioSlides.index = StudioSlides.data.slides.length - 1;
+          saveSlidesDoc(d);
+          renderSlidesStudio(d);
+        });
+        document.querySelectorAll('#slides-starter-bar [data-slide-tpl]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const d = getActiveDocument();
+            if (!d || d.kind !== 'slides' || !StudioSlides.data) return;
+            const tpl = btn.getAttribute('data-slide-tpl');
+            const nextSlide = tpl === 'title'
+              ? { layout: 'title', badge: 'Section', title: 'Big Idea Title', subtitle: 'Supporting tagline goes here' }
+              : (tpl === 'split'
+                ? { layout: 'split', badge: 'Compare', title: 'Side-by-Side Comparison', leftTitle: 'Option A', leftText: 'Key advantages…', rightTitle: 'Option B', rightText: 'Key advantages…' }
+                : (tpl === 'blank'
+                  ? { layout: 'title', title: 'Clean Canvas Slide', subtitle: '' }
+                  : { layout: 'bullets', badge: 'Overview', title: 'Key Takeaways', bullets: ['Insight 1', 'Insight 2', 'Insight 3'] }));
+            StudioSlides.data.slides.push(nextSlide);
+            StudioSlides.index = StudioSlides.data.slides.length - 1;
+            saveSlidesDoc(d);
+            renderSlidesStudio(d);
+          });
+        });
+        $('slides-dup-btn').addEventListener('click', () => {
+          const d = getActiveDocument();
+          if (!d || d.kind !== 'slides' || !StudioSlides.data) return;
+          const copy = JSON.parse(JSON.stringify(StudioSlides.data.slides[StudioSlides.index] || {}));
+          StudioSlides.data.slides.splice(StudioSlides.index + 1, 0, copy);
+          StudioSlides.index++;
+          saveSlidesDoc(d);
+          renderSlidesStudio(d);
+        });
+        $('slides-del-btn').addEventListener('click', () => {
+          const d = getActiveDocument();
+          if (!d || d.kind !== 'slides' || !StudioSlides.data || StudioSlides.data.slides.length <= 1) return;
+          StudioSlides.data.slides.splice(StudioSlides.index, 1);
+          StudioSlides.index = Math.max(0, StudioSlides.index - 1);
+          saveSlidesDoc(d);
+          renderSlidesStudio(d);
+        });
+        $('slides-export-btn').addEventListener('click', () => {
+          const d = getActiveDocument();
+          if (!d || d.kind !== 'slides' || !StudioSlides.data) return;
+          const deckHtml = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + escapeHtml(d.title || 'Brief Slides') + '</title><style>body{margin:0;background:#0b0f19;color:#f8fafc;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh}.s{width:min(92vw,960px);aspect-ratio:16/9;background:#141a29;border-radius:18px;padding:48px;box-sizing:border-box;box-shadow:0 30px 90px #000}button{position:fixed;bottom:24px;padding:10px 18px;border-radius:10px;border:none;background:#f59e0b;color:#111;font-weight:700;cursor:pointer}[data-nav="p"]{left:24px}[data-nav="n"]{right:24px}</style></head><body><div class="s"></div><button data-nav="p">Prev</button><button data-nav="n">Next</button><script>const D=' + JSON.stringify(StudioSlides.data.slides).replace(/</g, '\\u003c') + ';let i=0;function r(){const x=D[i];document.querySelector(".s").innerHTML="<h1>"+(x.title||"")+"</h1><p>"+(x.subtitle||"")+"</p>"+(x.bullets?"<ul>"+x.bullets.map(b=>"<li>"+b+"</li>").join("")+"</ul>":"");}document.querySelector("[data-nav=p]").onclick=()=>{i=Math.max(0,i-1);r()};document.querySelector("[data-nav=n]").onclick=()=>{i=Math.min(D.length-1,i+1);r()};r();<\/script></body></html>';
+          const blob = new Blob([deckHtml], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = (d.title || 'brief-slides').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.html';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Exported interactive Slides HTML.', 'ok');
+        });
+        document.addEventListener('keydown', (ev) => {
+          const d = getActiveDocument();
+          if (!d || d.kind !== 'slides') return;
+          if (document.activeElement && (document.activeElement.isContentEditable || /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))) return;
+          if (ev.key === 'ArrowRight') { $('slides-next-btn').click(); }
+          else if (ev.key === 'ArrowLeft') { $('slides-prev-btn').click(); }
+        });
+
+        // Interactive Canvas Design Camera Pan/Zoom + Tool Dock Controls
+        const designVp = $('design-viewport');
+        if (designVp) {
+          designVp.addEventListener('wheel', (ev) => {
+            ev.preventDefault();
+            const factor = ev.deltaY < 0 ? 1.1 : 0.91;
+            StudioDesign.zoom = Math.max(0.22, Math.min(2.2, StudioDesign.zoom * factor));
+            applyDesignCameraTransform();
+          }, { passive: false });
+          designVp.addEventListener('pointerdown', (ev) => {
+            if (StudioDesign.tool !== 'hand' && !isAndroidMobileOrTablet() && ev.target.closest('.design-el-node')) return;
+            designVp.classList.add('panning');
+            const sx = ev.clientX, sy = ev.clientY, cx = StudioDesign.camX, cy = StudioDesign.camY;
+            const onMove = (mv) => {
+              StudioDesign.camX = cx + (mv.clientX - sx);
+              StudioDesign.camY = cy + (mv.clientY - sy);
+              applyDesignCameraTransform();
+            };
+            const onUp = () => {
+              designVp.classList.remove('panning');
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+          });
+        }
+        $('design-tool-hand').addEventListener('click', () => { StudioDesign.tool = 'hand'; renderDesignStudio(getActiveDocument(), false); });
+        $('design-tool-select').addEventListener('click', () => { StudioDesign.tool = 'select'; renderDesignStudio(getActiveDocument(), false); });
+        $('design-zoom-in').addEventListener('click', () => { StudioDesign.zoom = Math.min(2.2, StudioDesign.zoom * 1.18); applyDesignCameraTransform(); });
+        $('design-zoom-out').addEventListener('click', () => { StudioDesign.zoom = Math.max(0.22, StudioDesign.zoom / 1.18); applyDesignCameraTransform(); });
+        $('design-zoom-fit').addEventListener('click', () => fitDesignCamera());
+        $('design-export-svg').addEventListener('click', () => exportDesignAsSvg(getActiveDocument()));
+        document.querySelectorAll('#design-artboard-presets [data-artboard]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const d = getActiveDocument();
+            if (!d || d.kind !== 'design' || !StudioDesign.data) return;
+            const preset = btn.getAttribute('data-artboard');
+            StudioDesign.data.artboard = preset === 'phone'
+              ? { name: 'Phone', width: 420, height: 820, bg: '#0c1222' }
+              : (preset === 'square'
+                ? { name: 'Square', width: 900, height: 900, bg: '#0c1222' }
+                : { name: 'Desktop', width: 1080, height: 640, bg: '#0c1222' });
+            saveDesignDoc(d);
+            renderDesignStudio(d, true);
+          });
+        });
+        const addDesignElement = (el) => {
+          const d = getActiveDocument();
+          if (!d || d.kind !== 'design' || !StudioDesign.data) return;
+          el.id = 'el_' + Date.now().toString(36);
+          StudioDesign.data.elements.push(el);
+          StudioDesign.selectedId = el.id;
+          StudioDesign.tool = 'select';
+          saveDesignDoc(d);
+          renderDesignStudio(d, false);
+        };
+        $('design-add-text').addEventListener('click', () => addDesignElement({ type: 'text', x: 140, y: 140, w: 380, h: 64, color: '#f8fafc', text: 'Double-click to edit text', fontSize: 28, bold: true }));
+        $('design-add-rect').addEventListener('click', () => addDesignElement({ type: 'card', x: 180, y: 200, w: 300, h: 180, fill: '#1e293b', stroke: '#60a5fa', color: '#e2e8f0', title: 'New Card', text: 'Drag to move or double-click text', radius: 18 }));
+        $('design-add-circle').addEventListener('click', () => addDesignElement({ type: 'circle', x: 320, y: 220, w: 160, h: 160, fill: '#7c3aed', stroke: '#c4b5fd', radius: 999 }));
+        $('design-color-cycle').addEventListener('click', () => {
+          const d = getActiveDocument();
+          if (!d || d.kind !== 'design' || !StudioDesign.data || !StudioDesign.selectedId) return;
+          const el = StudioDesign.data.elements.find((x) => x.id === StudioDesign.selectedId);
+          if (!el) return;
+          const palette = ['#2563eb', '#7c3aed', '#f59e0b', '#10b981', '#ec4899', '#1e293b'];
+          const curIdx = palette.indexOf(el.fill || el.color || '');
+          const nextColor = palette[(curIdx + 1) % palette.length];
+          if (el.type === 'text') el.color = nextColor; else el.fill = nextColor;
+          saveDesignDoc(d);
+          renderDesignStudio(d, false);
+        });
+        $('design-del-el').addEventListener('click', () => {
+          const d = getActiveDocument();
+          if (!d || d.kind !== 'design' || !StudioDesign.data || !StudioDesign.selectedId) return;
+          StudioDesign.data.elements = StudioDesign.data.elements.filter((x) => x.id !== StudioDesign.selectedId);
+          StudioDesign.selectedId = '';
+          saveDesignDoc(d);
+          renderDesignStudio(d, false);
+        });
         $('doc-mode-preview-btn').addEventListener('click', () => {
           State.docEditMode = false;
           renderDocumentSplitPane();
@@ -25457,7 +27446,7 @@
             streamShown = streamTarget.slice(0, streamShown.length + take);
             msg.text = streamShown;
             if (chat.id === State.activeChatId) {
-              if (msg.text && (msg.text.includes('<brief_doc') || msg.text.includes('<brief_3d'))) {
+              if (msg.text && hasAnyBriefArtifactTag(msg.text)) {
                 try { syncChatDocumentFromMessage(chat, msg, true); } catch (_) {}
               }
               const prose = document.querySelector('[data-msg-id="' + msg.id + '"] .msg-prose');
@@ -25751,7 +27740,7 @@
           State.usage = data.usage || State.usage;
           State.log = Array.isArray(data.log) ? data.log : [];
 
-          State.workspaceTab = State.settings.permissionMode === 'chat' ? 'chat' : 'work';
+          State.workspaceTab = 'chat';
 
           $('gate-storage-info').textContent = State.keyBackend;
           const winInputOk = State.diagnostics && Array.isArray(State.diagnostics.checks) && State.diagnostics.checks.some((c) => c.id === 'win-input' && c.status === 'granted');
@@ -27351,7 +29340,7 @@
                         } else {
                           webAudioPlayed = true;
                         }
-                      }, 350);
+                      }, 1800);
                       src.onended = () => {
                         webAudioPlayed = true;
                         done(false);
@@ -27408,7 +29397,7 @@
                       try { aud.pause(); aud.src = ''; } catch (_) {}
                       done(false, new Error('html-audio-stalled'));
                     }
-                  }, 700);
+                  }, 2800);
                   aud.onended = () => {
                     playedBlobAudio = true;
                     done(false);
@@ -27458,12 +29447,15 @@
         }
         if (!isSpeechStillAllowed()) { triggerReveal(estSpeechMs); return; }
         const langPrefix = langHint.slice(0, 2).toLowerCase();
-        const blockedVoiceRe = /google|naayf|samsung|android|espeak|zira|david|desktop|mark|richard|hazel/i;
+        const blockedVoiceRe = /google|naayf|samsung|android|espeak/i;
         const cleanMatching = voices.filter((v) => (
           v.lang &&
           v.lang.toLowerCase().startsWith(langPrefix) &&
           !blockedVoiceRe.test(String(v.name || ''))
-        ));
+        )).sort((a, b) => {
+          const score = (n) => (/online.*natural|neural/i.test(n) ? 3 : (/aria|guy|jenny|sonia|ryan|libby|sara|hamed/i.test(n) ? 2 : (/david|zira|mark|desktop/i.test(n) ? 0 : 1)));
+          return score(String(b.name || '')) - score(String(a.name || ''));
+        });
         const softLangMatching = voices.filter((v) => (
           v.lang &&
           v.lang.toLowerCase().startsWith(langPrefix) &&
@@ -27933,8 +29925,8 @@
                 clearTimeout(webSpeechTimer);
                 const runWebSpeechCommit = () => {
                   if (LiveState.phase === 'speaking' || Date.now() < (LiveState.speakingUntilTs || 0)) return;
-                  if (LiveState.hadSpeechInUtterance && (Date.now() - (LiveState.lastSpeechAt || 0) < 1800)) {
-                    webSpeechTimer = setTimeout(runWebSpeechCommit, 1100);
+                  if (LiveState.hadSpeechInUtterance && (Date.now() - (LiveState.lastSpeechAt || 0) < 850)) {
+                    webSpeechTimer = setTimeout(runWebSpeechCommit, 650);
                     return;
                   }
                   const finalSpoken = normalizeVoiceTranscript(LiveState.liveCommittedText || disp);
@@ -27950,7 +29942,7 @@
                   stopLiveMicrophoneLoop();
                   sendLiveUserTurn(finalSpoken);
                 };
-                webSpeechTimer = setTimeout(runWebSpeechCommit, 2400);
+                webSpeechTimer = setTimeout(runWebSpeechCommit, 1150);
               }
             };
             lrec.onerror = () => {};
@@ -28076,10 +30068,11 @@
                   .catch(() => {})
                   .finally(() => { LiveState._previewInFlight = false; });
               }
-              if (LiveState.micChunks.length >= 140 || (now - LiveState.lastSpeechAt > 2400 && LiveState.micChunks.length >= 4)) {
-                const isChunkRollover = LiveState.micChunks.length >= 140 && (now - LiveState.lastSpeechAt <= 2400);
+              if (LiveState.micChunks.length >= 140 || (now - LiveState.lastSpeechAt > 1450 && LiveState.micChunks.length >= 4)) {
+                const isChunkRollover = LiveState.micChunks.length >= 140 && (now - LiveState.lastSpeechAt <= 1450);
                 const chunksToSend = LiveState.micChunks.splice(0);
-                const interimFallback = (isCleanSpokenTranscript(LiveState.liveInterimText) && !isBriefSelfEcho(LiveState.liveInterimText)) ? LiveState.liveInterimText : '';
+                const committedSnapshot = (isCleanSpokenTranscript(LiveState.liveCommittedText) && !isBriefSelfEcho(LiveState.liveCommittedText)) ? LiveState.liveCommittedText : '';
+                const interimFallback = (isCleanSpokenTranscript(LiveState.liveInterimText) && !isBriefSelfEcho(LiveState.liveInterimText)) ? LiveState.liveInterimText : committedSnapshot;
                 if (!isChunkRollover) {
                   LiveState.hadSpeechInUtterance = false;
                   LiveState._speechStreak = 0;
@@ -28093,7 +30086,7 @@
                       if (LiveState.phase === 'speaking' || Date.now() < (LiveState.speakingUntilTs || 0)) return;
                       const rawFin = (r && r.ok && r.text && r.text.trim()) ? r.text.trim() : '';
                       const segTxt = (isCleanSpokenTranscript(rawFin) && !isBriefSelfEcho(rawFin)) ? rawFin : interimFallback;
-                      const finalTxt = mergeVoiceTranscript(LiveState.liveCommittedText || '', segTxt);
+                      const finalTxt = mergeVoiceTranscript(LiveState.liveCommittedText || committedSnapshot || '', segTxt);
                       if (finalTxt && isBriefSelfEcho(finalTxt)) return;
                       if (isChunkRollover) {
                         if (finalTxt && LiveState.active) {
@@ -28114,7 +30107,7 @@
                           stopLiveMicrophoneLoop();
                           sendLiveUserTurn(finalTxt);
                         }
-                      } else if (r && !r.ok && (r.needsSttKey || r.sttApiError) && LiveState.active) {
+                      } else if (r && !r.ok && (r.needsSttKey || r.sttApiError) && LiveState.active && !LiveState.sendingTurn) {
                         const tb = $('live-type-bar');
                         const ti = $('live-type-input');
                         if (tb) tb.classList.add('visible');
@@ -28125,10 +30118,11 @@
                         showLiveCaption(LiveState.lastResponseText || '', false);
                       }
                     }).catch(() => {
-                      if (!isChunkRollover && interimFallback && LiveState.active && !LiveState.sendingTurn) {
+                      const rescued = mergeVoiceTranscript(LiveState.liveCommittedText || committedSnapshot || '', interimFallback || '');
+                      if (!isChunkRollover && rescued && LiveState.active && !LiveState.sendingTurn) {
                         LiveState.liveCommittedText = '';
                         stopLiveMicrophoneLoop();
-                        sendLiveUserTurn(interimFallback);
+                        sendLiveUserTurn(rescued);
                       } else if (LiveState.active && !LiveState.sendingTurn) {
                         showLiveCaption(LiveState.lastResponseText || '', false);
                       }
