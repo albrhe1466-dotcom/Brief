@@ -81,11 +81,12 @@ let liveHighlightClearTimer = null;
 function redactSecrets(input) {
   if (typeof input === 'string') {
     return input
-      .replace(/\b(AIza[0-9A-Za-z_-]{16,})\b/g, 'AIza••••[COVERED]••••')
-      .replace(/\b(AQ\.[0-9A-Za-z_.~-]{16,})\b/g, 'AQ.••••[COVERED]••••')
-      .replace(/\b(sk-ant-[0-9A-Za-z_-]{12,})\b/g, 'sk-ant-••••[COVERED]••••')
-      .replace(/\b(sk-or-[0-9A-Za-z_-]{12,})\b/g, 'sk-or-••••[COVERED]••••')
-      .replace(/\b(sk-(?:proj-|live-|svcacct-)?[0-9A-Za-z_-]{18,})\b/g, 'sk-••••[COVERED]••••')
+      .replace(/\b(AIza[0-9A-Za-z_-]{12,})\b/g, 'AIza••••[COVERED]••••')
+      .replace(/\b(AQ\.[0-9A-Za-z_.~-]{12,})\b/g, 'AQ.••••[COVERED]••••')
+      .replace(/\b(sk-ant-[0-9A-Za-z_-]{10,})\b/g, 'sk-ant-••••[COVERED]••••')
+      .replace(/\b(sk-or-[0-9A-Za-z_-]{10,})\b/g, 'sk-or-••••[COVERED]••••')
+      .replace(/\b(sk-(?:proj-|live-|svcacct-|test-)?[0-9A-Za-z_-]{12,})\b/g, 'sk-••••[COVERED]••••')
+      .replace(/\b(Bearer\s+[0-9A-Za-z_.~+/=-]{16,})\b/gi, 'Bearer ••••[COVERED]••••')
       .replace(/\b(re_[0-9A-Za-z_-]{14,})\b/g, 're_••••[COVERED]••••');
   }
   if (Array.isArray(input)) return input.map(redactSecrets);
@@ -1089,7 +1090,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 262,
+      buildNumber: 263,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1252,7 +1253,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -2333,7 +2334,7 @@ function setupIpc() {
         show: false,
         width: 900,
         height: 1200,
-        webPreferences: { sandbox: true, contextIsolation: true }
+        webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, webviewTag: false }
       });
       await win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(printHtml));
       await new Promise((r) => setTimeout(r, 140));
@@ -3458,6 +3459,13 @@ app.on('second-instance', () => {
     mainWindow.show();
     mainWindow.focus();
   }
+});
+
+app.on('web-contents-created', (_e, wc) => {
+  try {
+    wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+    wc.on('will-attach-webview', (ev) => ev.preventDefault());
+  } catch (_) {}
 });
 
 app.whenReady().then(async () => {

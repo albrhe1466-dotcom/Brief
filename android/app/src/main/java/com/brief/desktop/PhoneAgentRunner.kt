@@ -348,6 +348,7 @@ class PhoneAgentRunner(
         var prematureFinishNudges = 0
         var stillLoadingNudges = 0
         var permissionGrantsCount = 0
+        var consecutiveTapOnEditable = 0
         var lastRepeatedSig = ""
         var sameSigStreak = 0
 
@@ -675,6 +676,19 @@ class PhoneAgentRunner(
                         openedExternalAppThisTurn = true
                     }
 
+                    if (tc.name == "type_text") {
+                        consecutiveTapOnEditable = 0
+                    } else if (tc.name in setOf("tap", "tap_element")) {
+                        val accTap = BriefAccessibilityService.instance
+                        if (accTap != null && accTap.findFocusedOrFirstEditable() != null && accTap.isSoftKeyboardVisible()) {
+                            consecutiveTapOnEditable++
+                        } else {
+                            consecutiveTapOnEditable = 0
+                        }
+                    } else {
+                        consecutiveTapOnEditable = 0
+                    }
+
                     // Capture a fresh live 150f settled frame right after the LAST action in the batch (or after opening an app) so multi-button tapping moves immediately to the next button!
                     val isLastInBatch = (tc === res.toolCalls.lastOrNull())
                     val accAfter = BriefAccessibilityService.instance
@@ -714,11 +728,15 @@ class PhoneAgentRunner(
                 val latestUi = if (workMode && accEnd != null) accEnd.readScreenElements(150) else null
 
                 history.add(ConversationTurn(role = "tool_results", toolResults = results))
+                val typeNowNudge = if (workMode && consecutiveTapOnEditable >= 2) {
+                    "\n[TYPE NOW] A text field is focused — call type_text with the full query and submit=true."
+                } else ""
                 if (latestFrame != null || latestUi != null) {
                     history.add(
                         ConversationTurn(
                             role = "user",
                             text = "[Live 150f Screen Updated After Step $step — verify visually whether the full goal (\"$prompt\") is 100% done; if more steps remain, execute the next action immediately!]" +
+                                typeNowNudge +
                                 formatUiSnapshotForAi(latestUi),
                             imageBase64 = latestFrame?.calibratedAiBase64
                         )
@@ -924,14 +942,31 @@ class PhoneAgentRunner(
             "tap_element" -> {
                 val acc = BriefAccessibilityService.instance
                     ?: return JSONObject().put("error", "Accessibility Service is off.").toString()
-                val (ok, msg) = acc.tapElementByLabel(a.optString("label"))
+                val lbl = a.optString("label")
+                if (acc.isLabelSoftKeyboardKey(lbl)) {
+                    return JSONObject()
+                        .put("ok", false)
+                        .put("blocked", true)
+                        .put("error", "Do NOT tap on-screen keyboard keys. Call type_text({\"text\":\"...\",\"submit\":true}) to type directly.")
+                        .toString()
+                }
+                val (ok, msg) = acc.tapElementByLabel(lbl)
                 delay(280L)
                 JSONObject().put("ok", ok).put("detail", msg).toString()
             }
             "tap" -> {
                 val acc = BriefAccessibilityService.instance
                     ?: return JSONObject().put("error", "Accessibility Service is off.").toString()
-                val ok = acc.tapNormalized(a.optDouble("x", 500.0), a.optDouble("y", 500.0), a.optBoolean("longPress", false))
+                val nx = a.optDouble("x", 500.0)
+                val ny = a.optDouble("y", 500.0)
+                if (acc.isNormalizedPointOnSoftKeyboardKey(nx, ny)) {
+                    return JSONObject()
+                        .put("ok", false)
+                        .put("blocked", true)
+                        .put("error", "Do NOT tap on-screen keyboard keys. Call type_text({\"text\":\"...\",\"submit\":true}) to type directly.")
+                        .toString()
+                }
+                val ok = acc.tapNormalized(nx, ny, a.optBoolean("longPress", false))
                 delay(280L)
                 JSONObject().put("ok", ok).toString()
             }
@@ -1014,6 +1049,7 @@ CRITICAL EXECUTION RULES (BE SMART, SELF-RELIANT, THOROUGH & NEVER QUIT EARLY):
 1. VERIFY THE REAL VIDEO, REAL SOURCE & PERFECT QUALITY (CLAUDE CODE / CODEX STANDARD): Never stop right after opening an app or clicking an ad/wrong result! Always verify that you opened the REAL requested video, official channel, or real primary source (check the channel handle/name, title, timestamp, and real playback/content), and if code or output isn't working perfectly, keep refining and testing until it works flawlessly and impressively!
    - Example ("open YouTube, search MrBeast, open his latest video/Short"): call `open_app({"name": "YouTube"})` -> tap Search -> `type_text({"text": "MrBeast", "submit": true})` -> verify the official channel row (`@MrBeast`, NOT an ad or reupload) -> tap Videos/Shorts -> confirm the newest upload timestamp -> open & verify playback!
 2. DIRECT REGULAR KEYBOARD TYPING (JUST LIKE WINDOWS & LINUX — ZERO TOUCH-KEYBOARD STRUGGLE!):
+   - If a text field is focused or the keyboard is open, your NEXT action MUST be `type_text` — never tap letters.
    - Do NOT poke individual on-screen touch keyboard letters! Brief uses direct regular keyboard input on Android just like Windows and Linux: simply tap/focus the search or text box (or let `type_text` focus it) and call `type_text({"text": "...", "submit": true})` to type cleanly and press Enter/Search automatically!
    - If the app didn't submit immediately after `type_text`, call `press_enter({})` or tap the matching search result/suggestion cleanly.
 3. PREFER PRECISION: Use the `[Live 150-Node Interactive UI Map]` coordinates or `tap_element` whenever a button/tab/channel has a clear label, and use the calibrated `0..1000` screenshot grid for visual icons/thumbnails/avatars.

@@ -1,37 +1,37 @@
 {
-  "version": "2.3.1",
-  "build": 262,
-  "releasedAt": "2026-12-09",
+  "version": "2.3.2",
+  "build": 263,
+  "releasedAt": "2026-12-11",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.1/Brief-Android-v2.3.1.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.1/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.1/Brief-Linux-x64.deb",
-  "headline": "Brief v2.3.1",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.2/Brief-Android-v2.3.2.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.2/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.2/Brief-Linux-x64.deb",
+  "headline": "Brief v2.3.2",
   "bullets": [
-    "New Slides & Design Powers + Artifacts Studio: Brief now builds live sandboxed HTML apps with Red/Yellow/Green console logs, interactive Projector Slides (Next/Prev), and Canvas Designs with camera pan & zoom — plus Desktop multi-tab Docs/Slides/Design Studio with Ask Brief.",
-    "Read Aloud Button (Between Copy & Like): Click, hover-point, or long-press the speaker icon on any assistant message to hear it read aloud in your selected Brief voice.",
-    "Zero DuckDuckGo & Clean Background Chat: Removes all remaining DuckDuckGo search sources on Windows, Linux & Android and keeps Chat mode cleanly focused on background research & creation.",
-    "Voice Playback, Windows Live Mic & Security Upgrade: Fixes silent voice fallbacks across Windows & Android, speeds up Windows Live mic commits, enforces strict iframe sandboxing, and adds bold spring animations."
+    "Brief's Own Android Mic: Removes the Google system chime when recording on Android — Chat, Voice Memo, Live, and Live Work now use Brief's own silent listening with our animated visuals.",
+    "Android Agent Types Like Desktop: Brief now types directly into search and text fields on Android (like Windows & Linux) instead of tapping keyboard keys.",
+    "Sleek Fade & Slide Animations: New fluid fade-slide transitions for buttons, panels, modals, and menus.",
+    "Major Security Upgrade: Hardened WebView & window sandboxing, stricter navigation blocking, and stronger API key redaction."
   ],
   "photos": [
     {
       "src": "assets/news-v227-account-echo.svg",
-      "tag": "Artifacts",
-      "title": "Artifacts & Live Preview",
-      "caption": "Sandboxed HTML preview, Red/Yellow/Green console log, 1-click Fix with Brief & Read Aloud."
+      "tag": "Voice",
+      "title": "Brief's Own Android Mic",
+      "caption": "Silences the Google listening chime across Chat, Voice Memo, Live & Live Work."
     },
     {
       "src": "assets/news-v227-eye-surgery.svg",
-      "tag": "Studio",
-      "title": "Slides & Design Power",
-      "caption": "Interactive projector slides, infinite canvas camera pan/zoom & multi-tab Desktop Studio."
+      "tag": "Agent",
+      "title": "Android Agent Types Like Desktop",
+      "caption": "Types directly into search & text inputs instead of tapping keyboard keys."
     },
     {
       "src": "assets/news-v227-oauth-welcome.svg",
-      "tag": "Voice",
-      "title": "Voice, Live Mic & Clean Chat",
-      "caption": "Fixed Windows & Android voice playback, Live mic commits, zero DuckDuckGo & bold spring motion."
+      "tag": "Security",
+      "title": "Fade-Slide Motion & Hardened Vault",
+      "caption": "Fluid fade-slide transitions, hardened WebView/Electron sandboxing & key redaction."
     }
   ]
 }

@@ -540,13 +540,13 @@ class BriefAccessibilityService : AccessibilityService() {
     }
 
     private fun activeAppRoot(): AccessibilityNodeInfo? {
-        // Prefer the interactive window that is NOT Brief's own overlay!
+        // Prefer the interactive foreground app window (excluding Brief overlay AND soft keyboard IME!)
         val winList = runCatching { windows }.getOrNull()
         if (!winList.isNullOrEmpty()) {
             for (win in winList) {
                 val r = win.root ?: continue
                 val pkg = r.packageName?.toString().orEmpty()
-                if (pkg.isNotEmpty() && pkg != packageName && pkg != "com.android.systemui") {
+                if (pkg.isNotEmpty() && pkg != packageName && pkg != "com.android.systemui" && !isImeWindow(win, r)) {
                     return r
                 }
             }
@@ -558,7 +558,7 @@ class BriefAccessibilityService : AccessibilityService() {
         return fallback
     }
 
-    private fun findFocusedOrFirstEditable(): AccessibilityNodeInfo? {
+    fun findFocusedOrFirstEditable(): AccessibilityNodeInfo? {
         val root = activeAppRoot() ?: return null
         val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
         if (focused != null && focused.isEditable) return focused
@@ -781,9 +781,8 @@ class BriefAccessibilityService : AccessibilityService() {
         return (imeSent || enterBtn != null) to "submitted Enter/Search"
     }
 
-    private fun isImeWindow(win: AccessibilityWindowInfo, root: AccessibilityNodeInfo): Boolean {
-        if (win.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD) return true
-        val pkg = root.packageName?.toString()?.lowercase().orEmpty()
+    private fun isImePackageName(pkgRaw: String?): Boolean {
+        val pkg = pkgRaw?.lowercase().orEmpty()
         return pkg.contains("inputmethod") ||
             pkg.contains("keyboard") ||
             pkg.contains("honeyboard") || // Samsung One UI
@@ -794,6 +793,70 @@ class BriefAccessibilityService : AccessibilityService() {
             pkg.contains("oplus") ||      // Oppo / Realme / OnePlus ColorOS IME
             pkg.contains("coloros") ||
             pkg.contains("latin")         // Gboard / AOSP
+    }
+
+    private fun isImeWindow(win: AccessibilityWindowInfo, root: AccessibilityNodeInfo): Boolean {
+        if (win.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD) return true
+        return isImePackageName(root.packageName?.toString())
+    }
+
+    fun isSoftKeyboardVisible(): Boolean {
+        val (screenW, _) = DisplayUtils.getRealScreenSize(this)
+        val winList = runCatching { windows }.getOrNull().orEmpty()
+        val minH = (48 * resources.displayMetrics.density).toInt()
+        for (win in winList) {
+            val root = win.root ?: continue
+            if (!isImeWindow(win, root)) continue
+            val wb = Rect()
+            win.getBoundsInScreen(wb)
+            if (wb.width() > screenW / 3 && wb.height() > minH) return true
+        }
+        return false
+    }
+
+    fun isPointOnSoftKeyboardKey(px: Float, py: Float): Boolean {
+        val (screenW, _) = DisplayUtils.getRealScreenSize(this)
+        val winList = runCatching { windows }.getOrNull().orEmpty()
+        val minH = (48 * resources.displayMetrics.density).toInt()
+        for (win in winList) {
+            val root = win.root ?: continue
+            if (!isImeWindow(win, root)) continue
+            val wb = Rect()
+            win.getBoundsInScreen(wb)
+            if (wb.width() <= screenW / 3 || wb.height() <= minH) continue
+            if (wb.contains(px.toInt(), py.toInt())) {
+                val enterTarget = findLiveEnterOrSearchButton(220)
+                if (enterTarget != null) {
+                    val dx = px - enterTarget.x
+                    val dy = py - enterTarget.y
+                    val tol = 44f * resources.displayMetrics.density
+                    if ((dx * dx + dy * dy) <= tol * tol) return false
+                }
+                return true
+            }
+        }
+        return false
+    }
+
+    fun isNormalizedPointOnSoftKeyboardKey(nx: Double, ny: Double): Boolean {
+        val (w, h) = DisplayUtils.getRealScreenSize(this)
+        val px = DisplayUtils.normToPx(nx, w)
+        val py = DisplayUtils.normToPx(ny, h)
+        return isPointOnSoftKeyboardKey(px, py)
+    }
+
+    fun isLabelSoftKeyboardKey(label: String): Boolean {
+        val clean = label.trim()
+        if (clean.isEmpty()) return false
+        if (Regex("^(?:\\[KEYBOARD_ENTER_KEY\\]\\s*)?(?:enter|search|go|send|done|submit|return|next|إرسال|بحث|تم)$", RegexOption.IGNORE_CASE).containsMatchIn(clean)) {
+            return false
+        }
+        if (clean.length == 1 && isSoftKeyboardVisible()) return true
+        if (!isSoftKeyboardVisible()) return false
+        val low = clean.lowercase()
+        if (low == "space" || low == "shift" || low == "backspace" || low == "delete" || low == "symbols") return true
+        val keys = collectSoftKeyboardKeys()
+        return keys.containsKey(low)
     }
 
     private fun findLiveEnterOrSearchButton(inputBottomPx: Int): ActionTarget? {
@@ -1186,7 +1249,8 @@ class BriefAccessibilityService : AccessibilityService() {
         depth: Int
     ) {
         if (node == null || depth > 28 || out.size >= maxElements) return
-        if (node.packageName?.toString() == packageName) return
+        val pkg = node.packageName?.toString()
+        if (pkg == packageName || isImePackageName(pkg)) return
         if (node.isVisibleToUser) {
             val txt = node.text?.toString()?.trim().orEmpty()
             val desc = node.contentDescription?.toString()?.trim().orEmpty()

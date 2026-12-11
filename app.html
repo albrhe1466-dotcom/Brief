@@ -11578,19 +11578,82 @@
     .mode-seg-btn:active {
       transform: scale(0.95) !important;
     }
-    .modal-box.open {
-      animation: briefModalSpring 0.30s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-    @keyframes briefModalSpring {
-      0% { opacity: 0; transform: translateY(18px) scale(0.96); filter: blur(4px); }
+    @keyframes briefFadeSlideIn {
+      0% { opacity: 0; transform: translateY(14px) scale(0.985); filter: blur(6px); }
       100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
     }
-    .msg-row {
-      animation: briefMsgArrive 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    @keyframes briefFadeSlideOut {
+      0% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+      100% { opacity: 0; transform: translateY(10px) scale(0.975); filter: blur(5px); }
     }
-    @keyframes briefMsgArrive {
-      0% { opacity: 0; transform: translateY(10px); }
-      100% { opacity: 1; transform: translateY(0); }
+    button:active {
+      transform: scale(0.97);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .header-pill-btn {
+      position: relative;
+      overflow: hidden;
+    }
+    .header-pill-btn::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.16) 50%, transparent 80%);
+      transform: translateX(-120%);
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .header-pill-btn:hover::after {
+      transform: translateX(120%);
+    }
+    .modal-box.open {
+      animation: briefFadeSlideIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .modal-box.closing {
+      display: flex !important;
+      animation: briefFadeSlideOut 0.24s cubic-bezier(0.4, 0, 1, 1) both !important;
+      pointer-events: none;
+    }
+    .popover-menu.open,
+    .doc-dl-menu.open,
+    .composer-popover.open {
+      animation: briefFadeSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #view-chat.active,
+    #view-welcome.active,
+    .settings-panel.active {
+      animation: briefFadeSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .sb-chat-item,
+    .claude-nav-row,
+    .settings-nav-item {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+    .sb-chat-item:hover {
+      transform: translateX(3px);
+    }
+    #toast-container .toast {
+      animation: briefFadeSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .msg-row {
+      animation: briefFadeSlideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .msg-actions > * {
+      animation: briefFadeSlideIn 0.30s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .msg-actions > *:nth-child(1) { animation-delay: 0.02s; }
+    .msg-actions > *:nth-child(2) { animation-delay: 0.05s; }
+    .msg-actions > *:nth-child(3) { animation-delay: 0.08s; }
+    .msg-actions > *:nth-child(4) { animation-delay: 0.11s; }
+    .msg-actions > *:nth-child(5) { animation-delay: 0.14s; }
+    .msg-actions > *:nth-child(6) { animation-delay: 0.17s; }
+    .msg-actions > *:nth-child(7) { animation-delay: 0.20s; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
     }
     #live-mode-screen {
       background:
@@ -11933,7 +11996,7 @@
             <span>Studio</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.3.1">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.3.2">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -13516,7 +13579,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.3.1</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.3.2</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -13527,7 +13590,7 @@
               Brief
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.3.1</strong>
+              <strong>v2.3.2</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -13540,24 +13603,24 @@
           <button class="news-photo-card" type="button" data-news-src="assets/news-v227-account-echo.svg" data-news-caption="Live">
             <img class="news-photo-thumb" src="assets/news-v227-account-echo.svg" alt="Live">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Artifacts &amp; Live Preview</div>
-              <div class="news-photo-sub">Sandboxed HTML preview, Red/Yellow/Green console log, 1-click Fix with Brief &amp; Read Aloud.</div>
+              <div class="news-photo-title">Brief's Own Android Mic</div>
+              <div class="news-photo-sub">Silences the Google listening chime across Chat, Voice Memo, Live &amp; Live Work.</div>
             </div>
           </button>
 
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-eye-surgery.svg" data-news-caption="Slides &amp; Design">
-            <img class="news-photo-thumb" src="assets/news-v227-eye-surgery.svg" alt="Slides &amp; Design">
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-eye-surgery.svg" data-news-caption="Direct Android Typing">
+            <img class="news-photo-thumb" src="assets/news-v227-eye-surgery.svg" alt="Direct Android Typing">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Slides &amp; Design Power</div>
-              <div class="news-photo-sub">Interactive projector slides, infinite canvas camera pan/zoom &amp; multi-tab Desktop Studio.</div>
+              <div class="news-photo-title">Android Agent Types Like Desktop</div>
+              <div class="news-photo-sub">Types directly into search &amp; text inputs instead of tapping keyboard keys.</div>
             </div>
           </button>
 
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-oauth-welcome.svg" data-news-caption="Voice &amp; Search">
-            <img class="news-photo-thumb" src="assets/news-v227-oauth-welcome.svg" alt="Voice &amp; Search">
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-oauth-welcome.svg" data-news-caption="Motion &amp; Security">
+            <img class="news-photo-thumb" src="assets/news-v227-oauth-welcome.svg" alt="Motion &amp; Security">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Voice, Live Mic &amp; Clean Chat</div>
-              <div class="news-photo-sub">Fixed Windows &amp; Android voice playback, Live mic commits, zero DuckDuckGo &amp; bold spring motion.</div>
+              <div class="news-photo-title">Fade-Slide Motion &amp; Hardened Vault</div>
+              <div class="news-photo-sub">Fluid fade-slide transitions, hardened WebView/Electron sandboxing &amp; key redaction.</div>
             </div>
           </button>
         </div>
@@ -13566,13 +13629,13 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.3.1</span>
+              <span id="news-col-ver-label">What’s New in v2.3.2</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>New Slides &amp; Design Powers + Artifacts Studio:</strong> Brief now builds live sandboxed HTML apps with Red/Yellow/Green console logs, interactive Projector Slides (Next/Prev), and Canvas Designs with camera pan &amp; zoom — plus Desktop multi-tab Docs/Slides/Design Studio with Ask Brief.</li>
-              <li><strong>Read Aloud Button (Between Copy &amp; Like):</strong> Click, hover-point, or long-press the speaker icon on any assistant message to hear it read aloud in your selected Brief voice.</li>
-              <li><strong>Zero DuckDuckGo &amp; Clean Background Chat:</strong> Removes all remaining DuckDuckGo search sources on Windows, Linux &amp; Android and keeps Chat mode cleanly focused on background research &amp; creation.</li>
-              <li><strong>Voice Playback, Windows Live Mic &amp; Security Upgrade:</strong> Fixes silent voice fallbacks across Windows &amp; Android, speeds up Windows Live mic commits, enforces strict iframe sandboxing, and adds bold spring animations.</li>
+              <li><strong>Brief's Own Android Mic:</strong> Removes the Google system chime when recording on Android — Chat, Voice Memo, Live, and Live Work now use Brief's own silent listening with our animated visuals.</li>
+              <li><strong>Android Agent Types Like Desktop:</strong> Brief now types directly into search and text fields on Android (like Windows &amp; Linux) instead of tapping keyboard keys.</li>
+              <li><strong>Sleek Fade &amp; Slide Animations:</strong> New fluid fade-slide transitions for buttons, panels, modals, and menus.</li>
+              <li><strong>Major Security Upgrade:</strong> Hardened WebView &amp; window sandboxing, stricter navigation blocking, and stronger API key redaction.</li>
             </ul>
           </div>
         </div>
@@ -14417,7 +14480,7 @@
           screenshotMaxWidth: 3840,
           displayTarget: 'primary',
           typingDelayMs: 42,
-          touchTypingMode: 'touch',
+          touchTypingMode: 'keyboard',
           cursorSpeedMs: 200,
           cursorSpeedProfile: 'adaptive',
           alignCursorBack: true,
@@ -22403,7 +22466,7 @@
               webSearch,
               screenShare: activeShare,
               workVisualMode: (State.settings && State.settings.briefWorkVisualMode) || 'photos',
-              touchTypingMode: 'touch'
+              touchTypingMode: 'keyboard'
             });
             const finalTxt = String(res.text || '');
             assistantMsg.model = res.model || assistantMsg.model;
@@ -24180,8 +24243,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.3.1';
-      const BRIEF_BUILD_NUMBER = 262;
+      const BRIEF_NEWS_VERSION = '2.3.2';
+      const BRIEF_BUILD_NUMBER = 263;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -24347,7 +24410,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -24472,6 +24535,7 @@
         State.ui.activeModal = id;
         DOM.modalBackdrop.classList.add('open');
         document.querySelectorAll('.modal-box').forEach((box) => {
+          box.classList.remove('closing');
           box.classList.toggle('open', box.id === id);
         });
         syncSensitiveScreenShield();
@@ -24497,7 +24561,17 @@
         State.ui.lightboxReturnModal = null;
         State.ui.activeModal = null;
         DOM.modalBackdrop.classList.remove('open');
-        document.querySelectorAll('.modal-box').forEach((box) => box.classList.remove('open'));
+        document.querySelectorAll('.modal-box').forEach((box) => {
+          if (box.classList.contains('open')) {
+            box.classList.remove('open');
+            box.classList.add('closing');
+            setTimeout(() => {
+              if (!box.classList.contains('open')) box.classList.remove('closing');
+            }, 220);
+          } else {
+            box.classList.remove('closing');
+          }
+        });
         syncSensitiveScreenShield();
       }
 
@@ -29735,7 +29809,7 @@
                   screenShare: null,
                   liveApprovedControl: true,
                   workVisualMode: (State.settings && State.settings.briefWorkVisualMode) || 'photos',
-                  touchTypingMode: 'touch'
+                  touchTypingMode: 'keyboard'
                 });
                 LiveState.controlling = false;
                 if (!LiveState.active) return;

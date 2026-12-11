@@ -52,8 +52,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("Brief Open Source AI")]
 [assembly: AssemblyProduct("Brief AI Assistant")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Brief Desktop")]
-[assembly: AssemblyVersion("2.3.1.0")]
-[assembly: AssemblyFileVersion("2.3.1.0")]
+[assembly: AssemblyVersion("2.3.2.0")]
+[assembly: AssemblyFileVersion("2.3.2.0")]
 
 namespace BriefSetupWizard
 {
@@ -798,7 +798,7 @@ namespace BriefSetupWizard
                 {
                     if (key == null) return;
                     key.SetValue("DisplayName", "Brief");
-                    key.SetValue("DisplayVersion", "2.3.1");
+                    key.SetValue("DisplayVersion", "2.3.2");
                     key.SetValue("Publisher", "Brief Desktop");
                     key.SetValue("URLInfoAbout", "https://github.com/albrhe1466-dotcom/Brief");
                     key.SetValue("InstallLocation", installDir);
@@ -838,7 +838,7 @@ namespace BriefSetupWizard
 function getSetupManifestXml() {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity version="2.3.1.0" processorArchitecture="*" name="BriefDesktop.BriefSetup" type="win32"/>
+  <assemblyIdentity version="2.3.2.0" processorArchitecture="*" name="BriefDesktop.BriefSetup" type="win32"/>
   <description>Brief AI Assistant — Official Local AI Client for Google Gemini, OpenAI ChatGPT, Anthropic Claude &amp; OpenRouter (Verified Safe User-Initiated AI Assistant)</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
@@ -934,8 +934,8 @@ async function main() {
   try { fs.copyFileSync(icoPath, path.join(STAGE_APP, 'icon.ico')); } catch (_) {}
   await rcedit(briefExe, {
     icon: icoPath,
-    'file-version': '2.3.1.0',
-    'product-version': '2.3.1.0',
+    'file-version': '2.3.2.0',
+    'product-version': '2.3.2.0',
     'version-string': {
       ProductName: 'Brief AI Assistant',
       FileDescription: 'Brief AI Assistant — Official Local AI Client for Google Gemini, OpenAI ChatGPT, Anthropic Claude & OpenRouter',
@@ -963,7 +963,7 @@ async function main() {
   const fallbackUrl = process.env.BRIEF_FALLBACK_DOWNLOAD_URL ||
     (primaryUrl.indexOf('127.0.0.1') !== -1 ? 'http://localhost:4173/download/brief-package.zip' : '');
   const cloudFallbackUrl = process.env.BRIEF_CLOUD_FALLBACK_URL ||
-    'https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.1/brief-package.zip';
+    'https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.2/brief-package.zip';
   fs.writeFileSync(csPath, getSetupWizardCSharpSource(primaryUrl, fallbackUrl, cloudFallbackUrl), 'utf8');
   fs.writeFileSync(manifestPath, getSetupManifestXml(), 'utf8');
 
@@ -984,11 +984,11 @@ async function main() {
     csPath
   ], { windowsHide: true, stdio: 'inherit' });
 
-  console.log('4/4 Embedding Brief Setup v2.3.1 metadata, SHA-256 checksums & optional Authenticode signature...');
+  console.log('4/4 Embedding Brief Setup v2.3.2 metadata, SHA-256 checksums & optional Authenticode signature...');
   await rcedit(SETUP_EXE_OUT, {
     icon: icoPath,
-    'file-version': '2.3.1.0',
-    'product-version': '2.3.1.0',
+    'file-version': '2.3.2.0',
+    'product-version': '2.3.2.0',
     'version-string': {
       ProductName: 'Brief AI Assistant Setup',
       FileDescription: 'Brief AI Assistant Setup — Official Local AI Client for Gemini, ChatGPT, Claude & OpenRouter',
