@@ -2545,9 +2545,12 @@ class MainActivity : AppCompatActivity() {
                         val (toolsRes, _) = mcpRpc("tools/list", JSONObject(), 2, sid)
                         val toolsArr = toolsRes.optJSONArray("tools") ?: JSONArray()
                         val serverInfo = initRes.optJSONObject("serverInfo")
+                        val srvName = serverInfo?.optString("title").orEmpty()
+                            .ifBlank { serverInfo?.optString("name").orEmpty() }
+                            .ifBlank { payload.optString("name", "MCP Server") }
                         JSONObject()
                             .put("ok", true)
-                            .put("name", serverInfo?.optString("title")?.ifBlank { serverInfo.optString("name") } ?: payload.optString("name", "MCP Server"))
+                            .put("name", srvName)
                             .put("toolsCount", toolsArr.length())
                             .put("tools", toolsArr)
                     }.getOrElse { e ->
@@ -2597,7 +2600,8 @@ class MainActivity : AppCompatActivity() {
                         val activeProv = vault.getActiveProvider()
                         val activeKey = vault.getKey(activeProv)
                         fun callActiveNonGemini(): Pair<String, String>? {
-                            if (activeKey.isNullOrBlank() || activeProv == ProviderId.GEMINI) return null
+                            val safeActiveKey = activeKey?.trim().orEmpty()
+                            if (safeActiveKey.isEmpty() || activeProv == ProviderId.GEMINI) return null
                             val turns = mutableListOf<ConversationTurn>()
                             val startIdx = maxOf(0, historyArr.length() - 10)
                             for (i in startIdx until historyArr.length()) {
@@ -2608,7 +2612,7 @@ class MainActivity : AppCompatActivity() {
                             }
                             turns.add(ConversationTurn(role = "user", text = promptTxt, imageBase64 = frameBase64.ifBlank { null }))
                             val r = runCatching {
-                                aiClient.generate(activeProv, activeKey, vault.getActiveModel(activeProv), ThinkingLevel.LOW, sysPrompt, turns, JSONArray())
+                                aiClient.generate(activeProv, safeActiveKey, vault.getActiveModel(activeProv), ThinkingLevel.LOW, sysPrompt, turns, JSONArray())
                             }.getOrNull()
                             if (r != null && r.text.isNotBlank()) return r.text to vault.getActiveModel(activeProv)
                             return null

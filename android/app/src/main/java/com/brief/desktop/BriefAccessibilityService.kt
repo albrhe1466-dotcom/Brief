@@ -559,8 +559,8 @@ class BriefAccessibilityService : AccessibilityService() {
     }
 
     fun findFocusedOrFirstEditable(): AccessibilityNodeInfo? {
-        // 1) Check global system input focus across ALL windows first (handles dialogs, overlays, Chrome omnibox, YouTube search)
-        val globalFocus = runCatching { super.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.getOrNull()
+        // 1) Check global system input focus first (handles dialogs, overlays, Chrome omnibox, YouTube search)
+        val globalFocus = runCatching { rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.getOrNull()
         if (globalFocus != null) {
             runCatching { globalFocus.refresh() }
             val gPkg = globalFocus.packageName?.toString().orEmpty()
@@ -632,9 +632,7 @@ class BriefAccessibilityService : AccessibilityService() {
                     }
                 }
             }
-            if (target == null) {
-                return false to "No editable text box appeared on screen. Tap the exact search box first, then call type_text again."
-            }
+            val initialTarget = target ?: return false to "No editable text box appeared on screen. Tap the exact search box first, then call type_text again."
 
             fun verifyTextLanded(nodeHint: AccessibilityNodeInfo): Boolean {
                 val fresh = findFocusedOrFirstEditable() ?: nodeHint
@@ -651,9 +649,9 @@ class BriefAccessibilityService : AccessibilityService() {
 
             // Focus the real EditText cleanly (never poke keyboard letters!)
             val rect = Rect()
-            target.getBoundsInScreen(rect)
-            target.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
-            target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            initialTarget.getBoundsInScreen(rect)
+            initialTarget.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+            initialTarget.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             if (rect.width() > 4 && rect.height() > 4) {
                 glideCheckAndClickVisual(rect.exactCenterX(), rect.exactCenterY())
                 dispatchPath(Path().apply { moveTo(rect.exactCenterX(), rect.exactCenterY()) }, 45L)
@@ -661,9 +659,9 @@ class BriefAccessibilityService : AccessibilityService() {
             delay(260L)
 
             // Re-acquire fresh EditText node after focus click
-            target = findFocusedOrFirstEditable() ?: target
-            runCatching { target.refresh() }
-            target.getBoundsInScreen(rect)
+            val activeTarget = findFocusedOrFirstEditable() ?: initialTarget
+            runCatching { activeTarget.refresh() }
+            activeTarget.getBoundsInScreen(rect)
             mainHandler.post { overlayView?.setTypingPreview(text) }
 
             val setArgs = Bundle().apply {
@@ -671,10 +669,10 @@ class BriefAccessibilityService : AccessibilityService() {
             }
 
             // Method 1: Direct Android Accessibility ACTION_SET_TEXT on fresh EditText
-            target.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
-            target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, setArgs)
+            activeTarget.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+            activeTarget.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, setArgs)
             delay(130L)
-            var textLanded = verifyTextLanded(target)
+            var textLanded = verifyTextLanded(activeTarget)
 
             // Method 2: Clipboard Select-All + ACTION_PASTE (works on Chrome, YouTube, Compose, React Native, TikTok & Arabic/Turkish/Spanish)
             if (!textLanded) {
@@ -683,7 +681,7 @@ class BriefAccessibilityService : AccessibilityService() {
                     cm.setPrimaryClip(ClipData.newPlainText("brief_input", text))
                 }
                 delay(55L)
-                val pasteNode = findFocusedOrFirstEditable() ?: target
+                val pasteNode = findFocusedOrFirstEditable() ?: activeTarget
                 runCatching { pasteNode.refresh() }
                 pasteNode.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
                 val existingLen = pasteNode.text?.length ?: 0
@@ -702,7 +700,7 @@ class BriefAccessibilityService : AccessibilityService() {
 
             // Method 3: One-time focus wake tap on the EditText center + retry ACTION_SET_TEXT & ACTION_PASTE
             if (!textLanded) {
-                val wakeNode = findFocusedOrFirstEditable() ?: target
+                val wakeNode = findFocusedOrFirstEditable() ?: activeTarget
                 val wr = Rect()
                 wakeNode.getBoundsInScreen(wr)
                 if (wr.width() > 6 && wr.height() > 6) {
@@ -726,7 +724,7 @@ class BriefAccessibilityService : AccessibilityService() {
                 return false to "Could not verify \"$text\" landed in the input box — tap directly inside the text box and retry type_text."
             }
 
-            val freshAfterType = findFocusedOrFirstEditable() ?: target
+            val freshAfterType = findFocusedOrFirstEditable() ?: activeTarget
             val idHint = "${freshAfterType.viewIdResourceName.orEmpty()} ${freshAfterType.hintText?.toString().orEmpty()} ${freshAfterType.contentDescription?.toString().orEmpty()}".lowercase()
             val isSearchField = idHint.contains("search") || idHint.contains("query") || idHint.contains("url") || idHint.contains("omnibox") || idHint.contains("بحث")
             val shouldSubmit = submit || isSearchField
