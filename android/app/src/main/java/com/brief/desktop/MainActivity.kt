@@ -2515,7 +2515,7 @@ class MainActivity : AppCompatActivity() {
                                 .header("Accept", "application/json, text/event-stream")
                                 .post(reqBody.toRequestBody("application/json; charset=utf-8".toMediaType()))
                             if (!sid.isNullOrBlank()) rb.header("Mcp-Session-Id", sid)
-                            fastHttp.newCall(rb.build()).execute().use { resp ->
+                            return fastHttp.newCall(rb.build()).execute().use { resp ->
                                 val rawText = resp.body?.string().orEmpty()
                                 if (!resp.isSuccessful) throw RuntimeException("MCP HTTP ${resp.code}: ${rawText.take(180)}")
                                 val nextSid = resp.header("mcp-session-id") ?: sid
