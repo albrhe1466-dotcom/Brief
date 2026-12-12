@@ -1,26 +1,26 @@
-# Brief AI
+# Brief AI (#TEAMBRIEF)
 Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.3.2
-Build Number: 263
-Release Date: 2026-12-11
+Latest Version: 2.3.3
+Build Number: 264
+Release Date: 2026-12-12
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
 Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI, Anthropic Claude, or OpenRouter)
 
 ## Overview
-Brief AI is a private multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android without subscriptions, keeping API keys encrypted locally via Windows DPAPI, OS Keychain, and Android Hardware Keystore.
+Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.3.2 (Build 263)
-- Brief's Own Android Mic: Silences the Android Google system chime when listening in Chat, Voice Memo, Live, and Live Work, keeping Brief's own silent UI and animated visuals.
-- Android Agent Types Like Desktop: Enforces direct keyboard text injection instead of tapping individual on-screen soft keyboard letters on Android.
-- Sleek Fade & Slide Animations: Fluid fade-slide enter/exit animations for modals, popovers, views, message rows, staggered actions, and tactile buttons.
-- Major Security Upgrade: Hardened Android WebView & Electron sandboxing, webview/popup blocking, and expanded API key/bearer secret redaction.
+## Latest Release Highlights — v2.3.3 (Build 264)
+- Fast Live Mode Voice, 3-Dot Work Aura & Claude Georgia Serif: Fixes silent Android Live audio, speeds up Live responses & highlighting, displays a minimal 3-dot aura with spoken action narration during Live Work, uses Georgia serif for Claude Live replies, and auto-detects ANY spoken language (Arabic, English, Turkish, Spanish, Portuguese, etc.).
+- Phone-Only 4-Tab Mobile UI, Ghost Incognito & Auto-Closing Drawer: Phone bottom bar for Artifacts, Brief Code, Projects, and Chats; Ghost Incognito mode (unsaved private chats); unified Search across Chats, Projects & Artifacts; instant drawer auto-close when opening Settings.
+- Verified Android Direct Typing & Offline Auto-Reconnect: Genuine multi-window EditText detection and verified text entry, real Wi-Fi / Mobile Data offline banner, and multi-attempt automatic reconnection during Chat, Search, Work & Coding.
+- Real MCP Bridge & Word Slide-Fade Motion: Real Windows stdio (npx/uvx), HTTP, and SSE MCP server pairing + local JSON-RPC 2.0 MCP bridge + Android HTTP MCP client + combined slide-in/fade-in word reveal animations.
 
-## Previous Notable Features (v2.3.0 – v2.3.1)
+## Previous Milestones (v2.3.0 – v2.3.2)
 - Brief Artifacts Studio: Sandboxed HTML/Code live preview with Red/Yellow/Green console logs and 1-click Fix with Brief, Docs, Interactive Projector Slides, Infinite Canvas Design with pan/zoom camera, and Procedural 3D Modeling Studio (.STL/.OBJ/.GLTF/.py).
 - Read Aloud speaker button between Copy and Like on assistant replies (click, hover, or long-press).
 - Multi-engine live web search (Bing, Google News, Wikipedia, Yahoo, Wikimedia Commons) with zero DuckDuckGo lock-in.
-- Futuristic caption-free Live Mode and encrypted vault recovery.
+- Silenced Android Google recognition chimes, hardened WebView & Electron sandboxing, and atomic encrypted vault recovery.

@@ -1,37 +1,37 @@
 {
-  "version": "2.3.2",
-  "build": 263,
-  "releasedAt": "2026-12-11",
+  "version": "2.3.3",
+  "build": 264,
+  "releasedAt": "2026-12-12",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.2/Brief-Android-v2.3.2.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.2/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.2/Brief-Linux-x64.deb",
-  "headline": "Brief v2.3.2",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.3/Brief-Android-v2.3.3.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.3/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.3/Brief-Linux-x64.deb",
+  "headline": "Brief v2.3.3",
   "bullets": [
-    "Brief's Own Android Mic: Removes the Google system chime when recording on Android — Chat, Voice Memo, Live, and Live Work now use Brief's own silent listening with our animated visuals.",
-    "Android Agent Types Like Desktop: Brief now types directly into search and text fields on Android (like Windows & Linux) instead of tapping keyboard keys.",
-    "Sleek Fade & Slide Animations: New fluid fade-slide transitions for buttons, panels, modals, and menus.",
-    "Major Security Upgrade: Hardened WebView & window sandboxing, stricter navigation blocking, and stronger API key redaction."
+    "Fast Live Mode Voice, 3-Dot Work Aura & Georgia Font: Fixes silent Android Live audio, speeds up Live responses, keeps a minimal 3-dot aura with spoken narration during Live Work, adds Georgia serif for Claude Live replies, and auto-detects ANY spoken language (Arabic, English, Turkish, Spanish, Portuguese & more).",
+    "Phone-Only 4-Tab Mobile UI, Incognito & Auto-Closing Drawer: New phone-only bottom bar for Artifacts, Brief Code, Projects, and Chats — plus Ghost Incognito mode, unified Search across Chats/Projects/Artifacts, and instant drawer auto-close when opening Settings.",
+    "Verified Android Direct Typing & Offline Auto-Reconnect: Fixes Android text entry so Brief genuinely verifies text landed in search fields, detects Wi-Fi / Mobile Data loss immediately, and automatically reconnects across multiple attempts.",
+    "Real MCP Bridge & Word Slide-Fade Motion: Full Windows stdio (npx/uvx), HTTP, and SSE MCP server pairing + real JSON-RPC 2.0 local bridge (and Android HTTP MCP support), paired with fluid combined slide-in + fade-in word animations."
   ],
   "photos": [
     {
       "src": "assets/news-v227-account-echo.svg",
-      "tag": "Voice",
-      "title": "Brief's Own Android Mic",
-      "caption": "Silences the Google listening chime across Chat, Voice Memo, Live & Live Work."
+      "tag": "Live",
+      "title": "Fast Live Voice & 3-Dot Work Aura",
+      "caption": "Instant Live replies, minimal 3-dot work aura, Claude Georgia serif & auto-language STT."
     },
     {
       "src": "assets/news-v227-eye-surgery.svg",
-      "tag": "Agent",
-      "title": "Android Agent Types Like Desktop",
-      "caption": "Types directly into search & text inputs instead of tapping keyboard keys."
+      "tag": "Mobile",
+      "title": "Phone Artifacts, Projects & Incognito",
+      "caption": "4-tab mobile bar (Artifacts, Code, Projects, Chats), Ghost Incognito & auto-closing drawer."
     },
     {
       "src": "assets/news-v227-oauth-welcome.svg",
-      "tag": "Security",
-      "title": "Fade-Slide Motion & Hardened Vault",
-      "caption": "Fluid fade-slide transitions, hardened WebView/Electron sandboxing & key redaction."
+      "tag": "MCP",
+      "title": "Real Typing, Auto-Reconnect & Real MCP",
+      "caption": "Verified Android direct typing, Wi-Fi/Data reconnect counter & real stdio/HTTP/SSE MCP bridge."
     }
   ]
 }

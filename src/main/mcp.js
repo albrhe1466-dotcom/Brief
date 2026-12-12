@@ -97,7 +97,20 @@ class McpServerConnection {
     this.pending = new Map();
     this.nextId = 1;
     this.sessionId = '';
+    this.ssePostUrl = '';
+    this.sseAbort = null;
     this.connectedAt = null;
+  }
+
+  _handleJsonRpcMessage(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.id !== undefined && this.pending.has(msg.id)) {
+      const p = this.pending.get(msg.id);
+      this.pending.delete(msg.id);
+      clearTimeout(p.timer);
+      if (msg.error) p.reject(new Error(msg.error.message || JSON.stringify(msg.error)));
+      else p.resolve(msg.result || {});
+    }
   }
 
   async connect() {
@@ -143,31 +156,38 @@ class McpServerConnection {
     const cmd = String(this.cfg.command || '').trim();
     if (!cmd) throw new Error('Command is required for stdio MCP server.');
     const args = Array.isArray(this.cfg.args) ? this.cfg.args : String(this.cfg.args || '').split(/\s+/).filter(Boolean);
+    const extraEnv = (this.cfg.env && typeof this.cfg.env === 'object') ? this.cfg.env : {};
     this.proc = spawn(cmd, args, {
       windowsHide: true,
+      shell: process.platform === 'win32',
+      env: Object.assign({}, process.env, extraEnv),
       stdio: ['pipe', 'pipe', 'pipe']
     });
     this.buf = '';
     this.proc.stdout.on('data', (chunk) => {
       this.buf += chunk.toString('utf8');
-      let idx;
-      while ((idx = this.buf.indexOf('\n')) >= 0) {
+      for (;;) {
+        // Support Content-Length LSP-framed MCP stdio messages
+        const clMatch = /^Content-Length:\s*(\d+)\r?\n(?:[^\r\n]*\r?\n)*\r?\n/i.exec(this.buf);
+        if (clMatch) {
+          const headerLen = clMatch[0].length;
+          const bodyLen = parseInt(clMatch[1], 10);
+          if (Buffer.byteLength(this.buf.slice(headerLen), 'utf8') < bodyLen) break;
+          const bodyStr = Buffer.from(this.buf.slice(headerLen), 'utf8').subarray(0, bodyLen).toString('utf8');
+          this.buf = Buffer.from(this.buf.slice(headerLen), 'utf8').subarray(bodyLen).toString('utf8');
+          try { this._handleJsonRpcMessage(JSON.parse(bodyStr)); } catch (_) {}
+          continue;
+        }
+        const idx = this.buf.indexOf('\n');
+        if (idx < 0) break;
         const line = this.buf.slice(0, idx).trim();
         this.buf = this.buf.slice(idx + 1);
-        if (!line) continue;
-        let msg;
-        try { msg = JSON.parse(line); } catch (_) { continue; }
-        if (msg.id !== undefined && this.pending.has(msg.id)) {
-          const p = this.pending.get(msg.id);
-          this.pending.delete(msg.id);
-          clearTimeout(p.timer);
-          if (msg.error) p.reject(new Error(msg.error.message || JSON.stringify(msg.error)));
-          else p.resolve(msg.result || {});
-        }
+        if (!line || !line.startsWith('{')) continue;
+        try { this._handleJsonRpcMessage(JSON.parse(line)); } catch (_) {}
       }
     });
     let stderrTail = '';
-    this.proc.stderr.on('data', (d) => { stderrTail = (stderrTail + d.toString()).slice(-400); });
+    this.proc.stderr.on('data', (d) => { stderrTail = (stderrTail + d.toString()).slice(-500); });
     this.proc.on('exit', (code) => {
       for (const [, p] of this.pending) {
         clearTimeout(p.timer);
@@ -187,22 +207,109 @@ class McpServerConnection {
     const initRes = await this.rpc('initialize', {
       protocolVersion: '2024-11-05',
       capabilities: {},
-      clientInfo: { name: 'LOCALLY', version: '1.0.5' }
-    }, 15000);
+      clientInfo: { name: 'Brief', version: '2.3.3' }
+    }, 22000);
     this.notify('notifications/initialized', {});
     return initRes;
+  }
+
+  async _openSseChannel(sseUrl) {
+    const ac = new AbortController();
+    this.sseAbort = ac;
+    const res = await fetch(sseUrl, {
+      method: 'GET',
+      headers: { 'Accept': 'text/event-stream' },
+      signal: ac.signal
+    });
+    if (!res.ok || !res.body) throw new Error('SSE endpoint returned HTTP ' + res.status);
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let rawBuf = '';
+    let curEvent = 'message';
+    let curData = [];
+    let resolvedEndpoint = '';
+    let resolveEp;
+    const epPromise = new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('SSE server did not send an endpoint event in time.')), 7000);
+      resolveEp = (u) => { clearTimeout(t); resolve(u); };
+    });
+
+    const flushEvent = () => {
+      if (!curData.length) return;
+      const payload = curData.join('\n').trim();
+      const evName = curEvent;
+      curEvent = 'message';
+      curData = [];
+      if (evName === 'endpoint' && payload && !resolvedEndpoint) {
+        try {
+          resolvedEndpoint = new URL(payload, sseUrl).toString();
+        } catch (_) {
+          resolvedEndpoint = payload;
+        }
+        this.ssePostUrl = resolvedEndpoint;
+        resolveEp(resolvedEndpoint);
+        return;
+      }
+      if (payload.startsWith('{')) {
+        try { this._handleJsonRpcMessage(JSON.parse(payload)); } catch (_) {}
+      }
+    };
+
+    (async () => {
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          rawBuf += decoder.decode(value, { stream: true });
+          let nl;
+          while ((nl = rawBuf.indexOf('\n')) >= 0) {
+            const line = rawBuf.slice(0, nl).replace(/\r$/, '');
+            rawBuf = rawBuf.slice(nl + 1);
+            if (!line) { flushEvent(); continue; }
+            if (line.startsWith('event:')) curEvent = line.slice(6).trim();
+            else if (line.startsWith('data:')) curData.push(line.slice(5).trimStart());
+          }
+        }
+      } catch (_) {}
+    })();
+
+    return await epPromise;
   }
 
   async connectHttp() {
     const url = String(this.cfg.url || '').trim();
     if (!url) throw new Error('Local server URL is required (e.g. http://127.0.0.1:3002/mcp).');
-    const initRes = await this.rpc('initialize', {
-      protocolVersion: '2024-11-05',
-      capabilities: {},
-      clientInfo: { name: 'LOCALLY', version: '1.0.5' }
-    }, 10000);
-    await this.notifyHttp('notifications/initialized', {}).catch(() => {});
-    return initRes;
+    this.ssePostUrl = '';
+    const looksLikeSse = /\/sse(?:[/?#]|$)/i.test(url);
+    if (looksLikeSse) {
+      await this._openSseChannel(url);
+    }
+    try {
+      const initRes = await this.rpc('initialize', {
+        protocolVersion: '2024-11-05',
+        capabilities: {},
+        clientInfo: { name: 'Brief', version: '2.3.3' }
+      }, 12000);
+      await this.notifyHttp('notifications/initialized', {}).catch(() => {});
+      return initRes;
+    } catch (firstErr) {
+      if (!looksLikeSse) {
+        // Fallback: try standard MCP SSE handshake on the same URL
+        try {
+          await this._openSseChannel(url);
+          const initRes = await this.rpc('initialize', {
+            protocolVersion: '2024-11-05',
+            capabilities: {},
+            clientInfo: { name: 'Brief', version: '2.3.3' }
+          }, 12000);
+          await this.notifyHttp('notifications/initialized', {}).catch(() => {});
+          return initRes;
+        } catch (_) {
+          this.ssePostUrl = '';
+        }
+      }
+      throw firstErr;
+    }
   }
 
   notify(method, params) {
@@ -214,7 +321,7 @@ class McpServerConnection {
   async notifyHttp(method, params) {
     const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' };
     if (this.sessionId) headers['Mcp-Session-Id'] = this.sessionId;
-    await fetch(this.cfg.url, {
+    await fetch(this.ssePostUrl || this.cfg.url, {
       method: 'POST',
       headers,
       body: JSON.stringify({ jsonrpc: '2.0', method, params }),
@@ -239,18 +346,58 @@ class McpServerConnection {
       });
     }
 
+    const postTarget = this.ssePostUrl || this.cfg.url;
     const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' };
     if (this.sessionId) headers['Mcp-Session-Id'] = this.sessionId;
+
+    if (this.ssePostUrl) {
+      return await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          this.pending.delete(id);
+          reject(new Error('MCP SSE call "' + method + '" timed out.'));
+        }, timeoutMs);
+        this.pending.set(id, { resolve, reject, timer });
+        fetch(postTarget, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(timeoutMs)
+        }).then(async (res) => {
+          if (!res.ok) {
+            const t = await res.text().catch(() => '');
+            if (this.pending.has(id)) {
+              const p = this.pending.get(id);
+              this.pending.delete(id);
+              clearTimeout(p.timer);
+              p.reject(new Error('MCP SSE HTTP ' + res.status + ': ' + t.slice(0, 180)));
+            }
+          } else {
+            const bodyTxt = await res.text().catch(() => '');
+            if (bodyTxt.trim().startsWith('{')) {
+              try { this._handleJsonRpcMessage(JSON.parse(bodyTxt)); } catch (_) {}
+            }
+          }
+        }).catch((err) => {
+          if (this.pending.has(id)) {
+            const p = this.pending.get(id);
+            this.pending.delete(id);
+            clearTimeout(p.timer);
+            p.reject(err);
+          }
+        });
+      });
+    }
+
     let res;
     try {
-      res = await fetch(this.cfg.url, {
+      res = await fetch(postTarget, {
         method: 'POST',
         headers,
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(timeoutMs)
       });
     } catch (e) {
-      throw new Error('Could not reach MCP server at ' + this.cfg.url + ': ' + (e.message || e));
+      throw new Error('Could not reach MCP server at ' + postTarget + ': ' + (e.message || e));
     }
     const sid = res.headers.get('mcp-session-id');
     if (sid) this.sessionId = sid;
@@ -287,6 +434,11 @@ class McpServerConnection {
       p.reject(new Error('MCP disconnected.'));
     }
     this.pending.clear();
+    if (this.sseAbort) {
+      try { this.sseAbort.abort(); } catch (_) {}
+      this.sseAbort = null;
+    }
+    this.ssePostUrl = '';
     if (this.proc) {
       try { this.proc.stdin.end(); this.proc.kill(); } catch (_) { /* ignore */ }
       this.proc = null;
@@ -374,11 +526,16 @@ class McpManager extends EventEmitter {
     if (this.bridgeServer) return this.getBridgeInfo();
     const server = http.createServer((req, res) => {
       res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Access-Control-Allow-Origin', 'http://127.0.0.1');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Mcp-Session-Id');
+      if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
       const u = (req.url || '/').split('?')[0];
       if (req.method === 'GET' && u === '/health') {
         const connected = this.list().filter((x) => x.status === 'connected');
+        const toolsCount = connected.reduce((sum, x) => sum + (x.toolsCount || 0), 0);
         res.writeHead(200);
-        res.end(JSON.stringify({ ok: true, app: 'LOCALLY', port: this.bridgePort, connectedCount: connected.length }));
+        res.end(JSON.stringify({ ok: true, app: 'Brief', version: '2.3.3', port: this.bridgePort, connectedCount: connected.length, toolsCount }));
         return;
       }
       if (req.method === 'GET' && u === '/mcp/servers') {
@@ -386,7 +543,7 @@ class McpManager extends EventEmitter {
         res.end(JSON.stringify({ servers: this.list() }));
         return;
       }
-      if (req.method === 'POST' && (u === '/mcp/connect' || u === '/mcp/disconnect')) {
+      if (req.method === 'POST' && (u === '/mcp' || u === '/mcp/call' || u === '/mcp/connect' || u === '/mcp/disconnect')) {
         let body = '';
         req.on('data', (d) => {
           body += d;
@@ -395,6 +552,45 @@ class McpManager extends EventEmitter {
         req.on('end', async () => {
           try {
             const data = JSON.parse(body || '{}');
+            if (u === '/mcp') {
+              const rpcId = data.id !== undefined ? data.id : null;
+              const method = String(data.method || '');
+              if (method === 'initialize') {
+                res.writeHead(200);
+                res.end(JSON.stringify({
+                  jsonrpc: '2.0',
+                  id: rpcId,
+                  result: {
+                    protocolVersion: '2024-11-05',
+                    capabilities: { tools: {} },
+                    serverInfo: { name: 'Brief MCP Bridge', version: '2.3.3' }
+                  }
+                }));
+                return;
+              }
+              if (method === 'tools/list') {
+                const tools = this.getGeminiToolDeclarations().map((t) => ({ name: t.name, description: t.description, inputSchema: t.parameters }));
+                res.writeHead(200);
+                res.end(JSON.stringify({ jsonrpc: '2.0', id: rpcId, result: { tools } }));
+                return;
+              }
+              if (method === 'tools/call') {
+                const params = data.params || {};
+                const result = await this.callGeminiTool(String(params.name || ''), params.arguments || {});
+                res.writeHead(200);
+                res.end(JSON.stringify({ jsonrpc: '2.0', id: rpcId, result }));
+                return;
+              }
+              res.writeHead(200);
+              res.end(JSON.stringify({ jsonrpc: '2.0', id: rpcId, result: { ok: true } }));
+              return;
+            }
+            if (u === '/mcp/call') {
+              const result = await this.callGeminiTool(String(data.name || ''), data.arguments || {});
+              res.writeHead(200);
+              res.end(JSON.stringify({ ok: true, result }));
+              return;
+            }
             if (u === '/mcp/disconnect') {
               const list = this.removeServer(String(data.id || ''));
               res.writeHead(200);
@@ -412,6 +608,7 @@ class McpManager extends EventEmitter {
               url: data.url || '',
               command: data.command || '',
               args: Array.isArray(data.args) ? data.args : [],
+              env: (data.env && typeof data.env === 'object') ? data.env : {},
               enabled: true,
               userAdded: true
             };

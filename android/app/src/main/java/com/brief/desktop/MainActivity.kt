@@ -10,6 +10,9 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioAttributes
 import android.media.AudioManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -102,6 +105,7 @@ class MainActivity : AppCompatActivity() {
     private var voiceMemoCycle: Int = 0
     @Volatile
     private var briefChimeMuted: Boolean = false
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var pendingWebMediaRequest: PermissionRequest? = null
     @Volatile
     private var liveModeActive: Boolean = false
@@ -257,7 +261,7 @@ class MainActivity : AppCompatActivity() {
                     val isApprovedAppResource = uri.scheme == "https" && when {
                         host == "raw.githubusercontent.com" -> path.startsWith("/albrhe1466-dotcom/Brief/main/")
                         host == "albrhe1466-dotcom.github.io" -> path.startsWith("/Brief/")
-                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
+                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
                         host == "fonts.googleapis.com" || host == "fonts.gstatic.com" -> true
                         host == "www.google.com" || host.endsWith(".gstatic.com") -> true
                         else -> false
@@ -311,7 +315,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(rootContainer)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=263")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=264")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -327,6 +331,47 @@ class MainActivity : AppCompatActivity() {
                 if (webView.canGoBack()) webView.goBack() else finish()
             }
         })
+        registerNetworkMonitor()
+    }
+
+    private fun readCurrentNetworkStatus(): JSONObject {
+        return runCatching {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val net = cm.activeNetwork
+            val caps = if (net != null) cm.getNetworkCapabilities(net) else null
+            val hasInternet = caps != null &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN))
+            val kind = when {
+                !hasInternet || caps == null -> "none"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+                else -> "other"
+            }
+            JSONObject().put("online", hasInternet).put("type", kind)
+        }.getOrElse { JSONObject().put("online", true).put("type", "unknown") }
+    }
+
+    private fun registerNetworkMonitor() {
+        runCatching {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val cb = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    emitJsEvent("network:status", readCurrentNetworkStatus())
+                }
+                override fun onLost(network: Network) {
+                    webView.postDelayed({ emitJsEvent("network:status", readCurrentNetworkStatus()) }, 250L)
+                }
+                override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                    emitJsEvent("network:status", readCurrentNetworkStatus())
+                }
+            }
+            networkCallback = cb
+            cm.registerDefaultNetworkCallback(cb)
+        }
     }
 
     override fun onRequestPermissionsResult(
@@ -368,9 +413,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun muteRecognizerChime() {
+        // Mute ONLY Notification/System streams — NEVER touch STREAM_MUSIC so Brief's own Live voice is ALWAYS 100% loud!
         runCatching {
             val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            for (s in intArrayOf(AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_SYSTEM, AudioManager.STREAM_MUSIC)) {
+            for (s in intArrayOf(AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_SYSTEM)) {
                 am.adjustStreamVolume(s, AudioManager.ADJUST_MUTE, 0)
             }
             briefChimeMuted = true
@@ -402,6 +448,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         unmuteRecognizerChime()
+        runCatching {
+            networkCallback?.let { cb ->
+                val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                cm.unregisterNetworkCallback(cb)
+            }
+        }
+        networkCallback = null
         runCatching { speechRecognizer?.destroy() }
         speechRecognizer = null
         runCatching {
@@ -631,12 +684,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.3.2"
+        val actualVersionName = pkgInfo?.versionName ?: "2.3.3"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 263
+            pkgInfo?.versionCode ?: 264
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -854,7 +907,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()
@@ -1092,14 +1145,26 @@ class MainActivity : AppCompatActivity() {
                         return Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
-                            val speechLanguage = languageTag.trim().takeIf { it.matches(Regex("[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*")) } ?: "en-US"
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLanguage.replace('_', '-'))
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, speechLanguage.replace('_', '-'))
+                            val rawTag = languageTag.trim()
+                            val isAuto = rawTag.isEmpty() || rawTag.equals("auto", ignoreCase = true)
+                            if (isAuto) {
+                                // Auto-detect ANY spoken language (Arabic, English, Turkish, Spanish, Portuguese, French, etc.)
+                                putExtra("android.speech.extra.ENABLE_LANGUAGE_DETECTION", true)
+                                putExtra("android.speech.extra.ENABLE_LANGUAGE_SWITCH", "high_precision")
+                                putStringArrayListExtra(
+                                    "android.speech.extra.LANGUAGE_DETECTION_ALLOWED_LANGUAGES",
+                                    arrayListOf("en-US", "ar-SA", "tr-TR", "es-ES", "pt-BR", "fr-FR", "de-DE", "hi-IN", "ur-PK", "zh-CN", "ja-JP", "ko-KR")
+                                )
+                            } else {
+                                val speechLanguage = rawTag.takeIf { it.matches(Regex("[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*")) } ?: "en-US"
+                                putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLanguage.replace('_', '-'))
+                                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, speechLanguage.replace('_', '-'))
+                            }
                             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-                            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 800L)
-                            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2600L)
-                            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1800L)
+                            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 700L)
+                            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1900L)
+                            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1300L)
                         }
                     }
 
@@ -1743,7 +1808,7 @@ class MainActivity : AppCompatActivity() {
                                     "<!DOCTYPE html><html><body style='margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070a12;color:#f8fafc;font-family:sans-serif;'><div style='text-align:center;padding:28px;border-radius:20px;background:#111827;'><h2>Verification Failed</h2><p>Return to Brief and try again.</p></div></body></html>"
                                 } else {
                                     code = gotCode
-                                    """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Successfully logged into Brief v2.3.2!</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 80% 45% at 50% 0%,rgba(37,99,235,0.32),transparent 65%),#060913;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.card{width:100%;max-width:440px;padding:30px 22px;border-radius:26px;background:linear-gradient(180deg,rgba(16,23,41,.95),rgba(9,13,24,.98));border:1px solid rgba(148,163,184,.22);text-align:center;box-shadow:0 28px 72px rgba(0,0,0,.78)}.badge{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.16);border:2px solid #4ade80;display:flex;align-items:center;justify-content:center;font-size:28px;color:#4ade80}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 20px}.t{padding:11px 6px;border-radius:14px;background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.1);font-size:11px;font-weight:700;color:#cbd5e1}.pill{display:inline-block;padding:10px 18px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:13px;font-weight:700;text-decoration:none}</style></head><body><div class='card'><div class='badge'>✓</div><h1 style='margin:0 0 8px;font-size:23px;'>Successfully logged into Brief v2.3.2!</h1><p style='margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;'>Enjoy the fantastic, work-free, and subscription-free work for as long as you have quota in your API key.</p><div class='grid'><div class='t'>3-Dot Live</div><div class='t'>Endless Talk</div><div class='t'>Brief Vault</div></div><a class='pill' href='com.brief.desktop://oauth2callback?done=1'>Returning you to Brief…</a></div><script>setTimeout(function(){window.location.href='com.brief.desktop://oauth2callback?done=1';},180);</script></body></html>"""
+                                    """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Successfully logged into Brief v2.3.3!</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 80% 45% at 50% 0%,rgba(37,99,235,0.32),transparent 65%),#060913;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.card{width:100%;max-width:440px;padding:30px 22px;border-radius:26px;background:linear-gradient(180deg,rgba(16,23,41,.95),rgba(9,13,24,.98));border:1px solid rgba(148,163,184,.22);text-align:center;box-shadow:0 28px 72px rgba(0,0,0,.78)}.badge{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.16);border:2px solid #4ade80;display:flex;align-items:center;justify-content:center;font-size:28px;color:#4ade80}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 20px}.t{padding:11px 6px;border-radius:14px;background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.1);font-size:11px;font-weight:700;color:#cbd5e1}.pill{display:inline-block;padding:10px 18px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:13px;font-weight:700;text-decoration:none}</style></head><body><div class='card'><div class='badge'>✓</div><h1 style='margin:0 0 8px;font-size:23px;'>Successfully logged into Brief v2.3.3!</h1><p style='margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;'>Enjoy the fantastic, work-free, and subscription-free work for as long as you have quota in your API key.</p><div class='grid'><div class='t'>3-Dot Live</div><div class='t'>Endless Talk</div><div class='t'>Brief Vault</div></div><a class='pill' href='com.brief.desktop://oauth2callback?done=1'>Returning you to Brief…</a></div><script>setTimeout(function(){window.location.href='com.brief.desktop://oauth2callback?done=1';},180);</script></body></html>"""
                                 }
                                 val bodyBytes = htmlBody.toByteArray(Charsets.UTF_8)
                                 val hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store, no-cache, must-revalidate\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Length: ${bodyBytes.size}\r\nConnection: close\r\n\r\n"
@@ -2422,12 +2487,85 @@ class MainActivity : AppCompatActivity() {
     }
 
         @JavascriptInterface
+        fun getNetworkStatusJson(): String {
+            return readCurrentNetworkStatus().toString()
+        }
+
+        @JavascriptInterface
+        fun connectMcpHttpAsync(callId: String, payloadJson: String) {
+            val payload = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
+            val rawUrl = payload.optString("url").trim()
+            if (!rawUrl.startsWith("http://") && !rawUrl.startsWith("https://")) {
+                resolveJsCall(callId, JSONObject().put("ok", false).put("error", "Valid http:// or https:// MCP server URL is required."))
+                return
+            }
+            lifecycleScope.launch {
+                val res = withContext(Dispatchers.IO) {
+                    runCatching {
+                        fun mcpRpc(method: String, params: JSONObject, rpcId: Int, sid: String?): Pair<JSONObject, String?> {
+                            val reqBody = JSONObject()
+                                .put("jsonrpc", "2.0")
+                                .put("id", rpcId)
+                                .put("method", method)
+                                .put("params", params)
+                                .toString()
+                            val rb = Request.Builder()
+                                .url(rawUrl)
+                                .header("Content-Type", "application/json")
+                                .header("Accept", "application/json, text/event-stream")
+                                .post(reqBody.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                            if (!sid.isNullOrBlank()) rb.header("Mcp-Session-Id", sid)
+                            fastHttp.newCall(rb.build()).execute().use { resp ->
+                                val rawText = resp.body?.string().orEmpty()
+                                if (!resp.isSuccessful) throw RuntimeException("MCP HTTP ${resp.code}: ${rawText.take(180)}")
+                                val nextSid = resp.header("mcp-session-id") ?: sid
+                                val parsed = if (rawText.trimStart().startsWith("data:") || (resp.header("content-type") ?: "").contains("event-stream", true)) {
+                                    rawText.lines().filter { it.startsWith("data:") }.mapNotNull { ln ->
+                                        runCatching { JSONObject(ln.removePrefix("data:").trim()) }.getOrNull()
+                                    }.lastOrNull() ?: throw RuntimeException("Empty SSE MCP response")
+                                } else {
+                                    JSONObject(rawText)
+                                }
+                                if (parsed.has("error")) {
+                                    val err = parsed.optJSONObject("error")?.optString("message").orEmpty().ifBlank { parsed.optString("error") }
+                                    throw RuntimeException(err)
+                                }
+                                (parsed.optJSONObject("result") ?: JSONObject()) to nextSid
+                            }
+                        }
+                        val (initRes, sid) = mcpRpc(
+                            "initialize",
+                            JSONObject()
+                                .put("protocolVersion", "2024-11-05")
+                                .put("capabilities", JSONObject())
+                                .put("clientInfo", JSONObject().put("name", "Brief").put("version", "2.3.3")),
+                            1,
+                            null
+                        )
+                        val (toolsRes, _) = mcpRpc("tools/list", JSONObject(), 2, sid)
+                        val toolsArr = toolsRes.optJSONArray("tools") ?: JSONArray()
+                        val serverInfo = initRes.optJSONObject("serverInfo")
+                        JSONObject()
+                            .put("ok", true)
+                            .put("name", serverInfo?.optString("title")?.ifBlank { serverInfo.optString("name") } ?: payload.optString("name", "MCP Server"))
+                            .put("toolsCount", toolsArr.length())
+                            .put("tools", toolsArr)
+                    }.getOrElse { e ->
+                        JSONObject().put("ok", false).put("error", e.message ?: "Could not connect to MCP server")
+                    }
+                }
+                resolveJsCall(callId, res)
+            }
+        }
+
+        @JavascriptInterface
         fun runLiveTurnAsync(callId: String, payloadJson: String) {
             val payload = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
             val transcript = payload.optString("transcript").trim()
             val historyArr = payload.optJSONArray("history") ?: JSONArray()
-            val frameBase64 = payload.optString("frameBase64")
+            var frameBase64 = payload.optString("frameBase64")
             val frameMime = payload.optString("frameMime", "image/jpeg")
+            val sourceKind = payload.optString("sourceKind", "").lowercase()
             if (transcript.isBlank() && frameBase64.isBlank()) {
                 resolveJsCall(callId, JSONObject().put("ok", false).put("error", "Nothing heard yet."))
                 return
@@ -2435,23 +2573,50 @@ class MainActivity : AppCompatActivity() {
 
             lifecycleScope.launch {
                 val resObj = withContext(Dispatchers.IO) {
+                    if (frameBase64.isBlank() && (sourceKind == "desktop" || sourceKind == "screen")) {
+                        val snap = runCatching { BriefAccessibilityService.instance?.captureLiveVisionFrame(settleMaxMs = 240L) }.getOrNull()
+                        if (snap != null && snap.calibratedAiBase64.isNotBlank()) {
+                            frameBase64 = snap.calibratedAiBase64
+                        }
+                    }
                     val sysPrompt = buildString {
                         append("You are Brief — a razor-sharp, warm, deeply helpful real-time Live Mode voice and vision companion.\n")
                         append("Give direct, insightful, genuinely useful answers in 1 to 2 crisp spoken sentences unless more detail is explicitly asked. NEVER open with filler like \"Oh, you mean that\", \"Oh, you mean...\", \"Based on my search\", \"According to my search\", \"I am speaking to you right now\", or \"What is on your mind today?\" — jump straight into the real answer. Use ZERO markdown characters (*, #, $, backticks) so text sounds natural out loud.\n")
-                        append("Always reply in the EXACT language the user spoke (English, Arabic, Hindi, etc.).\n")
+                        append("Always reply in the EXACT language the user spoke (English, Arabic, Turkish, Spanish, Portuguese, French, Hindi, etc.).\n")
                         if (frameBase64.isNotBlank()) {
                             append("A live camera or screen frame is attached inside Brief. MANDATORY HIGHLIGHT RULE: Whenever the user asks where something is, asks which item/button to use, asks to find/locate/point/highlight/show/spot an object or UI element, or asks what something in view is, you MUST append at the very end using precise 0-1000 grid coordinates (0=top/left, 500=center, 1000=bottom/right):\n")
                             append("[[HIGHLIGHT:{\"label\":\"item name\",\"ymin\":120,\"xmin\":220,\"ymax\":480,\"xmax\":540,\"shape\":\"oval\"}]]\n")
                             append("Use \"shape\":\"rect\" for on-screen buttons, menus, icons, or windows, and \"shape\":\"oval\" for physical camera objects. Center tightly on the exact target so the white highlight cutout illuminates only that target against a faded gray surround.\n")
                         }
                         append("RESEARCH RULE: If the question asks for specific facts you are not 100% certain about (hotline numbers, prices, live events, unknown terms), reply ONLY with [[SEARCH:concise query]] so Brief can research live immediately.\n")
-                        append("CONTROL RULE: If the user asks you to control their PC/phone, do work for them, take the lead, navigate/open apps or websites, click/type, or complete a real task (e.g. 'please work', 'can you please take the lead', 'take the lead', 'can you do the work', 'can you control it', 'take over', 'show me where do I go' when asking you to act rather than just visually pointing on screen), give a short warm spoken reply letting them know you are ready once they approve the permission prompt, and append [[CONTROL:concise actionable task description]] at the very end.")
+                        append("CONTROL RULE: If the user asks you to control their PC/phone, do work for them, take the lead, navigate/open apps or websites, click/type, or complete a real task (e.g. 'please work', 'can you please take the lead', 'take the lead', 'can you do the work', 'can you control it', 'take over'), give a short warm spoken reply letting them know you are ready once they approve the permission prompt, and append [[CONTROL:concise actionable task description]] at the very end.")
                     }
 
                     fun executeLiveCall(promptTxt: String): Pair<String, String> {
                         val gemKey = vault.getKey(ProviderId.GEMINI)
                         val activeProv = vault.getActiveProvider()
                         val activeKey = vault.getKey(activeProv)
+                        fun callActiveNonGemini(): Pair<String, String>? {
+                            if (activeKey.isNullOrBlank() || activeProv == ProviderId.GEMINI) return null
+                            val turns = mutableListOf<ConversationTurn>()
+                            val startIdx = maxOf(0, historyArr.length() - 10)
+                            for (i in startIdx until historyArr.length()) {
+                                val h = historyArr.optJSONObject(i) ?: continue
+                                val txt = h.optString("text")
+                                if (txt.isBlank()) continue
+                                turns.add(ConversationTurn(role = if (h.optString("role") == "assistant") "model" else "user", text = txt))
+                            }
+                            turns.add(ConversationTurn(role = "user", text = promptTxt, imageBase64 = frameBase64.ifBlank { null }))
+                            val r = runCatching {
+                                aiClient.generate(activeProv, activeKey, vault.getActiveModel(activeProv), ThinkingLevel.LOW, sysPrompt, turns, JSONArray())
+                            }.getOrNull()
+                            if (r != null && r.text.isNotBlank()) return r.text to vault.getActiveModel(activeProv)
+                            return null
+                        }
+                        // Respect user's selected Claude/OpenAI/OpenRouter provider FIRST when active!
+                        if (activeProv != ProviderId.GEMINI) {
+                            callActiveNonGemini()?.let { return it }
+                        }
                         if (!gemKey.isNullOrBlank()) {
                             val trimmedGem = gemKey.trim()
                             val isVertex = trimmedGem.startsWith("AQ.", ignoreCase = true)
@@ -2471,7 +2636,8 @@ class MainActivity : AppCompatActivity() {
                             contents.put(JSONObject().put("role", "user").put("parts", userParts))
 
                             val needsDeepVision = frameBase64.isNotBlank()
-                            for (mId in listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-2.5-flash-lite", "gemini-2.5-flash")) {
+                            // Try fast guaranteed live models FIRST (zero wasted 404 round-trips!)
+                            for (mId in listOf("gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview")) {
                                 fun postOnce(withThinking: Boolean): Pair<Int, String> {
                                     val genCfg = JSONObject().put("temperature", 0.42).put("maxOutputTokens", if (needsDeepVision) 380 else 200)
                                     if (withThinking) {

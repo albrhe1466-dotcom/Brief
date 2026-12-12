@@ -9157,15 +9157,51 @@
     .live-word-span {
       display: inline-block;
       opacity: 0;
-      animation: liveWordFadeIn 0.34s ease forwards;
+      animation: liveWordSlideFadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .live-word-span.instant {
       opacity: 1;
       animation: none;
     }
     @keyframes liveWordFadeIn {
-      0% { opacity: 0; }
-      100% { opacity: 1; }
+      0% { opacity: 0; transform: translateY(8px); filter: blur(3px); }
+      100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+    @keyframes liveWordSlideFadeIn {
+      0% { opacity: 0; transform: translateY(11px) translateX(-4px) scale(0.96); filter: blur(4px); }
+      100% { opacity: 1; transform: translateY(0) translateX(0) scale(1); filter: blur(0); }
+    }
+    /* Claude Live Mode: crisp Georgia serif for Brief's spoken text, regular sans for user text */
+    html[data-provider="anthropic"] #live-mode-screen .live-turn-assistant,
+    html[data-provider="anthropic"] #live-mode-screen #live-caption-box:not(.is-user-interim) {
+      font-family: Georgia, 'Times New Roman', serif !important;
+      letter-spacing: 0.005em;
+      line-height: 1.58;
+    }
+    html[data-provider="anthropic"] #live-mode-screen .live-turn-user,
+    html[data-provider="anthropic"] #live-mode-screen #live-caption-box.is-user-interim {
+      font-family: 'Claude Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    }
+    /* Minimal 3-Dot Aura mode during Live Work — hides full UI clutter, keeps 3 dots + concise status + Stop */
+    #live-mode-screen.live-work-minimal .live-top-bar,
+    #live-mode-screen.live-work-minimal #live-transcript-feed,
+    #live-mode-screen.live-work-minimal #live-type-bar,
+    #live-mode-screen.live-work-minimal .live-dock-btn:not(#live-end-btn) {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      max-height: 0 !important;
+      overflow: hidden !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    #live-mode-screen.live-work-minimal #live-caption-box {
+      display: block !important;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(96, 165, 250, 0.34);
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
+      max-width: 340px;
     }
 
     #live-type-bar {
@@ -11648,6 +11684,212 @@
     .msg-actions > *:nth-child(5) { animation-delay: 0.14s; }
     .msg-actions > *:nth-child(6) { animation-delay: 0.17s; }
     .msg-actions > *:nth-child(7) { animation-delay: 0.20s; }
+    .msg-prose > p,
+    .msg-prose > ul,
+    .msg-prose > ol,
+    .msg-prose > h1,
+    .msg-prose > h2,
+    .msg-prose > h3,
+    .msg-prose > blockquote,
+    .msg-prose > pre {
+      animation: briefWordSlideFade 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes briefWordSlideFade {
+      0% { opacity: 0; transform: translateY(10px) translateX(-4px); filter: blur(3px); }
+      100% { opacity: 1; transform: translateY(0) translateX(0); filter: blur(0); }
+    }
+    /* Offline / No-Connection Banner & Incognito Banner */
+    #network-offline-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      background: linear-gradient(135deg, rgba(185, 28, 28, 0.92), rgba(127, 29, 29, 0.96));
+      border-bottom: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fef2f2;
+      font-size: 12.5px;
+      font-weight: 600;
+      z-index: 480;
+      animation: briefFadeSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #network-offline-banner.visible { display: flex; }
+    #incognito-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 14px;
+      background: linear-gradient(90deg, rgba(88, 28, 135, 0.42), rgba(30, 27, 75, 0.72));
+      border-bottom: 1px solid rgba(192, 132, 252, 0.32);
+      color: #f3e8ff;
+      font-size: 12px;
+      font-weight: 600;
+      animation: briefFadeSlideIn 0.30s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #incognito-banner.visible { display: flex; }
+    #incognito-toggle-btn.active {
+      background: rgba(168, 85, 247, 0.24) !important;
+      border-color: rgba(192, 132, 252, 0.58) !important;
+      color: #e9d5ff !important;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.28);
+    }
+    /* Phone-Only Claude Mobile 4-Tab Bar + Artifacts & Projects Views */
+    .phone-only-view,
+    #phone-claude-tabbar {
+      display: none;
+    }
+    html[data-device="phone"] #phone-claude-tabbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 4px;
+      padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px));
+      background: rgba(12, 13, 17, 0.96);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(18px);
+      flex-shrink: 0;
+      z-index: 95;
+    }
+    .phone-tab-btn {
+      flex: 1;
+      max-width: 74px;
+      height: 42px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: rgba(203, 213, 225, 0.62);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, color 0.2s ease;
+    }
+    .phone-tab-btn.active {
+      background: rgba(255, 255, 255, 0.13);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+    html[data-device="phone"] .phone-only-view.active {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      background: #0d0e11;
+      color: #f8fafc;
+      overflow: hidden;
+      animation: briefFadeSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .phone-screen-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px 4px;
+      flex-shrink: 0;
+    }
+    .phone-circle-icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.07);
+      color: #f1f5f9;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .phone-screen-title {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      padding: 8px 18px 14px;
+      margin: 0;
+      color: #f8fafc;
+      flex-shrink: 0;
+    }
+    .phone-screen-scroll {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 4px 14px 86px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .phone-artifact-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      cursor: pointer;
+      text-align: left;
+      animation: briefFadeSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+    }
+    .phone-artifact-card:active { transform: scale(0.98); background: rgba(255, 255, 255, 0.08); }
+    .phone-artifact-thumb {
+      width: 96px;
+      height: 76px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #17191f, #111319);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(226, 232, 240, 0.7);
+      flex-shrink: 0;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .phone-projects-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 36px 26px;
+      color: #cbd5e1;
+      gap: 10px;
+    }
+    .phone-projects-empty-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #e2e8f0;
+      margin-bottom: 4px;
+    }
+    .phone-new-project-fab {
+      position: absolute;
+      left: 16px;
+      bottom: 18px;
+      padding: 13px 20px;
+      border-radius: 999px;
+      border: none;
+      background: #ffffff;
+      color: #090a0d;
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+    }
+    html[data-device="phone"] #main-area.phone-tab-screen-open #workspace-body,
+    html[data-device="phone"] #main-area.phone-tab-screen-open #composer-wrap {
+      display: none !important;
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -11996,7 +12238,16 @@
             <span>Studio</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.3.2">
+          <button class="header-pill-btn" id="incognito-toggle-btn" type="button" title="Toggle Incognito Mode (Private chat not saved to History)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 10h.01"></path>
+              <path d="M15 10h.01"></path>
+              <path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"></path>
+            </svg>
+            <span>Incognito</span>
+          </button>
+
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.3.3">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -12029,6 +12280,52 @@
           </div>
         </div>
       </header>
+
+      <!-- Live Offline / No-Connection Banner (Wi-Fi / Mobile Data Detection) -->
+      <div id="network-offline-banner" role="alert" aria-live="assertive">
+        <span id="network-offline-text">No Internet Connection — You are not connected to Wi-Fi or mobile data.</span>
+        <button class="doc-act-btn" id="network-retry-btn" type="button" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.32);">Retry</button>
+      </div>
+
+      <!-- Incognito Mode Banner -->
+      <div id="incognito-banner" role="status">
+        <span>Incognito Mode Active — This conversation will not be saved to History.</span>
+        <button class="doc-act-btn" id="incognito-exit-btn" type="button" style="background:rgba(255,255,255,0.12);color:#fff;">Exit Incognito</button>
+      </div>
+
+      <!-- PHONE-ONLY ARTIFACTS GALLERY SCREEN -->
+      <section class="phone-only-view" id="phone-view-artifacts" aria-label="Artifacts">
+        <div class="phone-screen-top">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="phone-circle-icon-btn" id="phone-artifacts-menu-btn" type="button" title="History &amp; Menu" aria-label="Open menu">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="15" x2="14" y2="15"/></svg>
+            </button>
+            <button class="phone-circle-icon-btn" id="phone-artifacts-search-btn" type="button" title="Search" aria-label="Search">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+            </button>
+          </div>
+        </div>
+        <h2 class="phone-screen-title">Artifacts</h2>
+        <div class="phone-screen-scroll" id="phone-artifacts-list"></div>
+      </section>
+
+      <!-- PHONE-ONLY PROJECTS SCREEN -->
+      <section class="phone-only-view" id="phone-view-projects" aria-label="Projects">
+        <div class="phone-screen-top">
+          <button class="phone-circle-icon-btn" id="phone-projects-filter-btn" type="button" title="Search projects" aria-label="Filter projects">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="17" x2="14" y2="17"/></svg>
+          </button>
+          <button class="phone-circle-icon-btn" id="phone-projects-menu-btn" type="button" title="History &amp; Menu" aria-label="Open menu">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="15" x2="14" y2="15"/></svg>
+          </button>
+        </div>
+        <h2 class="phone-screen-title">Projects</h2>
+        <div class="phone-screen-scroll" id="phone-projects-list"></div>
+        <button class="phone-new-project-fab" id="phone-projects-new-btn" type="button">
+          <span>New project</span>
+          <span style="font-size:20px;line-height:1;">+</span>
+        </button>
+      </section>
 
       <!-- Main Workspace Views -->
       <div id="workspace-body">
@@ -12902,6 +13199,22 @@
           </div>
         </div>
       </footer>
+
+      <!-- PHONE-ONLY 4-TAB BOTTOM BAR (Artifacts · Code · Projects · Chats) -->
+      <nav id="phone-claude-tabbar" aria-label="Phone Navigation">
+        <button class="phone-tab-btn" id="phone-tab-artifacts" type="button" title="Artifacts" aria-label="Artifacts">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="11" height="14" rx="2.5"/><path d="M9 6V5a2.5 2.5 0 0 1 2.5-2.5H18A2.5 2.5 0 0 1 20.5 5v11A2.5 2.5 0 0 1 18 18.5h-4"/></svg>
+        </button>
+        <button class="phone-tab-btn" id="phone-tab-code" type="button" title="Brief Code" aria-label="Brief Code">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><polyline points="9 9 6 12 9 15"/><polyline points="15 9 18 12 15 15"/></svg>
+        </button>
+        <button class="phone-tab-btn" id="phone-tab-projects" type="button" title="Projects" aria-label="Projects">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16l-1.5 9h-13L4 11z"/><path d="M6 8h12"/><path d="M8 5h8"/></svg>
+        </button>
+        <button class="phone-tab-btn active" id="phone-tab-chats" type="button" title="Chats" aria-label="Chats">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </button>
+      </nav>
     </main>
 
     <!-- =================================================================
@@ -13154,6 +13467,20 @@
                   <div id="voice-active-summary" style="font-weight:700;color:#fff;font-size:14px;">Orus (Gemini · British-Style Male)</div>
                 </div>
                 <button class="btn-primary" id="voice-test-active-btn" type="button" style="padding:7px 14px;font-size:12.5px;">Preview Active Voice</button>
+              </div>
+              <div class="field-group" style="margin-bottom:10px;">
+                <label class="field-label" for="voice-lang-select">Spoken Language Recognition (Chat Voice &amp; Live Mode)</label>
+                <select class="select-input" id="voice-lang-select">
+                  <option value="auto" selected>Auto-Detect (Any Language — Arabic, English, Turkish, Spanish, Portuguese…)</option>
+                  <option value="en-US">English (US)</option>
+                  <option value="ar-SA">Arabic (العربية)</option>
+                  <option value="tr-TR">Turkish (Türkçe)</option>
+                  <option value="es-ES">Spanish (Español)</option>
+                  <option value="pt-BR">Portuguese (Português)</option>
+                  <option value="fr-FR">French (Français)</option>
+                  <option value="de-DE">German (Deutsch)</option>
+                  <option value="hi-IN">Hindi (हिन्दी)</option>
+                </select>
               </div>
               <div class="field-group" style="margin-bottom:8px;">
                 <label class="field-label" for="voice-sample-input">Preview Sentence</label>
@@ -13579,7 +13906,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.3.2</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.3.3</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -13590,7 +13917,7 @@
               Brief
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.3.2</strong>
+              <strong>v2.3.3</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -13603,24 +13930,24 @@
           <button class="news-photo-card" type="button" data-news-src="assets/news-v227-account-echo.svg" data-news-caption="Live">
             <img class="news-photo-thumb" src="assets/news-v227-account-echo.svg" alt="Live">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Brief's Own Android Mic</div>
-              <div class="news-photo-sub">Silences the Google listening chime across Chat, Voice Memo, Live &amp; Live Work.</div>
+              <div class="news-photo-title">Fast Live Voice &amp; 3-Dot Work Aura</div>
+              <div class="news-photo-sub">Instant Live replies, minimal 3-dot work aura, Claude Georgia serif &amp; auto-language STT.</div>
             </div>
           </button>
 
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-eye-surgery.svg" data-news-caption="Direct Android Typing">
-            <img class="news-photo-thumb" src="assets/news-v227-eye-surgery.svg" alt="Direct Android Typing">
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-eye-surgery.svg" data-news-caption="Phone UI &amp; Incognito">
+            <img class="news-photo-thumb" src="assets/news-v227-eye-surgery.svg" alt="Phone UI &amp; Incognito">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Android Agent Types Like Desktop</div>
-              <div class="news-photo-sub">Types directly into search &amp; text inputs instead of tapping keyboard keys.</div>
+              <div class="news-photo-title">Phone Artifacts, Projects &amp; Incognito</div>
+              <div class="news-photo-sub">4-tab mobile bar (Artifacts, Code, Projects, Chats), Ghost Incognito &amp; auto-closing drawer.</div>
             </div>
           </button>
 
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-oauth-welcome.svg" data-news-caption="Motion &amp; Security">
-            <img class="news-photo-thumb" src="assets/news-v227-oauth-welcome.svg" alt="Motion &amp; Security">
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v227-oauth-welcome.svg" data-news-caption="Offline Reconnect &amp; Real MCP">
+            <img class="news-photo-thumb" src="assets/news-v227-oauth-welcome.svg" alt="Offline Reconnect &amp; Real MCP">
             <div class="news-photo-caption">
-              <div class="news-photo-title">Fade-Slide Motion &amp; Hardened Vault</div>
-              <div class="news-photo-sub">Fluid fade-slide transitions, hardened WebView/Electron sandboxing &amp; key redaction.</div>
+              <div class="news-photo-title">Real Typing, Auto-Reconnect &amp; Real MCP</div>
+              <div class="news-photo-sub">Verified Android direct typing, Wi-Fi/Data reconnect counter &amp; real stdio/HTTP/SSE MCP bridge.</div>
             </div>
           </button>
         </div>
@@ -13629,13 +13956,13 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.3.2</span>
+              <span id="news-col-ver-label">What’s New in v2.3.3</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Brief's Own Android Mic:</strong> Removes the Google system chime when recording on Android — Chat, Voice Memo, Live, and Live Work now use Brief's own silent listening with our animated visuals.</li>
-              <li><strong>Android Agent Types Like Desktop:</strong> Brief now types directly into search and text fields on Android (like Windows &amp; Linux) instead of tapping keyboard keys.</li>
-              <li><strong>Sleek Fade &amp; Slide Animations:</strong> New fluid fade-slide transitions for buttons, panels, modals, and menus.</li>
-              <li><strong>Major Security Upgrade:</strong> Hardened WebView &amp; window sandboxing, stricter navigation blocking, and stronger API key redaction.</li>
+              <li><strong>Fast Live Mode Voice, 3-Dot Work Aura &amp; Georgia Font:</strong> Fixes silent Android Live audio, speeds up Live responses, keeps a minimal 3-dot aura with spoken narration during Live Work, adds Georgia serif for Claude Live replies, and auto-detects ANY spoken language (Arabic, English, Turkish, Spanish, Portuguese &amp; more).</li>
+              <li><strong>Phone-Only 4-Tab Mobile UI, Incognito &amp; Auto-Closing Drawer:</strong> New phone-only bottom bar for Artifacts, Brief Code, Projects, and Chats — plus Ghost Incognito mode, unified Search across Chats/Projects/Artifacts, and instant drawer auto-close when opening Settings.</li>
+              <li><strong>Verified Android Direct Typing &amp; Offline Auto-Reconnect:</strong> Fixes Android text entry so Brief genuinely verifies text landed in search fields, detects Wi-Fi / Mobile Data loss immediately, and automatically reconnects across multiple attempts.</li>
+              <li><strong>Real MCP Bridge &amp; Word Slide-Fade Motion:</strong> Full Windows stdio (`npx`/`uvx`), HTTP, and SSE MCP server pairing + real JSON-RPC 2.0 local bridge (and Android HTTP MCP support), paired with fluid combined slide-in + fade-in word animations.</li>
             </ul>
           </div>
         </div>
@@ -14395,18 +14722,63 @@
           },
           exportDocumentPdf: (payload) => callAndroidAsync('exportDocumentPdfAsync', payload),
           transcribeVoice: (payload) => callAndroidAsync('transcribeVoiceAsync', payload),
-          startNativeVoiceMemo: async (languageTag) => JSON.parse(window.BriefAndroidBridge.startNativeVoiceMemoJson(String(languageTag || 'en-US'))),
+          startNativeVoiceMemo: async (languageTag) => JSON.parse(window.BriefAndroidBridge.startNativeVoiceMemoJson(String(languageTag || 'auto'))),
           stopNativeVoiceMemo: async (cancel) => JSON.parse(window.BriefAndroidBridge.stopNativeVoiceMemoJson(!!cancel)),
+          getNetworkStatus: async () => {
+            try {
+              if (window.BriefAndroidBridge && window.BriefAndroidBridge.getNetworkStatusJson) {
+                return JSON.parse(window.BriefAndroidBridge.getNetworkStatusJson());
+              }
+            } catch (_) {}
+            return { online: navigator.onLine !== false, type: navigator.onLine === false ? 'none' : 'unknown' };
+          },
+          onNetworkStatus: (fn) => subAndroid('network:status', fn),
           stopAgent: async () => { window.BriefAndroidBridge.stopAgent(); return { ok: true }; },
           resolveApproval: async () => ({ ok: true }),
-          mcpList: async () => ({ servers: [] }),
-          mcpDetectApps: async () => ({ apps: [] }),
-          mcpScanLive: async () => ({ servers: [] }),
-          mcpBridgeInfo: async () => ({ url: '' }),
-          mcpSaveServer: async () => ({ ok: true }),
-          mcpConnect: async () => ({ ok: false }),
-          mcpDisconnect: async () => ({ ok: true }),
-          mcpRemove: async () => ({ ok: true }),
+          mcpList: async () => {
+            try { return JSON.parse(localStorage.getItem('brief_android_mcp_servers') || '[]'); } catch (_) { return []; }
+          },
+          mcpDetectApps: async () => [],
+          mcpScanLive: async () => ({ servers: JSON.parse(localStorage.getItem('brief_android_mcp_servers') || '[]'), newlyConnected: [] }),
+          mcpBridgeInfo: async () => ({ running: true, url: 'Android HTTPS/HTTP MCP Client' }),
+          mcpSaveServer: async (cfg) => {
+            const list = JSON.parse(localStorage.getItem('brief_android_mcp_servers') || '[]');
+            const id = (cfg && cfg.id) || ('mcp-' + Date.now());
+            const next = list.filter((x) => x && x.id !== id);
+            next.push(Object.assign({ id, status: 'disconnected', tools: [], toolsCount: 0 }, cfg));
+            localStorage.setItem('brief_android_mcp_servers', JSON.stringify(next));
+            return next;
+          },
+          mcpConnect: async (id, cfg) => {
+            const target = cfg || JSON.parse(localStorage.getItem('brief_android_mcp_servers') || '[]').find((x) => x && x.id === id) || {};
+            if (!target.url) throw new Error('Enter an http:// or https:// MCP server URL to pair on Android.');
+            const r = await callAndroidAsync('connectMcpHttpAsync', { url: target.url, name: target.name || id });
+            if (!r || !r.ok) throw new Error((r && r.error) || 'Could not reach MCP server.');
+            const list = JSON.parse(localStorage.getItem('brief_android_mcp_servers') || '[]').filter((x) => x && x.id !== (target.id || id));
+            list.push({
+              id: target.id || id || ('mcp-' + Date.now()),
+              name: r.name || target.name || 'MCP Server',
+              icon: 'mcp',
+              transport: 'http',
+              url: target.url,
+              enabled: true,
+              status: 'connected',
+              toolsCount: r.toolsCount || 0,
+              tools: Array.isArray(r.tools) ? r.tools : []
+            });
+            localStorage.setItem('brief_android_mcp_servers', JSON.stringify(list));
+            return list;
+          },
+          mcpDisconnect: async (id) => {
+            const list = JSON.parse(localStorage.getItem('brief_android_mcp_servers') || '[]').filter((x) => x && x.id !== id);
+            localStorage.setItem('brief_android_mcp_servers', JSON.stringify(list));
+            return list;
+          },
+          mcpRemove: async (id) => {
+            const list = JSON.parse(localStorage.getItem('brief_android_mcp_servers') || '[]').filter((x) => x && x.id !== id);
+            localStorage.setItem('brief_android_mcp_servers', JSON.stringify(list));
+            return list;
+          },
           onStatus: (fn) => subAndroid('agent:status', fn),
           onLog: (fn) => subAndroid('agent:log', fn),
           onChatDelta: (fn) => subAndroid('agent:chat-delta', fn),
@@ -15947,13 +16319,216 @@
         return changed;
       }
 
+      function closeMobileSidebarIfNarrow() {
+        const isNarrow = window.innerWidth <= 900 || document.documentElement.getAttribute('data-device') === 'phone' || document.documentElement.getAttribute('data-platform') === 'android';
+        if (isNarrow && DOM.sidebar && !DOM.sidebar.classList.contains('collapsed')) {
+          toggleSidebar(true, { silent: true });
+        }
+      }
+
+      function updateNetworkBannerUI(online, kind) {
+        State.isOnline = online !== false;
+        State.networkType = kind || (State.isOnline ? 'online' : 'none');
+        const banner = $('network-offline-banner');
+        const txt = $('network-offline-text');
+        if (txt) {
+          txt.textContent = 'No Internet Connection — You are not connected to Wi-Fi or mobile data.';
+        }
+        if (banner) banner.classList.toggle('visible', !State.isOnline);
+      }
+
+      function isLikelyNetworkDropError(err) {
+        if (State.isOnline === false || navigator.onLine === false) return true;
+        const msg = String((err && err.message) || err || '').toLowerCase();
+        return /failed to fetch|network|offline|enotfound|econnreset|etimedout|eai_again|unknownhost|sockettimeout|connectexception|unable to resolve|internet|disconnected|err_internet/i.test(msg);
+      }
+
+      async function waitForReconnectStep(attempt, maxAttempts, onStatus) {
+        const delayMs = Math.min(4500, 1200 + attempt * 650);
+        if (typeof onStatus === 'function') {
+          onStatus('Connection lost — Trying to reconnect (Attempt ' + attempt + '/' + maxAttempts + ')…');
+        }
+        await new Promise((resolve) => {
+          let done = false;
+          const finish = () => { if (!done) { done = true; window.removeEventListener('online', onOnline); clearTimeout(t); resolve(); } };
+          const onOnline = () => { updateNetworkBannerUI(true, 'online'); finish(); };
+          window.addEventListener('online', onOnline);
+          const t = setTimeout(finish, delayMs);
+        });
+      }
+
+      async function runWithSmartReconnect(fn, opts) {
+        const maxAttempts = (opts && opts.maxAttempts) || 5;
+        const onStatus = opts && opts.onStatus;
+        let lastErr = null;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          if (State.stopped) throw new Error('Stopped by user.');
+          if (State.isOnline === false || navigator.onLine === false) {
+            updateNetworkBannerUI(false, 'none');
+            if (attempt >= maxAttempts) {
+              throw new Error('No Internet Connection — You are not connected to Wi-Fi or mobile data. Unfortunately, Brief could not reconnect after ' + maxAttempts + ' attempts.');
+            }
+            await waitForReconnectStep(attempt, maxAttempts, onStatus);
+            continue;
+          }
+          try {
+            const out = await fn();
+            if (out && out.ok === false && isLikelyNetworkDropError(out.error) && attempt < maxAttempts) {
+              lastErr = new Error(out.error || 'Connection lost');
+              await waitForReconnectStep(attempt, maxAttempts, onStatus);
+              continue;
+            }
+            return out;
+          } catch (err) {
+            lastErr = err;
+            if (!isLikelyNetworkDropError(err) || attempt >= maxAttempts) {
+              if (isLikelyNetworkDropError(err)) {
+                throw new Error('Unfortunately, Brief could not reconnect after ' + maxAttempts + ' attempts. Check your Wi-Fi or mobile data and try again.');
+              }
+              throw err;
+            }
+            await waitForReconnectStep(attempt, maxAttempts, onStatus);
+          }
+        }
+        throw lastErr || new Error('Connection failed.');
+      }
+
+      function toggleIncognitoMode(forceVal) {
+        const next = forceVal !== undefined ? !!forceVal : !State.incognitoMode;
+        State.incognitoMode = next;
+        const btn = $('incognito-toggle-btn');
+        const banner = $('incognito-banner');
+        if (btn) btn.classList.toggle('active', next);
+        if (banner) banner.classList.toggle('visible', next);
+        if (next) {
+          startNewChat({ silent: true });
+          showToast('Incognito Mode ON — chats will not be saved.', 'ok');
+        } else {
+          showToast('Incognito Mode OFF.', 'ok');
+        }
+      }
+
+      function formatPhoneRelativeTime(iso) {
+        const ts = Date.parse(iso || '');
+        if (!ts) return 'Opened recently';
+        const mins = Math.max(1, Math.round((Date.now() - ts) / 60000));
+        if (mins < 60) return 'Opened ' + mins + 'm ago';
+        const hrs = Math.round(mins / 60);
+        if (hrs < 24) return 'Opened ' + hrs + 'h ago';
+        return 'Opened ' + Math.round(hrs / 24) + 'd ago';
+      }
+
+      function renderPhoneArtifactsView() {
+        const list = $('phone-artifacts-list');
+        if (!list) return;
+        list.innerHTML = '';
+        const allItems = [];
+        for (const c of (State.chats || [])) {
+          if (c && Array.isArray(c.documents)) {
+            for (const d of c.documents) {
+              allItems.push({ chat: c, doc: d });
+            }
+          }
+        }
+        allItems.sort((a, b) => Date.parse(b.doc.updatedAt || b.doc.createdAt || 0) - Date.parse(a.doc.updatedAt || a.doc.createdAt || 0));
+        if (!allItems.length) {
+          list.appendChild(createElement('div', {
+            className: 'phone-projects-empty',
+            html: '<div class="phone-projects-empty-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="6" width="11" height="14" rx="2.5"/><path d="M9 6V5a2.5 2.5 0 0 1 2.5-2.5H18A2.5 2.5 0 0 1 20.5 5v11A2.5 2.5 0 0 1 18 18.5h-4"/></svg></div><div style="font-size:18px;font-weight:700;color:#fff;">No artifacts yet</div><div style="font-size:13.5px;color:#94a3b8;max-width:260px;">Ask Brief to build an HTML app, interactive slides, canvas design, or 3D model and it will appear here.</div>'
+          }));
+          return;
+        }
+        for (const item of allItems) {
+          const d = item.doc;
+          const k = d.kind || 'doc';
+          const badgeTxt = k === 'html' ? 'HTML' : (k === 'slides' ? 'Slides' : (k === 'design' ? 'Design' : (k === '3d' ? '3D' : 'Doc')));
+          const card = createElement('button', {
+            className: 'phone-artifact-card',
+            type: 'button',
+            onClick: () => {
+              switchPhoneTab('chats');
+              selectChat(item.chat.id);
+              setTimeout(() => openDocumentTab(d.id), 40);
+            }
+          });
+          const meta = createElement('div', { style: 'flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;' });
+          meta.appendChild(createElement('div', { style: 'font-size:16px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;', text: d.title || d.filename || 'Brief Artifact' }));
+          meta.appendChild(createElement('div', { style: 'font-size:12.5px;color:#94a3b8;', text: 'Only you · ' + badgeTxt }));
+          meta.appendChild(createElement('div', { style: 'font-size:12px;color:#64748b;', text: formatPhoneRelativeTime(d.updatedAt || d.createdAt) }));
+          card.appendChild(meta);
+          card.appendChild(createElement('div', { className: 'phone-artifact-thumb', text: badgeTxt }));
+          list.appendChild(card);
+        }
+      }
+
+      function renderPhoneProjectsView() {
+        const list = $('phone-projects-list');
+        if (!list) return;
+        list.innerHTML = '';
+        const projs = Array.isArray(State.projects) ? State.projects : [];
+        if (!projs.length) {
+          list.appendChild(createElement('div', {
+            className: 'phone-projects-empty',
+            html: '<div class="phone-projects-empty-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 11h16l-1.5 9h-13L4 11z"/><path d="M6 8h12"/><path d="M8 5h8"/></svg></div><div style="font-size:19px;font-weight:700;color:#fff;">No projects yet</div><div style="font-size:14px;color:#94a3b8;max-width:260px;line-height:1.45;">Create one to organize chats around a topic or set of documents.</div>'
+          }));
+          return;
+        }
+        for (const p of projs) {
+          const count = (State.chats || []).filter((c) => c && c.projectId === p.id).length;
+          const card = createElement('button', {
+            className: 'phone-artifact-card',
+            type: 'button',
+            onClick: () => {
+              State.activeProjectId = p.id;
+              switchPhoneTab('chats');
+              renderSidebar();
+              showToast('Opened project: ' + p.name, 'ok');
+            }
+          });
+          const meta = createElement('div', { style: 'flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;' });
+          meta.appendChild(createElement('div', { style: 'font-size:16px;font-weight:700;color:#fff;', text: p.name || 'Untitled Project' }));
+          meta.appendChild(createElement('div', { style: 'font-size:12.5px;color:#94a3b8;', text: count + ' chat' + (count === 1 ? '' : 's') + (p.path ? ' · ' + p.path : '') }));
+          card.appendChild(meta);
+          list.appendChild(card);
+        }
+      }
+
+      function switchPhoneTab(tab) {
+        const stage = $('main-area');
+        const vArt = $('phone-view-artifacts');
+        const vProj = $('phone-view-projects');
+        const map = {
+          artifacts: $('phone-tab-artifacts'),
+          code: $('phone-tab-code'),
+          projects: $('phone-tab-projects'),
+          chats: $('phone-tab-chats')
+        };
+        Object.entries(map).forEach(([k, el]) => { if (el) el.classList.toggle('active', k === tab); });
+        if (vArt) vArt.classList.toggle('active', tab === 'artifacts');
+        if (vProj) vProj.classList.toggle('active', tab === 'projects');
+        if (stage) stage.classList.toggle('phone-tab-screen-open', tab === 'artifacts' || tab === 'projects');
+        closeMobileSidebarIfNarrow();
+        if (tab === 'artifacts') {
+          renderPhoneArtifactsView();
+        } else if (tab === 'projects') {
+          renderPhoneProjectsView();
+        } else if (tab === 'code') {
+          setWorkspaceTab('work');
+          if (DOM.composerInput) DOM.composerInput.placeholder = 'Ask Brief Code to build, debug, or automate…';
+        } else {
+          setWorkspaceTab('chat');
+        }
+      }
+
       function saveChatsNow() {
         if (!api || !api.saveChatsData) return;
-        const cleanChats = (State.chats || []).map((c) => Object.assign({}, c, {
-          messages: Array.isArray(c.messages)
-            ? c.messages.map((m) => (m && m.streaming) ? Object.assign({}, m, { streaming: false }) : m)
-            : []
-        }));
+        const cleanChats = (State.chats || [])
+          .filter((c) => c && !c.incognito)
+          .map((c) => Object.assign({}, c, {
+            messages: Array.isArray(c.messages)
+              ? c.messages.map((m) => (m && m.streaming) ? Object.assign({}, m, { streaming: false }) : m)
+              : []
+          }));
         api.saveChatsData({
           chats: cleanChats,
           projects: State.projects
@@ -15970,10 +16545,11 @@
         if (chat) return chat;
         chat = {
           id: uid('chat'),
-          title: 'New chat',
+          title: State.incognitoMode ? 'Incognito chat' : 'New chat',
           mode: modeHint || State.workspaceTab || 'chat',
+          incognito: !!State.incognitoMode,
           pinned: false,
-          projectId: State.activeProjectId || null,
+          projectId: State.incognitoMode ? null : (State.activeProjectId || null),
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           messages: []
@@ -15991,6 +16567,7 @@
           showToast('Stop the active task before starting a new chat.', 'warn');
           return;
         }
+        closeMobileSidebarIfNarrow();
         State.activeChatId = null;
         State.activeDocId = null;
         State.docEditMode = false;
@@ -16011,6 +16588,7 @@
           showToast('A task is currently running. Wait or press Stop first.', 'warn');
           return;
         }
+        closeMobileSidebarIfNarrow();
         const prevIdx = State.chats.findIndex((c) => c.id === State.activeChatId);
         const nextIdx = State.chats.findIndex((c) => c.id === chatId);
         const chat = nextIdx >= 0 ? State.chats[nextIdx] : null;
@@ -16472,16 +17050,64 @@
         const box = $('search-modal-results');
         box.innerHTML = '';
         const q = String(query || '').trim().toLowerCase();
-        const matches = State.chats.filter((c) => {
+        let totalAdded = 0;
+
+        // 1) Matching Projects
+        const matchingProjects = (State.projects || []).filter((p) => !q || (p.name || '').toLowerCase().includes(q));
+        for (const p of matchingProjects.slice(0, 8)) {
+          totalAdded++;
+          const item = createElement('button', {
+            className: 'search-result-item',
+            type: 'button',
+            onClick: () => {
+              closeAllModals();
+              State.activeProjectId = p.id;
+              renderSidebar();
+              showToast('Opened project: ' + p.name, 'ok');
+            }
+          });
+          const left = createElement('div', { style: 'min-width:0;' });
+          left.appendChild(createElement('div', { style: 'font-weight:700;color:#fff;font-size:13.5px;', text: p.name || 'Project' }));
+          left.appendChild(createElement('div', { style: 'font-size:12px;color:var(--text-muted);', text: p.path || 'Project workspace' }));
+          item.appendChild(left);
+          item.appendChild(createElement('span', { className: 'model-tag', text: 'Project' }));
+          box.appendChild(item);
+        }
+
+        // 2) Matching Artifacts (HTML / Slides / Design / Docs / 3D)
+        for (const c of (State.chats || [])) {
+          if (!c || !Array.isArray(c.documents)) continue;
+          for (const d of c.documents) {
+            if (q && !(d.title || '').toLowerCase().includes(q) && !(d.filename || '').toLowerCase().includes(q)) continue;
+            totalAdded++;
+            if (totalAdded > 24) break;
+            const item = createElement('button', {
+              className: 'search-result-item',
+              type: 'button',
+              onClick: () => {
+                closeAllModals();
+                selectChat(c.id);
+                setTimeout(() => openDocumentTab(d.id), 40);
+              }
+            });
+            const left = createElement('div', { style: 'min-width:0;' });
+            left.appendChild(createElement('div', { style: 'font-weight:700;color:#fff;font-size:13.5px;', text: d.title || d.filename || 'Artifact' }));
+            left.appendChild(createElement('div', { style: 'font-size:12px;color:var(--text-muted);', text: 'In chat: ' + (c.title || 'Untitled') }));
+            item.appendChild(left);
+            item.appendChild(createElement('span', { className: 'model-tag', text: String(d.kind || 'doc').toUpperCase() }));
+            box.appendChild(item);
+          }
+        }
+
+        // 3) Matching Chats
+        const matches = (State.chats || []).filter((c) => {
+          if (!c || c.incognito) return false;
           if (!q) return true;
           if ((c.title || '').toLowerCase().includes(q)) return true;
           return (c.messages || []).some((m) => (m.text || '').toLowerCase().includes(q));
         });
-        if (!matches.length) {
-          box.appendChild(createElement('div', { className: 'sb-empty', text: 'No local chats match "' + query + '".' }));
-          return;
-        }
-        for (const chat of matches.slice(0, 40)) {
+        for (const chat of matches.slice(0, 32)) {
+          totalAdded++;
           const item = createElement('button', {
             className: 'search-result-item',
             type: 'button',
@@ -16506,6 +17132,9 @@
             text: chat.mode === 'work' ? 'Work' : 'Chat'
           }));
           box.appendChild(item);
+        }
+        if (!totalAdded) {
+          box.appendChild(createElement('div', { className: 'sb-empty', text: 'No chats, projects, or artifacts match "' + query + '".' }));
         }
       }
 
@@ -16533,6 +17162,7 @@
         State.activeProjectId = project.id;
         saveChatsNow();
         renderSidebar();
+        renderPhoneProjectsView();
         updateHeaderTitle();
         closeAllModals();
         showToast('Project "' + name + '" added.', 'ok');
@@ -22415,12 +23045,19 @@
           const webSearch = true;
           const activeShare = null;
           if (mode === 'chat') {
-            const res = await api.runChat({
+            const res = await runWithSmartReconnect(() => api.runChat({
               chatId: chat.id,
               messages: historyForApi,
               attachments,
               webSearch,
               screenShare: activeShare
+            }), {
+              maxAttempts: 5,
+              onStatus: (statusMsg) => {
+                assistantMsg.liveStatus = statusMsg;
+                const activeRow = document.querySelector('[data-msg-id="' + assistantMsg.id + '"]');
+                if (activeRow) syncProviderLiveIndicatorInRow(activeRow, assistantMsg, statusMsg);
+              }
             });
             const finalChatTxt = (res && res.text) ? String(res.text) : (assistantMsg.text || '');
             assistantMsg.thought = (res && res.thought) ? res.thought : (assistantMsg.thought || '');
@@ -22458,7 +23095,7 @@
               assistantMsg.text = finalChatTxt;
             }
           } else {
-            const res = await api.runWork({
+            const res = await runWithSmartReconnect(() => api.runWork({
               chatId: chat.id,
               messages: historyForApi,
               task: promptText,
@@ -22467,6 +23104,13 @@
               screenShare: activeShare,
               workVisualMode: (State.settings && State.settings.briefWorkVisualMode) || 'photos',
               touchTypingMode: 'keyboard'
+            }), {
+              maxAttempts: 8,
+              onStatus: (statusMsg) => {
+                assistantMsg.liveStatus = statusMsg;
+                const activeRow = document.querySelector('[data-msg-id="' + assistantMsg.id + '"]');
+                if (activeRow) syncProviderLiveIndicatorInRow(activeRow, assistantMsg, statusMsg);
+              }
             });
             const finalTxt = String(res.text || '');
             assistantMsg.model = res.model || assistantMsg.model;
@@ -23394,7 +24038,10 @@
       ==================================================================== */
 
       async function openSettingsModal(tabName) {
+        closeMobileSidebarIfNarrow();
         if (tabName) State.ui.activeSettingsTab = tabName;
+        const vLangSel = $('voice-lang-select');
+        if (vLangSel) vLangSel.value = (State.settings && State.settings.voiceLanguage) || 'auto';
         const keyInput = $('settings-key-input');
         if (keyInput) {
           keyInput.value = '';
@@ -24243,8 +24890,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.3.2';
-      const BRIEF_BUILD_NUMBER = 263;
+      const BRIEF_NEWS_VERSION = '2.3.3';
+      const BRIEF_BUILD_NUMBER = 264;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -24410,7 +25057,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -24532,6 +25179,7 @@
       });
 
       function openModal(id) {
+        closeMobileSidebarIfNarrow();
         State.ui.activeModal = id;
         DOM.modalBackdrop.classList.add('open');
         document.querySelectorAll('.modal-box').forEach((box) => {
@@ -25547,6 +26195,53 @@
             showToast('Session token counter reset.', 'ok');
           }
         });
+
+        // Incognito, Offline Monitor, Auto-Language Voice, and Phone-Only 4-Tab Bar Controls
+        $('incognito-toggle-btn').addEventListener('click', () => toggleIncognitoMode());
+        $('incognito-exit-btn').addEventListener('click', () => toggleIncognitoMode(false));
+        $('network-retry-btn').addEventListener('click', async () => {
+          let isOnlineNow = navigator.onLine !== false;
+          if (api && api.getNetworkStatus) {
+            const st = await api.getNetworkStatus().catch(() => null);
+            if (st && typeof st.online === 'boolean') isOnlineNow = st.online;
+          }
+          updateNetworkBannerUI(isOnlineNow, isOnlineNow ? 'online' : 'none');
+          showToast(isOnlineNow ? 'Internet connection restored!' : 'Still offline — check Wi-Fi or mobile data.', isOnlineNow ? 'ok' : 'warn');
+        });
+        window.addEventListener('online', () => {
+          updateNetworkBannerUI(true, 'online');
+          showToast('Back online!', 'ok');
+        });
+        window.addEventListener('offline', () => {
+          updateNetworkBannerUI(false, 'none');
+        });
+        if (api && api.onNetworkStatus) {
+          api.onNetworkStatus((st) => {
+            if (st && typeof st.online === 'boolean') updateNetworkBannerUI(st.online, st.type || 'unknown');
+          });
+        }
+        if (api && api.getNetworkStatus) {
+          api.getNetworkStatus().then((st) => {
+            if (st && typeof st.online === 'boolean') updateNetworkBannerUI(st.online, st.type || 'unknown');
+          }).catch(() => {});
+        } else {
+          updateNetworkBannerUI(navigator.onLine !== false, navigator.onLine === false ? 'none' : 'online');
+        }
+        $('voice-lang-select').addEventListener('change', (ev) => {
+          const val = String(ev.target.value || 'auto');
+          State.settings.voiceLanguage = val;
+          if (api && api.updateSettings) api.updateSettings({ voiceLanguage: val }).catch(() => {});
+          showToast(val === 'auto' ? 'Voice language set to Auto-Detect (Any Language).' : ('Voice language set to ' + val), 'ok');
+        });
+        $('phone-tab-artifacts').addEventListener('click', () => switchPhoneTab('artifacts'));
+        $('phone-tab-code').addEventListener('click', () => switchPhoneTab('code'));
+        $('phone-tab-projects').addEventListener('click', () => switchPhoneTab('projects'));
+        $('phone-tab-chats').addEventListener('click', () => switchPhoneTab('chats'));
+        $('phone-artifacts-menu-btn').addEventListener('click', () => toggleSidebar(false, { silent: true }));
+        $('phone-artifacts-search-btn').addEventListener('click', () => openSearchModal());
+        $('phone-projects-menu-btn').addEventListener('click', () => toggleSidebar(false, { silent: true }));
+        $('phone-projects-filter-btn').addEventListener('click', () => openSearchModal());
+        $('phone-projects-new-btn').addEventListener('click', () => openProjectModal());
 
         // Document & Artifacts Studio Split View Controls
         $('studio-open-hub-btn').addEventListener('click', () => {
@@ -26802,8 +27497,8 @@
 
         // On Android: prefer native SpeechRecognizer FIRST so real-time 50%-faded text + live RMS stream immediately!
         if (isAndroidApp && api && api.startNativeVoiceMemo) {
-          const rawLang = String(document.documentElement.lang || 'en-US').replace('_', '-');
-          const nat = await api.startNativeVoiceMemo(rawLang.length === 2 ? rawLang + '-US' : rawLang).catch(() => ({ ok: false }));
+          const prefLang = String((State.settings && State.settings.voiceLanguage) || 'auto').replace('_', '-');
+          const nat = await api.startNativeVoiceMemo(prefLang).catch(() => ({ ok: false }));
           if (nat && nat.needsPermission) {
             showToast('Allow Microphone permission once, then tap the Mic button again!', 'ok');
             return;
@@ -29684,12 +30379,15 @@
             ? captureCurrentVideoFrame(1024)
             : (LiveState.screenShareOn && window.BriefAndroidBridge ? captureCurrentVideoFrame(960) : null);
           const sourceKind = LiveState.cameraOn ? 'camera' : (LiveState.screenShareOn ? 'desktop' : '');
-          const res = await api.runLiveTurn({
+          const res = await runWithSmartReconnect(() => api.runLiveTurn({
             transcript: text,
             history: LiveState.turns.slice(-10),
             frameBase64: frame ? frame.base64 : '',
             frameMime: frame ? frame.mime : 'image/jpeg',
             sourceKind
+          }), {
+            maxAttempts: 4,
+            onStatus: (statusMsg) => showLiveCaption(statusMsg, false)
           });
           if (!LiveState.active || (LiveState.turnSeq || 0) !== myTurnSeq || (res && res.aborted)) return;
           if (!res || !res.ok) {
@@ -29746,12 +30444,18 @@
             }
             if (api && api.runWork) {
               LiveState.controlling = true;
+              const liveScr = $('live-mode-screen');
+              if (liveScr) liveScr.classList.add('live-work-minimal');
               setLivePhase('controlling');
               playLiveUiSound('work-start');
-              const startMsg = 'Taking control now.';
+              const startMsg = 'Opening that and working on it now.';
               showLiveCaption(startMsg, false);
               await speakBriefButteryVoice(startMsg);
-              if (!LiveState.active) { LiveState.controlling = false; return; }
+              if (!LiveState.active) {
+                LiveState.controlling = false;
+                if (liveScr) liveScr.classList.remove('live-work-minimal');
+                return;
+              }
               if (api.minimizeToLiveOrb) api.minimizeToLiveOrb().catch(() => {});
 
               let unsubStep = null;
@@ -29763,16 +30467,22 @@
                 if (!cleaned || !LiveState.active || !LiveState.controlling) return;
                 LiveState.lastResponseText = cleaned;
                 showLiveCaption(cleaned, false);
-                if (canSpeak && !LiveState.silentMode && Date.now() - lastWorkSpeakAt > 5500) {
+                if (canSpeak && !LiveState.silentMode && Date.now() - lastWorkSpeakAt > 2800) {
                   lastWorkSpeakAt = Date.now();
-                  speakBriefButteryVoice(cleaned.slice(0, 140)).catch(() => {});
+                  speakBriefButteryVoice(cleaned.slice(0, 110)).catch(() => {});
                 }
               };
               if (api.onWorkStep) {
                 unsubStep = api.onWorkStep((ev) => {
                   const it = ev && ev.item;
                   if (it && (it.description || it.tool)) {
-                    announceWorkText(it.description || ('Running ' + it.tool), false);
+                    const rawDesc = String(it.description || it.tool);
+                    const friendly = /open_app|open_url/i.test(String(it.tool || ''))
+                      ? ('Opening ' + rawDesc.replace(/^Opening\s*/i, ''))
+                      : (/search|web_search/i.test(rawDesc)
+                        ? 'Searching right now…'
+                        : (/type_text/i.test(String(it.tool || '')) ? 'Typing that in…' : rawDesc));
+                    announceWorkText(friendly, /open|search|typing/i.test(friendly));
                   }
                 });
               }
@@ -29823,6 +30533,8 @@
                 showLiveCaption(workSpoken, false);
                 await speakBriefButteryVoice(workSpoken);
               } finally {
+                const liveScrEnd = $('live-mode-screen');
+                if (liveScrEnd) liveScrEnd.classList.remove('live-work-minimal');
                 if (typeof unsubStep === 'function') unsubStep();
                 if (typeof unsubNote === 'function') unsubNote();
                 if (typeof unsubCursor === 'function') unsubCursor();
@@ -29912,9 +30624,9 @@
             showLiveCaption(disp, true);
             if (p && p.isFinal === true) {
               LiveState.liveCommittedText = disp;
-              scheduleLiveCommittedSend(1400);
+              scheduleLiveCommittedSend(window.BriefAndroidBridge ? 550 : 950);
             } else if (window.BriefAndroidBridge) {
-              scheduleLiveCommittedSend(2500);
+              scheduleLiveCommittedSend(1350);
             }
           });
         }
@@ -29927,11 +30639,11 @@
               LiveState.liveCommittedText = disp;
               LiveState.liveInterimText = disp;
               showLiveCaption(disp, true);
-              scheduleLiveCommittedSend(1250);
+              scheduleLiveCommittedSend(window.BriefAndroidBridge ? 450 : 950);
             } else if ((!p || !p.stopped) && LiveState.active && !LiveState.micMuted && window.BriefAndroidBridge) {
               setTimeout(() => {
                 if (LiveState.active && !LiveState.micMuted && LiveState.phase === 'listening' && !LiveState.sendingTurn) {
-                  try { api.startNativeVoiceMemo((State.settings && State.settings.voiceLanguage) || 'en-US'); } catch (_) {}
+                  try { api.startNativeVoiceMemo((State.settings && State.settings.voiceLanguage) || 'auto'); } catch (_) {}
                 }
               }, 320);
             }
@@ -29950,15 +30662,18 @@
         // Android: drive native SpeechRecognizer (emits voice:rms, voice:partial with isFinal, voice:result)
         if (window.BriefAndroidBridge && api && api.startNativeVoiceMemo) {
           try {
-            await api.startNativeVoiceMemo((State.settings && State.settings.voiceLanguage) || 'en-US');
+            await api.startNativeVoiceMemo((State.settings && State.settings.voiceLanguage) || 'auto');
           } catch (_) {}
           return;
         }
 
         // Desktop: start pre-warmed Windows live speech recognizer + parallel WebSpeech + clean WebAudio VAD loop
+        const prefVoiceLang = String((State.settings && State.settings.voiceLanguage) || 'auto').replace('_', '-');
+        const desktopRecLang = /^auto$/i.test(prefVoiceLang)
+          ? (navigator.language || 'en-US')
+          : (prefVoiceLang.length === 2 ? prefVoiceLang + '-US' : prefVoiceLang);
         if (api && api.startLiveVoice) {
-          const rawLang = String(document.documentElement.lang || (State.settings && State.settings.voiceLanguage) || 'en-US').replace('_', '-');
-          api.startLiveVoice(rawLang.length === 2 ? rawLang + '-US' : rawLang).catch(() => {});
+          api.startLiveVoice(desktopRecLang).catch(() => {});
         }
         const LiveSpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (LiveSpeechRec) {
@@ -29966,8 +30681,7 @@
             const lrec = new LiveSpeechRec();
             lrec.continuous = true;
             lrec.interimResults = true;
-            const rawLang = String(document.documentElement.lang || (State.settings && State.settings.voiceLanguage) || 'en-US').replace('_', '-');
-            lrec.lang = rawLang.length === 2 ? rawLang + '-US' : rawLang;
+            lrec.lang = desktopRecLang;
             let webSpeechTimer = null;
             let liveCommittedIdx = 0;
             lrec.onstart = () => { liveCommittedIdx = 0; };

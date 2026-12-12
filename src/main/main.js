@@ -1090,7 +1090,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 263,
+      buildNumber: 264,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1253,7 +1253,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -2082,8 +2082,11 @@ function setupIpc() {
     };
     const wavB64 = String((payload && (payload.wavBase64 || payload.audioBase64)) || '').trim();
     const rawLangHint = String((payload && payload.language) || '').trim();
-    const isoLang = /^[a-z]{2}(?:[-_][a-z0-9]+)?$/i.test(rawLangHint) ? rawLangHint.slice(0, 2).toLowerCase() : '';
-    const langHintLine = rawLangHint ? ` Expected primary language hint: ${rawLangHint} (still transcribe exact spoken language if speaker switches).` : '';
+    const isAutoLang = !rawLangHint || /^auto$/i.test(rawLangHint);
+    const isoLang = (!isAutoLang && /^[a-z]{2}(?:[-_][a-z0-9]+)?$/i.test(rawLangHint)) ? rawLangHint.slice(0, 2).toLowerCase() : '';
+    const langHintLine = isAutoLang
+      ? ' Auto-detect ANY spoken language (English, Arabic, Turkish, Spanish, Portuguese, French, German, Hindi, etc.) and transcribe verbatim in its native script.'
+      : ` Expected primary language hint: ${rawLangHint} (still transcribe exact spoken language if speaker switches).`;
     if (!wavB64 || wavB64.length < 120) {
       return { ok: false, error: 'Voice memo was too short or silent.' };
     }
@@ -3171,16 +3174,16 @@ function setupIpc() {
         }
         contents.push({ role: 'user', parts: userParts });
 
-        // Locked Live Mode model: Gemini 3.5 Flash-Lite (FAST LOW thinking + 9s hard timeout + dead-model skip)
+        // Fast guaranteed Live Mode model order (zero wasted 404 round-trips!)
         const needsDeepVision = !!(includeFrame && frameBase64);
         const discoveredFast = (Array.isArray(cachedModels) ? cachedModels : [])
           .map((m) => stripModelPrefix(m && m.id))
           .filter((id) => /flash-lite|flash/i.test(id) && !/tts|image|audio|live|thinking/i.test(id));
-        const baseLiveOrder = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', ...discoveredFast]
+        const baseLiveOrder = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', ...discoveredFast]
           .filter((m, idx, arr) => arr.indexOf(m) === idx && !deadLiveModels.has(m));
         const liveModelOrder = (cachedLiveTurnModel && !deadLiveModels.has(cachedLiveTurnModel))
           ? [cachedLiveTurnModel, ...baseLiveOrder.filter((m) => m !== cachedLiveTurnModel)]
-          : (baseLiveOrder.length ? baseLiveOrder : ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash']);
+          : (baseLiveOrder.length ? baseLiveOrder : ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash-lite']);
         let lastErr = null;
         for (const mId of liveModelOrder) {
           if (ac.signal.aborted) return { aborted: true };

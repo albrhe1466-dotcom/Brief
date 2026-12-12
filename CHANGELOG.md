@@ -1,20 +1,19 @@
 # Brief AI Changelog
 
-All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`).
+All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
+
+## v2.3.3 (Build 264) — 2026-12-12
+- **Fast Live Mode Voice, 3-Dot Work Aura & Claude Georgia Serif:** Stops muting `STREAM_MUSIC` during Android SpeechRecognizer listening so Brief's Live voice is always audible; cuts Android speech commit latency and eliminates 404 model hops; captures live Android frames for Live highlighting; activates a clean minimal 3-dot aura with spoken narration (`Opening…`, `Searching…`) during Live Work; applies Georgia serif to Claude Live replies while keeping user messages clean sans-serif.
+- **Auto-Detect Any Spoken Language:** Defaults Voice Memo and Live Mode recognition to `auto` (supporting Arabic, English, Turkish, Spanish, Portuguese, French, German, Hindi, and more via Android 13+ language detection and Whisper/Gemini auto-detection).
+- **Phone-Only 4-Tab Mobile UI, Ghost Incognito & Instant Drawer Auto-Close:** Adds phone-only bottom tabs (**Artifacts** card gallery, **Brief Code**, **Projects** with `New project +`, and **Chats**), **Incognito Mode** (Ghost toggle, not saved to History), unified Search across Chats/Projects/Artifacts, and automatic phone sidebar close when tapping Settings or any item.
+- **Verified Android Direct Typing & Offline Auto-Reconnect:** Scans all windows for genuine `EditText` focus, verifies typed text actually landed (`ACTION_SET_TEXT` / `ACTION_PASTE` + `ACTION_IME_ENTER`), monitors real Wi-Fi / Mobile Data connectivity (`ConnectivityManager`), and auto-reconnects across multiple attempts during Chat, Search, Work, and Coding.
+- **Real MCP Bridge & Word Slide-Fade Animations:** Supports Windows `npx`/`uvx` stdio spawning, LSP Content-Length + JSON-RPC framing, Streamable HTTP + SSE transport auto-detection, real local JSON-RPC 2.0 HTTP Bridge (`/mcp`, `/mcp/call`), Android HTTP MCP pairing, and combined slide-in + fade-in word reveal animations.
 
 ## v2.3.2 (Build 263) — 2026-12-11
-- **Brief's Own Android Mic:** Silences Android Google SpeechRecognizer system chimes during Chat, Voice Memo, Live, and Live Work listening while preserving Brief's live RMS wave & animations.
-- **Android Agent Types Directly Like Desktop:** Defaults Android Work/Live typing to direct keyboard injection, blocks on-screen letter-key poking (leaving only Enter/Search/Go/Send), excludes IME letter keys from Accessibility snapshots, and nudges `type_text` whenever an input is focused.
-- **Sleek Fade & Slide Animations:** Adds `briefFadeSlideIn` / `briefFadeSlideOut` transitions across modals, popovers, views, sidebar rows, toasts, message rows, staggered action buttons, button active press scaling, and pill sheen (`prefers-reduced-motion` respected).
-- **Major Security Upgrade:** Hardens Android WebView (`safeBrowsingEnabled`, geolocation disabled, `javaScriptCanOpenWindowsAutomatically = false`, `setSupportMultipleWindows(false)`), enforces `web-contents-created` popup & `<webview>` denial and isolated print windows in Electron, and expands API key/bearer secret redaction.
-- **AI & Search Discoverability:** Updates `README.md`, `CHANGELOG.md`, `llms.txt`, and website meta tags for `v2.3.2`.
+- **Brief's Own Android Mic:** Silenced Android Google SpeechRecognizer system chimes while preserving Brief's live RMS visuals.
+- **Android Agent Types Directly Like Desktop:** Blocked on-screen letter-key tapping and filtered IME letter nodes from Accessibility maps.
+- **Sleek Fade & Slide Animations + Security Hardening:** Added fluid modal/view/message transitions, hardened Android WebView and Electron sandboxing, and expanded API secret redaction.
 
 ## v2.3.1 (Build 262) — 2026-12-09
-- **Brief Artifacts Studio:** Live sandboxed HTML/Code preview with Red/Yellow/Green console logs and 1-click **Fix with Brief**, multi-tab Desktop Studio with **Outputs / Make something new** hub (**Docs**, **Projector Slides**, **Canvas Design** with pan/zoom camera, and **Ask Brief**), and clean interactive viewer on Android.
-- **Read Aloud Button:** Speaker button between Copy and Like on assistant replies triggered by click, hover dwell, or long-press.
-- **Zero DuckDuckGo & Chat vs Work Separation:** Replaced remaining DuckDuckGo emitters with Bing, Wikipedia, and Google News RSS; kept Chat focused on background research and creation.
-- **Voice & Windows Live Mic Fixes:** Multi-voice neural fallbacks and improved Windows Live VAD/WebSpeech commit timing.
-
-## v2.3.0 (Build 261) — 2026-12-08
-- **Instant New UI Launch:** Eliminated the 3-second startup old-UI flash across Windows, Linux, and Android.
-- **Futuristic Live Mode & Endless Voices:** Caption-free cosmic aura Live view, fixed Android Live mic RMS timing, removed ElevenLabs, and upgraded encrypted vault backups.
+- **Brief Artifacts Studio:** Live sandboxed HTML/Code preview with Red/Yellow/Green console logs and 1-click **Fix with Brief**, Docs, Interactive Projector Slides, and Infinite Canvas Design with pan/zoom camera.
+- **Read Aloud Button & Zero DuckDuckGo:** Added speaker button between Copy and Like; replaced remaining DuckDuckGo search emitters with Bing, Wikipedia, and Google News RSS.
