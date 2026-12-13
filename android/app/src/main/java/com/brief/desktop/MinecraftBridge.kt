@@ -116,7 +116,7 @@ class MinecraftBridge {
             "All coordinates MUST use tilde relative offsets (~ ~ ~) starting near ~3 ~0 ~0 along +X or +Z.",
             "Use Bedrock/Pocket block names: stone, smooth_stone, stonebrick, redstone_block, glass, planks, sea_lantern, glowstone.",
             "Design multi-layered 3D architecture: 1) clear space with air; 2) build SOLID ground foundation & pillars FIRST; 3) construct walls, recessed glass windows, roof gables/trims, entrances & sea_lantern lighting; 4) for railways: continuous smooth_stone bed + redstone_block core directly under golden_rail [\"rail_direction\"=1,\"rail_data_bit\"=true] every <= 8 blocks connected by rail [\"rail_direction\"=1], named stations via standing_sign + tellraw, and summon minecart ~5 ~1 ~0."
-        ).join("\n")
+        ).joinToString("\n")
     }
 
     fun validateCommands(rawText: String): List<String> {
