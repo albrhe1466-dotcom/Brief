@@ -3,6 +3,8 @@ package com.brief.desktop
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.app.PictureInPictureParams
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -167,6 +169,24 @@ class MainActivity : AppCompatActivity() {
         vault = ApiKeyVault(this)
         uiPrefs = getSharedPreferences("brief_ui_state_v201", Context.MODE_PRIVATE)
         agent = PhoneAgentRunner(this, aiClient, vault)
+        minecraftBridge.onConnectionChanged = { connected, port ->
+            emitJsEvent(
+                "mc:progress",
+                JSONObject()
+                    .put("phase", if (connected) "paired" else "disconnected")
+                    .put("paired", connected)
+                    .put("port", port)
+                    .put("command", "/connect 127.0.0.1:$port")
+                    .put("sent", if (connected) 1 else 0)
+                    .put("total", 1)
+                    .put("failed", 0)
+                    .put(
+                        "message",
+                        if (connected) "Paired live with Minecraft Pocket!"
+                        else "Minecraft disconnected — run /connect 127.0.0.1:$port to reconnect."
+                    )
+            )
+        }
 
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -262,7 +282,7 @@ class MainActivity : AppCompatActivity() {
                     val isApprovedAppResource = uri.scheme == "https" && when {
                         host == "raw.githubusercontent.com" -> path.startsWith("/albrhe1466-dotcom/Brief/main/")
                         host == "albrhe1466-dotcom.github.io" -> path.startsWith("/Brief/")
-                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
+                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
                         host == "fonts.googleapis.com" || host == "fonts.gstatic.com" -> true
                         host == "www.google.com" || host.endsWith(".gstatic.com") -> true
                         else -> false
@@ -316,7 +336,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(rootContainer)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=266")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=267")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -686,12 +706,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.3.5"
+        val actualVersionName = pkgInfo?.versionName ?: "2.3.6"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 266
+            pkgInfo?.versionCode ?: 267
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -909,7 +929,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.5")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.6")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()
@@ -1810,7 +1830,7 @@ class MainActivity : AppCompatActivity() {
                                     "<!DOCTYPE html><html><body style='margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070a12;color:#f8fafc;font-family:sans-serif;'><div style='text-align:center;padding:28px;border-radius:20px;background:#111827;'><h2>Verification Failed</h2><p>Return to Brief and try again.</p></div></body></html>"
                                 } else {
                                     code = gotCode
-                                    """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Successfully logged into Brief v2.3.5!</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 80% 45% at 50% 0%,rgba(37,99,235,0.32),transparent 65%),#060913;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.card{width:100%;max-width:440px;padding:30px 22px;border-radius:26px;background:linear-gradient(180deg,rgba(16,23,41,.95),rgba(9,13,24,.98));border:1px solid rgba(148,163,184,.22);text-align:center;box-shadow:0 28px 72px rgba(0,0,0,.78)}.badge{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.16);border:2px solid #4ade80;display:flex;align-items:center;justify-content:center;font-size:28px;color:#4ade80}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 20px}.t{padding:11px 6px;border-radius:14px;background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.1);font-size:11px;font-weight:700;color:#cbd5e1}.pill{display:inline-block;padding:10px 18px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:13px;font-weight:700;text-decoration:none}</style></head><body><div class='card'><div class='badge'>✓</div><h1 style='margin:0 0 8px;font-size:23px;'>Successfully logged into Brief v2.3.5!</h1><p style='margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;'>Enjoy the fantastic, work-free, and subscription-free work for as long as you have quota in your API key.</p><div class='grid'><div class='t'>BlockGPT</div><div class='t'>3-Dot Live</div><div class='t'>Brief Vault</div></div><a class='pill' href='com.brief.desktop://oauth2callback?done=1'>Returning you to Brief…</a></div><script>setTimeout(function(){window.location.href='com.brief.desktop://oauth2callback?done=1';},180);</script></body></html>"""
+                                    """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Successfully logged into Brief v2.3.6!</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 80% 45% at 50% 0%,rgba(37,99,235,0.32),transparent 65%),#060913;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.card{width:100%;max-width:440px;padding:30px 22px;border-radius:26px;background:linear-gradient(180deg,rgba(16,23,41,.95),rgba(9,13,24,.98));border:1px solid rgba(148,163,184,.22);text-align:center;box-shadow:0 28px 72px rgba(0,0,0,.78)}.badge{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.16);border:2px solid #4ade80;display:flex;align-items:center;justify-content:center;font-size:28px;color:#4ade80}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 20px}.t{padding:11px 6px;border-radius:14px;background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.1);font-size:11px;font-weight:700;color:#cbd5e1}.pill{display:inline-block;padding:10px 18px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:13px;font-weight:700;text-decoration:none}</style></head><body><div class='card'><div class='badge'>✓</div><h1 style='margin:0 0 8px;font-size:23px;'>Successfully logged into Brief v2.3.6!</h1><p style='margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;'>Enjoy the fantastic, work-free, and subscription-free work for as long as you have quota in your API key.</p><div class='grid'><div class='t'>BlockGPT</div><div class='t'>Minecraft Control</div><div class='t'>Brief Vault</div></div><a class='pill' href='com.brief.desktop://oauth2callback?done=1'>Returning you to Brief…</a></div><script>setTimeout(function(){window.location.href='com.brief.desktop://oauth2callback?done=1';},180);</script></body></html>"""
                                 }
                                 val bodyBytes = htmlBody.toByteArray(Charsets.UTF_8)
                                 val hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store, no-cache, must-revalidate\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Length: ${bodyBytes.size}\r\nConnection: close\r\n\r\n"
@@ -2579,29 +2599,48 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun mcLaunchPocket(): String {
+            return runCatching {
+                val launchIntent = packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe")
+                if (launchIntent != null) {
+                    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(launchIntent)
+                    JSONObject().put("ok", true).put("message", "Opened Minecraft Pocket! Enter your world and paste /connect 127.0.0.1:${if (minecraftBridge.wsPort > 0) minecraftBridge.wsPort else 19131} in chat.").toString()
+                } else {
+                    JSONObject().put("ok", false).put("message", "Minecraft Pocket Edition is not installed.").toString()
+                }
+            }.getOrElse {
+                JSONObject().put("ok", false).put("message", "Could not open Minecraft Pocket Edition.").toString()
+            }
+        }
+
+        @JavascriptInterface
         fun mcPairAsync(callId: String, payloadJson: String) {
             lifecycleScope.launch {
                 val resObj = withContext(Dispatchers.IO) {
                     try {
                         val port = minecraftBridge.startServer(19131)
+                        val cmdText = "/connect 127.0.0.1:$port"
+                        runOnUiThread {
+                            runCatching {
+                                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                cm?.setPrimaryClip(ClipData.newPlainText("Minecraft Connect", cmdText))
+                            }
+                        }
                         var pairedNow = minecraftBridge.isPaired()
                         if (!pairedNow) {
-                            for (attempt in 1..3) {
+                            for (attempt in 1..10) {
                                 emitJsEvent(
                                     "mc:progress",
                                     JSONObject()
                                         .put("phase", "pairing")
-                                        .put("sent", 0)
-                                        .put("total", 3)
+                                        .put("sent", attempt)
+                                        .put("total", 10)
                                         .put("failed", 0)
                                         .put("attempt", attempt)
-                                        .put(
-                                            "message",
-                                            if (attempt == 1) "Waiting for Minecraft Pocket (/connect 127.0.0.1:$port)…"
-                                            else "Failed — trying again ($attempt/3)…"
-                                        )
+                                        .put("message", "Listening live ($cmdText copied) — paste in Minecraft chat (Cheats ON)…")
                                 )
-                                delay(2000L)
+                                delay(1000L)
                                 if (minecraftBridge.isPaired()) {
                                     pairedNow = true
                                     break
@@ -2613,14 +2652,15 @@ class MainActivity : AppCompatActivity() {
                                 .put("ok", true)
                                 .put("paired", true)
                                 .put("port", port)
-                                .put("command", "/connect 127.0.0.1:$port")
+                                .put("command", cmdText)
                         } else {
                             JSONObject()
                                 .put("ok", false)
                                 .put("paired", false)
+                                .put("listening", true)
                                 .put("port", port)
-                                .put("command", "/connect 127.0.0.1:$port")
-                                .put("error", "Not connected yet. Run /connect 127.0.0.1:$port in Minecraft Pocket chat (Cheats ON, Encrypted Websockets OFF).")
+                                .put("command", cmdText)
+                                .put("error", "Listening live on $cmdText (copied!) — switch to Minecraft Pocket, paste in chat, and Brief auto-pairs instantly.")
                         }
                     } catch (e: Exception) {
                         JSONObject().put("ok", false).put("paired", false).put("error", e.message ?: "Pairing failed")

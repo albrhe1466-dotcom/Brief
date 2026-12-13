@@ -16,6 +16,9 @@ const {
   compileBlueprintOrCommands,
   parseLevelDatBuffer,
   parseMcVersion,
+  buildPackMcmeta,
+  inferLauncherId,
+  extractRequestedLauncher,
   writeJavaDatapack
 } = require('../src/main/minecraft');
 
@@ -128,15 +131,28 @@ assert.strictEqual(nbtParsed.levelName, 'My Empire');
 assert.strictEqual(nbtParsed.versionName, '26.4');
 assert.strictEqual(nbtParsed.allowCommands, true);
 
-// 6. Dual datapack writer + universal pack.mcmeta + UI checks
+// 6. Version-matched pack.mcmeta + dual datapack writer + launcher matching + UI & zero-lies verification
+assert.strictEqual(inferLauncherId('C:\\Users\\Test\\curseforge\\minecraft\\Instances\\AI'), 'curseforge');
+assert.strictEqual(inferLauncherId('C:\\Users\\Test\\.lunarclient\\offline\\multiver'), 'lunar');
+assert.strictEqual(extractRequestedLauncher('Please open CurseForge and build a castle'), 'curseforge');
+assert.strictEqual(extractRequestedLauncher('Launch Official Minecraft launcher'), 'official');
+
+const meta26 = buildPackMcmeta('26.4');
+assert(Array.isArray(meta26.pack.min_format) && Array.isArray(meta26.pack.max_format) && !('supported_formats' in meta26.pack), '1.21.9–26.4 pack.mcmeta must use [major,minor] arrays and omit banned supported_formats');
+const meta214 = buildPackMcmeta('1.21.4');
+assert(meta214.pack.pack_format === 48 && Array.isArray(meta214.pack.supported_formats) && !('min_format' in meta214.pack), '1.21.4 pack.mcmeta must use pack_format + supported_formats');
+const meta194 = buildPackMcmeta('1.19.4');
+assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack), '1.19.4 pack.mcmeta must use integer pack_format 12 without supported_formats');
+
 (async () => {
   const tmpWorld = fs.mkdtempSync(path.join(os.tmpdir(), 'brief-mc-test-'));
   try {
-    const res = await writeJavaDatapack(tmpWorld, val.valid, '26.4');
-    const mcmeta = JSON.parse(fs.readFileSync(path.join(res.datapackPath, 'pack.mcmeta'), 'utf8'));
-    assert(mcmeta.pack.supported_formats && mcmeta.pack.min_format && mcmeta.pack.max_format, 'pack.mcmeta must include universal format ranges');
-    assert(fs.existsSync(path.join(res.datapackPath, 'data/brief/function/build.mcfunction')), '1.21+ / 26.4 build.mcfunction missing');
-    assert(fs.existsSync(path.join(res.datapackPath, 'data/brief/functions/build.mcfunction')), 'Legacy build.mcfunction missing');
+    const res26 = await writeJavaDatapack(tmpWorld, val.valid, '26.4');
+    const mcmeta = JSON.parse(fs.readFileSync(path.join(res26.datapackPath, 'pack.mcmeta'), 'utf8'));
+    assert(Array.isArray(mcmeta.pack.min_format) && Array.isArray(mcmeta.pack.max_format) && !('supported_formats' in mcmeta.pack), '26.4 datapack pack.mcmeta must omit supported_formats');
+    assert(fs.existsSync(path.join(res26.datapackPath, 'data/brief/function/build.mcfunction')), '1.21+ / 26.4 build.mcfunction missing');
+    const res20 = await writeJavaDatapack(tmpWorld, val.valid, '1.20.1');
+    assert(fs.existsSync(path.join(res20.datapackPath, 'data/brief/functions/build.mcfunction')), '1.20.1 legacy build.mcfunction missing');
   } finally {
     fs.rmSync(tmpWorld, { recursive: true, force: true });
   }
@@ -149,6 +165,7 @@ assert.strictEqual(nbtParsed.allowCommands, true);
   assert.strictEqual(getAllowedModels('openrouter').length, 6);
 
   const appHtml = fs.readFileSync(path.join(ROOT, 'app.html'), 'utf8');
+  const mainJs = fs.readFileSync(path.join(ROOT, 'src/main/main.js'), 'utf8');
   assert(appHtml.includes('id="minecraft-screen"'), 'app.html missing #minecraft-screen');
   assert(appHtml.includes('id="sidebar-minecraft-btn"'), 'app.html missing #sidebar-minecraft-btn');
   assert(appHtml.includes('id="phone-tab-minecraft"'), 'app.html missing #phone-tab-minecraft');
@@ -156,8 +173,13 @@ assert.strictEqual(nbtParsed.allowCommands, true);
   assert(!appHtml.includes('id="mc-pick-pocket" style="display:none;') && !appHtml.includes('id="mc-pick-pocket" type="button" data-edition="pocket" style="display:none;"'), 'Pocket Edition must be visible on desktop too');
   assert(appHtml.includes('id="mc-mic-btn"'), 'app.html missing #mc-mic-btn');
   assert(appHtml.includes('id="mc-model-effort-btn"'), 'app.html missing #mc-model-effort-btn');
+  assert(appHtml.includes('id="mc-spectrum-canvas"'), 'app.html missing live Builder #mc-spectrum-canvas');
+  assert(appHtml.includes('id="mc-launcher-select"'), 'app.html missing #mc-launcher-select');
+  assert(appHtml.includes('id="mc-fix-bedrock-btn"'), 'app.html missing #mc-fix-bedrock-btn');
+  assert(appHtml.includes('news-v236-mc-builder.svg'), 'app.html static News modal must feature Minecraft Builder Mode artwork');
   assert(appHtml.includes('animation-play-state: paused !important'), 'Idle voxel cube animations must pause when Builder is closed');
+  assert(mainJs.includes('if (!javaRes.ok || !javaRes.seenDone)'), 'main.js must never fake Java build completion without latest.log confirmation');
   assert(fs.existsSync(path.join(ROOT, 'assets/fonts/PressStart2P-Regular.ttf')), 'Bundled PressStart2P font missing');
 
-  console.log('Minecraft Builder tests passed: NBT level.dat, 26.4 & 1.12 compatibility, BlockGPT 3D compiler, WS frames, validator whitelist, Mic/Effort/Pocket UI & paused animations verified.');
+  console.log('Minecraft Builder tests passed: v26.4 & legacy pack.mcmeta, exact launcher matching, zero-lies log verification, BlockGPT 3D compiler, WS frames, Mic/Spectrum/Launcher UI verified.');
 })();

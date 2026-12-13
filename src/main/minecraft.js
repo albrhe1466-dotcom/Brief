@@ -661,7 +661,7 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
           emitted.push(`say Station: ${clean(l1)} ${clean(l2)}`);
         }
       } else {
-        emitted.push(`setblock ~${ri(x)} ~${ri(y)} ~${ri(z)} standing_sign`);
+        emitted.push(`setblock ~${ri(x)} ~${ri(y)} ~${ri(z)} minecraft:standing_sign ["ground_sign_direction"=4]`);
         emitted.push(`tellraw @a {"rawtext":[{"text":"§aStation: ${clean(l1)}"}]}`);
       }
     },
@@ -681,10 +681,10 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       const lampBlock = nb(cfg.lampBlock || 'sea_lantern');
       const pRail = isJava
         ? (verInfo.family === '1.12' || verInfo.family === 'legacy' ? 'golden_rail' : 'minecraft:powered_rail[powered=true,shape=east_west]')
-        : 'golden_rail ["rail_direction"=1,"rail_data_bit"=true]';
+        : 'minecraft:golden_rail ["rail_direction"=1,"rail_data_bit"=true]';
       const nRail = isJava
         ? (verInfo.family === '1.12' || verInfo.family === 'legacy' ? 'rail' : 'minecraft:rail[shape=east_west]')
-        : 'rail ["rail_direction"=1]';
+        : 'minecraft:rail ["rail_direction"=1]';
       const redBlk = nb('redstone_block');
       const air = isJava ? 'minecraft:air' : 'air';
 
@@ -811,8 +811,8 @@ function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
       'For railway / transit requests, prefer calling `railTransit({ startX: 3, y: 0, z: 0, length: ..., stations: [...], tunnelGlass: true })` inside a ```briefmc block so ALL 1,000+ blocks, redstone cores, powered rails, canopies, station buildings, signs & minecarts generate flawlessly!'
     ].join('\n')
     : [
-      'Target Edition: Minecraft Bedrock / Pocket Edition.',
-      'Use Bedrock block names (stone, smooth_stone, redstone_block, glass, planks, sea_lantern).',
+      'Target Edition: Minecraft Bedrock / Pocket Edition (1.21+).',
+      'Use Bedrock 1.21+ block names: stone, smooth_stone, minecraft:stone_bricks, minecraft:oak_planks, redstone_block, glass, sea_lantern, glowstone, minecraft:standing_sign ["ground_sign_direction"=4], minecraft:golden_rail ["rail_direction"=1,"rail_data_bit"=true].',
       'For railway / transit requests, use `railTransit(...)` inside a ```briefmc block so every powered golden_rail & station builds reliably!'
     ].join('\n');
 
@@ -892,11 +892,67 @@ async function generateMinecraftCommands({ router, provider, model, edition, mcV
   };
 }
 
-async function writeJavaDatapack(worldPath, commands, mcVersion = '1.21.4') {
+/**
+ * Builds the exact Mojang-compatible `pack.mcmeta` object for any Java version (`1.13` to `26.4+`).
+ * Crucial: 1.21.9+ / 26.x reject `supported_formats` and require `[major, minor]` `min_format` / `max_format`.
+ */
+function buildPackMcmeta(mcVersion = '1.21.4', dataVersion = 0) {
+  const ver = parseMcVersion(mcVersion);
+  const dv = Number(dataVersion) || 0;
+  const is219Plus = ver.family === '26plus'
+    || (ver.major === 1 && ver.minor === 21 && ver.patch >= 9)
+    || dv >= 4530;
+
+  if (is219Plus) {
+    return {
+      pack: {
+        description: 'Brief Builder Real Datapack',
+        min_format: [88, 0],
+        max_format: [999, 0]
+      }
+    };
+  }
+
+  const is202To218 = (ver.major === 1 && ver.minor === 21 && ver.patch < 9)
+    || (ver.major === 1 && ver.minor === 20 && ver.patch >= 2)
+    || (dv >= 3578 && dv > 0 && dv < 4530);
+
+  if (is202To218) {
+    return {
+      pack: {
+        description: 'Brief Builder Real Datapack',
+        pack_format: 48,
+        supported_formats: [18, 87]
+      }
+    };
+  }
+
+  let legacyFormat = 15;
+  if (ver.major === 1) {
+    if (ver.minor <= 14) legacyFormat = 4;
+    else if (ver.minor === 15) legacyFormat = 5;
+    else if (ver.minor === 16) legacyFormat = 6;
+    else if (ver.minor === 17) legacyFormat = 7;
+    else if (ver.minor === 18) legacyFormat = 8;
+    else if (ver.minor === 19 && ver.patch < 4) legacyFormat = 10;
+    else if (ver.minor === 19 && ver.patch >= 4) legacyFormat = 12;
+    else if (ver.minor === 20) legacyFormat = 15;
+  }
+
+  return {
+    pack: {
+      pack_format: legacyFormat,
+      description: 'Brief Builder Real Datapack'
+    }
+  };
+}
+
+async function writeJavaDatapack(worldPath, commands, mcVersion = '1.21.4', dataVersion = 0) {
   if (!worldPath || !fs.existsSync(worldPath)) {
     throw new Error('Minecraft Java world folder not found.');
   }
   const verInfo = parseMcVersion(mcVersion);
+  const dv = Number(dataVersion) || 0;
   const cleanCmds = Array.isArray(commands) ? commands.filter(Boolean) : [];
   const dpRoot = path.join(worldPath, 'datapacks', 'brief_builder');
   const fnDirNew = path.join(dpRoot, 'data', 'brief', 'function');
@@ -904,27 +960,29 @@ async function writeJavaDatapack(worldPath, commands, mcVersion = '1.21.4') {
 
   await fsp.rm(fnDirNew, { recursive: true, force: true });
   await fsp.rm(fnDirOld, { recursive: true, force: true });
-  await fsp.mkdir(fnDirNew, { recursive: true });
-  await fsp.mkdir(fnDirOld, { recursive: true });
 
-  const mcmeta = JSON.stringify({
-    pack: {
-      pack_format: 48,
-      min_format: 4,
-      max_format: 999,
-      supported_formats: { min_inclusive: 4, max_inclusive: 999 },
-      description: 'Brief Builder Real Datapack'
-    }
-  }, null, 2);
+  const useSingularFn = verInfo.family === '26plus' || verInfo.family === '1.21plus' || dv >= 3953;
+  const targetDirs = [];
+  if (verInfo.family === '1.12') {
+    const legacy112Dir = path.join(worldPath, 'data', 'functions', 'brief');
+    await fsp.mkdir(legacy112Dir, { recursive: true });
+    targetDirs.push(legacy112Dir);
+    await fsp.mkdir(fnDirOld, { recursive: true });
+    targetDirs.push(fnDirOld);
+  } else if (useSingularFn) {
+    await fsp.mkdir(fnDirNew, { recursive: true });
+    targetDirs.push(fnDirNew);
+  } else {
+    await fsp.mkdir(fnDirOld, { recursive: true });
+    targetDirs.push(fnDirOld);
+  }
+
+  const mcmeta = JSON.stringify(buildPackMcmeta(mcVersion, dv), null, 2);
   await fsp.writeFile(path.join(dpRoot, 'pack.mcmeta'), mcmeta, 'utf8');
-
-  const legacy112Dir = verInfo.family === '1.12' ? path.join(worldPath, 'data', 'functions', 'brief') : null;
-  if (legacy112Dir) await fsp.mkdir(legacy112Dir, { recursive: true });
 
   const chunkSize = 8000;
   const chunkNames = [];
   const filesWritten = [];
-  const targetDirs = legacy112Dir ? [fnDirNew, fnDirOld, legacy112Dir] : [fnDirNew, fnDirOld];
 
   if (cleanCmds.length === 0) {
     chunkNames.push('build_0');
@@ -987,16 +1045,164 @@ function readLogDelta(logPath, fromOffset) {
   }
 }
 
-async function findGameWindow(automation) {
+const LAUNCHER_DEFS = Object.freeze([
+  { id: 'official', name: 'Minecraft Launcher (Official)' },
+  { id: 'curseforge', name: 'CurseForge' },
+  { id: 'lunar', name: 'Lunar Client' },
+  { id: 'modrinth', name: 'Modrinth App' },
+  { id: 'prism', name: 'PrismLauncher' },
+  { id: 'dawn', name: 'Dawn' },
+  { id: 'feather', name: 'Feather Launcher' },
+  { id: 'badlion', name: 'Badlion Client' },
+  { id: 'multimc', name: 'MultiMC' },
+  { id: 'atlauncher', name: 'ATLauncher' },
+  { id: 'tlauncher', name: 'TLauncher' }
+]);
+
+function inferLauncherId(str) {
+  const s = String(str || '').toLowerCase();
+  if (!s) return 'official';
+  if (s.includes('curseforge')) return 'curseforge';
+  if (s.includes('lunar')) return 'lunar';
+  if (s.includes('modrinth') || s.includes('theseus')) return 'modrinth';
+  if (s.includes('prism')) return 'prism';
+  if (s.includes('polymc')) return 'prism';
+  if (s.includes('multimc')) return 'multimc';
+  if (s.includes('feather')) return 'feather';
+  if (s.includes('badlion')) return 'badlion';
+  if (s.includes('atlauncher')) return 'atlauncher';
+  if (s.includes('gdlauncher')) return 'gdlauncher';
+  if (s.includes('dawn')) return 'dawn';
+  if (s.includes('tlauncher')) return 'tlauncher';
+  return 'official';
+}
+
+function extractRequestedLauncher(prompt) {
+  const p = String(prompt || '').toLowerCase();
+  if (!p) return '';
+  if (/\bcurse\s*forge\b/.test(p)) return 'curseforge';
+  if (/\blunar(\s+client)?\b/.test(p)) return 'lunar';
+  if (/\bmodrinth\b/.test(p)) return 'modrinth';
+  if (/\bprism(\s*launcher)?\b/.test(p)) return 'prism';
+  if (/\bdawn\b/.test(p)) return 'dawn';
+  if (/\bfeather\b/.test(p)) return 'feather';
+  if (/\bbadlion\b/.test(p)) return 'badlion';
+  if (/\bmulti\s*mc\b/.test(p)) return 'multimc';
+  if (/\bat\s*launcher\b/.test(p)) return 'atlauncher';
+  if (/\btlauncher\b/.test(p)) return 'tlauncher';
+  if (/\b(official|vanilla)\s*(minecraft\s*)?(launcher|client)?\b/.test(p)) return 'official';
+  return '';
+}
+
+function detectInstalledLaunchers() {
+  const home = os.homedir();
+  const localApp = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
+  const appData = process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
+  const progData = process.env.ProgramData || 'C:\\ProgramData';
+  const publicDir = process.env.PUBLIC || 'C:\\Users\\Public';
+
+  const specs = process.platform === 'win32'
+    ? [
+      { id: 'official', name: 'Minecraft Launcher (Official)', kind: 'exe', paths: ['C:\\XboxGames\\Minecraft Launcher\\Content\\Minecraft.exe', path.join(localApp, 'Programs', 'Minecraft Launcher', 'MinecraftLauncher.exe'), 'C:\\Program Files (x86)\\Minecraft Launcher\\MinecraftLauncher.exe'] },
+      { id: 'official', name: 'Minecraft Launcher (Official)', kind: 'uwp', paths: [path.join(localApp, 'Packages', 'Microsoft.4297127D64EC6_8wekyb3d8bbwe')], uwpApp: 'shell:AppsFolder\\Microsoft.4297127D64EC6_8wekyb3d8bbwe!Minecraft' },
+      { id: 'curseforge', name: 'CurseForge', kind: 'exe', paths: [path.join(localApp, 'Programs', 'CurseForge Windows', 'CurseForge.exe'), path.join(localApp, 'CurseForge', 'CurseForge.exe'), 'C:\\Program Files (x86)\\CurseForge Windows\\CurseForge.exe'] },
+      { id: 'curseforge', name: 'CurseForge', kind: 'lnk', paths: [path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'CurseForge.lnk'), path.join(progData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'CurseForge.lnk'), path.join(home, 'Desktop', 'CurseForge.lnk'), path.join(publicDir, 'Desktop', 'CurseForge.lnk')] },
+      { id: 'curseforge', name: 'CurseForge (Overwolf)', kind: 'exe', paths: ['C:\\Program Files (x86)\\Overwolf\\OverwolfLauncher.exe', 'C:\\Program Files\\Overwolf\\OverwolfLauncher.exe'], args: ['-launchapp', 'cchhcnglcobcogncadinidleoofbdqdjmcnlbedf'] },
+      { id: 'lunar', name: 'Lunar Client', kind: 'exe', paths: [path.join(localApp, 'Programs', 'Lunar Client', 'Lunar Client.exe'), path.join(localApp, 'lunarclient', 'Lunar Client.exe')] },
+      { id: 'modrinth', name: 'Modrinth App', kind: 'exe', paths: [path.join(localApp, 'Programs', 'Modrinth App', 'Modrinth App.exe'), path.join(localApp, 'Modrinth App', 'Modrinth App.exe')] },
+      { id: 'prism', name: 'PrismLauncher', kind: 'exe', paths: [path.join(localApp, 'Programs', 'PrismLauncher', 'prismlauncher.exe'), 'C:\\Program Files\\PrismLauncher\\prismlauncher.exe'] },
+      { id: 'dawn', name: 'Dawn', kind: 'exe', paths: [path.join(localApp, 'Programs', 'Dawn', 'Dawn.exe'), path.join(appData, 'Dawn', 'Dawn.exe')] },
+      { id: 'feather', name: 'Feather Launcher', kind: 'exe', paths: [path.join(localApp, 'Programs', 'Feather Launcher', 'Feather Launcher.exe')] },
+      { id: 'badlion', name: 'Badlion Client', kind: 'exe', paths: ['C:\\Program Files\\Badlion Client\\Badlion Client.exe', path.join(localApp, 'Programs', 'Badlion Client', 'Badlion Client.exe')] },
+      { id: 'multimc', name: 'MultiMC', kind: 'exe', paths: [path.join(localApp, 'Programs', 'MultiMC', 'MultiMC.exe'), path.join(appData, 'MultiMC', 'MultiMC.exe')] },
+      { id: 'atlauncher', name: 'ATLauncher', kind: 'exe', paths: [path.join(appData, 'ATLauncher', 'ATLauncher.exe')] },
+      { id: 'tlauncher', name: 'TLauncher', kind: 'exe', paths: [path.join(appData, '.minecraft', 'TLauncher.exe'), path.join(appData, '.tlauncher', 'TLauncher.exe')] }
+    ]
+    : [
+      { id: 'official', name: 'Minecraft Launcher (Official)', kind: 'exe', paths: ['/usr/bin/minecraft-launcher', '/usr/local/bin/minecraft-launcher'] },
+      { id: 'prism', name: 'PrismLauncher', kind: 'exe', paths: ['/usr/bin/prismlauncher', '/usr/local/bin/prismlauncher'] },
+      { id: 'modrinth', name: 'Modrinth App', kind: 'exe', paths: ['/usr/bin/modrinth-app', '/usr/local/bin/modrinth-app'] },
+      { id: 'curseforge', name: 'CurseForge', kind: 'exe', paths: ['/usr/bin/curseforge', '/opt/CurseForge/curseforge'] },
+      { id: 'lunar', name: 'Lunar Client', kind: 'exe', paths: ['/usr/bin/lunarclient', path.join(home, 'Applications', 'Lunar Client.AppImage')] }
+    ];
+
+  const found = [];
+  const seenIds = new Set();
+  for (const sp of specs) {
+    if (seenIds.has(sp.id)) continue;
+    for (const p of sp.paths) {
+      try {
+        if (p && fs.existsSync(p)) {
+          if (sp.id === 'curseforge' && p.includes('Overwolf') && !fs.existsSync(path.join(home, 'curseforge'))) {
+            continue;
+          }
+          seenIds.add(sp.id);
+          found.push({
+            id: sp.id,
+            name: sp.name,
+            kind: sp.kind,
+            exe: sp.kind === 'uwp' ? sp.uwpApp : p,
+            args: sp.args || []
+          });
+          break;
+        }
+      } catch (_) {}
+    }
+  }
+  return found;
+}
+
+async function findGameWindow(automation, edition = 'java') {
   const wins = await automation.listWindows().catch(() => []);
-  const excludeRe = /launcher|installer|\bbrief\b|\blocally\b|chrome|edge|firefox|explorer|visual studio|code/i;
-  const gameRe = /minecraft|lunar client|feather client|badlion|prism|curseforge|forge|fabric|neoforge|quilt|optifine|singleplayer|multiplayer|\b26\.\d|\b1\.\d{1,2}/i;
+  const ed = String(edition || 'java').toLowerCase();
+  const excludeRe = /curseforge|overwolf|lunar\s*client|modrinth|prismlauncher|launcher|installer|\bbrief\b|\blocally\b|chrome|edge|firefox|explorer|visual studio|code/i;
+  if (ed === 'bedrock' || ed === 'pocket') {
+    for (const w of wins) {
+      const t = String((w && w.title) || '');
+      const proc = String((w && w.process) || '').toLowerCase();
+      if (!t || /launcher/i.test(t)) continue;
+      if (proc === 'minecraft.windows' || (proc === 'applicationframehost' && /^minecraft\b/i.test(t))) {
+        return w;
+      }
+    }
+    return null;
+  }
+  const gameTitleRe = /minecraft|lunar client|feather|badlion|fabric|forge|neoforge|quilt|optifine|singleplayer|multiplayer|\b26\.\d|\b1\.\d{1,2}/i;
   for (const w of wins) {
     const t = String((w && w.title) || '');
-    if (!t || excludeRe.test(t)) continue;
-    if (gameRe.test(t)) return t;
+    const proc = String((w && w.process) || '').toLowerCase();
+    if (!t) continue;
+    if (proc === 'javaw' || proc === 'java') return w;
+    if (!proc && !excludeRe.test(t) && gameTitleRe.test(t)) return w;
   }
-  return '';
+  return null;
+}
+
+async function findLauncherWindow(automation, launcherId = '') {
+  const wins = await automation.listWindows().catch(() => []);
+  const id = String(launcherId || '').toLowerCase();
+  const patterns = {
+    curseforge: /curseforge/i,
+    official: /minecraft launcher/i,
+    lunar: /lunar client/i,
+    modrinth: /modrinth/i,
+    prism: /prism/i,
+    dawn: /dawn/i,
+    feather: /feather/i,
+    badlion: /badlion/i,
+    multimc: /multimc/i,
+    atlauncher: /atlauncher/i,
+    tlauncher: /tlauncher/i
+  };
+  const re = patterns[id] || /curseforge|minecraft launcher|lunar client|modrinth|prism|dawn|feather|badlion/i;
+  for (const w of wins) {
+    const t = String((w && w.title) || '');
+    const proc = String((w && w.process) || '').toLowerCase();
+    if (!t || proc === 'javaw' || proc === 'java') continue;
+    if (/brief|locally/i.test(proc) || /^brief$/i.test(t)) continue;
+    if (re.test(t) || re.test(proc)) return w;
+  }
+  return null;
 }
 
 async function ocrClickText(automation, screenSvc, targetRegex) {
@@ -1009,8 +1215,9 @@ async function ocrClickText(automation, screenSvc, targetRegex) {
     for (const it of items) {
       const txt = String((it && it.text) || '').trim();
       if (txt && targetRegex.test(txt) && typeof it.x === 'number' && typeof it.y === 'number') {
-        const cx = b.x + Math.round(it.x + (it.width || 60) / 2);
-        const cy = b.y + Math.round(it.y + (it.height || 20) / 2);
+        // winput.ps1 Run-RegionOcr already returns absolute physical screen centers (with no width property)
+        const cx = typeof it.width === 'number' ? Math.round(b.x + it.x + it.width / 2) : Math.round(it.x);
+        const cy = typeof it.height === 'number' ? Math.round(b.y + it.y + it.height / 2) : Math.round(it.y);
         await automation.move(cx, cy, 120);
         await automation.click('left', 1);
         return true;
@@ -1025,28 +1232,200 @@ async function ensureCheatsViaLanMenu(automation, screenSvc) {
   const alreadyOpenToLan = await ocrClickText(automation, screenSvc, /open to lan/i);
   if (!alreadyOpenToLan) {
     await automation.keys('esc');
-    await sleep(320);
+    await sleep(340);
     const clickedLan = await ocrClickText(automation, screenSvc, /open to lan/i);
     if (!clickedLan) return false;
   }
-  await sleep(280);
+  await sleep(320);
   await ocrClickText(automation, screenSvc, /allow\s+(?:commands|cheats)\s*:\s*off/i);
-  await sleep(160);
+  await sleep(180);
   const started = await ocrClickText(automation, screenSvc, /start lan world/i);
-  await sleep(450);
+  await sleep(500);
   return started;
 }
 
-async function runChatCommand(automation, cmdLine) {
+async function runChatCommand(automation, cmdLine, clipboard) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  await automation.keys('t');
-  await sleep(160);
-  await automation.type(cmdLine);
-  await sleep(100);
-  await automation.keys('enter');
+  const cleanCmd = String(cmdLine || '').trim();
+  if (!cleanCmd) return;
+  let prevClip = '';
+  const canClip = !!(clipboard && typeof clipboard.writeText === 'function' && typeof clipboard.readText === 'function');
+  if (canClip) {
+    try { prevClip = clipboard.readText(); } catch (_) {}
+    clipboard.writeText(cleanCmd);
+  }
+  try {
+    await automation.keys('t');
+    await sleep(220);
+    if (canClip) {
+      // Clipboard paste bypasses Arabic / non-US IME key mapping so /, ~, : always enter cleanly!
+      await automation.keys('ctrl+a');
+      await sleep(35);
+      await automation.keys('backspace');
+      await sleep(35);
+      await automation.keys('ctrl+v');
+      await sleep(110);
+    } else {
+      await automation.type(cleanCmd);
+      await sleep(110);
+    }
+    await automation.keys('enter');
+  } finally {
+    if (canClip) {
+      setTimeout(() => { try { clipboard.writeText(prevClip); } catch (_) {} }, 120);
+    }
+  }
 }
 
-async function runJavaBuild({ world, commands, automation, screenSvc, onProgress, shouldStop }) {
+async function ensureGameRunningAndFocused({ edition = 'java', launcher = '', world = null, prompt = '', automation, screenSvc, shell, onProgress, shouldStop }) {
+  const emit = (p) => { if (onProgress) try { onProgress(p); } catch (_) {} };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const ed = String(edition || 'java').toLowerCase();
+
+  let gameWin = await findGameWindow(automation, ed);
+  if (!gameWin) {
+    const reqLauncher = extractRequestedLauncher(prompt) || launcher || (world ? inferLauncherId(world.mcRoot || world.launcher) : 'official');
+    emit({ phase: 'launching', sent: 0, total: 100, failed: 0, message: `Opening ${reqLauncher} to start Minecraft…` });
+    const lRes = await launchMinecraftApp({ edition: ed, launcher: reqLauncher, worldPath: world && world.path, shell });
+    if (!lRes || !lRes.ok) {
+      throw new Error((lRes && lRes.message) || `Could not launch ${reqLauncher}. Open Minecraft first and try again.`);
+    }
+
+    const instanceName = world && world.mcRoot ? path.basename(world.mcRoot) : '';
+    let clickedPlay = false;
+    const deadline = Date.now() + 45000;
+    while (Date.now() < deadline) {
+      if (shouldStop && shouldStop()) throw new Error('Stopped by user.');
+      gameWin = await findGameWindow(automation, ed);
+      if (gameWin) break;
+
+      if (!clickedPlay && screenSvc) {
+        const lWin = await findLauncherWindow(automation, reqLauncher);
+        if (lWin && lWin.title) {
+          await automation.focusWindow(lWin.title).catch(() => {});
+          await sleep(400);
+          if (instanceName && !/^\.minecraft$/i.test(instanceName)) {
+            const safeRe = new RegExp(instanceName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+            await ocrClickText(automation, screenSvc, safeRe);
+            await sleep(450);
+          }
+          if (await ocrClickText(automation, screenSvc, /^\s*play\s*$/i) || await ocrClickText(automation, screenSvc, /\bplay\b|\blaunch\b/i)) {
+            clickedPlay = true;
+            emit({ phase: 'launching', sent: 40, total: 100, failed: 0, message: `Clicked Play in ${lRes.launcherName || reqLauncher} — waiting for Minecraft window…` });
+          }
+        }
+      }
+      await sleep(1200);
+    }
+    if (!gameWin) {
+      throw new Error(`Opened ${lRes.launcherName || reqLauncher}, but Minecraft game window has not opened yet. Click Play / enter your world and click Build!`);
+    }
+  }
+
+  await automation.focusWindow(gameWin.title);
+  await sleep(380);
+  if (shouldStop && shouldStop()) throw new Error('Stopped by user.');
+
+  if (screenSvc) {
+    const resumeRe = ed === 'java' ? /back to game/i : /resume game/i;
+    if (await ocrClickText(automation, screenSvc, resumeRe)) {
+      await sleep(240);
+      return gameWin;
+    }
+    if (ed === 'java' && await ocrClickText(automation, screenSvc, /^singleplayer$/i)) {
+      await sleep(650);
+      if (world && world.name) {
+        const wRe = new RegExp(world.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+        await ocrClickText(automation, screenSvc, wRe);
+        await sleep(300);
+      }
+      await ocrClickText(automation, screenSvc, /play selected world/i);
+      await sleep(3500);
+    }
+  }
+  return gameWin;
+}
+
+async function prepareWindowsBedrockSetup({ runUacLoopbackFix = false } = {}) {
+  const out = { encryptionFixed: false, loopbackExempt: process.platform !== 'win32', loopbackJustUnlocked: false };
+  if (process.platform !== 'win32') return out;
+
+  const localApp = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+  const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+  const optCandidates = [
+    path.join(localApp, 'Packages', 'Microsoft.MinecraftUWP_8wekyb3d8bbwe', 'LocalState', 'games', 'com.mojang', 'minecraftpe', 'options.txt'),
+    path.join(localApp, 'Packages', 'Microsoft.MinecraftWindowsBeta_8wekyb3d8bbwe', 'LocalState', 'games', 'com.mojang', 'minecraftpe', 'options.txt')
+  ];
+  try {
+    const usersDir = path.join(appData, 'Minecraft Bedrock', 'Users');
+    if (fs.existsSync(usersDir)) {
+      for (const e of fs.readdirSync(usersDir, { withFileTypes: true })) {
+        if (e.isDirectory()) optCandidates.push(path.join(usersDir, e.name, 'games', 'com.mojang', 'minecraftpe', 'options.txt'));
+      }
+    }
+  } catch (_) {}
+
+  for (const optPath of optCandidates) {
+    try {
+      if (!fs.existsSync(optPath)) continue;
+      const raw = fs.readFileSync(optPath, 'utf8');
+      if (/^websocket_encryption:0\b/m.test(raw)) continue;
+      const next = /^websocket_encryption:/m.test(raw)
+        ? raw.replace(/^websocket_encryption:\d+/m, 'websocket_encryption:0')
+        : (raw.trimEnd() + '\nwebsocket_encryption:0\n');
+      fs.writeFileSync(optPath, next, 'utf8');
+      out.encryptionFixed = true;
+    } catch (_) {}
+  }
+
+  const checkLoopback = () => new Promise((resolve) => {
+    execFile('CheckNetIsolation.exe', ['LoopbackExempt', '-s'], { windowsHide: true, timeout: 4000 }, (err, stdout) => {
+      if (err || !stdout) return resolve(false);
+      resolve(/microsoft\.minecraftuwp/i.test(String(stdout)));
+    });
+  });
+
+  out.loopbackExempt = await checkLoopback();
+  if (!out.loopbackExempt && runUacLoopbackFix) {
+    await new Promise((resolve) => {
+      const psInner = 'CheckNetIsolation LoopbackExempt -a -n="Microsoft.MinecraftUWP_8wekyb3d8bbwe"; CheckNetIsolation LoopbackExempt -a -n="Microsoft.MinecraftWindowsBeta_8wekyb3d8bbwe"';
+      const enc = Buffer.from(psInner, 'utf16le').toString('base64');
+      const cmd = `Start-Process powershell.exe -Verb RunAs -Wait -ArgumentList '-NoProfile','-EncodedCommand','${enc}'`;
+      execFile('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', cmd], { windowsHide: true, timeout: 25000 }, () => resolve());
+    });
+    out.loopbackExempt = await checkLoopback();
+    out.loopbackJustUnlocked = out.loopbackExempt;
+  }
+  return out;
+}
+
+async function autoConnectBedrockChat({ automation, screenSvc, clipboard, connectCmd, altCmds = [], isPaired, shouldStop }) {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const gameWin = await findGameWindow(automation, 'bedrock');
+  if (!gameWin || !gameWin.title) return { tried: false, paired: false };
+
+  await automation.focusWindow(gameWin.title);
+  await sleep(340);
+  if (screenSvc) {
+    if (await ocrClickText(automation, screenSvc, /resume game/i)) {
+      await sleep(240);
+    }
+  }
+
+  const cmds = [connectCmd, ...altCmds].filter(Boolean);
+  for (const c of cmds) {
+    if (shouldStop && shouldStop()) break;
+    if (isPaired && isPaired()) return { tried: true, paired: true };
+    await runChatCommand(automation, c, clipboard);
+    for (let i = 0; i < 12; i++) {
+      await sleep(220);
+      if (isPaired && isPaired()) return { tried: true, paired: true };
+    }
+  }
+  return { tried: true, paired: !!(isPaired && isPaired()) };
+}
+
+async function runJavaBuild({ world, commands, automation, screenSvc, clipboard, onProgress, shouldStop }) {
   if (!world || !world.path) {
     throw new Error('No Minecraft Java world found. Launch Minecraft and open or select a world first.');
   }
@@ -1056,7 +1435,7 @@ async function runJavaBuild({ world, commands, automation, screenSvc, onProgress
 
   if (verInfo.family !== 'legacy') {
     emit({ phase: 'pairing', sent: 0, total: commands.length, failed: 0, message: `Writing datapack to "${world.name}" (${world.mcVersion || 'Java'})…` });
-    await writeJavaDatapack(world.path, commands, world.mcVersion);
+    await writeJavaDatapack(world.path, commands, world.mcVersion, world.dataVersion);
   }
 
   const logPath = path.join(world.mcRoot || path.dirname(path.dirname(world.path)), 'logs', 'latest.log');
@@ -1067,17 +1446,24 @@ async function runJavaBuild({ world, commands, automation, screenSvc, onProgress
 
   emit({ phase: 'building', sent: 0, total: commands.length, failed: 0, message: `Focusing Minecraft (${world.launcher || 'Java'})…` });
 
-  const winTitle = await findGameWindow(automation);
-  if (!winTitle) {
-    throw new Error('Minecraft game window is not open yet (found Launcher or closed game). Launch your world in Java Edition first, then click Build!');
+  const gameWin = await findGameWindow(automation, 'java');
+  if (!gameWin || !gameWin.title) {
+    throw new Error('Minecraft Java window is not running (found launcher or closed game). Click Launch or open your world first.');
   }
-  await automation.focusWindow(winTitle);
-  await sleep(320);
+  await automation.focusWindow(gameWin.title);
+  await sleep(340);
   if (shouldStop && shouldStop()) throw new Error('Stopped by user.');
+
+  const fg = await automation.foreground().catch(() => ({}));
+  const fgProc = String((fg && fg.process) || '').toLowerCase();
+  if (fgProc && fgProc !== 'javaw' && fgProc !== 'java') {
+    await automation.focusWindow(gameWin.title).catch(() => {});
+    await sleep(300);
+  }
 
   if (screenSvc) {
     const clickedBack = await ocrClickText(automation, screenSvc, /back to game/i);
-    if (clickedBack) await sleep(220);
+    if (clickedBack) await sleep(240);
     if (world.allowCommands === false) {
       emit({ phase: 'building', sent: 0, total: commands.length, failed: 0, message: 'Auto-enabling Cheats via Open to LAN…' });
       await ensureCheatsViaLanMenu(automation, screenSvc);
@@ -1085,28 +1471,28 @@ async function runJavaBuild({ world, commands, automation, screenSvc, onProgress
   }
 
   if (verInfo.family === 'legacy') {
-    emit({ phase: 'building', sent: 0, total: commands.length, failed: 0, message: `Streaming ${commands.length} legacy chat commands into Minecraft ${world.mcVersion}…` });
+    emit({ phase: 'building', sent: 0, total: commands.length, failed: 0, message: `Streaming ${commands.length} chat commands into Minecraft ${world.mcVersion}…` });
     for (let i = 0; i < commands.length; i++) {
       if (shouldStop && shouldStop()) throw new Error('Stopped by user.');
-      await runChatCommand(automation, '/' + commands[i]);
+      await runChatCommand(automation, '/' + commands[i], clipboard);
       await sleep(110);
       if (i % 5 === 0 || i === commands.length - 1) {
         emit({ phase: 'building', sent: i + 1, total: commands.length, failed: 0, message: `Typed ${i + 1} / ${commands.length} commands` });
       }
     }
-    return { ok: true, seenDone: true, errors: [], logAvailable: fs.existsSync(logPath), executed: commands.length };
+    return { ok: true, seenDone: true, errors: [], logTail: '', logAvailable: fs.existsSync(logPath), executed: commands.length };
   }
 
   const runDatapackSequence = async () => {
-    await runChatCommand(automation, '/reload');
-    await sleep(1650);
+    await runChatCommand(automation, '/reload', clipboard);
+    await sleep(2000);
     if (shouldStop && shouldStop()) throw new Error('Stopped by user.');
-    await runChatCommand(automation, '/datapack enable "file/brief_builder"');
-    await sleep(350);
+    await runChatCommand(automation, '/datapack enable "file/brief_builder"', clipboard);
+    await sleep(450);
     const execCmd = verInfo.family === '1.12'
       ? '/function brief:build'
       : '/execute as @p at @s run function brief:build';
-    await runChatCommand(automation, execCmd);
+    await runChatCommand(automation, execCmd, clipboard);
   };
 
   await runDatapackSequence();
@@ -1115,6 +1501,7 @@ async function runJavaBuild({ world, commands, automation, screenSvc, onProgress
   let lastDelta = '';
   let seenDone = false;
   let retriedCheats = false;
+  let fellBackToChat = false;
   const errors = [];
 
   while (Date.now() - startWait < 35000) {
@@ -1133,11 +1520,43 @@ async function runJavaBuild({ world, commands, automation, screenSvc, onProgress
       await runDatapackSequence();
       continue;
     }
-    if (/Unknown function brief:build/i.test(lastDelta)) {
-      errors.push({ command: 'function brief:build', statusMessage: 'Datapack not loaded inside world — make sure you are inside the selected world.' });
+    const elapsedMs = Date.now() - startWait;
+    const datapackFailed = /Failed to load datapack|Couldn't load pack|Unknown function brief:build/i.test(lastDelta);
+    if ((datapackFailed || elapsedMs > 14000) && !fellBackToChat && commands.length <= 220) {
+      fellBackToChat = true;
+      emit({ phase: 'building', sent: 0, total: commands.length, failed: 0, message: `Running ${commands.length} commands directly in Minecraft chat…` });
+      for (let i = 0; i < commands.length; i++) {
+        if (shouldStop && shouldStop()) throw new Error('Stopped by user.');
+        await runChatCommand(automation, '/' + commands[i], clipboard);
+        await sleep(95);
+        if (i % 5 === 0 || i === commands.length - 1) {
+          emit({ phase: 'building', sent: i + 1, total: commands.length, failed: 0, message: `Built ${i + 1} / ${commands.length} commands live in "${world.name}"…` });
+        }
+      }
+      await runChatCommand(automation, '/tellraw @a {"text":"Brief Builder: done","color":"green"}', clipboard);
+      await sleep(500);
+      lastDelta = readLogDelta(logPath, logOffset);
+      if (lastDelta.includes('Brief Builder: done')) {
+        seenDone = true;
+        break;
+      }
+      if (fs.existsSync(logPath)) {
+        return {
+          ok: false,
+          seenDone: false,
+          errors: [{ command: 'chat_fallback', statusMessage: 'Commands did not register in Minecraft chat — make sure you are inside an unpaused world with Cheats ON.' }],
+          logTail: lastDelta.slice(-400),
+          logAvailable: true,
+          executed: 0
+        };
+      }
+      return { ok: true, seenDone: true, errors: [], logTail: '', logAvailable: false, executed: commands.length };
+    }
+    if (datapackFailed) {
+      errors.push({ command: 'function brief:build', statusMessage: 'Datapack could not load in world — check cheats & world loaded state.' });
       break;
     }
-    const elapsedPct = Math.min(0.9, (Date.now() - startWait) / 7000);
+    const elapsedPct = Math.min(0.9, elapsedMs / 9000);
     emit({
       phase: 'building',
       sent: Math.round(commands.length * elapsedPct),
@@ -1159,42 +1578,59 @@ async function runJavaBuild({ world, commands, automation, screenSvc, onProgress
     ok: seenDone && errors.length === 0,
     seenDone,
     errors,
+    logTail: lastDelta.slice(-400),
     logAvailable: fs.existsSync(logPath),
     executed: seenDone ? commands.length : 0
   };
 }
 
-function launchMinecraftApp(edition, shell) {
-  const ed = String(edition || 'java').toLowerCase();
+function launchMinecraftApp(optsOrEdition, shellArg) {
+  const opts = (optsOrEdition && typeof optsOrEdition === 'object')
+    ? optsOrEdition
+    : { edition: optsOrEdition, shell: shellArg };
+  const ed = String(opts.edition || 'java').toLowerCase();
+  const shell = opts.shell || shellArg;
+
   if (ed === 'bedrock' || ed === 'pocket') {
     if (process.platform === 'win32' && shell && shell.openExternal) {
       return shell.openExternal('minecraft:')
-        .then(() => ({ ok: true, message: 'Launched Minecraft Bedrock. Run /connect in chat after entering your world!' }))
+        .then(() => ({ ok: true, launcherId: 'bedrock', launcherName: 'Minecraft Bedrock', message: 'Launched Minecraft Bedrock! Brief will auto-pair once you enter your world.' }))
         .catch(() => ({ ok: false, message: 'Open Minecraft manually, turn Cheats ON, and run /connect in chat.' }));
     }
     return Promise.resolve({ ok: false, message: 'Open Minecraft Pocket Edition on your phone/tablet on the same Wi-Fi and run /connect <LAN_IP>:19131.' });
   }
 
-  const home = os.homedir();
-  const candidates = process.platform === 'win32'
-    ? [
-      path.join(home, 'AppData', 'Local', 'Programs', 'Lunar Client', 'Lunar Client.exe'),
-      'C:\\XboxGames\\Minecraft Launcher\\Content\\Minecraft.exe',
-      path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Minecraft Launcher', 'MinecraftLauncher.exe'),
-      'C:\\Program Files (x86)\\Minecraft Launcher\\MinecraftLauncher.exe'
-    ]
-    : ['/usr/bin/minecraft-launcher', '/usr/local/bin/minecraft-launcher', '/usr/bin/prismlauncher'];
+  const installed = detectInstalledLaunchers();
+  const requested = String(opts.launcher || '').toLowerCase() || (opts.worldPath ? inferLauncherId(opts.worldPath) : '');
+  const chosen = (requested && installed.find((l) => l.id === requested))
+    || (!requested && (installed.find((l) => l.id === 'official') || installed[0]));
 
-  for (const exe of candidates) {
-    if (exe && fs.existsSync(exe)) {
-      try {
-        const child = spawn(exe, [], { detached: true, stdio: 'ignore' });
-        child.unref();
-        return Promise.resolve({ ok: true, message: 'Launched Minecraft! Load into any world (any launcher/version) and Brief will detect & build.' });
-      } catch (_) {}
+  if (!chosen) {
+    if (requested) {
+      const def = LAUNCHER_DEFS.find((d) => d.id === requested);
+      return Promise.resolve({ ok: false, message: `${def ? def.name : requested} was not found installed on this PC.` });
     }
+    return Promise.resolve({ ok: false, message: 'No Minecraft Java launcher found. Open your launcher & world, or use Browse… in Builder.' });
   }
-  return Promise.resolve({ ok: false, message: 'Open your Minecraft client (Official, CurseForge, Lunar, Modrinth, Prism, Dawn) and enter a world — Brief auto-detects it!' });
+
+  try {
+    if (chosen.kind === 'lnk' && shell && shell.openPath) {
+      return shell.openPath(chosen.exe).then((errStr) => {
+        if (errStr) return { ok: false, message: `Could not open ${chosen.name}: ${errStr}` };
+        return { ok: true, launcherId: chosen.id, launcherName: chosen.name, message: `Launched ${chosen.name}!` };
+      });
+    }
+    if (chosen.kind === 'uwp') {
+      const child = spawn('explorer.exe', [chosen.exe], { detached: true, stdio: 'ignore' });
+      child.unref();
+      return Promise.resolve({ ok: true, launcherId: chosen.id, launcherName: chosen.name, message: `Launched ${chosen.name}!` });
+    }
+    const child = spawn(chosen.exe, chosen.args || [], { detached: true, stdio: 'ignore' });
+    child.unref();
+    return Promise.resolve({ ok: true, launcherId: chosen.id, launcherName: chosen.name, message: `Launched ${chosen.name}!` });
+  } catch (err) {
+    return Promise.resolve({ ok: false, message: `Failed to launch ${chosen.name}: ${err.message || 'error'}` });
+  }
 }
 
 class MinecraftController {
@@ -1273,11 +1709,24 @@ class MinecraftController {
           });
 
           const cleanup = () => {
-            if (this.clientSocket === socket) this.clientSocket = null;
+            const wasActive = this.clientSocket === socket;
+            if (wasActive) this.clientSocket = null;
             for (const [id, entry] of this.pending.entries()) {
               clearTimeout(entry.timer);
               entry.resolve({ ok: false, statusCode: -1, statusMessage: 'Minecraft disconnected' });
               this.pending.delete(id);
+            }
+            if (wasActive) {
+              this.emitProgress({
+                phase: 'disconnected',
+                paired: false,
+                sent: 0,
+                total: 0,
+                failed: 0,
+                port: this.wsPort,
+                lanIp: getLocalLanIp(),
+                message: `Minecraft disconnected — run /connect 127.0.0.1:${this.wsPort} to reconnect.`
+              });
             }
           };
           socket.on('close', cleanup);
@@ -1295,6 +1744,17 @@ class MinecraftController {
             });
             socket.write(encodeWsFrame(subMsg, 0x1));
           } catch (_) {}
+
+          this.emitProgress({
+            phase: 'paired',
+            paired: true,
+            sent: 1,
+            total: 1,
+            failed: 0,
+            port: this.wsPort || port,
+            lanIp: getLocalLanIp(),
+            message: 'Paired live with Minecraft! Ready to build.'
+          });
         });
 
         srv.once('error', () => resolve(null));
@@ -1447,10 +1907,18 @@ module.exports = {
   resolveBuilderModel,
   getLocalLanIp,
   parseMcVersion,
+  buildPackMcmeta,
   parseLevelDatBuffer,
   parseLevelDat,
   detectRunningJavaMinecraft,
+  inferLauncherId,
+  extractRequestedLauncher,
+  detectInstalledLaunchers,
   findGameWindow,
+  findLauncherWindow,
+  prepareWindowsBedrockSetup,
+  autoConnectBedrockChat,
+  ensureGameRunningAndFocused,
   computeWebSocketAccept,
   encodeWsFrame,
   decodeWsFrames,

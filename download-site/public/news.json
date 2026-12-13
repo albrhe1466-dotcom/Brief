@@ -1,36 +1,36 @@
 {
-  "version": "2.3.5",
-  "build": 266,
+  "version": "2.3.6",
+  "build": 267,
   "releasedAt": "2026-12-13",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.5/Brief-Android-v2.3.5.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.5/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.5/Brief-Linux-x64.deb",
-  "headline": "Brief v2.3.5",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.6/Brief-Android-v2.3.6.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.6/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.6/Brief-Linux-x64.deb",
+  "headline": "Brief v2.3.6 · Minecraft Builder Mode",
   "bullets": [
-    "Minecraft: Universal Brief Builder supporting Java 1.7–26.4 (Official, CurseForge, Lunar Client, Dawn, Modrinth, Prism, Feather, Badlion + Browse folder), real level.dat World Names, automatic Back-to-Game unpause & Open-to-LAN Cheats activation, Bedrock, and Pocket Edition on both Android & PC Wi-Fi LAN.",
-    "BlockGPT: Parametric 3D Voxel Blueprint engine (pillars, domes, pyramids, gable roofs, 1,000-block redstone rail transit lines), Model + Effort selector (Light to Ultra), and Voice Mic dictation (zero Live waveform clutter).",
-    "Fast: Fixed single-instance zombie shutdown & 1ms launch lag/crash and paused idle 3D cube animations when Builder is closed."
+    "Minecraft: Real Java 1.7–26.4 datapacks (fixed 1.21.9–26.4 pack.mcmeta), exact launcher matching (CurseForge, Official, Lunar, Modrinth, Prism, Dawn), Arabic-safe chat execution, and verified latest.log completion.",
+    "Control: Autonomous launcher-to-world control, automatic Bedrock UWP loopback + websocket_encryption fix, instant auto-connect for Bedrock & Pocket Edition, and zero fake builds.",
+    "Spectrum: Live reactive voice & build spectrum visualizer in Minecraft Builder Mode (white user speech bars, orbiting search dots, blue-emerald build spectrum) plus refreshed Minecraft News."
   ],
   "photos": [
     {
-      "src": "assets/news-v227-account-echo.svg",
+      "src": "assets/news-v236-mc-builder.svg",
       "tag": "Minecraft",
-      "title": "Universal Launcher & 26.4 Support",
-      "caption": "Detects Official, CurseForge, Lunar, Modrinth, Prism & Dawn worlds + real World Names & auto-cheats."
+      "title": "Minecraft Builder · Java, Bedrock & Pocket",
+      "caption": "Real 1.7–26.4 datapacks (fixed 26.x pack.mcmeta), Bedrock Windows bridge & Android Pocket LAN."
     },
     {
-      "src": "assets/news-v227-eye-surgery.svg",
-      "tag": "BlockGPT",
-      "title": "3D Voxel Architect · Effort & Mic",
-      "caption": "Minecraft-themed composer capsule with Model + Effort selector, Voice Mic & zero Live clutter."
+      "src": "assets/news-v236-mc-control.svg",
+      "tag": "Control",
+      "title": "Exact Launcher Control & Auto-Pair",
+      "caption": "Opens your exact client (CurseForge, Official, Lunar, Modrinth, Prism, Dawn), unlocks Bedrock loopback & pastes commands safely."
     },
     {
-      "src": "assets/news-v227-oauth-welcome.svg",
-      "tag": "Fast",
-      "title": "Pocket LAN & Instant Zero-Lag Startup",
-      "caption": "Pocket Edition on Android + PC LAN Wi-Fi, plus fixed single-instance cleanup for 0% idle lag."
+      "src": "assets/news-v236-mc-spectrum.svg",
+      "tag": "Spectrum",
+      "title": "Live Spectrum & BlockGPT 3D",
+      "caption": "Reactive white voice spectrum, orbiting search dots, blue-emerald build spectrum & 1,000-block rail transit."
     }
   ]
 }

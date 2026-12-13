@@ -52,6 +52,8 @@ class MinecraftBridge {
     @Volatile
     var wsPort: Int = 0
         private set
+    @Volatile
+    var onConnectionChanged: ((Boolean, Int) -> Unit)? = null
 
     val running = AtomicBoolean(false)
     @Volatile
@@ -114,8 +116,8 @@ class MinecraftBridge {
             "Return ONLY executable Minecraft commands, ONE command per line. NO markdown fences, NO explanations, NO numbered lists, NO leading slash (/).",
             "Allowed commands ONLY: fill, setblock, clone, summon, say, title, tellraw, gamerule, tp, teleport, kill (only @e[type=minecart] or @e[type=item]). NEVER output execute, function, give, op, gamemode, or data.",
             "All coordinates MUST use tilde relative offsets (~ ~ ~) starting near ~3 ~0 ~0 along +X or +Z.",
-            "Use Bedrock/Pocket block names: stone, smooth_stone, stonebrick, redstone_block, glass, planks, sea_lantern, glowstone.",
-            "Design multi-layered 3D architecture: 1) clear space with air; 2) build SOLID ground foundation & pillars FIRST; 3) construct walls, recessed glass windows, roof gables/trims, entrances & sea_lantern lighting; 4) for railways: continuous smooth_stone bed + redstone_block core directly under golden_rail [\"rail_direction\"=1,\"rail_data_bit\"=true] every <= 8 blocks connected by rail [\"rail_direction\"=1], named stations via standing_sign + tellraw, and summon minecart ~5 ~1 ~0."
+            "Use Bedrock/Pocket block names: stone, smooth_stone, minecraft:stone_bricks, minecraft:oak_planks, redstone_block, glass, sea_lantern, glowstone, minecraft:standing_sign [\"ground_sign_direction\"=4], minecraft:golden_rail [\"rail_direction\"=1,\"rail_data_bit\"=true].",
+            "Design multi-layered 3D architecture: 1) clear space with air; 2) build SOLID ground foundation & pillars FIRST; 3) construct walls, recessed glass windows, roof gables/trims, entrances & sea_lantern lighting; 4) for railways: continuous smooth_stone bed + redstone_block core directly under minecraft:golden_rail [\"rail_direction\"=1,\"rail_data_bit\"=true] every <= 8 blocks connected by rail [\"rail_direction\"=1], named stations via minecraft:standing_sign [\"ground_sign_direction\"=4] + tellraw, and summon minecart ~5 ~1 ~0."
         ).joinToString("\n")
     }
 
@@ -180,7 +182,7 @@ class MinecraftBridge {
         }
         for (port in preferredPort..(preferredPort + 9)) {
             val bound = runCatching {
-                ServerSocket(port, 50, InetAddress.getByName("127.0.0.1"))
+                ServerSocket(port, 50, InetAddress.getByName("0.0.0.0"))
             }.getOrNull() ?: continue
             serverSocket = bound
             wsPort = port
@@ -251,6 +253,7 @@ class MinecraftBridge {
                     .put("messagePurpose", "subscribe"))
                 .put("body", JSONObject().put("eventName", "PlayerMessage"))
             sendWsText(out, subObj.toString())
+            runCatching { onConnectionChanged?.invoke(true, wsPort) }
 
             val fragBuf = ByteArrayOutputStream()
             var fragActive = false
@@ -286,6 +289,7 @@ class MinecraftBridge {
             if (clientSocket === sock) {
                 clientSocket = null
                 clientOut = null
+                runCatching { onConnectionChanged?.invoke(false, wsPort) }
             }
             for ((k, def) in pending) {
                 def.complete(-1 to "Minecraft disconnected")

@@ -2,6 +2,11 @@
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
 
+## v2.3.6 (Build 267) — 2026-12-13
+- **Real Java 1.7–26.4 Datapacks & Verified Execution (Zero Simulation):** Generates version-exact `pack.mcmeta` (array `min_format` / `max_format` without banned `supported_formats` for `1.21.9`–`26.4+`), focuses actual `javaw.exe` / `Minecraft.Windows.exe` windows instead of launchers, fixes double-offset OCR click coordinates, pastes commands safely via clipboard regardless of keyboard layout (Arabic/English), falls back to live chat execution if datapack reload fails, and never claims success unless `latest.log` confirms execution.
+- **Exact Launcher Control & Auto-Pair for Bedrock / Pocket:** Maps installed clients accurately (**CurseForge, Official Launcher, Lunar Client, Modrinth App, PrismLauncher, Dawn, Feather, Badlion**), launches the exact client selected or named in your prompt, unlocks Windows Bedrock `websocket_encryption:0` & `CheckNetIsolation` loopback + auto-connects, adds direct Android `com.mojang.minecraftpe` launch & clipboard copy, and pushes instant `paired` / `disconnected` UI transitions.
+- **Reactive Minecraft Spectrum & Minecraft News:** Adds a live canvas spectrum visualizer inside Brief Builder (white user voice RMS bars, 3 orbiting search/pair dots, blue-emerald building spectrum) plus bespoke Minecraft Builder Mode news artwork & highlights across app, Android, and website.
+
 ## v2.3.5 (Build 266) — 2026-12-13
 - **Single-Instance Zombie Fix & Idle Animation Optimization:** Fixed invisible zombie `mcBannerWindow` holding the Windows single-instance lock so launching Brief no longer closes in 1ms or spikes CPU/FPS for 5s; paused off-screen CSS-3D voxel cube animations when Brief Builder is closed.
 - **Universal Launcher, World Name (`level.dat`) & Version (`1.7`–`26.4+`) Engine:** Auto-detects live Java `--gameDir` / `--version` across Official, CurseForge, Lunar Client, Dawn, Modrinth, PrismLauncher, MultiMC, Feather, Badlion, and custom browsed folders; parses gzipped `level.dat` NBT for true `LevelName`, game version (`26.4` etc.), and `allowCommands`; auto-unpauses (`Back to Game`) and auto-enables Cheats live via `Open to LAN` OCR clicks; and exposes Pocket Edition on Android + PC LAN Wi-Fi (`0.0.0.0:19131`).

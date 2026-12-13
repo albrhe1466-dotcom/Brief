@@ -69,7 +69,7 @@ jobs:
 
       - name: Build Brief Windows Setup & Archive
         env:
-          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.5/brief-package.zip
+          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.6/brief-package.zip
           BRIEF_CERT_PFX_BASE64: ${{ secrets.BRIEF_CERT_PFX_BASE64 }}
           BRIEF_CERT_PASSWORD: ${{ secrets.BRIEF_CERT_PASSWORD }}
         run: node scripts/build-installer.js
@@ -212,7 +212,7 @@ jobs:
           gradle -p android assembleRelease --no-daemon
           mkdir -p download-site/public/downloads
           cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android.apk
-          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.3.5.apk
+          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.3.6.apk
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
@@ -236,12 +236,12 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Publish to GitHub Release v2.3.5
+      - name: Publish to GitHub Release v2.3.6
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v2.3.5"
-          NOTES="Brief v2.3.5 (Build 266 — Official Release, #TEAMBRIEF) by ALBRHE1466 for Windows, Linux and Android. Fixes single-instance startup lag/1ms close crash & idle GPU animations; upgrades Brief Builder · Minecraft with universal launcher & world discovery (Official, CurseForge, Lunar Client, Dawn, Modrinth, Prism, MultiMC, Feather, Badlion + custom browse) with real level.dat World Name & version detection (1.7 to 26.4+), automatic unpause & Open-to-LAN Cheats activation, BlockGPT-class 3D Voxel Blueprint compiler (domes, pillars, castles, 1,000-block redstone rail transit lines), Model + Effort selector (Light to Ultra), Voice Mic dictation (zero Live clutter), and Pocket Edition support on both Android and PC Wi-Fi LAN, plus a refreshed Minecraft website showcase."
+          TAG="v2.3.6"
+          NOTES="Brief v2.3.6 (Build 267 — Official Release, #TEAMBRIEF) by ALBRHE1466 for Windows, Linux and Android. Fixes real Java 1.7–26.4 datapacks (removes banned supported_formats in 1.21.9–26.4 pack.mcmeta), launches the exact requested client (CurseForge, Official, Lunar, Modrinth, Prism, Dawn) without mixing up launchers, adds autonomous launcher-to-world control + fixed OCR click coordinates + Arabic-safe clipboard command entry + verified latest.log completion (zero simulated results), adds automatic Windows Bedrock UWP loopback + websocket_encryption fix + instant live connect notifications for Bedrock & Pocket Edition, adds a live reactive voice/build spectrum visualizer in Builder Mode, and refreshes News with Minecraft Builder Mode coverage."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --prerelease=false --latest
           fi
