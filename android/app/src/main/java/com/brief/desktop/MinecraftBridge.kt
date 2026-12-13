@@ -110,21 +110,21 @@ class MinecraftBridge {
 
     fun buildPocketSystemPrompt(): String {
         return listOf(
-            "You are Brief Builder, an expert Minecraft Pocket / Bedrock Edition engineer.",
+            "You are Brief Builder (BlockGPT-class 3D Voxel Architect) for Minecraft Pocket / Bedrock Edition.",
             "Return ONLY executable Minecraft commands, ONE command per line. NO markdown fences, NO explanations, NO numbered lists, NO leading slash (/).",
             "Allowed commands ONLY: fill, setblock, clone, summon, say, title, tellraw, gamerule, tp, teleport, kill (only @e[type=minecart] or @e[type=item]). NEVER output execute, function, give, op, gamemode, or data.",
             "All coordinates MUST use tilde relative offsets (~ ~ ~) starting near ~3 ~0 ~0 along +X or +Z.",
-            "Use Bedrock/Pocket block names: stone, smooth_stone, redstone_block, glass, planks.",
-            "Bedrock rail syntax: setblock ~x ~y ~z rail [\"rail_direction\"=1] or fill ~x1 ~y ~z ~x2 ~y ~z golden_rail [\"rail_direction\"=1,\"rail_data_bit\"=true].",
-            "Bedrock minecart syntax: summon minecart ~x ~y ~z",
-            "Always clear space with air (<= 32,768 blocks per fill) first, place SOLID foundations under rails/structures, place powered rails every <= 8 blocks with redstone_block underneath, and label stations cleanly with standing_sign / say / title."
-        ).joinToString("\n")
+            "Use Bedrock/Pocket block names: stone, smooth_stone, stonebrick, redstone_block, glass, planks, sea_lantern, glowstone.",
+            "Design multi-layered 3D architecture: 1) clear space with air; 2) build SOLID ground foundation & pillars FIRST; 3) construct walls, recessed glass windows, roof gables/trims, entrances & sea_lantern lighting; 4) for railways: continuous smooth_stone bed + redstone_block core directly under golden_rail [\"rail_direction\"=1,\"rail_data_bit\"=true] every <= 8 blocks connected by rail [\"rail_direction\"=1], named stations via standing_sign + tellraw, and summon minecart ~5 ~1 ~0."
+        ).join("\n")
     }
 
     fun validateCommands(rawText: String): List<String> {
         val valid = mutableListOf<String>()
         val lines = rawText.replace("\r\n", "\n").split('\n')
         val killRe = Regex("^kill\\s+@e\\[[^\\]]*type=(?:minecraft:)?(?:minecart|item)\\b[^\\]]*\\]", RegexOption.IGNORE_CASE)
+        val fillRe = Regex("^fill\\s+(~?-?\\d+)\\s+(~?-?\\d+)\\s+(~?-?\\d+)\\s+(~?-?\\d+)\\s+(~?-?\\d+)\\s+(~?-?\\d+)\\s+(.+)$", RegexOption.IGNORE_CASE)
+        fun parseTilde(s: String): Int = if (s == "~") 0 else (s.removePrefix("~").toIntOrNull() ?: 0)
         for (rawLine in lines) {
             var line = rawLine.trim()
             if (line.isEmpty() || line.startsWith("```") || line.startsWith("#") || line.startsWith("//")) continue
@@ -136,8 +136,39 @@ class MinecraftBridge {
             } else if (!allowedCmds.contains(first)) {
                 continue
             }
+            if (first == "fill") {
+                val fm = fillRe.find(line)
+                if (fm != null && fm.groupValues[1].startsWith("~") && fm.groupValues[4].startsWith("~")) {
+                    val x1 = parseTilde(fm.groupValues[1]); val y1 = parseTilde(fm.groupValues[2]); val z1 = parseTilde(fm.groupValues[3])
+                    val x2 = parseTilde(fm.groupValues[4]); val y2 = parseTilde(fm.groupValues[5]); val z2 = parseTilde(fm.groupValues[6])
+                    val blk = fm.groupValues[7].trim()
+                    val lx = minOf(x1, x2); val hx = maxOf(x1, x2)
+                    val ly = minOf(y1, y2); val hy = maxOf(y1, y2)
+                    val lz = minOf(z1, z2); val hz = maxOf(z1, z2)
+                    val vol = (hx - lx + 1).toLong() * (hy - ly + 1).toLong() * (hz - lz + 1).toLong()
+                    if (vol > 32768L) {
+                        var cx = lx
+                        while (cx <= hx && valid.size < 25000) {
+                            val ex = minOf(hx, cx + 31)
+                            var cy = ly
+                            while (cy <= hy && valid.size < 25000) {
+                                val ey = minOf(hy, cy + 15)
+                                var cz = lz
+                                while (cz <= hz && valid.size < 25000) {
+                                    val ez = minOf(hz, cz + 31)
+                                    valid.add("fill ~$cx ~$cy ~$cz ~$ex ~$ey ~$ez $blk")
+                                    cz += 32
+                                }
+                                cy += 16
+                            }
+                            cx += 32
+                        }
+                        continue
+                    }
+                }
+            }
             valid.add(line)
-            if (valid.size >= 20000) break
+            if (valid.size >= 25000) break
         }
         return valid
     }

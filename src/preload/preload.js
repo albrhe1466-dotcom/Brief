@@ -108,6 +108,7 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   minecraft: {
     status: () => ipcRenderer.invoke('mc:status'),
     listWorlds: () => ipcRenderer.invoke('mc:list-worlds'),
+    pickWorld: () => ipcRenderer.invoke('mc:pick-world'),
     launch: (payload) => ipcRenderer.invoke('mc:launch', payload),
     pair: (payload) => ipcRenderer.invoke('mc:pair', payload),
     build: (payload) => ipcRenderer.invoke('mc:build', payload),

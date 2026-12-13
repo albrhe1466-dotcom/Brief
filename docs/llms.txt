@@ -3,8 +3,8 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.3.4
-Build Number: 265
+Latest Version: 2.3.5
+Build Number: 266
 Release Date: 2026-12-13
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
@@ -13,7 +13,11 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.3.4 (Build 265)
+## Latest Release Highlights — v2.3.5 (Build 266)
+- Universal Brief Builder · Minecraft (Java 1.7–26.4 · Bedrock · Pocket): Detects Official, CurseForge, Lunar Client, Dawn, Modrinth, Prism, MultiMC, Feather & Badlion; reads real `level.dat` world names & versions; auto-unpauses and auto-enables Cheats via Open-to-LAN OCR; compiles BlockGPT 3D voxel blueprints (`railTransit`, `dome`, `hollowBox`); supports Model + Effort (`Light`–`Ultra`) & Voice Mic dictation; pairs Pocket Edition on both Android & PC Wi-Fi LAN.
+- Performance & Website Upgrade: Fixed Windows single-instance zombie process lag on relaunch, paused idle 3D voxel animations, and refreshed the website with a Minecraft Builder 3D showcase.
+
+## Previous Release — v2.3.4 (Build 265)
 - Brief Builder · Minecraft (Java · Bedrock · Pocket): Dedicated sidebar/phone-tab studio with CSS-3D voxel cubes, bundled Press Start 2P block font, fast & balanced provider models (Gemini 3.5 Flash-Lite & Gemini 4 Hydrogen, Claude Haiku 5.5 & Sonnet 5.5, GPT-6 Luna & GPT-6.1 Terra, plus all 6 on OpenRouter), and 30/day + shared quota tracking.
 - Real World Execution: Writes real Java datapacks into `.minecraft/saves` with `latest.log` verification and Do Not Touch top banner; runs real RFC 6455 loopback WebSocket bridges (`127.0.0.1:19131`) for Windows Bedrock and Android Pocket Edition (`/connect 127.0.0.1:19131`) with strict command whitelist validation and 1-shot AI error repair.
 

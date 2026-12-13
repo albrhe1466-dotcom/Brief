@@ -1,36 +1,36 @@
 {
-  "version": "2.3.4",
-  "build": 265,
+  "version": "2.3.5",
+  "build": 266,
   "releasedAt": "2026-12-13",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.4/Brief-Android-v2.3.4.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.4/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.4/Brief-Linux-x64.deb",
-  "headline": "Brief v2.3.4",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.5/Brief-Android-v2.3.5.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.5/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.5/Brief-Linux-x64.deb",
+  "headline": "Brief v2.3.5",
   "bullets": [
-    "Minecraft: Brief Builder mode for Minecraft Java Edition (Windows & Linux real datapacks), Minecraft Bedrock Edition (Windows live WebSocket bridge), and Minecraft Pocket Edition (Android live WebSocket bridge).",
-    "Builder: CSS-3D animated voxel cube background, local Press Start 2P block font, edition picker, fast & balanced provider models (Gemini 3.5 Flash-Lite & Gemini 4 Hydrogen, Claude Haiku 5.5 & Sonnet 5.5, GPT-6 Luna & GPT-6.1 Terra, plus all 6 on OpenRouter), and 30/day + shared quota tracking.",
-    "Pocket: Real /connect 127.0.0.1:19131 pairing, strict command validator, desktop top Do Not Touch status bar, and 1-shot automatic error repair."
+    "Minecraft: Universal Brief Builder supporting Java 1.7–26.4 (Official, CurseForge, Lunar Client, Dawn, Modrinth, Prism, Feather, Badlion + Browse folder), real level.dat World Names, automatic Back-to-Game unpause & Open-to-LAN Cheats activation, Bedrock, and Pocket Edition on both Android & PC Wi-Fi LAN.",
+    "BlockGPT: Parametric 3D Voxel Blueprint engine (pillars, domes, pyramids, gable roofs, 1,000-block redstone rail transit lines), Model + Effort selector (Light to Ultra), and Voice Mic dictation (zero Live waveform clutter).",
+    "Fast: Fixed single-instance zombie shutdown & 1ms launch lag/crash and paused idle 3D cube animations when Builder is closed."
   ],
   "photos": [
     {
       "src": "assets/news-v227-account-echo.svg",
       "tag": "Minecraft",
-      "title": "Brief Builder · Minecraft",
-      "caption": "Real Java datapacks and Bedrock/Pocket live WebSocket building with fast & balanced AI models."
+      "title": "Universal Launcher & 26.4 Support",
+      "caption": "Detects Official, CurseForge, Lunar, Modrinth, Prism & Dawn worlds + real World Names & auto-cheats."
     },
     {
       "src": "assets/news-v227-eye-surgery.svg",
-      "tag": "Builder",
-      "title": "3D Voxel Studio & Block Font",
-      "caption": "CSS-3D floating pixel blocks, Press Start 2P headings, and top Do Not Touch overlay banner."
+      "tag": "BlockGPT",
+      "title": "3D Voxel Architect · Effort & Mic",
+      "caption": "Minecraft-themed composer capsule with Model + Effort selector, Voice Mic & zero Live clutter."
     },
     {
       "src": "assets/news-v227-oauth-welcome.svg",
-      "tag": "Pocket",
-      "title": "Android Pocket WebSocket Bridge",
-      "caption": "Centered 5th phone tab and real /connect 127.0.0.1:19131 execution inside Minecraft Pocket."
+      "tag": "Fast",
+      "title": "Pocket LAN & Instant Zero-Lag Startup",
+      "caption": "Pocket Edition on Android + PC LAN Wi-Fi, plus fixed single-instance cleanup for 0% idle lag."
     }
   ]
 }

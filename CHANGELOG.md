@@ -2,6 +2,11 @@
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
 
+## v2.3.5 (Build 266) — 2026-12-13
+- **Single-Instance Zombie Fix & Idle Animation Optimization:** Fixed invisible zombie `mcBannerWindow` holding the Windows single-instance lock so launching Brief no longer closes in 1ms or spikes CPU/FPS for 5s; paused off-screen CSS-3D voxel cube animations when Brief Builder is closed.
+- **Universal Launcher, World Name (`level.dat`) & Version (`1.7`–`26.4+`) Engine:** Auto-detects live Java `--gameDir` / `--version` across Official, CurseForge, Lunar Client, Dawn, Modrinth, PrismLauncher, MultiMC, Feather, Badlion, and custom browsed folders; parses gzipped `level.dat` NBT for true `LevelName`, game version (`26.4` etc.), and `allowCommands`; auto-unpauses (`Back to Game`) and auto-enables Cheats live via `Open to LAN` OCR clicks; and exposes Pocket Edition on Android + PC LAN Wi-Fi (`0.0.0.0:19131`).
+- **BlockGPT 3D Voxel Blueprint Compiler & Redesigned Builder UI:** Added sandboxed `briefmc` compiler (`clear`, `box`, `hollowBox`, `pillars`, `dome`, `sphere`, `pyramid`, `roofGable`, `sign`, `railTransit`) + oversized `fill` auto-chunking across Desktop & Kotlin; added Minecraft composer capsule matching Brief's signature layout with **Model + Effort (`Light`–`Ultra`)** and **Voice Mic dictation** (zero Live button).
+
 ## v2.3.4 (Build 265) — 2026-12-13
 - **Brief Builder · Minecraft (Java · Bedrock · Pocket):** Dedicated Minecraft Builder mode on Desktop Sidebar, Claude Sidebar Nav, and centered 5th phone bottom tab featuring 12 animated CSS-3D voxel cubes, bundled Press Start 2P block typography, one-time welcome guide, and Minecraft-styled chat bubbles.
 - **Real Java Datapack Writer + Live Execution:** Writes dual-format `data/brief/function` (1.21+) & `data/brief/functions` (1.13–1.20) datapacks into `.minecraft/saves/*`, triggers `/reload` & `/execute as @p at @s run function brief:build`, verifies output in `logs/latest.log`, and displays a desktop always-on-top Do Not Touch status bar.
