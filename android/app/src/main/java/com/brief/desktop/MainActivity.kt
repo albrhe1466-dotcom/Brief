@@ -93,6 +93,7 @@ import java.util.concurrent.TimeUnit
 class MainActivity : AppCompatActivity() {
     private lateinit var vault: ApiKeyVault
     private val aiClient = BriefAiClient()
+    private val minecraftBridge = MinecraftBridge()
     private lateinit var agent: PhoneAgentRunner
     private lateinit var webView: WebView
     private lateinit var uiPrefs: android.content.SharedPreferences
@@ -261,7 +262,7 @@ class MainActivity : AppCompatActivity() {
                     val isApprovedAppResource = uri.scheme == "https" && when {
                         host == "raw.githubusercontent.com" -> path.startsWith("/albrhe1466-dotcom/Brief/main/")
                         host == "albrhe1466-dotcom.github.io" -> path.startsWith("/Brief/")
-                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
+                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
                         host == "fonts.googleapis.com" || host == "fonts.gstatic.com" -> true
                         host == "www.google.com" || host.endsWith(".gstatic.com") -> true
                         else -> false
@@ -315,7 +316,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(rootContainer)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=264")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=265")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -464,6 +465,7 @@ class MainActivity : AppCompatActivity() {
         androidTts = null
         runCatching { liveActiveCall?.cancel() }
         runCatching { liveTtsCall?.cancel() }
+        runCatching { minecraftBridge.dispose() }
         pendingGoogleOAuthDeferred?.cancel()
         runCatching { pendingGoogleLoopbackServer?.close() }
         pendingGoogleLoopbackServer = null
@@ -684,12 +686,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.3.3"
+        val actualVersionName = pkgInfo?.versionName ?: "2.3.4"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 264
+            pkgInfo?.versionCode ?: 265
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -907,7 +909,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.4")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()
@@ -1808,7 +1810,7 @@ class MainActivity : AppCompatActivity() {
                                     "<!DOCTYPE html><html><body style='margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070a12;color:#f8fafc;font-family:sans-serif;'><div style='text-align:center;padding:28px;border-radius:20px;background:#111827;'><h2>Verification Failed</h2><p>Return to Brief and try again.</p></div></body></html>"
                                 } else {
                                     code = gotCode
-                                    """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Successfully logged into Brief v2.3.3!</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 80% 45% at 50% 0%,rgba(37,99,235,0.32),transparent 65%),#060913;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.card{width:100%;max-width:440px;padding:30px 22px;border-radius:26px;background:linear-gradient(180deg,rgba(16,23,41,.95),rgba(9,13,24,.98));border:1px solid rgba(148,163,184,.22);text-align:center;box-shadow:0 28px 72px rgba(0,0,0,.78)}.badge{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.16);border:2px solid #4ade80;display:flex;align-items:center;justify-content:center;font-size:28px;color:#4ade80}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 20px}.t{padding:11px 6px;border-radius:14px;background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.1);font-size:11px;font-weight:700;color:#cbd5e1}.pill{display:inline-block;padding:10px 18px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:13px;font-weight:700;text-decoration:none}</style></head><body><div class='card'><div class='badge'>✓</div><h1 style='margin:0 0 8px;font-size:23px;'>Successfully logged into Brief v2.3.3!</h1><p style='margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;'>Enjoy the fantastic, work-free, and subscription-free work for as long as you have quota in your API key.</p><div class='grid'><div class='t'>3-Dot Live</div><div class='t'>Endless Talk</div><div class='t'>Brief Vault</div></div><a class='pill' href='com.brief.desktop://oauth2callback?done=1'>Returning you to Brief…</a></div><script>setTimeout(function(){window.location.href='com.brief.desktop://oauth2callback?done=1';},180);</script></body></html>"""
+                                    """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Successfully logged into Brief v2.3.4!</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 80% 45% at 50% 0%,rgba(37,99,235,0.32),transparent 65%),#060913;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.card{width:100%;max-width:440px;padding:30px 22px;border-radius:26px;background:linear-gradient(180deg,rgba(16,23,41,.95),rgba(9,13,24,.98));border:1px solid rgba(148,163,184,.22);text-align:center;box-shadow:0 28px 72px rgba(0,0,0,.78)}.badge{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.16);border:2px solid #4ade80;display:flex;align-items:center;justify-content:center;font-size:28px;color:#4ade80}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 20px}.t{padding:11px 6px;border-radius:14px;background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.1);font-size:11px;font-weight:700;color:#cbd5e1}.pill{display:inline-block;padding:10px 18px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:13px;font-weight:700;text-decoration:none}</style></head><body><div class='card'><div class='badge'>✓</div><h1 style='margin:0 0 8px;font-size:23px;'>Successfully logged into Brief v2.3.4!</h1><p style='margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;'>Enjoy the fantastic, work-free, and subscription-free work for as long as you have quota in your API key.</p><div class='grid'><div class='t'>Minecraft</div><div class='t'>3-Dot Live</div><div class='t'>Brief Vault</div></div><a class='pill' href='com.brief.desktop://oauth2callback?done=1'>Returning you to Brief…</a></div><script>setTimeout(function(){window.location.href='com.brief.desktop://oauth2callback?done=1';},180);</script></body></html>"""
                                 }
                                 val bodyBytes = htmlBody.toByteArray(Charsets.UTF_8)
                                 val hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store, no-cache, must-revalidate\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Length: ${bodyBytes.size}\r\nConnection: close\r\n\r\n"
@@ -2558,6 +2560,178 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 resolveJsCall(callId, res)
+            }
+        }
+
+        @JavascriptInterface
+        fun mcStatusJson(): String {
+            val prov = vault.getActiveProvider()
+            return JSONObject()
+                .put("platform", "android")
+                .put("provider", prov.wireId)
+                .put("allowedModels", minecraftBridge.getAllowedModelsJson(prov))
+                .put("bedrockPort", if (minecraftBridge.wsPort > 0) minecraftBridge.wsPort else 19131)
+                .put("bedrockPaired", minecraftBridge.isPaired())
+                .put("javaWorlds", JSONArray())
+                .put("running", minecraftBridge.running.get())
+                .put("phase", minecraftBridge.phase)
+                .toString()
+        }
+
+        @JavascriptInterface
+        fun mcPairAsync(callId: String, payloadJson: String) {
+            lifecycleScope.launch {
+                val resObj = withContext(Dispatchers.IO) {
+                    try {
+                        val port = minecraftBridge.startServer(19131)
+                        var pairedNow = minecraftBridge.isPaired()
+                        if (!pairedNow) {
+                            for (attempt in 1..3) {
+                                emitJsEvent(
+                                    "mc:progress",
+                                    JSONObject()
+                                        .put("phase", "pairing")
+                                        .put("sent", 0)
+                                        .put("total", 3)
+                                        .put("failed", 0)
+                                        .put("attempt", attempt)
+                                        .put(
+                                            "message",
+                                            if (attempt == 1) "Waiting for Minecraft Pocket (/connect 127.0.0.1:$port)…"
+                                            else "Failed — trying again ($attempt/3)…"
+                                        )
+                                )
+                                delay(2000L)
+                                if (minecraftBridge.isPaired()) {
+                                    pairedNow = true
+                                    break
+                                }
+                            }
+                        }
+                        if (pairedNow) {
+                            JSONObject()
+                                .put("ok", true)
+                                .put("paired", true)
+                                .put("port", port)
+                                .put("command", "/connect 127.0.0.1:$port")
+                        } else {
+                            JSONObject()
+                                .put("ok", false)
+                                .put("paired", false)
+                                .put("port", port)
+                                .put("command", "/connect 127.0.0.1:$port")
+                                .put("error", "Not connected yet. Run /connect 127.0.0.1:$port in Minecraft Pocket chat (Cheats ON, Encrypted Websockets OFF).")
+                        }
+                    } catch (e: Exception) {
+                        JSONObject().put("ok", false).put("paired", false).put("error", e.message ?: "Pairing failed")
+                    }
+                }
+                resolveJsCall(callId, resObj)
+            }
+        }
+
+        @JavascriptInterface
+        fun mcStop(): String {
+            minecraftBridge.stop()
+            emitJsEvent(
+                "mc:progress",
+                JSONObject().put("phase", "stopped").put("sent", 0).put("total", 0).put("failed", 0).put("message", "Stopped by user.")
+            )
+            return JSONObject().put("ok", true).toString()
+        }
+
+        @JavascriptInterface
+        fun mcBuildAsync(callId: String, payloadJson: String) {
+            val payload = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
+            val prompt = payload.optString("prompt").trim()
+            val reqModel = payload.optString("model").trim()
+            if (prompt.isEmpty()) {
+                resolveJsCall(callId, JSONObject().put("ok", false).put("error", "Enter what you want to build first."))
+                return
+            }
+            if (!minecraftBridge.running.compareAndSet(false, true)) {
+                resolveJsCall(callId, JSONObject().put("ok", false).put("error", "A build is already running."))
+                return
+            }
+            lifecycleScope.launch {
+                val outObj = withContext(Dispatchers.IO) {
+                    try {
+                        val prov = vault.getActiveProvider()
+                        val safeKey = vault.getKey(prov).orEmpty().trim()
+                        val port = minecraftBridge.startServer(19131)
+                        if (safeKey.isEmpty()) {
+                            JSONObject().put("ok", false).put("error", "Add an API key in Settings before building.")
+                        } else if (!minecraftBridge.isPaired()) {
+                            JSONObject().put("ok", false).put("error", "Pair first by running /connect 127.0.0.1:$port in Minecraft Pocket chat.")
+                        } else {
+                            val chosenModel = minecraftBridge.resolveBuilderModel(prov, reqModel)
+                            emitJsEvent(
+                                "mc:progress",
+                                JSONObject().put("phase", "generating").put("sent", 0).put("total", 0).put("failed", 0)
+                                    .put("message", "Generating Pocket build with $chosenModel…")
+                            )
+                            val sysPrompt = minecraftBridge.buildPocketSystemPrompt()
+                            val turns = listOf(ConversationTurn(role = "user", text = prompt))
+                            val genRes = aiClient.generate(prov, safeKey, chosenModel, ThinkingLevel.LOW, sysPrompt, turns, JSONArray())
+                            val cmds = minecraftBridge.validateCommands(genRes.text)
+                            if (cmds.isEmpty()) {
+                                JSONObject().put("ok", false).put("error", "Model returned no valid Minecraft commands.")
+                            } else {
+                                emitJsEvent(
+                                    "mc:progress",
+                                    JSONObject().put("phase", "building").put("sent", 0).put("total", cmds.size).put("failed", 0)
+                                        .put("message", "Building ${cmds.size} commands in Minecraft Pocket…")
+                                )
+                                val execRes = minecraftBridge.runCommands(cmds) { done, tot, fail ->
+                                    emitJsEvent(
+                                        "mc:progress",
+                                        JSONObject().put("phase", "building").put("sent", done).put("total", tot).put("failed", fail)
+                                            .put("message", "Sent $done / $tot commands ($fail failed)")
+                                    )
+                                }
+                                var repaired = 0
+                                if (execRes.failures.isNotEmpty() && minecraftBridge.running.get()) {
+                                    emitJsEvent(
+                                        "mc:progress",
+                                        JSONObject().put("phase", "repairing").put("sent", execRes.completed - execRes.failedCount).put("total", cmds.size).put("failed", execRes.failedCount)
+                                            .put("message", "Repairing ${execRes.failures.size} failed command(s)…")
+                                    )
+                                    val sample = execRes.failures.take(40).joinToString("\n") { "${it.command} # ${it.statusMessage}" }
+                                    val fixTurns = listOf(ConversationTurn(role = "user", text = "Fix ONLY these failed Bedrock commands for \"$prompt\":\n$sample"))
+                                    val fixRes = runCatching {
+                                        aiClient.generate(prov, safeKey, chosenModel, ThinkingLevel.LOW, sysPrompt, fixTurns, JSONArray())
+                                    }.getOrNull()
+                                    val fixCmds = if (fixRes != null) minecraftBridge.validateCommands(fixRes.text) else emptyList()
+                                    if (fixCmds.isNotEmpty() && minecraftBridge.running.get()) {
+                                        val r2 = minecraftBridge.runCommands(fixCmds) { _, _, _ -> }
+                                        repaired = r2.completed - r2.failedCount
+                                    }
+                                }
+                                val okCount = maxOf(0, (execRes.completed - execRes.failedCount) + repaired)
+                                emitJsEvent(
+                                    "mc:progress",
+                                    JSONObject().put("phase", "done").put("sent", cmds.size).put("total", cmds.size).put("failed", execRes.failedCount)
+                                        .put("message", "Done! Executed $okCount commands in Minecraft Pocket.")
+                                )
+                                JSONObject()
+                                    .put("ok", true)
+                                    .put("model", chosenModel)
+                                    .put("edition", "pocket")
+                                    .put("totalCommands", cmds.size)
+                                    .put("executed", okCount)
+                                    .put("failed", execRes.failedCount)
+                                    .put("repaired", repaired)
+                            }
+                        }
+                    } catch (e: Exception) {
+                        val msg = e.message ?: "Pocket build failed"
+                        emitJsEvent("mc:progress", JSONObject().put("phase", "error").put("sent", 0).put("total", 0).put("failed", 1).put("message", msg))
+                        JSONObject().put("ok", false).put("error", msg)
+                    } finally {
+                        minecraftBridge.running.set(false)
+                    }
+                }
+                resolveJsCall(callId, outObj)
             }
         }
 

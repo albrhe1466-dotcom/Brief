@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Brief Builder Status</title>
+<style>
+  @font-face {
+    font-family: 'BriefPixel';
+    src: url('../../assets/fonts/PressStart2P-Regular.ttf') format('truetype');
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+    color: #f8fafc;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    user-select: none;
+  }
+  .bar {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: rgba(14, 20, 16, 0.94);
+    border: 2px solid #5da130;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(124, 189, 59, 0.25);
+  }
+  .cube {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+  .info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .headline {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #ecfccb;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sub {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: #cbd5e1;
+  }
+  .track {
+    width: 130px;
+    height: 8px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(124, 189, 59, 0.35);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #5da130, #84cc16);
+    transition: width 0.25s ease;
+  }
+  .stop-btn {
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1.5px solid #f87171;
+    background: rgba(220, 38, 38, 0.88);
+    color: #fff;
+    font-family: 'BriefPixel', monospace;
+    font-size: 9px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .stop-btn:hover { background: #ef4444; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <svg class="cube" viewBox="0 0 32 32" aria-hidden="true">
+      <polygon points="16,2 29,9 16,16 3,9" fill="#7cbd3b"/>
+      <polygon points="3,9 16,16 16,30 3,23" fill="#8b5a2b"/>
+      <polygon points="16,16 29,9 29,23 16,30" fill="#6b4423"/>
+      <polygon points="3,9 16,16 16,19 3,12" fill="#5da130"/>
+      <polygon points="16,16 29,9 29,12 16,19" fill="#4d8a27"/>
+    </svg>
+    <div class="info">
+      <div class="headline">Brief is building in Minecraft — please don't move the mouse or touch the keyboard</div>
+      <div class="sub">
+        <div class="track"><div class="fill" id="mc-b-fill"></div></div>
+        <span id="mc-b-msg">Preparing…</span>
+      </div>
+    </div>
+    <button class="stop-btn" id="mc-b-stop" type="button">STOP</button>
+  </div>
+  <script>
+    const fill = document.getElementById('mc-b-fill');
+    const msg = document.getElementById('mc-b-msg');
+    document.getElementById('mc-b-stop').addEventListener('click', () => {
+      if (window.overlayAPI && window.overlayAPI.stopMinecraftBuild) window.overlayAPI.stopMinecraftBuild();
+    });
+    if (window.overlayAPI && window.overlayAPI.onMinecraftBanner) {
+      window.overlayAPI.onMinecraftBanner((p) => {
+        if (!p) return;
+        const pct = p.total > 0 ? Math.min(100, Math.round((p.sent / p.total) * 100)) : (p.phase === 'done' ? 100 : 12);
+        fill.style.width = pct + '%';
+        msg.textContent = p.message || (p.phase + (p.total ? (' ' + p.sent + '/' + p.total) : ''));
+      });
+    }
+  </script>
+</body>
+</html>

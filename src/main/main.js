@@ -34,6 +34,16 @@ const { AgentRunner } = require('./agent');
 const { McpManager } = require('./mcp');
 const { AuthManager } = require('./auth');
 const { TOOLS, resolvePath, runLiveWebSearch } = require('./tools');
+const {
+  MinecraftController,
+  getAllowedModels: getMcAllowedModels,
+  resolveBuilderModel: resolveMcModel,
+  generateMinecraftCommands,
+  findJavaWorlds,
+  writeJavaDatapack,
+  runJavaBuild,
+  launchMinecraftApp
+} = require('./minecraft');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const IS_SELFTEST = process.argv.includes('--selftest');
@@ -170,6 +180,69 @@ const automation = createBackend((m) => console.log('[automation]', m));
 screenSvc.setAutomation(automation);
 const mcpManager = new McpManager(() => settingsStore.get(), (patch) => settingsStore.set(patch));
 mcpManager.on('updated', (servers) => broadcast('mcp:updated', servers));
+const mcController = new MinecraftController();
+let mcBannerWindow = null;
+
+function ensureMcBannerWindow() {
+  if (mcBannerWindow && !mcBannerWindow.isDestroyed()) return mcBannerWindow;
+  const area = screen.getPrimaryDisplay().workArea;
+  const w = 560;
+  const h = 68;
+  mcBannerWindow = new BrowserWindow({
+    x: area.x + Math.round((area.width - w) / 2),
+    y: area.y + 10,
+    width: w,
+    height: h,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    focusable: false,
+    hasShadow: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    show: false,
+    webPreferences: {
+      preload: path.join(ROOT, 'src', 'preload', 'overlay-preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+  mcBannerWindow.setAlwaysOnTop(true, 'screen-saver');
+  mcBannerWindow.loadFile(path.join(ROOT, 'src', 'renderer', 'mc-banner.html'));
+  mcBannerWindow.on('closed', () => { mcBannerWindow = null; });
+  return mcBannerWindow;
+}
+
+function showMcBanner(progress) {
+  if (IS_SELFTEST || IS_FUNCTEST) return;
+  try {
+    const win = ensureMcBannerWindow();
+    if (!win.isVisible()) win.showInactive();
+    win.setAlwaysOnTop(true, 'screen-saver');
+    if (progress) win.webContents.send('mc:banner-state', progress);
+  } catch (_) {}
+}
+
+function hideMcBanner() {
+  try {
+    if (mcBannerWindow && !mcBannerWindow.isDestroyed() && mcBannerWindow.isVisible()) {
+      mcBannerWindow.hide();
+    }
+  } catch (_) {}
+}
+
+mcController.onProgress((p) => {
+  broadcast('mc:progress', p);
+  if (p && (p.phase === 'pairing' || p.phase === 'generating' || p.phase === 'building' || p.phase === 'repairing')) {
+    if (mcController.running) showMcBanner(p);
+  } else if (p && (p.phase === 'done' || p.phase === 'error' || p.phase === 'stopped')) {
+    if (mcBannerWindow && !mcBannerWindow.isDestroyed()) {
+      try { mcBannerWindow.webContents.send('mc:banner-state', p); } catch (_) {}
+      setTimeout(() => hideMcBanner(), 1400);
+    }
+  }
+});
 
 function broadcast(channel, payload) {
   for (const win of [mainWindow, widgetWindow, cursorWindow]) {
@@ -1090,7 +1163,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 264,
+      buildNumber: 265,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1253,7 +1326,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.4', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -2365,6 +2438,277 @@ function setupIpc() {
   ipcMain.handle('mcp:connect', (_e, { id, config }) => mcpManager.connectServer(id, config));
   ipcMain.handle('mcp:disconnect', (_e, id) => mcpManager.disconnectServer(id));
   ipcMain.handle('mcp:remove', (_e, id) => mcpManager.removeServer(id));
+
+  ipcMain.on('mc:banner-stop', () => {
+    mcController.stop();
+    hideMcBanner();
+    setNativeBlackCursor(false).catch(() => {});
+  });
+
+  ipcMain.handle('mc:status', async () => {
+    const prov = getConfirmedProvider();
+    return {
+      platform: process.platform,
+      provider: prov,
+      allowedModels: getMcAllowedModels(prov),
+      bedrockPort: mcController.wsPort || 19131,
+      bedrockPaired: mcController.isBedrockPaired(),
+      javaWorlds: findJavaWorlds().slice(0, 12),
+      running: mcController.running,
+      phase: mcController.phase
+    };
+  });
+
+  ipcMain.handle('mc:list-worlds', () => findJavaWorlds());
+
+  ipcMain.handle('mc:launch', async (_e, { edition } = {}) => {
+    return await launchMinecraftApp(edition, shell);
+  });
+
+  ipcMain.handle('mc:pair', async (_e, { edition } = {}) => {
+    const ed = String(edition || 'java').toLowerCase();
+    if (ed === 'bedrock' || ed === 'pocket') {
+      const started = await mcController.startBedrockServer(19131);
+      if (started.paired) {
+        return { ok: true, paired: true, port: started.port, command: `/connect 127.0.0.1:${started.port}` };
+      }
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        mcController.emitProgress({
+          phase: 'pairing',
+          sent: 0,
+          total: 3,
+          failed: 0,
+          attempt,
+          message: attempt === 1
+            ? `Waiting for Minecraft (/connect 127.0.0.1:${started.port})…`
+            : `Failed — trying again (${attempt}/3)…`
+        });
+        await new Promise((r) => setTimeout(r, 2000));
+        if (mcController.isBedrockPaired()) {
+          return { ok: true, paired: true, port: started.port, command: `/connect 127.0.0.1:${started.port}` };
+        }
+      }
+      return {
+        ok: false,
+        paired: false,
+        port: started.port,
+        command: `/connect 127.0.0.1:${started.port}`,
+        error: `Not connected yet. In Minecraft chat run: /connect 127.0.0.1:${started.port} (ensure Cheats ON and Settings → General → Require Encrypted Websockets OFF).`
+      };
+    }
+
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const worlds = findJavaWorlds();
+      if (worlds.length > 0) {
+        try {
+          await writeJavaDatapack(worlds[0].path, []);
+          return { ok: true, paired: true, world: worlds[0], worlds: worlds.slice(0, 12) };
+        } catch (err) {
+          if (attempt === 3) {
+            return { ok: false, paired: false, worlds: worlds.slice(0, 12), error: err.message || 'Could not write datapack.' };
+          }
+        }
+      }
+      mcController.emitProgress({
+        phase: 'pairing',
+        sent: 0,
+        total: 3,
+        failed: 0,
+        attempt,
+        message: attempt === 1 ? 'Searching Minecraft Java worlds…' : `Failed — trying again (${attempt}/3)…`
+      });
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    return {
+      ok: false,
+      paired: false,
+      worlds: [],
+      error: 'No Minecraft Java world found in .minecraft/saves. Create or open a single-player world (Cheats ON) and try again.'
+    };
+  });
+
+  ipcMain.handle('mc:stop', () => {
+    mcController.stop();
+    hideMcBanner();
+    setNativeBlackCursor(false).catch(() => {});
+    return { ok: true };
+  });
+
+  ipcMain.handle('mc:build', async (_e, { edition, prompt, model, worldPath } = {}) => {
+    const ed = String(edition || 'java').toLowerCase();
+    const prov = getConfirmedProvider();
+    const key = keyStore.get();
+    if (!key) {
+      return { ok: false, error: 'Add an API key in Settings before starting Brief Builder.' };
+    }
+    if (mcController.running) {
+      return { ok: false, error: 'A build is already running. Stop it first before starting another.' };
+    }
+
+    const chosenModel = resolveMcModel(prov, model);
+    const ac = new AbortController();
+    mcController.abortController = ac;
+    mcController.running = true;
+    const stopCheck = () => !mcController.running || ac.signal.aborted;
+
+    try {
+      let targetWorld = null;
+      if (ed === 'bedrock' || ed === 'pocket') {
+        await mcController.startBedrockServer(19131);
+        if (!mcController.isBedrockPaired()) {
+          throw new Error(`Pair first by running /connect 127.0.0.1:${mcController.wsPort || 19131} in Minecraft chat.`);
+        }
+      } else {
+        const worlds = findJavaWorlds();
+        targetWorld = (worldPath && worlds.find((w) => w.path === worldPath)) || worlds[0];
+        if (!targetWorld) {
+          throw new Error('No Minecraft Java world found. Open a single-player world with Cheats ON first.');
+        }
+      }
+
+      showMcBanner({ phase: 'generating', sent: 0, total: 100, failed: 0, message: `Generating ${ed.toUpperCase()} build with ${chosenModel}…` });
+      mcController.emitProgress({
+        phase: 'generating',
+        sent: 0,
+        total: 0,
+        failed: 0,
+        message: `Generating real Minecraft commands with ${chosenModel}…`
+      });
+
+      const gen = await generateMinecraftCommands({
+        router: gemini,
+        provider: prov,
+        model: chosenModel,
+        edition: ed,
+        prompt,
+        signal: ac.signal
+      });
+      if (!gen.commands.length) {
+        throw new Error('Model returned zero valid build commands. Try describing the structure clearly.');
+      }
+      if (stopCheck()) return { ok: false, error: 'Stopped by user.' };
+
+      if (ed === 'bedrock' || ed === 'pocket') {
+        mcController.emitProgress({
+          phase: 'building',
+          sent: 0,
+          total: gen.commands.length,
+          failed: 0,
+          message: `Building ${gen.commands.length} commands live in Minecraft…`
+        });
+        let execRes = await mcController.runBedrockCommands(gen.commands, { shouldStop: stopCheck });
+        let repaired = 0;
+        if (execRes.failures.length > 0 && !stopCheck()) {
+          mcController.emitProgress({
+            phase: 'repairing',
+            sent: execRes.completed - execRes.failedCount,
+            total: gen.commands.length,
+            failed: execRes.failedCount,
+            message: `Repairing ${execRes.failures.length} failed command(s)…`
+          });
+          const fixGen = await generateMinecraftCommands({
+            router: gemini,
+            provider: prov,
+            model: chosenModel,
+            edition: ed,
+            prompt,
+            failedCommands: execRes.failures,
+            signal: ac.signal
+          });
+          if (fixGen.commands.length && !stopCheck()) {
+            const fixRes = await mcController.runBedrockCommands(fixGen.commands, { shouldStop: stopCheck });
+            repaired = fixRes.completed - fixRes.failedCount;
+          }
+        }
+        const okCount = Math.max(0, (execRes.completed - execRes.failedCount) + repaired);
+        mcController.emitProgress({
+          phase: 'done',
+          sent: gen.commands.length,
+          total: gen.commands.length,
+          failed: execRes.failedCount,
+          message: `Done! Executed ${okCount} commands in Minecraft.`
+        });
+        return {
+          ok: true,
+          model: chosenModel,
+          edition: ed,
+          totalCommands: gen.commands.length,
+          executed: okCount,
+          failed: execRes.failedCount,
+          repaired,
+          rejected: gen.rejected.length
+        };
+      }
+
+      // Java Edition: activate provider cursor during window automation, write real datapack, /reload & execute!
+      await setNativeBlackCursor(true).catch(() => {});
+      let javaRes = await runJavaBuild({
+        world: targetWorld,
+        commands: gen.commands,
+        automation,
+        onProgress: (p) => mcController.emitProgress(p),
+        shouldStop: stopCheck
+      });
+      let repaired = 0;
+      if (!javaRes.ok && javaRes.errors.length > 0 && !stopCheck()) {
+        mcController.emitProgress({
+          phase: 'repairing',
+          sent: 0,
+          total: gen.commands.length,
+          failed: javaRes.errors.length,
+          message: `Repairing ${javaRes.errors.length} Java command error(s)…`
+        });
+        const fixGen = await generateMinecraftCommands({
+          router: gemini,
+          provider: prov,
+          model: chosenModel,
+          edition: 'java',
+          prompt,
+          failedCommands: javaRes.errors,
+          signal: ac.signal
+        });
+        if (fixGen.commands.length && !stopCheck()) {
+          javaRes = await runJavaBuild({
+            world: targetWorld,
+            commands: fixGen.commands,
+            automation,
+            onProgress: (p) => mcController.emitProgress(p),
+            shouldStop: stopCheck
+          });
+          if (javaRes.ok) repaired = fixGen.commands.length;
+        }
+      }
+      if (!javaRes.ok && javaRes.errors.length > 0) {
+        throw new Error(javaRes.errors[0].statusMessage || 'Java datapack execution reported errors in latest.log.');
+      }
+      mcController.emitProgress({
+        phase: 'done',
+        sent: gen.commands.length,
+        total: gen.commands.length,
+        failed: 0,
+        message: `Built in "${targetWorld.name}" (${gen.commands.length} commands)!`
+      });
+      return {
+        ok: true,
+        model: chosenModel,
+        edition: 'java',
+        world: targetWorld.name,
+        totalCommands: gen.commands.length,
+        executed: gen.commands.length,
+        failed: 0,
+        repaired,
+        rejected: gen.rejected.length
+      };
+    } catch (err) {
+      const msg = (err && err.message) || 'Minecraft build failed';
+      mcController.emitProgress({ phase: 'error', sent: 0, total: 0, failed: 1, message: msg });
+      return { ok: false, error: msg };
+    } finally {
+      mcController.running = false;
+      mcController.abortController = null;
+      await setNativeBlackCursor(false).catch(() => {});
+    }
+  });
 
   ipcMain.handle('live:orb-state', (_e, patch) => {
     liveSessionState = Object.assign({}, liveSessionState, patch || {});
@@ -3577,6 +3921,10 @@ app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   stopCursorFollow();
   agent.stop('Application exiting.');
+  mcController.dispose();
+  if (mcBannerWindow && !mcBannerWindow.isDestroyed()) {
+    try { mcBannerWindow.destroy(); } catch (_) {}
+  }
   mcpManager.dispose();
   automation.dispose();
   settingsStore.saveNow();

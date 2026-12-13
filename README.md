@@ -2,28 +2,34 @@
   <img src="assets/brief-wordmark.png" alt="Brief AI Logo" width="320">
 </p>
 
-<h1 align="center">Brief AI · v2.3.3 (Official Release) · #TEAMBRIEF</h1>
+<h1 align="center">Brief AI · v2.3.4 (Official Release) · #TEAMBRIEF</h1>
 
 <p align="center">
   <strong>Brief AI by ALBRHE1466 — Free, open, subscription-free multi-platform AI assistant &amp; autonomous screen agent for Windows, Linux, and Android using your own Gemini, OpenAI, Claude, or OpenRouter API keys.</strong><br>
   Real-time Live Voice &amp; Vision, autonomous desktop/phone control, Artifacts Studio (Live HTML + Console Log, Docs, Projector Slides, Infinite Canvas Design, 3D Modeling Studio), real MCP Bridge (stdio/HTTP/SSE), Ghost Incognito mode, and hardware-encrypted local API keys.
 </p>
 
-> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.3.3`, Build `264`).
+> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.3.4`, Build `265`).
 
 ---
 
-## Latest Release — Brief v2.3.3 (Build 264, December 2026)
+## Latest Release — Brief v2.3.4 (Build 265, December 2026)
 
 - **Official Website (GitHub Pages):** https://albrhe1466-dotcom.github.io/Brief/
 - **Latest GitHub Release (Always Current):** https://github.com/albrhe1466-dotcom/Brief/releases/latest
-- **Direct v2.3.3 Downloads:**
-  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.3/Brief-Setup.exe)
-  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.3/brief-package.zip)
-  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.3.3.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.3/Brief-Android-v2.3.3.apk)
+- **Direct v2.3.4 Downloads:**
+  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.4/Brief-Setup.exe)
+  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.4/brief-package.zip)
+  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.3.4.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.4/Brief-Android-v2.3.4.apk)
   - **Linux Desktop Packages (x64 &amp; ARM64):**
-    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.3/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.3/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.3/Brief-Linux-x64.tar.gz)
-    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.3/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.3/Brief-Linux-arm64.tar.gz)
+    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.4/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.4/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.4/Brief-Linux-x64.tar.gz)
+    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.4/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.4/Brief-Linux-arm64.tar.gz)
+
+### What's New in `v2.3.4` (Build 265 — 2026-12-13)
+
+- **Brief Builder · Minecraft Mode (Java · Bedrock · Pocket):** Dedicated sidebar entry (and centered 5th phone tab) featuring a 3D floating CSS voxel-cube studio background, bundled `Press Start 2P` pixel typography, one-time welcome guide, and real game integration — **zero simulation**.
+- **Real Java Datapack Engine + Real Bedrock / Pocket Loopback WebSocket Server:** Writes real datapacks (`data/brief/function` + `functions`) directly into `.minecraft/saves` on Windows &amp; Linux, triggers `/reload` + `function brief:build` with a top Do Not Touch overlay banner, and runs an RFC 6455 loopback WebSocket bridge (`127.0.0.1:19131`) for Windows Bedrock and Android Pocket Edition (`/connect 127.0.0.1:19131`) with automatic 1-shot error repair and strict command whitelist security.
+- **Provider Fast &amp; Balanced Model Filtering + Quota Limits:** Automatically filters Builder models to Gemini (`gemini-3.5-flash-lite`, `gemini-4-hydrogen`), Claude (`claude-haiku-5-5`, `claude-sonnet-5-5`), OpenAI (`gpt-6-luna`, `gpt-6.1-terra`), or all 6 on OpenRouter, with shared usage accounting and a 30/day build limit.
 
 ### What's New in `v2.3.3` (Build 264 — 2026-12-12)
 

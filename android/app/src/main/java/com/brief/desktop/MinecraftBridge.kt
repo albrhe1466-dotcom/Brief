@@ -1,0 +1,430 @@
+package com.brief.desktop
+
+import android.util.Base64
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+
+data class McCommandFailure(
+    val command: String,
+    val statusCode: Int,
+    val statusMessage: String
+)
+
+data class McExecResult(
+    val completed: Int,
+    val failedCount: Int,
+    val failures: List<McCommandFailure>
+)
+
+class MinecraftBridge {
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val wsGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+    private val pending = ConcurrentHashMap<String, CompletableDeferred<Pair<Int, String>>>()
+
+    @Volatile
+    private var serverSocket: ServerSocket? = null
+    @Volatile
+    private var acceptJob: Job? = null
+    @Volatile
+    private var clientSocket: Socket? = null
+    @Volatile
+    private var clientOut: OutputStream? = null
+    @Volatile
+    var wsPort: Int = 0
+        private set
+
+    val running = AtomicBoolean(false)
+    @Volatile
+    var phase: String = "idle"
+        private set
+
+    private val allowedCmds = setOf(
+        "fill", "setblock", "clone", "summon", "say",
+        "title", "tellraw", "gamerule", "tp", "teleport"
+    )
+
+    fun isPaired(): Boolean {
+        val sock = clientSocket
+        return sock != null && !sock.isClosed && sock.isConnected
+    }
+
+    fun getAllowedModelsJson(provider: ProviderId): JSONArray {
+        val arr = JSONArray()
+        fun add(id: String, label: String, speed: String) {
+            arr.put(JSONObject().put("id", id).put("label", label).put("speed", speed))
+        }
+        when (provider) {
+            ProviderId.GEMINI -> {
+                add("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", "fast")
+                add("gemini-4-hydrogen", "Gemini 4 Hydrogen", "balanced")
+            }
+            ProviderId.ANTHROPIC -> {
+                add("claude-haiku-5-5", "Claude Haiku 5.5", "fast")
+                add("claude-sonnet-5-5", "Claude Sonnet 5.5", "balanced")
+            }
+            ProviderId.OPENAI -> {
+                add("gpt-6-luna", "GPT-6 Luna", "fast")
+                add("gpt-6.1-terra", "GPT-6.1 Terra", "balanced")
+            }
+            ProviderId.OPENROUTER -> {
+                add("google/gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", "fast")
+                add("google/gemini-4-hydrogen", "Gemini 4 Hydrogen", "balanced")
+                add("anthropic/claude-haiku-5-5", "Claude Haiku 5.5", "fast")
+                add("anthropic/claude-sonnet-5-5", "Claude Sonnet 5.5", "balanced")
+                add("openai/gpt-6-luna", "GPT-6 Luna", "fast")
+                add("openai/gpt-6.1-terra", "GPT-6.1 Terra", "balanced")
+            }
+        }
+        return arr
+    }
+
+    fun resolveBuilderModel(provider: ProviderId, requested: String): String {
+        val list = getAllowedModelsJson(provider)
+        val clean = requested.trim()
+        for (i in 0 until list.length()) {
+            val item = list.optJSONObject(i) ?: continue
+            if (item.optString("id") == clean) return clean
+        }
+        return list.optJSONObject(0)?.optString("id").orEmpty().ifBlank { "gemini-3.5-flash-lite" }
+    }
+
+    fun buildPocketSystemPrompt(): String {
+        return listOf(
+            "You are Brief Builder, an expert Minecraft Pocket / Bedrock Edition engineer.",
+            "Return ONLY executable Minecraft commands, ONE command per line. NO markdown fences, NO explanations, NO numbered lists, NO leading slash (/).",
+            "Allowed commands ONLY: fill, setblock, clone, summon, say, title, tellraw, gamerule, tp, teleport, kill (only @e[type=minecart] or @e[type=item]). NEVER output execute, function, give, op, gamemode, or data.",
+            "All coordinates MUST use tilde relative offsets (~ ~ ~) starting near ~3 ~0 ~0 along +X or +Z.",
+            "Use Bedrock/Pocket block names: stone, smooth_stone, redstone_block, glass, planks.",
+            "Bedrock rail syntax: setblock ~x ~y ~z rail [\"rail_direction\"=1] or fill ~x1 ~y ~z ~x2 ~y ~z golden_rail [\"rail_direction\"=1,\"rail_data_bit\"=true].",
+            "Bedrock minecart syntax: summon minecart ~x ~y ~z",
+            "Always clear space with air (<= 32,768 blocks per fill) first, place SOLID foundations under rails/structures, place powered rails every <= 8 blocks with redstone_block underneath, and label stations cleanly with standing_sign / say / title."
+        ).joinToString("\n")
+    }
+
+    fun validateCommands(rawText: String): List<String> {
+        val valid = mutableListOf<String>()
+        val lines = rawText.replace("\r\n", "\n").split('\n')
+        val killRe = Regex("^kill\\s+@e\\[[^\\]]*type=(?:minecraft:)?(?:minecart|item)\\b[^\\]]*\\]", RegexOption.IGNORE_CASE)
+        for (rawLine in lines) {
+            var line = rawLine.trim()
+            if (line.isEmpty() || line.startsWith("```") || line.startsWith("#") || line.startsWith("//")) continue
+            if (line.startsWith("/")) line = line.substring(1).trim()
+            if (line.isEmpty()) continue
+            val first = line.split(Regex("\\s+"), limit = 2)[0].lowercase()
+            if (first == "kill") {
+                if (!killRe.containsMatchIn(line)) continue
+            } else if (!allowedCmds.contains(first)) {
+                continue
+            }
+            valid.add(line)
+            if (valid.size >= 20000) break
+        }
+        return valid
+    }
+
+    fun startServer(preferredPort: Int = 19131): Int {
+        val existing = serverSocket
+        if (existing != null && !existing.isClosed && wsPort > 0) {
+            return wsPort
+        }
+        for (port in preferredPort..(preferredPort + 9)) {
+            val bound = runCatching {
+                ServerSocket(port, 50, InetAddress.getByName("127.0.0.1"))
+            }.getOrNull() ?: continue
+            serverSocket = bound
+            wsPort = port
+            acceptJob?.cancel()
+            acceptJob = ioScope.launch {
+                while (!bound.isClosed) {
+                    val sock = runCatching { bound.accept() }.getOrNull() ?: break
+                    launch { handleClientSocket(sock) }
+                }
+            }
+            return port
+        }
+        throw RuntimeException("Could not bind Pocket loopback port 19131-19140.")
+    }
+
+    private suspend fun handleClientSocket(sock: Socket) {
+        try {
+            val input = BufferedInputStream(sock.getInputStream())
+            val out = sock.getOutputStream()
+            val hdrBytes = ByteArrayOutputStream()
+            var lastFour = 0
+            while (hdrBytes.size() < 8192) {
+                val b = input.read()
+                if (b == -1) {
+                    runCatching { sock.close() }
+                    return
+                }
+                hdrBytes.write(b)
+                lastFour = ((lastFour shl 8) or (b and 0xff))
+                if (lastFour == 0x0d0a0d0a) break
+            }
+            val reqHdr = String(hdrBytes.toByteArray(), StandardCharsets.UTF_8)
+            var wsKey = ""
+            for (ln in reqHdr.split("\r\n")) {
+                if (ln.startsWith("Sec-WebSocket-Key:", ignoreCase = true)) {
+                    wsKey = ln.substringAfter(":").trim()
+                    break
+                }
+            }
+            if (wsKey.isEmpty()) {
+                runCatching { sock.close() }
+                return
+            }
+            val acceptDigest = MessageDigest.getInstance("SHA-1")
+                .digest((wsKey + wsGuid).toByteArray(StandardCharsets.UTF_8))
+            val acceptVal = Base64.encodeToString(acceptDigest, Base64.NO_WRAP)
+            val respHdr = "HTTP/1.1 101 Switching Protocols\r\n" +
+                "Upgrade: websocket\r\n" +
+                "Connection: Upgrade\r\n" +
+                "Sec-WebSocket-Accept: $acceptVal\r\n\r\n"
+            synchronized(out) {
+                out.write(respHdr.toByteArray(StandardCharsets.UTF_8))
+                out.flush()
+            }
+
+            val prev = clientSocket
+            if (prev != null && prev !== sock) {
+                runCatching { prev.close() }
+            }
+            clientSocket = sock
+            clientOut = out
+
+            val subObj = JSONObject()
+                .put("header", JSONObject()
+                    .put("version", 1)
+                    .put("requestId", UUID.randomUUID().toString())
+                    .put("messageType", "commandRequest")
+                    .put("messagePurpose", "subscribe"))
+                .put("body", JSONObject().put("eventName", "PlayerMessage"))
+            sendWsText(out, subObj.toString())
+
+            val fragBuf = ByteArrayOutputStream()
+            var fragActive = false
+            while (!sock.isClosed) {
+                val frame = readWsFrame(input) ?: break
+                val opcode = frame.first
+                val data = frame.second
+                val fin = frame.third
+                when {
+                    opcode == 0x9 -> sendWsFrame(out, 0xA, data)
+                    opcode == 0x8 -> {
+                        runCatching { sendWsFrame(out, 0x8, ByteArray(0)) }
+                        break
+                    }
+                    opcode == 0x1 && fin -> handleMessageText(String(data, StandardCharsets.UTF_8))
+                    opcode == 0x1 && !fin -> {
+                        fragBuf.reset()
+                        fragBuf.write(data)
+                        fragActive = true
+                    }
+                    opcode == 0x0 && fragActive -> {
+                        fragBuf.write(data)
+                        if (fin) {
+                            fragActive = false
+                            handleMessageText(String(fragBuf.toByteArray(), StandardCharsets.UTF_8))
+                            fragBuf.reset()
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        } finally {
+            if (clientSocket === sock) {
+                clientSocket = null
+                clientOut = null
+            }
+            for ((k, def) in pending) {
+                def.complete(-1 to "Minecraft disconnected")
+                pending.remove(k)
+            }
+            runCatching { sock.close() }
+        }
+    }
+
+    private fun readFullyBytes(input: InputStream, len: Int): ByteArray? {
+        val out = ByteArray(len)
+        var off = 0
+        while (off < len) {
+            val n = input.read(out, off, len - off)
+            if (n < 0) return null
+            off += n
+        }
+        return out
+    }
+
+    private fun readWsFrame(input: InputStream): Triple<Int, ByteArray, Boolean>? {
+        val b0 = input.read()
+        val b1 = input.read()
+        if (b0 < 0 || b1 < 0) return null
+        val fin = (b0 and 0x80) != 0
+        val opcode = b0 and 0x0f
+        val masked = (b1 and 0x80) != 0
+        var len = (b1 and 0x7f).toLong()
+        if (len == 126L) {
+            val ext = readFullyBytes(input, 2) ?: return null
+            len = (((ext[0].toInt() and 0xff) shl 8) or (ext[1].toInt() and 0xff)).toLong()
+        } else if (len == 127L) {
+            val ext = readFullyBytes(input, 8) ?: return null
+            var v = 0L
+            for (i in 0..7) v = (v shl 8) or (ext[i].toInt() and 0xff).toLong()
+            len = v
+        }
+        if (len < 0L || len > 8L * 1024L * 1024L) return null
+        val mask = if (masked) (readFullyBytes(input, 4) ?: return null) else null
+        val payload = readFullyBytes(input, len.toInt()) ?: return null
+        if (mask != null) {
+            for (i in payload.indices) {
+                payload[i] = (payload[i].toInt() xor mask[i and 3].toInt()).toByte()
+            }
+        }
+        return Triple(opcode, payload, fin)
+    }
+
+    private fun sendWsText(out: OutputStream, text: String) {
+        sendWsFrame(out, 0x1, text.toByteArray(StandardCharsets.UTF_8))
+    }
+
+    private fun sendWsFrame(out: OutputStream, opcode: Int, payload: ByteArray) {
+        val len = payload.size
+        val header = when {
+            len < 126 -> byteArrayOf((0x80 or (opcode and 0x0f)).toByte(), len.toByte())
+            len < 65536 -> byteArrayOf(
+                (0x80 or (opcode and 0x0f)).toByte(),
+                126.toByte(),
+                ((len ushr 8) and 0xff).toByte(),
+                (len and 0xff).toByte()
+            )
+            else -> byteArrayOf(
+                (0x80 or (opcode and 0x0f)).toByte(),
+                127.toByte(),
+                0, 0, 0, 0,
+                ((len ushr 24) and 0xff).toByte(),
+                ((len ushr 16) and 0xff).toByte(),
+                ((len ushr 8) and 0xff).toByte(),
+                (len and 0xff).toByte()
+            )
+        }
+        synchronized(out) {
+            out.write(header)
+            if (len > 0) out.write(payload)
+            out.flush()
+        }
+    }
+
+    private fun handleMessageText(txt: String) {
+        val obj = runCatching { JSONObject(txt) }.getOrNull() ?: return
+        val hdr = obj.optJSONObject("header") ?: return
+        if (hdr.optString("messagePurpose") == "commandResponse") {
+            val reqId = hdr.optString("requestId")
+            val def = pending.remove(reqId) ?: return
+            val body = obj.optJSONObject("body")
+            val code = body?.optInt("statusCode", 0) ?: 0
+            val msg = body?.optString("statusMessage").orEmpty()
+            def.complete(code to msg)
+        }
+    }
+
+    suspend fun sendCommand(commandLine: String, timeoutMs: Long = 10000L): Pair<Int, String> {
+        val out = clientOut
+        if (out == null || !isPaired()) return -1 to "Not connected to Minecraft Pocket"
+        val reqId = UUID.randomUUID().toString()
+        val def = CompletableDeferred<Pair<Int, String>>()
+        pending[reqId] = def
+        val frameJson = JSONObject()
+            .put("header", JSONObject()
+                .put("version", 1)
+                .put("requestId", reqId)
+                .put("messageType", "commandRequest")
+                .put("messagePurpose", "commandRequest"))
+            .put("body", JSONObject()
+                .put("version", 1)
+                .put("commandLine", commandLine.removePrefix("/"))
+                .put("origin", JSONObject().put("type", "player")))
+            .toString()
+        val writeOk = runCatching { sendWsText(out, frameJson) }.isSuccess
+        if (!writeOk) {
+            pending.remove(reqId)
+            return -1 to "Write failed"
+        }
+        val res = withTimeoutOrNull(timeoutMs) { def.await() }
+        pending.remove(reqId)
+        return res ?: (-2 to "Command timeout")
+    }
+
+    suspend fun runCommands(
+        commands: List<String>,
+        onProgress: (completed: Int, total: Int, failed: Int) -> Unit
+    ): McExecResult {
+        var completed = 0
+        var failed = 0
+        val failures = mutableListOf<McCommandFailure>()
+        val total = commands.size
+        val chunkSize = 48
+        var idx = 0
+        while (idx < total && running.get()) {
+            if (!isPaired()) throw RuntimeException("Minecraft Pocket disconnected mid-build.")
+            val end = minOf(total, idx + chunkSize)
+            val slice = commands.subList(idx, end)
+            val jobs = mutableListOf<CompletableDeferred<McCommandFailure?>>()
+            for (cmd in slice) {
+                val d = CompletableDeferred<McCommandFailure?>()
+                ioScope.launch {
+                    val (code, msg) = sendCommand(cmd)
+                    if (code == 0) d.complete(null) else d.complete(McCommandFailure(cmd, code, msg))
+                }
+                jobs.add(d)
+            }
+            for (j in jobs) {
+                val fail = j.await()
+                completed++
+                if (fail != null) {
+                    failed++
+                    failures.add(fail)
+                }
+            }
+            onProgress(completed, total, failed)
+            idx = end
+        }
+        return McExecResult(completed, failed, failures)
+    }
+
+    fun stop() {
+        running.set(false)
+        phase = "stopped"
+    }
+
+    fun dispose() {
+        stop()
+        acceptJob?.cancel()
+        acceptJob = null
+        runCatching { clientSocket?.close() }
+        clientSocket = null
+        clientOut = null
+        runCatching { serverSocket?.close() }
+        serverSocket = null
+        wsPort = 0
+    }
+}

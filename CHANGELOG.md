@@ -2,6 +2,12 @@
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
 
+## v2.3.4 (Build 265) — 2026-12-13
+- **Brief Builder · Minecraft (Java · Bedrock · Pocket):** Dedicated Minecraft Builder mode on Desktop Sidebar, Claude Sidebar Nav, and centered 5th phone bottom tab featuring 12 animated CSS-3D voxel cubes, bundled Press Start 2P block typography, one-time welcome guide, and Minecraft-styled chat bubbles.
+- **Real Java Datapack Writer + Live Execution:** Writes dual-format `data/brief/function` (1.21+) & `data/brief/functions` (1.13–1.20) datapacks into `.minecraft/saves/*`, triggers `/reload` & `/execute as @p at @s run function brief:build`, verifies output in `logs/latest.log`, and displays a desktop always-on-top Do Not Touch status bar.
+- **Real Bedrock & Android Pocket RFC 6455 WebSocket Bridge:** Hand-written loopback WebSocket servers (`src/main/minecraft.js` & `MinecraftBridge.kt`) binding `127.0.0.1:19131` so Bedrock (Windows) and Pocket (Android) execute real `commandRequest` packets via `/connect 127.0.0.1:19131` with strict command whitelisting and 1-shot AI error repair.
+- **Fast & Balanced Model Filtering + Quota Guardrails:** Limits Builder to Gemini (`gemini-3.5-flash-lite`, `gemini-4-hydrogen`), Claude (`claude-haiku-5-5`, `claude-sonnet-5-5`), OpenAI (`gpt-6-luna`, `gpt-6.1-terra`), or all 6 on OpenRouter, with shared usage tracking and a 30/day cap.
+
 ## v2.3.3 (Build 264) — 2026-12-12
 - **Fast Live Mode Voice, 3-Dot Work Aura & Claude Georgia Serif:** Stops muting `STREAM_MUSIC` during Android SpeechRecognizer listening so Brief's Live voice is always audible; cuts Android speech commit latency and eliminates 404 model hops; captures live Android frames for Live highlighting; activates a clean minimal 3-dot aura with spoken narration (`Opening…`, `Searching…`) during Live Work; applies Georgia serif to Claude Live replies while keeping user messages clean sans-serif.
 - **Auto-Detect Any Spoken Language:** Defaults Voice Memo and Live Mode recognition to `auto` (supporting Arabic, English, Turkish, Spanish, Portuguese, French, German, Hindi, and more via Android 13+ language detection and Whisper/Gemini auto-detection).

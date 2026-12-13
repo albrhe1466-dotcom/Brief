@@ -1,37 +1,36 @@
 {
-  "version": "2.3.3",
-  "build": 264,
-  "releasedAt": "2026-12-12",
+  "version": "2.3.4",
+  "build": 265,
+  "releasedAt": "2026-12-13",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.3/Brief-Android-v2.3.3.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.3/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.3/Brief-Linux-x64.deb",
-  "headline": "Brief v2.3.3",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.4/Brief-Android-v2.3.4.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.4/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.4/Brief-Linux-x64.deb",
+  "headline": "Brief v2.3.4",
   "bullets": [
-    "Fast Live Mode Voice, 3-Dot Work Aura & Georgia Font: Fixes silent Android Live audio, speeds up Live responses, keeps a minimal 3-dot aura with spoken narration during Live Work, adds Georgia serif for Claude Live replies, and auto-detects ANY spoken language (Arabic, English, Turkish, Spanish, Portuguese & more).",
-    "Phone-Only 4-Tab Mobile UI, Incognito & Auto-Closing Drawer: New phone-only bottom bar for Artifacts, Brief Code, Projects, and Chats — plus Ghost Incognito mode, unified Search across Chats/Projects/Artifacts, and instant drawer auto-close when opening Settings.",
-    "Verified Android Direct Typing & Offline Auto-Reconnect: Fixes Android text entry so Brief genuinely verifies text landed in search fields, detects Wi-Fi / Mobile Data loss immediately, and automatically reconnects across multiple attempts.",
-    "Real MCP Bridge & Word Slide-Fade Motion: Full Windows stdio (npx/uvx), HTTP, and SSE MCP server pairing + real JSON-RPC 2.0 local bridge (and Android HTTP MCP support), paired with fluid combined slide-in + fade-in word animations."
+    "Minecraft: Brief Builder mode for Minecraft Java Edition (Windows & Linux real datapacks), Minecraft Bedrock Edition (Windows live WebSocket bridge), and Minecraft Pocket Edition (Android live WebSocket bridge).",
+    "Builder: CSS-3D animated voxel cube background, local Press Start 2P block font, edition picker, fast & balanced provider models (Gemini 3.5 Flash-Lite & Gemini 4 Hydrogen, Claude Haiku 5.5 & Sonnet 5.5, GPT-6 Luna & GPT-6.1 Terra, plus all 6 on OpenRouter), and 30/day + shared quota tracking.",
+    "Pocket: Real /connect 127.0.0.1:19131 pairing, strict command validator, desktop top Do Not Touch status bar, and 1-shot automatic error repair."
   ],
   "photos": [
     {
       "src": "assets/news-v227-account-echo.svg",
-      "tag": "Live",
-      "title": "Fast Live Voice & 3-Dot Work Aura",
-      "caption": "Instant Live replies, minimal 3-dot work aura, Claude Georgia serif & auto-language STT."
+      "tag": "Minecraft",
+      "title": "Brief Builder · Minecraft",
+      "caption": "Real Java datapacks and Bedrock/Pocket live WebSocket building with fast & balanced AI models."
     },
     {
       "src": "assets/news-v227-eye-surgery.svg",
-      "tag": "Mobile",
-      "title": "Phone Artifacts, Projects & Incognito",
-      "caption": "4-tab mobile bar (Artifacts, Code, Projects, Chats), Ghost Incognito & auto-closing drawer."
+      "tag": "Builder",
+      "title": "3D Voxel Studio & Block Font",
+      "caption": "CSS-3D floating pixel blocks, Press Start 2P headings, and top Do Not Touch overlay banner."
     },
     {
       "src": "assets/news-v227-oauth-welcome.svg",
-      "tag": "MCP",
-      "title": "Real Typing, Auto-Reconnect & Real MCP",
-      "caption": "Verified Android direct typing, Wi-Fi/Data reconnect counter & real stdio/HTTP/SSE MCP bridge."
+      "tag": "Pocket",
+      "title": "Android Pocket WebSocket Bridge",
+      "caption": "Centered 5th phone tab and real /connect 127.0.0.1:19131 execution inside Minecraft Pocket."
     }
   ]
 }

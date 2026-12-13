@@ -11906,6 +11906,256 @@
     #live-mode-screen:not(.subtitles-docked) #live-caption-box {
       display: none !important;
     }
+    @font-face {
+      font-family: 'BriefPixel';
+      src: url('assets/fonts/PressStart2P-Regular.ttf') format('truetype');
+      font-display: swap;
+    }
+    #sidebar-minecraft-btn {
+      margin-top: 8px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(124, 189, 59, 0.34);
+      background: linear-gradient(135deg, rgba(46, 86, 30, 0.28), rgba(16, 26, 20, 0.85));
+      color: #ecfccb;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    #sidebar-minecraft-btn:hover, #sidebar-minecraft-btn.active {
+      border-color: #84cc16;
+      background: linear-gradient(135deg, rgba(93, 161, 48, 0.36), rgba(20, 34, 24, 0.94));
+      transform: translateY(-1px);
+    }
+    #main-area.mc-screen-open #top-header,
+    #main-area.mc-screen-open #workspace-body,
+    #main-area.mc-screen-open #composer-dock,
+    #main-area.mc-screen-open .phone-only-view { display: none !important; }
+    #minecraft-screen {
+      display: none;
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      overflow: hidden;
+      background: #070b09;
+      color: #f8fafc;
+    }
+    #main-area.mc-screen-open #minecraft-screen { display: flex; }
+    #mc-bg-stage {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      perspective: 900px;
+      z-index: 0;
+    }
+    .mc-bg-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 35%, rgba(16, 28, 18, 0.68), rgba(6, 9, 8, 0.86));
+    }
+    .mc-cube-wrap {
+      position: absolute;
+      transform-style: preserve-3d;
+      will-change: transform;
+      opacity: 0.26;
+      animation: mcCubeFloat var(--mc-dur, 26s) linear infinite;
+    }
+    .mc-cube {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      animation: mcCubeSpin var(--mc-spin, 22s) linear infinite;
+    }
+    .mc-face {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      image-rendering: pixelated;
+      border: 1px solid rgba(0,0,0,0.35);
+      backface-visibility: visible;
+    }
+    @keyframes mcCubeFloat {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(var(--mc-dx, 24px), var(--mc-dy, -36px), 0); }
+    }
+    @keyframes mcCubeSpin {
+      0% { transform: rotateX(22deg) rotateY(0deg); }
+      100% { transform: rotateX(382deg) rotateY(360deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .mc-cube-wrap, .mc-cube { animation: none !important; }
+    }
+    .mc-ui-layer {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 18px;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .mc-pixel-title {
+      font-family: 'BriefPixel', monospace;
+      letter-spacing: 0.02em;
+      line-height: 1.5;
+    }
+    .mc-card {
+      background: rgba(15, 22, 17, 0.88);
+      border: 2px solid #4d8a27;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      animation: mcSlideFade 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes mcSlideFade {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .mc-editions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      max-width: 760px;
+      width: 100%;
+      margin: auto;
+    }
+    .mc-edition-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 18px;
+      border-radius: 14px;
+      border: 2px solid rgba(124, 189, 59, 0.42);
+      background: rgba(18, 28, 21, 0.92);
+      color: #f8fafc;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .mc-edition-card:hover {
+      transform: translateY(-2px);
+      border-color: #84cc16;
+      box-shadow: 0 12px 26px rgba(93, 161, 48, 0.24);
+    }
+    .mc-os-logos { display: flex; align-items: center; gap: 10px; color: #cbd5e1; }
+    .mc-ws-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(15, 22, 17, 0.9);
+      border: 2px solid rgba(124, 189, 59, 0.36);
+    }
+    .mc-btn {
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1.5px solid #5da130;
+      background: rgba(45, 88, 28, 0.85);
+      color: #ecfccb;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .mc-btn:hover { background: #5da130; color: #051107; }
+    .mc-btn-stop {
+      border-color: #ef4444;
+      background: rgba(185, 28, 28, 0.88);
+      color: #fff;
+      font-family: 'BriefPixel', monospace;
+      font-size: 9px;
+    }
+    .mc-btn-stop:hover { background: #ef4444; color: #fff; }
+    .mc-select {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: #0d1410;
+      color: #f8fafc;
+      font-size: 12.5px;
+    }
+    .mc-chat-feed {
+      flex: 1;
+      min-height: 150px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 4px;
+    }
+    .mc-bubble {
+      max-width: 84%;
+      padding: 11px 14px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      border-radius: 4px;
+      animation: mcSlideFade 0.24s ease both;
+      white-space: pre-wrap;
+    }
+    .mc-bubble.user {
+      align-self: flex-end;
+      background: #173620;
+      border: 2px solid #65a30d;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.55);
+      color: #f7fee7;
+    }
+    .mc-bubble.ai {
+      align-self: flex-start;
+      background: #18201b;
+      border: 2px solid #52525b;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.55);
+      color: #f1f5f9;
+    }
+    .mc-prog-track {
+      width: 100%;
+      height: 12px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 2px solid #3f6212;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .mc-prog-fill {
+      height: 100%;
+      width: 0%;
+      background: repeating-linear-gradient(90deg, #65a30d 0 12px, #84cc16 12px 16px);
+      transition: width 0.25s ease;
+    }
+    .mc-composer {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(15, 22, 17, 0.94);
+      border: 2px solid rgba(124, 189, 59, 0.45);
+    }
+    .mc-composer textarea {
+      flex: 1;
+      resize: none;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: #f8fafc;
+      font-size: 13.5px;
+      font-family: inherit;
+      min-height: 38px;
+      max-height: 110px;
+    }
+    html[data-device="phone"] #minecraft-screen .mc-ui-layer { padding-bottom: 78px; }
   </style>
 </head>
 <body>
@@ -12034,6 +12284,16 @@
           <span>New chat</span>
           <span class="new-chat-kbd">Ctrl+N</span>
         </button>
+        <button id="sidebar-minecraft-btn" type="button" title="Open Brief Builder · Minecraft">
+          <svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true">
+            <polygon points="16,2 29,9 16,16 3,9" fill="#7cbd3b"/>
+            <polygon points="3,9 16,16 16,30 3,23" fill="#8b5a2b"/>
+            <polygon points="16,16 29,9 29,23 16,30" fill="#6b4423"/>
+            <polygon points="3,9 16,16 16,19 3,12" fill="#5da130"/>
+            <polygon points="16,16 29,9 29,12 16,19" fill="#4d8a27"/>
+          </svg>
+          <span>Minecraft Builder</span>
+        </button>
       </div>
 
       <!-- Claude Clean Sidebar Nav (+ New, Search, Plugins — Projects & Artifacts removed) -->
@@ -12044,6 +12304,16 @@
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
           <span>New</span>
+        </button>
+        <button class="claude-nav-row" id="claude-minecraft-btn" type="button">
+          <svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true">
+            <polygon points="16,2 29,9 16,16 3,9" fill="#7cbd3b"/>
+            <polygon points="3,9 16,16 16,30 3,23" fill="#8b5a2b"/>
+            <polygon points="16,16 29,9 29,23 16,30" fill="#6b4423"/>
+            <polygon points="3,9 16,16 16,19 3,12" fill="#5da130"/>
+            <polygon points="16,16 29,9 29,12 16,19" fill="#4d8a27"/>
+          </svg>
+          <span>Minecraft Builder</span>
         </button>
         <button class="claude-nav-row" id="claude-search-btn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -12247,7 +12517,7 @@
             <span>Incognito</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.3.3">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.3.4">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -12325,6 +12595,114 @@
           <span>New project</span>
           <span style="font-size:20px;line-height:1;">+</span>
         </button>
+      </section>
+
+      <!-- BRIEF BUILDER · MINECRAFT SCREEN (Java · Bedrock · Pocket) -->
+      <section id="minecraft-screen" aria-label="Brief Builder Minecraft">
+        <div id="mc-bg-stage" aria-hidden="true"></div>
+        <div class="mc-bg-scrim" aria-hidden="true"></div>
+        <div class="mc-ui-layer">
+          <div class="mc-ws-head">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <button class="mc-btn" id="mc-back-btn" type="button" style="display:none;">Editions</button>
+              <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+                <polygon points="16,2 29,9 16,16 3,9" fill="#7cbd3b"/>
+                <polygon points="3,9 16,16 16,30 3,23" fill="#8b5a2b"/>
+                <polygon points="16,16 29,9 29,23 16,30" fill="#6b4423"/>
+                <polygon points="3,9 16,16 16,19 3,12" fill="#5da130"/>
+                <polygon points="16,16 29,9 29,12 16,19" fill="#4d8a27"/>
+              </svg>
+              <div>
+                <div class="mc-pixel-title" style="font-size:12px;color:#d9f99d;">Brief Builder</div>
+                <div id="mc-edition-badge" style="font-size:11.5px;color:#94a3b8;">Select Minecraft Edition</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+              <select class="mc-select" id="mc-model-select" aria-label="Builder Model"></select>
+              <span id="mc-daily-limit" style="font-size:11.5px;color:#bef264;font-weight:700;">Builds today: 0/30</span>
+              <button class="mc-btn mc-btn-stop" id="mc-stop-btn" type="button" style="display:none;">STOP</button>
+              <button class="mc-btn" id="mc-close-btn" type="button">Close</button>
+            </div>
+          </div>
+
+          <div class="mc-card" id="mc-welcome-card" style="display:none;max-width:740px;width:100%;margin:auto;">
+            <div class="mc-pixel-title" style="font-size:14px;color:#bef264;margin-bottom:10px;">Welcome to Brief Builder</div>
+            <p style="font-size:13.5px;line-height:1.55;color:#e2e8f0;margin:0 0 10px;">
+              Generate real Minecraft worlds, buildings, and redstone transit lines using fast &amp; balanced AI models — executed directly inside your game (no fake simulator).
+            </p>
+            <ul style="margin:0 0 14px 18px;font-size:12.5px;line-height:1.6;color:#cbd5e1;">
+              <li>Turn <b>Cheats ON</b> in your world before building.</li>
+              <li><b>Java (Windows / Linux):</b> Open your single-player world first; Brief writes a real datapack and runs <code>/reload</code> + <code>function brief:build</code>.</li>
+              <li><b>Bedrock (Windows) &amp; Pocket (Android):</b> Turn <i>Require Encrypted Websockets</i> OFF in Settings → General, and run <code>/connect 127.0.0.1:19131</code> in chat.</li>
+            </ul>
+            <button class="mc-btn mc-pixel-title" id="mc-welcome-ok-btn" type="button" style="font-size:10px;padding:11px 16px;">Choose Edition</button>
+          </div>
+
+          <div id="mc-edition-picker" style="display:none;flex-direction:column;gap:14px;margin:auto;width:100%;max-width:760px;">
+            <div class="mc-pixel-title" style="font-size:13px;text-align:center;color:#ecfccb;">Which Minecraft do you want to build?</div>
+            <div class="mc-editions-grid">
+              <button class="mc-edition-card" id="mc-pick-java" type="button" data-edition="java">
+                <div class="mc-pixel-title" style="font-size:12px;color:#bef264;">Minecraft Java</div>
+                <div class="mc-os-logos">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-label="Windows"><path d="M2 3.5l9-1.3v9.1H2V3.5zm10-1.4L22 .6v10.7H12V2.1zM2 12.6h9v9.1L2 20.4v-7.8zm10 0h10V23l-10-1.5v-8.9z"/></svg>
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-label="Linux"><path d="M12 2c-3 0-4.5 2.5-4.5 5.5 0 2-1.8 4.2-2.5 7 0 2.2 1.8 3.5 3.5 3.5h7c1.7 0 3.5-1.3 3.5-3.5-.7-2.8-2.5-5-2.5-7C16.5 4.5 15 2 12 2z"/><circle cx="10.5" cy="6.2" r=".8" fill="currentColor"/><circle cx="13.5" cy="6.2" r=".8" fill="currentColor"/><path d="M8 20l2-2m6 2l-2-2"/></svg>
+                  <span style="font-size:12px;">Windows &amp; Linux</span>
+                </div>
+                <div style="font-size:12.5px;color:#94a3b8;">Generates real datapacks in <code>.minecraft/saves</code> and builds automatically inside your world.</div>
+              </button>
+
+              <button class="mc-edition-card" id="mc-pick-bedrock" type="button" data-edition="bedrock">
+                <div class="mc-pixel-title" style="font-size:12px;color:#86efac;">Minecraft Bedrock</div>
+                <div class="mc-os-logos">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-label="Windows"><path d="M2 3.5l9-1.3v9.1H2V3.5zm10-1.4L22 .6v10.7H12V2.1zM2 12.6h9v9.1L2 20.4v-7.8zm10 0h10V23l-10-1.5v-8.9z"/></svg>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#94a3b8" stroke-width="1.8" aria-label="Linux note"><path d="M12 2c-3 0-4.5 2.5-4.5 5.5 0 2-1.8 4.2-2.5 7 0 2.2 1.8 3.5 3.5 3.5h7c1.7 0 3.5-1.3 3.5-3.5-.7-2.8-2.5-5-2.5-7C16.5 4.5 15 2 12 2z"/></svg>
+                  <span style="font-size:12px;">Windows</span>
+                </div>
+                <div style="font-size:12.5px;color:#94a3b8;">Live WebSocket bridge (<code>/connect 127.0.0.1:19131</code>). Windows only on PC — use Java on Linux.</div>
+              </button>
+
+              <button class="mc-edition-card" id="mc-pick-pocket" type="button" data-edition="pocket" style="display:none;">
+                <div class="mc-pixel-title" style="font-size:12px;color:#bef264;">Minecraft Pocket</div>
+                <div class="mc-os-logos">
+                  <svg viewBox="0 0 24 24" width="21" height="21" fill="#84cc16" aria-label="Android"><path d="M17.6 9.5l1.5-2.6c.1-.2 0-.5-.2-.6-.2-.1-.5 0-.6.2l-1.5 2.6a9.3 9.3 0 0 0-9.6 0L5.7 6.5c-.1-.2-.4-.3-.6-.2-.2.1-.3.4-.2.6l1.5 2.6A8.6 8.6 0 0 0 3 16.5h18a8.6 8.6 0 0 0-3.4-7zM9 13.8a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm6 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
+                  <span style="font-size:12px;">Android Phones &amp; Tablets</span>
+                </div>
+                <div style="font-size:12.5px;color:#94a3b8;">Real loopback WebSocket bridge inside Brief — run <code>/connect 127.0.0.1:19131</code> in Pocket chat.</div>
+              </button>
+            </div>
+          </div>
+
+          <div id="mc-workspace" style="display:none;flex:1;min-height:0;flex-direction:column;gap:10px;">
+            <div class="mc-card" id="mc-pair-panel" style="padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+              <div style="display:flex;align-items:center;gap:10px;min-width:220px;flex:1;">
+                <span id="mc-pair-dot" style="width:11px;height:11px;border-radius:50%;background:#f59e0b;display:inline-block;flex-shrink:0;"></span>
+                <div id="mc-pair-text" style="font-size:12.5px;color:#e2e8f0;">Pair with your Minecraft game to start building.</div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                <select class="mc-select" id="mc-world-select" style="display:none;"></select>
+                <button class="mc-btn" id="mc-copy-connect-btn" type="button" style="display:none;">Copy /connect</button>
+                <button class="mc-btn" id="mc-launch-btn" type="button">Launch Game</button>
+                <button class="mc-btn" id="mc-pair-btn" type="button">Pair Minecraft</button>
+              </div>
+            </div>
+
+            <div class="mc-card" id="mc-progress-card" style="display:none;padding:10px 14px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
+                <span class="mc-pixel-title" id="mc-progress-phase" style="font-size:9.5px;color:#bef264;">Building</span>
+                <span id="mc-progress-counts" style="color:#cbd5e1;">0 / 0</span>
+              </div>
+              <div class="mc-prog-track"><div class="mc-prog-fill" id="mc-progress-fill"></div></div>
+              <div id="mc-progress-msg" style="font-size:12px;color:#94a3b8;margin-top:6px;">Waiting…</div>
+            </div>
+
+            <div class="mc-chat-feed" id="mc-chat-feed"></div>
+
+            <div class="mc-composer">
+              <textarea id="mc-prompt-input" rows="2" placeholder="Tell Brief what to build…"></textarea>
+              <button class="mc-btn mc-pixel-title" id="mc-send-btn" type="button" style="font-size:10px;padding:0 16px;">Build</button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- Main Workspace Views -->
@@ -13208,6 +13586,15 @@
         <button class="phone-tab-btn" id="phone-tab-code" type="button" title="Brief Code" aria-label="Brief Code">
           <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><polyline points="9 9 6 12 9 15"/><polyline points="15 9 18 12 15 15"/></svg>
         </button>
+        <button class="phone-tab-btn" id="phone-tab-minecraft" type="button" title="Minecraft Builder" aria-label="Minecraft Builder">
+          <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+            <polygon points="16,2 29,9 16,16 3,9" fill="#7cbd3b"/>
+            <polygon points="3,9 16,16 16,30 3,23" fill="#8b5a2b"/>
+            <polygon points="16,16 29,9 29,23 16,30" fill="#6b4423"/>
+            <polygon points="3,9 16,16 16,19 3,12" fill="#5da130"/>
+            <polygon points="16,16 29,9 29,12 16,19" fill="#4d8a27"/>
+          </svg>
+        </button>
         <button class="phone-tab-btn" id="phone-tab-projects" type="button" title="Projects" aria-label="Projects">
           <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16l-1.5 9h-13L4 11z"/><path d="M6 8h12"/><path d="M8 5h8"/></svg>
         </button>
@@ -13906,7 +14293,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.3.3</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.3.4</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -13917,7 +14304,7 @@
               Brief
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.3.3</strong>
+              <strong>v2.3.4</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -13956,13 +14343,12 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.3.3</span>
+              <span id="news-col-ver-label">What’s New in v2.3.4</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Fast Live Mode Voice, 3-Dot Work Aura &amp; Georgia Font:</strong> Fixes silent Android Live audio, speeds up Live responses, keeps a minimal 3-dot aura with spoken narration during Live Work, adds Georgia serif for Claude Live replies, and auto-detects ANY spoken language (Arabic, English, Turkish, Spanish, Portuguese &amp; more).</li>
-              <li><strong>Phone-Only 4-Tab Mobile UI, Incognito &amp; Auto-Closing Drawer:</strong> New phone-only bottom bar for Artifacts, Brief Code, Projects, and Chats — plus Ghost Incognito mode, unified Search across Chats/Projects/Artifacts, and instant drawer auto-close when opening Settings.</li>
-              <li><strong>Verified Android Direct Typing &amp; Offline Auto-Reconnect:</strong> Fixes Android text entry so Brief genuinely verifies text landed in search fields, detects Wi-Fi / Mobile Data loss immediately, and automatically reconnects across multiple attempts.</li>
-              <li><strong>Real MCP Bridge &amp; Word Slide-Fade Motion:</strong> Full Windows stdio (`npx`/`uvx`), HTTP, and SSE MCP server pairing + real JSON-RPC 2.0 local bridge (and Android HTTP MCP support), paired with fluid combined slide-in + fade-in word animations.</li>
+              <li><strong>Minecraft:</strong> Brief Builder for Minecraft Java Edition (Windows &amp; Linux real datapacks), Minecraft Bedrock Edition (Windows real WebSocket pairing), and Minecraft Pocket Edition (Android real loopback WebSocket bridge).</li>
+              <li><strong>Builder:</strong> CSS-3D voxel cube background, local Press Start 2P block typography, edition picker, fast &amp; balanced model filtering (Gemini 3.5 Flash-Lite, Gemini 4 Hydrogen, Claude Haiku 5.5, Claude Sonnet 5.5, GPT-6 Luna, GPT-6.1 Terra), and 30/day + shared quota tracking.</li>
+              <li><strong>Pocket:</strong> Real <code>/connect 127.0.0.1:19131</code> pairing, strict command validator, top Do Not Touch overlay banner on desktop, and 1-shot automatic error repair.</li>
             </ul>
           </div>
         </div>
@@ -14778,6 +15164,15 @@
             const list = JSON.parse(localStorage.getItem('brief_android_mcp_servers') || '[]').filter((x) => x && x.id !== id);
             localStorage.setItem('brief_android_mcp_servers', JSON.stringify(list));
             return list;
+          },
+          minecraft: {
+            status: async () => window.BriefAndroidBridge.mcStatusJson ? JSON.parse(window.BriefAndroidBridge.mcStatusJson()) : { platform: 'android', allowedModels: [] },
+            listWorlds: async () => [],
+            launch: async () => ({ ok: false, message: 'Open Minecraft Pocket Edition on your device.' }),
+            pair: async (payload) => callAndroidAsync('mcPairAsync', payload || {}),
+            build: async (payload) => callAndroidAsync('mcBuildAsync', payload || {}),
+            stop: async () => window.BriefAndroidBridge.mcStop ? JSON.parse(window.BriefAndroidBridge.mcStop()) : { ok: true },
+            onProgress: (fn) => subAndroid('mc:progress', fn)
           },
           onStatus: (fn) => subAndroid('agent:status', fn),
           onLog: (fn) => subAndroid('agent:log', fn),
@@ -16500,15 +16895,21 @@
         const map = {
           artifacts: $('phone-tab-artifacts'),
           code: $('phone-tab-code'),
+          minecraft: $('phone-tab-minecraft'),
           projects: $('phone-tab-projects'),
           chats: $('phone-tab-chats')
         };
         Object.entries(map).forEach(([k, el]) => { if (el) el.classList.toggle('active', k === tab); });
         if (vArt) vArt.classList.toggle('active', tab === 'artifacts');
         if (vProj) vProj.classList.toggle('active', tab === 'projects');
-        if (stage) stage.classList.toggle('phone-tab-screen-open', tab === 'artifacts' || tab === 'projects');
+        if (stage) {
+          stage.classList.toggle('phone-tab-screen-open', tab === 'artifacts' || tab === 'projects');
+          if (tab !== 'minecraft') stage.classList.remove('mc-screen-open');
+        }
         closeMobileSidebarIfNarrow();
-        if (tab === 'artifacts') {
+        if (tab === 'minecraft') {
+          if (typeof window.__openBriefMinecraft === 'function') window.__openBriefMinecraft();
+        } else if (tab === 'artifacts') {
           renderPhoneArtifactsView();
         } else if (tab === 'projects') {
           renderPhoneProjectsView();
@@ -16870,6 +17271,10 @@
 
       const VIEW_ORDER = { 'key-gate': 0, welcome: 1, chat: 2 };
       function setView(name, forcedDir, opts) {
+        const mcStage = $('main-area');
+        if (mcStage) mcStage.classList.remove('mc-screen-open');
+        if ($('sidebar-minecraft-btn')) $('sidebar-minecraft-btn').classList.remove('active');
+        if ($('claude-minecraft-btn')) $('claude-minecraft-btn').classList.remove('active');
         const noAnim = !!(opts && opts.noAnim);
         const prev = State.ui.activeView || 'welcome';
         const dir = forcedDir || ((VIEW_ORDER[name] ?? 1) >= (VIEW_ORDER[prev] ?? 1) ? 'right' : 'left');
@@ -24890,8 +25295,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.3.3';
-      const BRIEF_BUILD_NUMBER = 264;
+      const BRIEF_NEWS_VERSION = '2.3.4';
+      const BRIEF_BUILD_NUMBER = 265;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -25057,7 +25462,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.4', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -26235,8 +26640,11 @@
         });
         $('phone-tab-artifacts').addEventListener('click', () => switchPhoneTab('artifacts'));
         $('phone-tab-code').addEventListener('click', () => switchPhoneTab('code'));
+        $('phone-tab-minecraft').addEventListener('click', () => switchPhoneTab('minecraft'));
         $('phone-tab-projects').addEventListener('click', () => switchPhoneTab('projects'));
         $('phone-tab-chats').addEventListener('click', () => switchPhoneTab('chats'));
+        $('sidebar-minecraft-btn').addEventListener('click', () => { if (window.__openBriefMinecraft) window.__openBriefMinecraft(); });
+        $('claude-minecraft-btn').addEventListener('click', () => { if (window.__openBriefMinecraft) window.__openBriefMinecraft(); });
         $('phone-artifacts-menu-btn').addEventListener('click', () => toggleSidebar(false, { silent: true }));
         $('phone-artifacts-search-btn').addEventListener('click', () => openSearchModal());
         $('phone-projects-menu-btn').addEventListener('click', () => toggleSidebar(false, { silent: true }));
@@ -31624,6 +32032,328 @@
         }
       }
       bindLiveModeEvents();
+
+      // Brief Builder · Minecraft Mode Controller
+      (function initBriefMinecraftBuilder() {
+        const mcApi = api && api.minecraft;
+        const DAILY_MAX = 30;
+        const MC_MODELS = {
+          gemini: [
+            { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (Fast)' },
+            { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Balanced)' }
+          ],
+          anthropic: [
+            { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (Fast)' },
+            { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (Balanced)' }
+          ],
+          openai: [
+            { id: 'gpt-6-luna', label: 'GPT-6 Luna (Fast)' },
+            { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra (Balanced)' }
+          ],
+          openrouter: [
+            { id: 'google/gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (Fast)' },
+            { id: 'google/gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Balanced)' },
+            { id: 'anthropic/claude-haiku-5-5', label: 'Claude Haiku 5.5 (Fast)' },
+            { id: 'anthropic/claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (Balanced)' },
+            { id: 'openai/gpt-6-luna', label: 'GPT-6 Luna (Fast)' },
+            { id: 'openai/gpt-6.1-terra', label: 'GPT-6.1 Terra (Balanced)' }
+          ]
+        };
+        const Mc = { edition: '', paired: false, port: 19131, messages: [], bgReady: false };
+
+        function todayKey() { return new Date().toISOString().slice(0, 10); }
+        function getDailyCount() {
+          try {
+            const raw = JSON.parse(localStorage.getItem('brief.mc.dailyCount') || '{}');
+            return raw.date === todayKey() ? (Number(raw.count) || 0) : 0;
+          } catch (_) { return 0; }
+        }
+        function bumpDailyCount() {
+          const next = getDailyCount() + 1;
+          try { localStorage.setItem('brief.mc.dailyCount', JSON.stringify({ date: todayKey(), count: next })); } catch (_) {}
+          renderDailyLimit();
+        }
+        function renderDailyLimit() {
+          const el = $('mc-daily-limit');
+          if (el) el.textContent = 'Builds today: ' + getDailyCount() + '/' + DAILY_MAX;
+        }
+
+        function initVoxelBackground() {
+          if (Mc.bgReady) return;
+          const stage = $('mc-bg-stage');
+          if (!stage) return;
+          Mc.bgReady = true;
+          const svgUri = (c1, c2, c3) => 'url("data:image/svg+xml;utf8,' + encodeURIComponent(
+            `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="${c1}"/><rect x="2" y="2" width="4" height="4" fill="${c2}"/><rect x="10" y="6" width="4" height="4" fill="${c3}"/><rect x="4" y="11" width="5" height="3" fill="${c2}"/></svg>`
+          ) + '")';
+          const tex = {
+            grassTop: svgUri('#5da130', '#7cbd3b', '#4d8a27'),
+            grassSide: svgUri('#8b5a2b', '#5da130', '#6b4423'),
+            stone: svgUri('#64748b', '#94a3b8', '#475569'),
+            diamond: svgUri('#64748b', '#22d3ee', '#38bdf8'),
+            redstone: svgUri('#52525b', '#ef4444', '#b91c1c'),
+            gold: svgUri('#eab308', '#fde047', '#ca8a04'),
+            wood: svgUri('#92400e', '#b45309', '#78350f')
+          };
+          const kinds = [
+            [tex.grassTop, tex.grassSide, tex.grassSide],
+            [tex.diamond, tex.diamond, tex.stone],
+            [tex.redstone, tex.redstone, tex.stone],
+            [tex.gold, tex.gold, tex.gold],
+            [tex.wood, tex.wood, tex.wood],
+            [tex.stone, tex.stone, tex.stone]
+          ];
+          const spots = [
+            [6, 8, 92, 22], [78, 10, 108, 28], [22, 62, 84, 24], [65, 68, 96, 32],
+            [42, 20, 118, 36], [85, 44, 78, 20], [10, 36, 74, 30], [48, 76, 86, 26],
+            [30, 84, 70, 34], [72, 26, 68, 25], [14, 78, 88, 38], [56, 8, 76, 19]
+          ];
+          spots.forEach((sp, i) => {
+            const k = kinds[i % kinds.length];
+            const sz = sp[2];
+            const half = Math.round(sz / 2);
+            const wrap = document.createElement('div');
+            wrap.className = 'mc-cube-wrap';
+            wrap.style.cssText = `left:${sp[0]}%;top:${sp[1]}%;width:${sz}px;height:${sz}px;--mc-dur:${sp[3]}s;--mc-spin:${sp[3] + 6}s;--mc-dx:${(i % 2 ? 26 : -26)}px;--mc-dy:${(i % 3 ? -32 : 28)}px;`;
+            const cube = document.createElement('div');
+            cube.className = 'mc-cube';
+            const faces = [
+              `translateZ(${half}px)`,
+              `rotateY(180deg) translateZ(${half}px)`,
+              `rotateY(90deg) translateZ(${half}px)`,
+              `rotateY(-90deg) translateZ(${half}px)`,
+              `rotateX(90deg) translateZ(${half}px)`,
+              `rotateX(-90deg) translateZ(${half}px)`
+            ];
+            faces.forEach((tr, fi) => {
+              const f = document.createElement('div');
+              f.className = 'mc-face';
+              f.style.transform = tr;
+              f.style.backgroundImage = fi === 4 ? k[0] : (fi < 4 ? k[1] : k[2]);
+              cube.appendChild(f);
+            });
+            wrap.appendChild(cube);
+            stage.appendChild(wrap);
+          });
+        }
+
+        function refreshModelsDropdown(serverAllowed) {
+          const sel = $('mc-model-select');
+          if (!sel) return;
+          const prov = State.provider || 'gemini';
+          const list = Array.isArray(serverAllowed) && serverAllowed.length ? serverAllowed : (MC_MODELS[prov] || MC_MODELS.gemini);
+          const prev = sel.value;
+          sel.innerHTML = '';
+          list.forEach((m) => {
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.textContent = m.label || m.id;
+            sel.appendChild(opt);
+          });
+          if (list.some((m) => m.id === prev)) sel.value = prev;
+        }
+
+        function renderMcMessages() {
+          const feed = $('mc-chat-feed');
+          if (!feed) return;
+          feed.innerHTML = '';
+          if (!Mc.messages.length) {
+            const empty = document.createElement('div');
+            empty.style.cssText = 'margin:auto;text-align:center;max-width:460px;display:flex;flex-direction:column;align-items:center;gap:12px;';
+            empty.innerHTML = '<svg viewBox="0 0 32 32" width="64" height="64" aria-hidden="true"><polygon points="16,2 29,9 16,16 3,9" fill="#7cbd3b"/><polygon points="3,9 16,16 16,30 3,23" fill="#8b5a2b"/><polygon points="16,16 29,9 29,23 16,30" fill="#6b4423"/><polygon points="3,9 16,16 16,19 3,12" fill="#5da130"/><polygon points="16,16 29,9 29,12 16,19" fill="#4d8a27"/></svg>' +
+              '<div class="mc-pixel-title" style="font-size:11px;color:#bef264;">Ready to Build</div>' +
+              '<div style="font-size:13px;color:#cbd5e1;">Describe any structure or redstone transit line to generate directly in Minecraft.</div>';
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'mc-btn';
+            chip.textContent = '1,000-Block Redstone Transit (Bedrock Plains → Redstone Land → The End)';
+            chip.addEventListener('click', () => {
+              const inp = $('mc-prompt-input');
+              if (inp) inp.value = 'Create a working redstone rail transit system spanning 1,000 blocks with powered rails every 8 blocks, glass canopy, lighting, and three named stations: 1) Bedrock Plains, 2) Redstone Land, 3) The End terminus, with a minecart at Bedrock Plains.';
+            });
+            empty.appendChild(chip);
+            feed.appendChild(empty);
+            return;
+          }
+          Mc.messages.forEach((m) => {
+            const b = document.createElement('div');
+            b.className = 'mc-bubble ' + (m.role === 'user' ? 'user' : 'ai');
+            b.textContent = m.text;
+            feed.appendChild(b);
+          });
+          feed.scrollTop = feed.scrollHeight;
+        }
+
+        function updateEditionVisibility() {
+          const isAndroid = document.documentElement.getAttribute('data-platform') === 'android';
+          const j = $('mc-pick-java');
+          const b = $('mc-pick-bedrock');
+          const p = $('mc-pick-pocket');
+          if (j) j.style.display = isAndroid ? 'none' : 'flex';
+          if (b) b.style.display = isAndroid ? 'none' : 'flex';
+          if (p) p.style.display = isAndroid ? 'flex' : 'none';
+        }
+
+        function showWelcomeOrPicker() {
+          updateEditionVisibility();
+          const welcomed = localStorage.getItem('brief.mc.welcomed') === '1';
+          $('mc-welcome-card').style.display = welcomed ? 'none' : 'block';
+          $('mc-edition-picker').style.display = welcomed ? 'flex' : 'none';
+          $('mc-workspace').style.display = 'none';
+          $('mc-back-btn').style.display = 'none';
+          $('mc-edition-badge').textContent = welcomed ? 'Select Minecraft Edition' : 'Welcome';
+        }
+
+        async function selectEdition(ed) {
+          Mc.edition = ed;
+          Mc.paired = false;
+          $('mc-welcome-card').style.display = 'none';
+          $('mc-edition-picker').style.display = 'none';
+          $('mc-workspace').style.display = 'flex';
+          $('mc-back-btn').style.display = 'inline-block';
+          const names = { java: 'Minecraft Java Edition', bedrock: 'Minecraft Bedrock Edition', pocket: 'Minecraft Pocket Edition' };
+          $('mc-edition-badge').textContent = names[ed] || ed;
+          $('mc-world-select').style.display = ed === 'java' ? 'inline-block' : 'none';
+          $('mc-copy-connect-btn').style.display = ed === 'java' ? 'none' : 'inline-block';
+          $('mc-pair-dot').style.background = '#f59e0b';
+          $('mc-pair-text').textContent = 'Pairing with Minecraft…';
+          renderMcMessages();
+          await pairEdition();
+        }
+
+        async function pairEdition() {
+          if (!mcApi) return;
+          $('mc-pair-dot').style.background = '#f59e0b';
+          $('mc-pair-text').textContent = 'Pairing with Minecraft…';
+          const res = await mcApi.pair({ edition: Mc.edition });
+          if (res && res.port) Mc.port = res.port;
+          if (res && Array.isArray(res.worlds)) {
+            const ws = $('mc-world-select');
+            ws.innerHTML = '';
+            res.worlds.forEach((w) => {
+              const o = document.createElement('option');
+              o.value = w.path;
+              o.textContent = w.name;
+              ws.appendChild(o);
+            });
+          }
+          if (res && res.ok && res.paired) {
+            Mc.paired = true;
+            $('mc-pair-dot').style.background = '#4ade80';
+            $('mc-pair-text').textContent = Mc.edition === 'java'
+              ? ('Paired with Java world "' + ((res.world && res.world.name) || 'Latest') + '" (Cheats ON)')
+              : ('Paired live on 127.0.0.1:' + (Mc.port || 19131));
+          } else {
+            Mc.paired = false;
+            $('mc-pair-dot').style.background = '#ef4444';
+            $('mc-pair-text').textContent = (res && res.error) || 'Failed — tap Pair Minecraft to try again.';
+          }
+        }
+
+        async function sendBuildPrompt() {
+          if (!mcApi) return;
+          const inp = $('mc-prompt-input');
+          const prompt = String((inp && inp.value) || '').trim();
+          if (!prompt) return;
+          if (getDailyCount() >= DAILY_MAX) {
+            showToast('Daily limit reached (' + DAILY_MAX + '/30 builds today). Come back tomorrow!', 'warn');
+            return;
+          }
+          if (!State.hasKey) {
+            showToast('Add an API key in Settings first.', 'warn');
+            return;
+          }
+          inp.value = '';
+          Mc.messages.push({ role: 'user', text: prompt });
+          renderMcMessages();
+          $('mc-progress-card').style.display = 'block';
+          $('mc-stop-btn').style.display = 'inline-block';
+          $('mc-send-btn').disabled = true;
+          const model = ($('mc-model-select') && $('mc-model-select').value) || '';
+          const worldPath = ($('mc-world-select') && $('mc-world-select').value) || '';
+          bumpDailyCount();
+          try {
+            const res = await mcApi.build({ edition: Mc.edition, prompt, model, worldPath });
+            if (res && res.ok) {
+              Mc.messages.push({
+                role: 'ai',
+                text: `Built with ${res.model}: ${res.executed} / ${res.totalCommands} command(s) executed` +
+                  (res.repaired ? ` (${res.repaired} repaired)` : '') +
+                  (res.world ? ` in "${res.world}"` : '') + '.'
+              });
+            } else {
+              Mc.messages.push({ role: 'ai', text: 'Build error: ' + ((res && res.error) || 'Unknown error') });
+            }
+          } catch (err) {
+            Mc.messages.push({ role: 'ai', text: 'Build error: ' + (err && err.message ? err.message : 'Failed') });
+          } finally {
+            $('mc-stop-btn').style.display = 'none';
+            $('mc-send-btn').disabled = false;
+            renderMcMessages();
+          }
+        }
+
+        window.__openBriefMinecraft = async function () {
+          closeMobileSidebarIfNarrow();
+          initVoxelBackground();
+          renderDailyLimit();
+          const st = mcApi && mcApi.status ? await mcApi.status().catch(() => null) : null;
+          refreshModelsDropdown(st && st.allowedModels);
+          const stage = $('main-area');
+          if (stage) stage.classList.add('mc-screen-open');
+          if ($('sidebar-minecraft-btn')) $('sidebar-minecraft-btn').classList.add('active');
+          if ($('claude-minecraft-btn')) $('claude-minecraft-btn').classList.add('active');
+          if (!Mc.edition) showWelcomeOrPicker();
+        };
+
+        function closeBriefMinecraft() {
+          const stage = $('main-area');
+          if (stage) stage.classList.remove('mc-screen-open');
+          if ($('sidebar-minecraft-btn')) $('sidebar-minecraft-btn').classList.remove('active');
+          if ($('claude-minecraft-btn')) $('claude-minecraft-btn').classList.remove('active');
+        }
+
+        $('mc-close-btn').addEventListener('click', closeBriefMinecraft);
+        $('mc-back-btn').addEventListener('click', () => { Mc.edition = ''; showWelcomeOrPicker(); });
+        $('mc-welcome-ok-btn').addEventListener('click', () => {
+          localStorage.setItem('brief.mc.welcomed', '1');
+          showWelcomeOrPicker();
+        });
+        $('mc-pick-java').addEventListener('click', () => selectEdition('java'));
+        $('mc-pick-bedrock').addEventListener('click', () => selectEdition('bedrock'));
+        $('mc-pick-pocket').addEventListener('click', () => selectEdition('pocket'));
+        $('mc-pair-btn').addEventListener('click', pairEdition);
+        $('mc-launch-btn').addEventListener('click', async () => {
+          if (!mcApi || !mcApi.launch) return;
+          const r = await mcApi.launch({ edition: Mc.edition });
+          if (r && r.message) showToast(r.message, r.ok ? 'ok' : 'info');
+        });
+        $('mc-copy-connect-btn').addEventListener('click', () => {
+          const cmd = '/connect 127.0.0.1:' + (Mc.port || 19131);
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cmd).catch(() => {});
+          showToast('Copied: ' + cmd, 'ok');
+        });
+        $('mc-stop-btn').addEventListener('click', () => { if (mcApi && mcApi.stop) mcApi.stop(); });
+        $('mc-send-btn').addEventListener('click', sendBuildPrompt);
+        $('mc-prompt-input').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendBuildPrompt(); }
+        });
+        if (mcApi && mcApi.onProgress) {
+          mcApi.onProgress((p) => {
+            if (!p) return;
+            $('mc-progress-card').style.display = 'block';
+            $('mc-progress-phase').textContent = String(p.phase || 'working').toUpperCase();
+            $('mc-progress-counts').textContent = p.total ? (`${p.sent || 0} / ${p.total}`) : '';
+            const pct = p.total > 0 ? Math.min(100, Math.round(((p.sent || 0) / p.total) * 100)) : (p.phase === 'done' ? 100 : 18);
+            $('mc-progress-fill').style.width = pct + '%';
+            $('mc-progress-msg').textContent = p.message || '';
+            if (p.phase === 'pairing') {
+              $('mc-pair-dot').style.background = p.attempt > 1 ? '#ef4444' : '#f59e0b';
+              $('mc-pair-text').textContent = p.message || 'Pairing with Minecraft…';
+            }
+          });
+        }
+      })();
 
       // Menu callbacks triggered from Electron main menu
       window.__locallyMenuAction = function (action) {

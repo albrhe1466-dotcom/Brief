@@ -27,5 +27,11 @@ contextBridge.exposeInMainWorld('overlayAPI', {
     const h = (_e, p) => fn(p);
     ipcRenderer.on('live:highlight', h);
     return () => ipcRenderer.removeListener('live:highlight', h);
-  }
+  },
+  onMinecraftBanner: (fn) => {
+    const h = (_e, p) => fn(p);
+    ipcRenderer.on('mc:banner-state', h);
+    return () => ipcRenderer.removeListener('mc:banner-state', h);
+  },
+  stopMinecraftBuild: () => ipcRenderer.send('mc:banner-stop')
 });

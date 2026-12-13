@@ -104,6 +104,17 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   mcpDisconnect: (id) => ipcRenderer.invoke('mcp:disconnect', id),
   mcpRemove: (id) => ipcRenderer.invoke('mcp:remove', id),
 
+  // Brief Builder · Minecraft
+  minecraft: {
+    status: () => ipcRenderer.invoke('mc:status'),
+    listWorlds: () => ipcRenderer.invoke('mc:list-worlds'),
+    launch: (payload) => ipcRenderer.invoke('mc:launch', payload),
+    pair: (payload) => ipcRenderer.invoke('mc:pair', payload),
+    build: (payload) => ipcRenderer.invoke('mc:build', payload),
+    stop: () => ipcRenderer.invoke('mc:stop'),
+    onProgress: (fn) => subscribe('mc:progress', fn)
+  },
+
   // Events from main process
   onStatus: (fn) => subscribe('agent:status', fn),
   onWorkMouseMove: (fn) => subscribe('agent:mouse-moved-during-work', fn),

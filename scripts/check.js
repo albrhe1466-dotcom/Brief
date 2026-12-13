@@ -33,6 +33,7 @@ const jsFiles = [
   'src/main/gemini.js',
   'src/main/keystore.js',
   'src/main/mcp.js',
+  'src/main/minecraft.js',
   'src/main/providers.js',
   'src/main/screen.js',
   'src/main/store.js',
@@ -50,7 +51,8 @@ const jsFiles = [
   'scripts/test-voice-memo.js',
   'scripts/test-ultra-power.js',
   'scripts/test-security.js',
-  'scripts/test-release-news.js'
+  'scripts/test-release-news.js',
+  'scripts/test-minecraft.js'
 ];
 
 for (const rel of jsFiles) {
@@ -72,7 +74,8 @@ const htmlFiles = [
   'download-site/public/index.html',
   'src/renderer/overlay-widget.html',
   'src/renderer/cursor-overlay.html',
-  'src/renderer/live-orb.html'
+  'src/renderer/live-orb.html',
+  'src/renderer/mc-banner.html'
 ];
 
 for (const rel of htmlFiles) {
