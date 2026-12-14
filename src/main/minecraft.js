@@ -5,7 +5,8 @@
  * - Parses gzipped NBT `level.dat` for real LevelName, Version (incl. 26.4), DataVersion & allowCommands
  * - Auto-unpauses ("Back to Game") and auto-enables Cheats via "Open to LAN" OCR clicks
  * - Supports 1.21–26.4 (`data/brief/function/`), 1.13–1.20 (`data/brief/functions/`), 1.12 (`data/functions/`), and <1.12 direct chat
- * - BlockGPT / Block Dream sandboxed 3D Voxel Blueprint compiler (`briefmc`) + strict command validator
+ * - Brief 3D Voxel Blueprint compiler (`briefmc`) with live web + reference photo replication
+ * - Vision-guided autonomous client/world navigation (`visionNavigateMinecraft`) + strict command validator
  * - RFC 6455 Bedrock/Pocket WebSocket server bound for both local 127.0.0.1 and LAN Wi-Fi Pocket Edition
  */
 const http = require('http');
@@ -17,6 +18,7 @@ const os = require('os');
 const vm = require('vm');
 const zlib = require('zlib');
 const { spawn, execFile } = require('child_process');
+const { runLiveWebSearch } = require('./tools');
 
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const MAX_COMMANDS = 25000;
@@ -621,10 +623,10 @@ function emitVoxelMask(emitted, lx, ly, lz, hx, hy, hz, block, testFn) {
   }
 }
 
-const BLUEPRINT_HELPER_CALL_RE = /\b(?:clear|box|hollowBox|wall|floor|fill|setblock|set|line|pillars|dome|sphere|cylinder|cone|ellipsoid|torus|circle|ring|pyramid|roofGable|roofHip|arch|stairs|tower|turret|windows|door|fountain|tree|bridge|road|sign|say|railTransit|cmd)\s*\(/;
+const BLUEPRINT_HELPER_CALL_RE = /\b(?:clear|clearArea|box|cube|rect|hollowBox|hollow_box|wall|floor|platform|fill|setblock|setBlock|set|block|line|pillars|pillar|column|dome|sphere|cylinder|cone|ellipsoid|torus|circle|ring|pyramid|roofGable|roof_gable|roofHip|roof_hip|arch|stairs|tower|turret|windows|window|door|fountain|pool|tree|bridge|road|fence|lantern|light|torch|sign|say|railTransit|rail_transit|cmd)\s*\(/;
 
 /**
- * Sandboxed BlockGPT / Block Dream 3D Voxel Blueprint Compiler (`briefmc`).
+ * Sandboxed Brief 3D Voxel Blueprint Compiler (`briefmc`).
  * Supports BOTH rich parametric `briefmc`/`js` JS blueprints AND raw Minecraft command lines!
  */
 function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21.4') {
@@ -637,7 +639,7 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
   if (briefBlock) {
     code = briefBlock[1];
   } else {
-    const anyFence = txt.match(/```(?:javascript|js|ts|mc)?\s*([\s\S]*?)```/i);
+    const anyFence = txt.match(/```(?:javascript|js|ts|mc|json)?\s*([\s\S]*?)```/i);
     if (anyFence && BLUEPRINT_HELPER_CALL_RE.test(anyFence[1])) {
       code = anyFence[1];
     } else if (BLUEPRINT_HELPER_CALL_RE.test(txt)) {
@@ -651,7 +653,7 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
 
   const emitted = [];
   const nb = (b) => normalizeBlockForVersion(b, edition, verInfo);
-  const ri = (n) => Math.round(Number(n) || 0);
+  const ri = (n) => Math.round(Number(String(n ?? 0).trim().replace(/^~/, '')) || 0);
   const air = isJava ? 'minecraft:air' : 'air';
 
   const helpers = {
@@ -970,17 +972,77 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
   };
   helpers.fill = helpers.box;
   helpers.setblock = helpers.set;
+  helpers.setBlock = helpers.set;
+  helpers.block = helpers.set;
+  helpers.clearArea = helpers.clear;
+  helpers.cube = helpers.box;
+  helpers.rect = helpers.box;
+  helpers.platform = helpers.floor;
+  helpers.hollow_box = helpers.hollowBox;
+  helpers.roof_gable = helpers.roofGable;
+  helpers.roof_hip = helpers.roofHip;
+  helpers.rail_transit = helpers.railTransit;
+  helpers.column = (x, yb, z, h = 6, block = 'stone_bricks') => {
+    helpers.box(x, yb, z, x, ri(yb) + Math.max(1, ri(h)) - 1, z, block);
+  };
+  helpers.pillar = helpers.column;
+  helpers.window = helpers.windows;
+  helpers.lantern = (x, y, z, block = 'sea_lantern') => {
+    helpers.set(x, y, z, block);
+  };
+  helpers.light = helpers.lantern;
+  helpers.torch = (x, y, z) => helpers.set(x, y, z, 'torch');
+  helpers.fence = (x1, y, z1, x2, z2, block = 'oak_fence') => {
+    helpers.box(x1, y, z1, x2, y, z2, block);
+  };
+  helpers.pool = (x1, y, z1, x2, z2, depth = 2) => {
+    const lx = Math.min(ri(x1), ri(x2)), hx = Math.max(ri(x1), ri(x2));
+    const lz = Math.min(ri(z1), ri(z2)), hz = Math.max(ri(z1), ri(z2));
+    const ly = ri(y) - Math.max(1, ri(depth)) + 1;
+    const hy = ri(y);
+    helpers.box(lx, ly - 1, lz, hx, hy, hz, 'stone_bricks');
+    if (hx - lx >= 2 && hz - lz >= 2) {
+      helpers.box(lx + 1, ly, lz + 1, hx - 1, hy, hz - 1, 'water');
+    }
+  };
 
+  let vmErrMsg = '';
   try {
-    const sandbox = Object.assign(Object.create(null), helpers, { Math });
-    vm.runInNewContext(code, sandbox, { timeout: 1500 });
+    const safeConsole = { log() {}, warn() {}, error() {}, info() {} };
+    const sandbox = Object.assign(Object.create(null), helpers, {
+      Math,
+      Number,
+      String,
+      Boolean,
+      Array,
+      Object,
+      parseInt,
+      parseFloat,
+      isNaN,
+      isFinite,
+      console: safeConsole
+    });
+    vm.runInNewContext(code, sandbox, { timeout: 2200 });
   } catch (err) {
-    const fallback = validateCommands(txt.replace(/```[\s\S]*?```/g, ''), edition);
-    if (fallback.valid.length) return fallback;
-    return { valid: [], rejected: [{ command: 'briefmc', reason: err.message }] };
+    vmErrMsg = (err && err.message) || 'Blueprint runtime error';
+    if (emitted.length > 0) {
+      const partial = validateCommands(emitted.join('\n'), edition);
+      if (partial.valid.length) {
+        partial.rejected.push({ command: 'briefmc_partial', reason: vmErrMsg });
+        return partial;
+      }
+    }
+    const fallbackAll = validateCommands(txt, edition);
+    if (fallbackAll.valid.length) return fallbackAll;
+    return { valid: [], rejected: [{ command: 'briefmc', reason: vmErrMsg }] };
   }
 
-  return validateCommands(emitted.join('\n'), edition);
+  const res = validateCommands(emitted.join('\n'), edition);
+  if (!res.valid.length) {
+    const rawFallback = validateCommands(txt, edition);
+    if (rawFallback.valid.length) return rawFallback;
+  }
+  return res;
 }
 
 function validateCommands(rawText, edition = 'java') {
@@ -1038,6 +1100,94 @@ function validateCommands(rawText, edition = 'java') {
   return { valid, rejected, edition };
 }
 
+function extractBuildSubject(prompt) {
+  let s = String(prompt || '').replace(/\s+/g, ' ').trim();
+  if (!s || /^\/?(?:connect|wsserver|fill|setblock|summon|clone|execute|function)\b/i.test(s)) return '';
+  s = s
+    .replace(/\b(?:open|launch|start|use|pair|with|via|on)\s+(?:the\s+)?(?:official|vanilla|curse\s*forge|lunar(?:\s+client)?|modrinth(?:\s+app)?|prism(?:\s*launcher)?|dawn|feather(?:\s+launcher)?|badlion(?:\s+client)?|multi\s*mc|at\s*launcher|tlauncher|minecraft(?:\s+(?:java|bedrock|pocket))?)\s*(?:launcher|client|edition)?\b/gi, ' ')
+    .replace(/\b(?:in|into|inside)\s+(?:a\s+)?new\s+(?:flat\s+|creative\s+|survival\s+)?world(?:\s+(?:called|named)\s+["']?[A-Za-z0-9 _-]{2,28}["']?)?\b/gi, ' ')
+    .replace(/\bworld\s+(?:called|named)\s+["']?[A-Za-z0-9 _-]{2,28}["']?/gi, ' ')
+    .replace(/\b(?:please|can you|could you|for me|right here|in minecraft|build me|build|create|make|generate|construct|design|replicate)\b/gi, ' ')
+    .replace(/^[\s,.;:!?]*(?:(?:and|then|a|an|the)\s+)+/gi, '')
+    .replace(/^[\s,.;:!?]+|[\s,.;:!?]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!s || s.length < 2) return '';
+  return s.split(' ').slice(0, 8).join(' ');
+}
+
+async function researchBuildSubject(prompt, signal) {
+  const subject = extractBuildSubject(prompt);
+  if (!subject) return null;
+  try {
+    const results = await runLiveWebSearch(`${subject} architecture structure`, 5, { includeImages: true });
+    if (!Array.isArray(results) || !results.length) return null;
+
+    const sources = [];
+    const snippets = [];
+    const imgUrls = [];
+    const seenImgs = new Set();
+    const pushImg = (u) => {
+      const s = String(u || '').trim();
+      if (!/^https?:\/\//i.test(s) || seenImgs.has(s)) return;
+      seenImgs.add(s);
+      imgUrls.push(s);
+    };
+
+    for (const item of results) {
+      if (!item) continue;
+      if (item.title || item.snippet) {
+        snippets.push(`${item.title || subject}: ${String(item.snippet || '').slice(0, 260)}`);
+      }
+      if (item.url) {
+        sources.push({ title: item.title || subject, url: item.url, domain: item.domain || '' });
+      }
+      if (item.image) pushImg(item.image);
+      if (Array.isArray(item.extraImages)) item.extraImages.forEach(pushImg);
+    }
+
+    const images = [];
+    for (const imgUrl of imgUrls.slice(0, 5)) {
+      if (images.length >= 2 || (signal && signal.aborted)) break;
+      try {
+        const ac = new AbortController();
+        const timer = setTimeout(() => ac.abort(), 3500);
+        const onAbort = () => ac.abort();
+        if (signal) signal.addEventListener('abort', onAbort, { once: true });
+        let resp;
+        try {
+          resp = await fetch(imgUrl, {
+            signal: ac.signal,
+            headers: { 'User-Agent': 'BriefBuilder/2.3 (https://github.com/albrhe1466-dotcom/Brief)' }
+          });
+        } finally {
+          clearTimeout(timer);
+          if (signal) signal.removeEventListener('abort', onAbort);
+        }
+        if (!resp || !resp.ok) continue;
+        const ct = String(resp.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+        if (!/^image\/(?:jpeg|jpg|png|webp)$/.test(ct)) continue;
+        const ab = await resp.arrayBuffer();
+        if (!ab || ab.byteLength < 500 || ab.byteLength > 1500000) continue;
+        images.push({
+          mimeType: ct === 'image/jpg' ? 'image/jpeg' : ct,
+          data: Buffer.from(ab).toString('base64'),
+          url: imgUrl
+        });
+      } catch (_) {}
+    }
+
+    return {
+      query: subject,
+      summary: snippets.join('\n').slice(0, 1400),
+      sources: sources.slice(0, 4),
+      images
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
 function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
   const ed = String(edition || 'java').toLowerCase();
   const isJava = ed === 'java';
@@ -1055,13 +1205,13 @@ function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
     ].join('\n');
 
   return [
-    'You are Brief Builder (BlockGPT / Block Dream 3D Voxel Architect) for Minecraft.',
+    'You are Brief Builder (Brief 3D Voxel Architect) for Minecraft.',
     syntaxRules,
     'REQUIRED OUTPUT FORMAT: Output ONE fenced ```briefmc JavaScript blueprint block (no prose outside!) using these exact built-in 3D helpers (all coordinates relative to player ~0 ~0 ~0, build starts around X=+4..+12):',
     '- clear(x1,y1,z1, x2,y2,z2)',
     '- box(x1,y1,z1, x2,y2,z2, block) | wall(x1,y1,z1, x2,y2,z2, block) | floor(x1,y,z1, x2,z2, block)',
     '- hollowBox(x1,y1,z1, x2,y2,z2, block)   // walls+floor+ceiling hollowed cleanly',
-    '- set(x,y,z, block) | line(x1,y1,z1, x2,y2,z2, block) | pillars(x1,z1, x2,z2, yBot,yTop, step, block)',
+    '- set(x,y,z, block) | line(x1,y1,z1, x2,y2,z2, block) | pillars(x1,z1, x2,z2, yBot,yTop, step, block) | column(x,yBot,z, h, block)',
     '- dome(cx,cy,cz, r, block, hollow) | sphere(cx,cy,cz, r, block, hollow) | cylinder(cx,yBot,cz, r, h, block, hollow)',
     '- cone(cx,yBot,cz, r, h, block, hollow) | ellipsoid(cx,cy,cz, rx,ry,rz, block, hollow) | torus(cx,cy,cz, majorR, minorR, block)',
     '- circle(cx,y,cz, r, block, filled) | ring(cx,y,cz, r, block) | pyramid(cx,yBot,cz, halfBase, block)',
@@ -1069,15 +1219,21 @@ function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
     '- stairs(x1,y1,z1, count, dir, block) | tower(cx,yBot,cz, r, h, wallBlock, roofBlock) | windows(x1,y1,z1, x2,y2,z2, step, block)',
     '- door(x,y,z, h, w) | fountain(cx,yBot,cz, r) | tree(x,yBot,z, h) | bridge(x1,y,z1, x2,z2, deck, rail) | road(x1,y,z1, x2,z2, block)',
     '- sign(x,y,z, l1,l2,l3,l4) | railTransit({ startX, y, z, length, stations, tunnelGlass, bedBlock, wallBlock, glassBlock, lampBlock }) | cmd("...")',
-    'Design multi-layered, rich BlockGPT architecture: solid stone/cobblestone foundation & terrace, corner towers/pillars, recessed glass windows, roof overhangs & trims, front entrance door/arch, interior floors/stairs/lanterns (sea_lantern/glowstone/lantern), trees, fountains, and courtyard paths. NEVER use require, process, or fetch.'
+    'Design multi-layered, faithful Brief 3D architecture: solid foundation & terrace, accurate tiers/towers/spires, recessed windows, roof overhangs & trims, front entrance door/arch, interior floors/stairs/lighting (sea_lantern/glowstone/lantern), and courtyard details. When real-world reference photos or web notes are attached, study the silhouette, height-to-width ratio, materials, and colors carefully and replicate them faithfully in 3D voxels! NEVER use require, process, or fetch.'
   ].join('\n');
 }
 
 function extractTextFromRouterResponse(res) {
   const parts = res && res.candidates && res.candidates[0] && res.candidates[0].content && res.candidates[0].content.parts;
   if (!Array.isArray(parts)) return '';
-  return parts
+  const main = parts
     .filter((p) => p && !p.thought && typeof p.text === 'string')
+    .map((p) => p.text)
+    .join('\n')
+    .trim();
+  if (main) return main;
+  return parts
+    .filter((p) => p && typeof p.text === 'string')
     .map((p) => p.text)
     .join('\n')
     .trim();
@@ -1094,9 +1250,17 @@ function mapEffortToThinking(chosenModel, effort) {
   return { thinkingLevel: levelMap[e] || 'LOW', includeThoughts: false };
 }
 
-async function generateMinecraftCommands({ router, provider, model, edition, mcVersion, effort, prompt, failedCommands, signal }) {
+async function generateMinecraftCommands({ router, provider, model, edition, mcVersion, effort, prompt, failedCommands, research, signal }) {
   const chosenModel = resolveBuilderModel(provider, model);
   const sysPrompt = buildMinecraftSystemPrompt(edition, mcVersion);
+
+  const trimmedPrompt = String(prompt || '').trim();
+  if (!(Array.isArray(failedCommands) && failedCommands.length) && /^\s*\/?(?:fill|setblock|clone|summon|tellraw|say)\b/i.test(trimmedPrompt)) {
+    const direct = validateCommands(trimmedPrompt, edition);
+    if (direct.valid.length) {
+      return { model: chosenModel, rawText: trimmedPrompt, commands: direct.valid, rejected: direct.rejected };
+    }
+  }
 
   const genCfg = {
     temperature: 0.28,
@@ -1105,27 +1269,42 @@ async function generateMinecraftCommands({ router, provider, model, edition, mcV
   const tCfg = mapEffortToThinking(chosenModel, effort);
   if (tCfg) genCfg.thinkingConfig = tCfg;
 
-  let userText = String(prompt || '').trim();
+  let userText = trimmedPrompt;
   if (Array.isArray(failedCommands) && failedCommands.length) {
     const sample = failedCommands.slice(0, 60).map((f) => `${f.command}  # ERROR: ${f.statusMessage || f.error || 'failed'}`).join('\n');
     userText = `Fix ONLY the failed Minecraft commands below for ${edition} ${mcVersion || ''} (original goal: "${userText}").\nReturn ONLY corrected raw command lines (no prose, no slashes):\n${sample}`;
+  } else if (research && (research.summary || (research.images && research.images.length))) {
+    userText += `\n\nReal-world architectural reference for "${research.query}":\n${research.summary || 'Reference photos attached.'}\nStudy any attached reference photos closely — memorize the exact shape, proportions, levels, roof/spire silhouette, and block colors — and replicate it faithfully in Minecraft 3D voxels using \`\`\`briefmc helper calls.`;
+  }
+
+  const userParts = [{ text: userText }];
+  if (!(Array.isArray(failedCommands) && failedCommands.length) && research && Array.isArray(research.images)) {
+    for (const img of research.images.slice(0, 2)) {
+      if (img && img.data && img.mimeType) {
+        userParts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
+      }
+    }
   }
 
   const body = {
     systemInstruction: { parts: [{ text: sysPrompt }] },
-    contents: [{ role: 'user', parts: [{ text: userText }] }],
+    contents: [{ role: 'user', parts: userParts }],
     generationConfig: genCfg
   };
 
   let rawRes = await router.generate(chosenModel, body, { signal });
   let rawText = extractTextFromRouterResponse(rawRes);
   let compiled = compileBlueprintOrCommands(rawText, edition, mcVersion);
+
   if (!compiled.valid.length && !(Array.isArray(failedCommands) && failedCommands.length)) {
+    const errReason = (compiled.rejected && compiled.rejected[0] && compiled.rejected[0].reason) || 'No valid helper calls or commands emitted';
     const retryBody = {
       systemInstruction: { parts: [{ text: sysPrompt }] },
       contents: [{
         role: 'user',
-        parts: [{ text: `Output ONLY ONE fenced \`\`\`briefmc JavaScript block calling box, hollowBox, dome, tower, roofGable, windows, door, or railTransit for: ${userText}` }]
+        parts: [{
+          text: `Previous output produced zero valid commands (${errReason}). Output ONLY ONE valid \`\`\`briefmc JavaScript block (no explanation) calling box, hollowBox, dome, cylinder, cone, tower, roofGable, windows, door, or railTransit for: ${trimmedPrompt}`
+        }]
       }],
       generationConfig: { temperature: 0.2, maxOutputTokens: genCfg.maxOutputTokens }
     };
@@ -1133,6 +1312,23 @@ async function generateMinecraftCommands({ router, provider, model, edition, mcV
     rawText = extractTextFromRouterResponse(rawRes);
     compiled = compileBlueprintOrCommands(rawText, edition, mcVersion);
   }
+
+  if (!compiled.valid.length && !(Array.isArray(failedCommands) && failedCommands.length)) {
+    const rawFallbackBody = {
+      systemInstruction: { parts: [{ text: `You generate ONLY raw Minecraft ${edition} commands (/fill and /setblock with ~ relative coordinates). Zero JavaScript, zero prose, zero markdown.` }] },
+      contents: [{
+        role: 'user',
+        parts: [{
+          text: `Generate 25 to 120 raw Minecraft fill and setblock commands (relative ~ ~ ~ starting at ~4 ~0 ~0) to build: ${trimmedPrompt}. Every line must start with fill or setblock.`
+        }]
+      }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: 8192 }
+    };
+    rawRes = await router.generate(chosenModel, rawFallbackBody, { signal });
+    rawText = extractTextFromRouterResponse(rawRes);
+    compiled = compileBlueprintOrCommands(rawText, edition, mcVersion);
+  }
+
   return {
     model: chosenModel,
     rawText,
@@ -1860,7 +2056,417 @@ async function autoEnableBedrockWebsocketsInGame(automation, screenSvc) {
   }
 }
 
-async function autoConnectBedrockChat({ automation, screenSvc, clipboard, connectCmd, altCmds = [], isPaired, shouldStop }) {
+function findLauncherShortcutByName(requestedName) {
+  if (process.platform !== 'win32') return null;
+  const clean = String(requestedName || '').trim().toLowerCase();
+  if (!clean) return null;
+  const home = os.homedir();
+  const appData = process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
+  const progData = process.env.ProgramData || 'C:\\ProgramData';
+  const publicDir = process.env.PUBLIC || 'C:\\Users\\Public';
+  const roots = [
+    path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs'),
+    path.join(progData, 'Microsoft', 'Windows', 'Start Menu', 'Programs'),
+    path.join(home, 'Desktop'),
+    path.join(publicDir, 'Desktop')
+  ];
+  const queue = roots.map((r) => ({ dir: r, depth: 0 }));
+  while (queue.length) {
+    const cur = queue.shift();
+    try {
+      if (!fs.existsSync(cur.dir)) continue;
+      for (const entry of fs.readdirSync(cur.dir, { withFileTypes: true })) {
+        const full = path.join(cur.dir, entry.name);
+        if (entry.isDirectory()) {
+          if (cur.depth < 2) queue.push({ dir: full, depth: cur.depth + 1 });
+          continue;
+        }
+        const low = entry.name.toLowerCase();
+        if ((low.endsWith('.lnk') || low.endsWith('.exe')) && low.includes(clean)) {
+          return {
+            id: clean.replace(/[^a-z0-9]/g, '') || 'custom',
+            name: entry.name.replace(/\.(lnk|exe)$/i, ''),
+            kind: low.endsWith('.lnk') ? 'lnk' : 'exe',
+            exe: full,
+            args: []
+          };
+        }
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+async function visionClickNormalized(automation, screenSvc, nx, ny, doubleClick = false) {
+  if (!automation || !screenSvc) return false;
+  const x = Math.max(0, Math.min(999, Math.round(Number(nx) || 500)));
+  const y = Math.max(0, Math.min(999, Math.round(Number(ny) || 500)));
+  const mapped = screenSvc.mapPoint(x, y, { scale: 1000 });
+  await automation.move(mapped.native.x, mapped.native.y, 120);
+  await automation.click('left', doubleClick ? 2 : 1);
+  return true;
+}
+
+function getFastVisionModel(provider) {
+  const p = String(provider || 'gemini').toLowerCase();
+  if (p === 'openai') return 'gpt-6-luna';
+  if (p === 'anthropic') return 'claude-haiku-5-5';
+  if (p === 'openrouter') return 'google/gemini-3.5-flash-lite';
+  return 'gemini-3.5-flash-lite';
+}
+
+async function visionInspectMinecraftScreen({
+  router,
+  provider,
+  model,
+  edition = 'java',
+  goal = 'enter_world',
+  targetWorldName = '',
+  createNew = false,
+  newWorldName = 'Brief Builder World',
+  launcherName = '',
+  screenSvc,
+  automation,
+  history = [],
+  signal
+}) {
+  if (!router || typeof router.generate !== 'function' || !screenSvc) return null;
+  const shot = await screenSvc.capture({ format: 'jpeg', maxWidth: 1280 }).catch(() => null);
+  if (!shot || !shot.base64) return null;
+
+  let ocrSummary = '';
+  try {
+    const d = screenSvc.currentDisplay();
+    const b = (d && d.bounds) || { x: 0, y: 0, width: 1920, height: 1080 };
+    const ocr = await automation.ocrScreen(b.x, b.y, b.width, b.height).catch(() => null);
+    const lines = ((ocr && ocr.lines) || []).map((l) => String((l && l.text) || '').trim()).filter(Boolean);
+    if (lines.length) ocrSummary = lines.slice(0, 32).join(' | ');
+  } catch (_) {}
+
+  const chosenVisionModel = model || getFastVisionModel(provider);
+  const sysText = [
+    'You are Brief Vision Eyes navigating Minecraft & its launchers autonomously.',
+    'You see a 1000x1000 normalized screenshot (0,0 top-left, 1000,1000 bottom-right).',
+    'Output STRICT JSON ONLY (no markdown, no explanation) matching:',
+    '{"state":"in_world"|"paused"|"main_menu"|"world_list"|"create_world"|"launcher"|"settings"|"loading"|"dialog"|"other","action":"ready"|"click"|"double_click"|"keys"|"type_text"|"scroll"|"wait","x":500,"y":500,"keys":"","text":"","scrollDelta":-3,"reason":""}',
+    '',
+    'CRITICAL ANTI-LOOP RULES:',
+    '1. If goal is "enter_world":',
+    '   - If the screen shows the live 3D Minecraft world (hotbar/crosshair/hand/sky/terrain visible WITHOUT Pause menu buttons over it), IMMEDIATELY return {"state":"in_world","action":"ready","reason":"Already inside world"}. NEVER press esc or click Back!',
+    '   - If paused ("Back to Game" or "Resume Game" visible), click "Back to Game" / "Resume Game". NEVER click "Save & Quit"!',
+    '   - If on launcher screen (Official, CurseForge, Lunar, Dawn, Modrinth, Prism, Feather, Badlion), click the Play/Launch button (or profile first if needed).',
+    '   - If on Main Menu ("Singleplayer"/"Play" button visible), click "Play" (Bedrock) or "Singleplayer" (Java).',
+    `   - If on World List / Select World (${createNew ? `USER WANTS A NEW WORLD "${newWorldName}": click "Create New" / "Create New World"` : `select & enter "${targetWorldName || 'top world'}" — click world card on Bedrock, or double-click / select+"Play Selected World" on Java`}), NEVER click Back/Cancel!`,
+    `   - If on Create New World screen: set Game Mode to Creative, turn Cheats / Allow Commands / Activate Cheats ON, type "${newWorldName}" into World Name if still default, then click "Create" / "Create New World".`,
+    '   - If loading ("Loading terrain", "Generating world", progress bar), return {"state":"loading","action":"wait"}.',
+    '   - If a popup/modal blocks ("Proceed", "I understand", "Close", "Dismiss", "Got it"), click the positive dismiss/proceed button.',
+    '2. If goal is "enable_bedrock_websockets":',
+    '   - If inside world (not paused), press keys "esc" to open Pause menu.',
+    '   - On Pause menu, click "Settings".',
+    '   - In Settings, click "General" or "Creator" tab if Enable WebSockets is not visible yet.',
+    '   - Scroll down if needed, toggle "Enable WebSockets" ON (and "Require Encrypted WebSockets" OFF if visible & ON).',
+    '   - Once WebSockets is ON, click Back / press "esc" then click "Resume Game", then return action "ready".'
+  ].join('\n');
+
+  const histTxt = history.length ? `\nRecent steps: ${history.slice(-4).join(' -> ')}` : '';
+  const userText = `Goal: ${goal}\nEdition: ${edition}\nLauncher: ${launcherName || 'auto'}\nOCR text visible: ${ocrSummary || 'none'}${histTxt}\nRespond with JSON only.`;
+
+  try {
+    const res = await router.generate(chosenVisionModel, {
+      systemInstruction: { parts: [{ text: sysText }] },
+      contents: [{
+        role: 'user',
+        parts: [
+          { text: userText },
+          { inlineData: { mimeType: shot.mime || 'image/jpeg', data: shot.base64 } }
+        ]
+      }],
+      generationConfig: { temperature: 0.1, maxOutputTokens: 400 }
+    }, { signal });
+    const raw = extractTextFromRouterResponse(res);
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) return null;
+    return JSON.parse(jsonMatch[0]);
+  } catch (_) {
+    return null;
+  }
+}
+
+async function visionEnableBedrockWebsockets({
+  router,
+  provider,
+  model,
+  automation,
+  screenSvc,
+  onProgress,
+  shouldStop,
+  signal
+}) {
+  const emit = (p) => { if (onProgress) try { onProgress(p); } catch (_) {} };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const history = [];
+
+  if (router && screenSvc) {
+    let toggledSettings = false;
+    for (let step = 0; step < 9; step++) {
+      if (shouldStop && shouldStop()) return false;
+      const dec = await visionInspectMinecraftScreen({
+        router,
+        provider,
+        model: getFastVisionModel(provider),
+        edition: 'bedrock',
+        goal: 'enable_bedrock_websockets',
+        screenSvc,
+        automation,
+        history,
+        signal
+      });
+      if (!dec) break;
+      history.push(`${dec.state}:${dec.action}(${dec.reason || ''})`);
+      emit({ phase: 'pairing', sent: 70, total: 100, failed: 0, message: dec.reason || 'Configuring Bedrock WebSockets in Settings…' });
+
+      if (dec.action === 'ready' || (toggledSettings && dec.state === 'in_world')) {
+        return true;
+      }
+      if (dec.state === 'settings' && /websocket/i.test(dec.reason || '')) {
+        toggledSettings = true;
+      }
+      if (dec.action === 'click') {
+        await visionClickNormalized(automation, screenSvc, dec.x, dec.y, false);
+        await sleep(550);
+      } else if (dec.action === 'keys' && dec.keys) {
+        await automation.keys(String(dec.keys));
+        await sleep(450);
+      } else if (dec.action === 'scroll') {
+        await automation.scroll(0, Number(dec.scrollDelta) || -4);
+        await sleep(400);
+      } else {
+        await sleep(600);
+      }
+    }
+  }
+  return await autoEnableBedrockWebsocketsInGame(automation, screenSvc);
+}
+
+async function visionNavigateMinecraft({
+  router,
+  provider,
+  model,
+  edition = 'java',
+  launcher = '',
+  world = null,
+  createNew = false,
+  newWorldName = 'Brief Builder World',
+  prompt = '',
+  extraDirs = [],
+  automation,
+  screenSvc,
+  clipboard,
+  shell,
+  onProgress,
+  shouldStop,
+  signal
+}) {
+  const emit = (p) => { if (onProgress) try { onProgress(p); } catch (_) {} };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const ed = String(edition || 'java').toLowerCase();
+  const reqLauncher = extractRequestedLauncher(prompt) || String(launcher || '').toLowerCase() || (world ? inferLauncherId(world.mcRoot || world.launcher) : 'official');
+  let activeWorld = world;
+
+  let gameWin = await findGameWindow(automation, ed);
+  if (!gameWin) {
+    emit({ phase: 'launching', sent: 15, total: 100, failed: 0, message: `Opening ${reqLauncher} to launch Minecraft…` });
+    const lRes = await launchMinecraftApp({ edition: ed, launcher: reqLauncher, worldPath: world && world.path, shell, prompt });
+    if (!lRes || !lRes.ok) {
+      throw new Error((lRes && lRes.message) || `Could not launch ${reqLauncher}. Open Minecraft first and try again.`);
+    }
+
+    const instanceName = world && world.mcRoot ? path.basename(world.mcRoot) : '';
+    const history = [];
+    let clickedPlayCount = 0;
+    const deadline = Date.now() + 70000;
+    while (Date.now() < deadline) {
+      if (shouldStop && shouldStop()) throw new Error('Stopped by user.');
+      gameWin = await findGameWindow(automation, ed);
+      if (gameWin) break;
+
+      const lWin = await findLauncherWindow(automation, reqLauncher);
+      if (lWin && lWin.title) {
+        await automation.focusWindow(lWin.title).catch(() => {});
+        await sleep(450);
+
+        if (clickedPlayCount < 3 && router && screenSvc) {
+          const dec = await visionInspectMinecraftScreen({
+            router,
+            provider,
+            model: getFastVisionModel(provider),
+            edition: ed,
+            goal: 'enter_world',
+            launcherName: lRes.launcherName || reqLauncher,
+            targetWorldName: (world && world.name) || '',
+            createNew,
+            newWorldName,
+            screenSvc,
+            automation,
+            history,
+            signal
+          });
+          if (dec && (dec.action === 'click' || dec.action === 'double_click')) {
+            clickedPlayCount++;
+            history.push(`launcher:${dec.reason || 'click'}`);
+            emit({ phase: 'launching', sent: 35, total: 100, failed: 0, message: dec.reason || `Starting game in ${lRes.launcherName || reqLauncher}…` });
+            await visionClickNormalized(automation, screenSvc, dec.x, dec.y, dec.action === 'double_click');
+            await sleep(1600);
+            continue;
+          }
+        }
+
+        if (clickedPlayCount === 0 && screenSvc) {
+          if (instanceName && !/^\.minecraft$/i.test(instanceName)) {
+            const safeRe = new RegExp(instanceName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+            await ocrClickText(automation, screenSvc, safeRe);
+            await sleep(400);
+          }
+          if (await ocrClickText(automation, screenSvc, /^\s*play\s*$/i) || await ocrClickText(automation, screenSvc, /\bplay\b|\blaunch\b/i)) {
+            clickedPlayCount++;
+            emit({ phase: 'launching', sent: 40, total: 100, failed: 0, message: `Clicked Play in ${lRes.launcherName || reqLauncher}…` });
+          }
+        }
+      }
+      await sleep(1200);
+    }
+
+    if (!gameWin) {
+      throw new Error(`Opened ${lRes.launcherName || reqLauncher}, wait for Minecraft to finish loading or sign in if prompted.`);
+    }
+  }
+
+  await automation.focusWindow(gameWin.title);
+  await sleep(450);
+
+  if (router && screenSvc) {
+    const history = [];
+    let lastActionKey = '';
+    let repeatCount = 0;
+    const beforePaths = new Set((ed === 'java' ? await findJavaWorlds(extraDirs).catch(() => []) : []).map((w) => w.path));
+
+    for (let step = 0; step < 12; step++) {
+      if (shouldStop && shouldStop()) throw new Error('Stopped by user.');
+      const fgWin = await findGameWindow(automation, ed);
+      if (fgWin && fgWin.title) {
+        await automation.focusWindow(fgWin.title).catch(() => {});
+      }
+
+      const dec = await visionInspectMinecraftScreen({
+        router,
+        provider,
+        model: getFastVisionModel(provider),
+        edition: ed,
+        goal: 'enter_world',
+        targetWorldName: (activeWorld && activeWorld.name) || '',
+        createNew,
+        newWorldName,
+        launcherName: reqLauncher,
+        screenSvc,
+        automation,
+        history,
+        signal
+      });
+      if (!dec) break;
+
+      history.push(`${dec.state}:${dec.action}(${dec.reason || ''})`);
+      if (dec.state === 'in_world' || dec.action === 'ready') {
+        if (ed === 'java' && !activeWorld) {
+          const nowWorlds = await findJavaWorlds(extraDirs).catch(() => []);
+          activeWorld = nowWorlds.find((w) => !beforePaths.has(w.path)) || nowWorlds.find((w) => w.isOpen) || nowWorlds[0] || null;
+        }
+        return { gameWin: fgWin || gameWin, activeWorld, visionReady: true };
+      }
+
+      const aKey = `${dec.state}:${dec.action}:${Math.round((dec.x || 0) / 35)}:${Math.round((dec.y || 0) / 35)}`;
+      if (aKey === lastActionKey) repeatCount++;
+      else repeatCount = 0;
+      lastActionKey = aKey;
+
+      if (repeatCount >= 2 && (dec.action === 'click' || dec.action === 'double_click')) {
+        if (dec.state === 'world_list' || dec.state === 'create_world') {
+          await automation.scroll(0, -4);
+          await sleep(600);
+          continue;
+        }
+      }
+
+      emit({
+        phase: dec.state === 'world_list' || dec.state === 'create_world' ? 'world' : 'launching',
+        sent: Math.min(82, 48 + step * 4),
+        total: 100,
+        failed: 0,
+        message: dec.reason || `Navigating Minecraft (${dec.state})…`
+      });
+
+      if (dec.action === 'wait' || dec.state === 'loading') {
+        await sleep(1800);
+        continue;
+      }
+      if (dec.action === 'type_text' && dec.text) {
+        if (typeof dec.x === 'number' && typeof dec.y === 'number') {
+          await visionClickNormalized(automation, screenSvc, dec.x, dec.y, false);
+          await sleep(160);
+        }
+        if (clipboard && typeof clipboard.writeText === 'function') {
+          clipboard.writeText(String(dec.text));
+          await automation.keys('ctrl+a');
+          await sleep(40);
+          await automation.keys('ctrl+v');
+        } else {
+          await automation.type(String(dec.text));
+        }
+        await sleep(300);
+        continue;
+      }
+      if (dec.action === 'click' || dec.action === 'double_click') {
+        await visionClickNormalized(automation, screenSvc, dec.x, dec.y, dec.action === 'double_click');
+        await sleep(dec.state === 'world_list' || dec.state === 'create_world' ? 1400 : 750);
+        continue;
+      }
+      if (dec.action === 'keys' && dec.keys && !/esc/i.test(String(dec.keys))) {
+        await automation.keys(String(dec.keys));
+        await sleep(500);
+        continue;
+      }
+      if (dec.action === 'scroll') {
+        await automation.scroll(0, Number(dec.scrollDelta) || -4);
+        await sleep(450);
+        continue;
+      }
+      await sleep(900);
+    }
+
+    if (ed === 'java' && !activeWorld) {
+      const nowWorlds = await findJavaWorlds(extraDirs).catch(() => []);
+      activeWorld = nowWorlds.find((w) => !beforePaths.has(w.path)) || nowWorlds.find((w) => w.isOpen) || nowWorlds[0] || null;
+    }
+    return { gameWin, activeWorld, visionReady: false };
+  }
+
+  return await ensureGameRunningAndFocused({
+    edition: ed,
+    launcher: reqLauncher,
+    world: activeWorld,
+    createNew,
+    newWorldName,
+    prompt,
+    extraDirs,
+    automation,
+    screenSvc,
+    clipboard,
+    shell,
+    onProgress,
+    shouldStop
+  });
+}
+
+async function autoConnectBedrockChat({ automation, screenSvc, clipboard, connectCmd, altCmds = [], router, provider, model, onProgress, isPaired, shouldStop, signal }) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const gameWin = await findGameWindow(automation, 'bedrock');
   if (!gameWin || !gameWin.title) return { tried: false, paired: false };
@@ -1885,7 +2491,7 @@ async function autoConnectBedrockChat({ automation, screenSvc, clipboard, connec
   }
 
   // If Minecraft rejected WebSocket ("Websocket server request rejected, go to Settings to enable."),
-  // auto-open Settings -> Creator/General -> Enable WebSockets via OCR and immediately reconnect!
+  // auto-open Settings -> General/Creator -> Enable WebSockets using Vision/OCR and immediately reconnect!
   if (screenSvc && !(isPaired && isPaired()) && !(shouldStop && shouldStop())) {
     let rejectedOnScreen = false;
     try {
@@ -1896,7 +2502,16 @@ async function autoConnectBedrockChat({ automation, screenSvc, clipboard, connec
       rejectedOnScreen = /websocket\s+server\s+request\s+rejected|go\s+to\s+settings\s+to\s+enable|encrypted\s+session/i.test(allText);
     } catch (_) {}
     if (rejectedOnScreen) {
-      const toggled = await autoEnableBedrockWebsocketsInGame(automation, screenSvc);
+      const toggled = await visionEnableBedrockWebsockets({
+        router,
+        provider,
+        model,
+        automation,
+        screenSvc,
+        onProgress,
+        shouldStop,
+        signal
+      });
       if (toggled) {
         for (const c of cmds) {
           if (shouldStop && shouldStop()) break;
@@ -2090,15 +2705,25 @@ function launchMinecraftApp(optsOrEdition, shellArg) {
 
   const installed = detectInstalledLaunchers();
   const requested = String(opts.launcher || '').toLowerCase() || (opts.worldPath ? inferLauncherId(opts.worldPath) : '');
-  const chosen = (requested && installed.find((l) => l.id === requested))
+  let chosen = (requested && installed.find((l) => l.id === requested))
     || (!requested && (installed.find((l) => l.id === 'official') || installed[0]));
+
+  if (!chosen && requested) {
+    chosen = findLauncherShortcutByName(requested);
+  }
+  if (!chosen && opts.prompt) {
+    const anyWordMatch = String(opts.prompt).match(/(?:open|launch|use)\s+(?:the\s+)?([A-Za-z0-9 _-]{2,24}?)\s+(?:launcher|client)/i);
+    if (anyWordMatch) {
+      chosen = findLauncherShortcutByName(anyWordMatch[1].trim());
+    }
+  }
 
   if (!chosen) {
     if (requested) {
       const def = LAUNCHER_DEFS.find((d) => d.id === requested);
       return Promise.resolve({ ok: false, message: `${def ? def.name : requested} was not found installed on this PC.` });
     }
-    return Promise.resolve({ ok: false, message: 'No Minecraft Java launcher found. Open your launcher & world, or use Browse… in Builder.' });
+    return Promise.resolve({ ok: false, message: 'No Minecraft Java launcher found on this PC. Open your Minecraft client first and try again.' });
   }
 
   try {
@@ -2409,6 +3034,10 @@ module.exports = {
   findBedrockWorlds,
   prepareWindowsBedrockSetup,
   autoEnableBedrockWebsocketsInGame,
+  visionEnableBedrockWebsockets,
+  visionNavigateMinecraft,
+  extractBuildSubject,
+  researchBuildSubject,
   autoConnectBedrockChat,
   ensureGameRunningAndFocused,
   computeWebSocketAccept,

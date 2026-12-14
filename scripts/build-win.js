@@ -49,8 +49,8 @@ async function main() {
       try {
         await rcedit(exeTarget, {
           icon: installedIco,
-          'file-version': '2.3.7.0',
-          'product-version': '2.3.7.0',
+          'file-version': '2.3.8.0',
+          'product-version': '2.3.8.0',
           'version-string': {
             ProductName: 'Brief AI Assistant',
             FileDescription: 'Brief AI Assistant — Official Local AI Client for Google Gemini, OpenAI, Anthropic Claude & OpenRouter',
@@ -123,8 +123,8 @@ async function main() {
   try { fs.copyFileSync(icoPath, path.join(STAGE_DIR, 'icon.ico')); } catch (_) {}
   await rcedit(finalStageExe, {
     icon: icoPath,
-    'file-version': '2.3.7.0',
-    'product-version': '2.3.7.0',
+    'file-version': '2.3.8.0',
+    'product-version': '2.3.8.0',
     'version-string': {
       ProductName: 'Brief',
       FileDescription: 'Brief — Private Desktop AI Agent',

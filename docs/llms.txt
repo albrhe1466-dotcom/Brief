@@ -3,8 +3,8 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.3.7
-Build Number: 268
+Latest Version: 2.3.8
+Build Number: 269
 Release Date: 2026-12-14
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
@@ -13,15 +13,20 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.3.7 (Build 268)
-- Minecraft Builder Auto-Pair, 1.0–26.4 & BlockGPT 3D Upgrade: Automatically sets `websockets_enabled:1` + `websocket_encryption:0` across Bedrock `options.txt` and toggles in-game Settings via OCR if rejected; launches Official/CurseForge/Lunar/Dawn/Modrinth/Prism/Bedrock and opens or creates new worlds automatically; adds span-optimized 3D primitives (`cylinder`, `tower`, `arch`, `fountain`, `tree`, `bridge`, `dome`, `sphere`, `railTransit`).
+## Latest Release Highlights — v2.3.8 (Build 269)
+- Autonomous Vision Minecraft Builder (Java 1.0–26.4, Bedrock & Pocket): Removes all manual top pairing/launch bars and the moving 3-dot pill; uses Vision Eyes (`screenSvc` + multimodal LLM) to open requested launchers (Dawn, CurseForge, Lunar, Modrinth, Prism, Official), navigate menus without looping, create or enter Creative + Cheats ON worlds, and recover Bedrock WebSocket Settings automatically.
+- Live Web Search & Photo Replication: Searches real-world landmarks and buildings via Bing/Wikipedia/Wikimedia Commons and passes reference photos into Brief 3D Architect for accurate proportions, silhouettes, and block materials.
+- Zero-Command Compiler Hardening & Clean Build Steps UI: Expands resilient `briefmc` helper aliases, handles pasted `/connect` commands cleanly, and presents minimal 3–7 step Build Steps checklists alongside live-word voice dictation.
+
+## Previous Release — v2.3.7 (Build 268)
+- Minecraft Builder Auto-Pair, 1.0–26.4 & Brief 3D Upgrade: Automatically sets `websockets_enabled:1` + `websocket_encryption:0` across Bedrock `options.txt` and toggles in-game Settings via OCR if rejected; launches Official/CurseForge/Lunar/Dawn/Modrinth/Prism/Bedrock and opens or creates new worlds automatically; adds span-optimized 3D primitives (`cylinder`, `tower`, `arch`, `fountain`, `tree`, `bridge`, `dome`, `sphere`, `railTransit`).
 - Live-Word Voice Spectrum & Dynamic 3–7 Step Plans: Expanding live-word voice dictation + scrolling spectrum + mic selector + effort pill (no Live button) in Builder Mode, plus concise 3–7 step checklists in both Builder Mode and Work Mode.
 
 ## Previous Release — v2.3.6 (Build 267)
 - Real Minecraft Control & Verified Execution: Fixes Java `1.21.9`–`26.4` `pack.mcmeta` (`min_format` / `max_format`, no `supported_formats`), opens exact requested launchers (CurseForge, Official, Lunar, Modrinth, Prism, Dawn), fixes OCR coordinates and Arabic-safe clipboard chat commands, verifies `latest.log` execution honestly, unlocks Windows Bedrock `websocket_encryption` & `CheckNetIsolation` loopback, pushes instant `paired` WebSocket events on Desktop & Android Pocket, and adds the live reactive Builder spectrum + Minecraft News cards.
 
 ## Previous Release — v2.3.5 (Build 266)
-- Universal Brief Builder · Minecraft (Java 1.7–26.4 · Bedrock · Pocket): Detects Official, CurseForge, Lunar Client, Dawn, Modrinth, Prism, MultiMC, Feather & Badlion; reads real `level.dat` world names & versions; auto-unpauses and auto-enables Cheats via Open-to-LAN OCR; compiles BlockGPT 3D voxel blueprints (`railTransit`, `dome`, `hollowBox`); supports Model + Effort (`Light`–`Ultra`) & Voice Mic dictation; pairs Pocket Edition on both Android & PC Wi-Fi LAN.
+- Universal Brief Builder · Minecraft (Java 1.7–26.4 · Bedrock · Pocket): Detects Official, CurseForge, Lunar Client, Dawn, Modrinth, Prism, MultiMC, Feather & Badlion; reads real `level.dat` world names & versions; auto-unpauses and auto-enables Cheats via Open-to-LAN OCR; compiles Brief 3D voxel blueprints (`railTransit`, `dome`, `hollowBox`); supports Model + Effort (`Light`–`Ultra`) & Voice Mic dictation; pairs Pocket Edition on both Android & PC Wi-Fi LAN.
 - Performance & Website Upgrade: Fixed Windows single-instance zombie process lag on relaunch, paused idle 3D voxel animations, and refreshed the website with a Minecraft Builder 3D showcase.
 
 ## Previous Release — v2.3.4 (Build 265)

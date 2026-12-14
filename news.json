@@ -1,24 +1,24 @@
 {
-  "version": "2.3.7",
-  "build": 268,
+  "version": "2.3.8",
+  "build": 269,
   "releasedAt": "2026-12-14",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Android-v2.3.7.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Linux-x64.deb",
-  "headline": "Brief v2.3.7 · Minecraft Auto-Pair, Live Voice Words & 3–7 Step Engine",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.8/Brief-Android-v2.3.8.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.8/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.8/Brief-Linux-x64.deb",
+  "headline": "Brief v2.3.8 · Autonomous Vision Minecraft Builder & Photo Replication",
   "bullets": [
-    "Minecraft 1.0–26.4 & Auto-Pair: Auto-enables websockets_enabled:1 + websocket_encryption:0, auto-recovers rejected WebSockets via Settings OCR, launches Official/CurseForge/Lunar/Dawn/Modrinth/Prism/Bedrock, and opens or creates new worlds automatically.",
-    "Live-Word Voice Spectrum & BlockGPT 3D: Expanding live-word voice dictation + scrolling spectrum + mic selector + effort pill (zero Live button) in Builder Mode, plus span-optimized 3D primitives (cylinder, tower, arch, fountain, dome, sphere, railTransit).",
-    "Dynamic 3–7 Step Plans & Clean Relaunch: Concise 3–7 step live checklists across both Builder Mode and Work Mode without echoing entire user prompts, plus zero-lag exit and relaunch."
+    "Autonomous Vision Eyes & Zero-Bar UI: Removed the manual pairing bar and moving 3-dot pill — Brief automatically searches, launches any requested client, enters or creates your world without menu looping, and pairs automatically.",
+    "Live Web Search & Photo Replication: For real landmarks, towers, stadiums, and buildings, Brief searches architectural details and reference photos so Brief 3D Architect replicates exact shapes and colors in voxels.",
+    "Resilient Brief 3D Compiler & Clean Build Steps UI: Fixes zero-command errors across tilde args, aliases, and retries, alongside a sleek minimal 3–7 step Build Steps card with live-word voice dictation."
   ],
   "photos": [
     {
       "src": "assets/news-v237-mc-autopair.svg",
-      "tag": "v2.3.7",
-      "title": "Auto-Pair, New World Creator & 3–7 Steps",
-      "caption": "Auto-enables Bedrock WebSockets, launches any Java 1.0–26.4 client, and creates or opens worlds automatically."
+      "tag": "v2.3.8",
+      "title": "Autonomous Vision & 3–7 Build Steps",
+      "caption": "Launches clients, enters or creates worlds with Vision Eyes, and displays clean live Build Steps."
     },
     {
       "src": "assets/news-v236-mc-builder.svg",
@@ -28,9 +28,9 @@
     },
     {
       "src": "assets/news-v236-mc-spectrum.svg",
-      "tag": "Spectrum",
-      "title": "Live-Word Voice Spectrum & BlockGPT 3D",
-      "caption": "Expanding live-word voice spectrum, effort pill, and multi-layered BlockGPT 3D architecture."
+      "tag": "Replication",
+      "title": "Web Search & Reference Photo Study",
+      "caption": "Researches real-world structures and feeds photos into Brief 3D Architect for faithful 3D builds."
     }
   ]
 }

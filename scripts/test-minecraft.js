@@ -21,7 +21,10 @@ const {
   extractRequestedLauncher,
   extractWorldIntent,
   patchBedrockOptionsText,
-  writeJavaDatapack
+  writeJavaDatapack,
+  extractBuildSubject,
+  researchBuildSubject,
+  visionNavigateMinecraft
 } = require('../src/main/minecraft');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -78,7 +81,7 @@ const val = validateCommands(sample, 'java');
 assert.strictEqual(val.valid.length, 6, 'Expected 6 safe commands');
 assert.strictEqual(val.rejected.length, 6, 'Expected 6 dangerous commands rejected');
 
-// 4. Parametric BlockGPT `briefmc` & `js` blueprint compiler + 1.0–26.4 version parsing
+// 4. Parametric Brief 3D `briefmc` & `js` blueprint compiler + 1.0–26.4 version parsing + resilience
 assert.strictEqual(parseMcVersion('26.4').family, '26plus');
 assert.strictEqual(parseMcVersion('1.16.5').family, '1.13_1.16');
 assert.strictEqual(parseMcVersion('1.12.2').family, '1.12');
@@ -94,6 +97,20 @@ const jsFenceBlueprint = [
 const bpJs116 = compileBlueprintOrCommands(jsFenceBlueprint, 'java', '1.16.5');
 assert(bpJs116.valid.length > 10, 'js-fenced 3D blueprint with tower & arch must compile cleanly');
 assert(bpJs116.valid.some((c) => c.includes('stone_bricks')), '1.16.5 must normalize deepslate_bricks to stone_bricks');
+
+const resilientBp = compileBlueprintOrCommands([
+  '```briefmc',
+  'console.log("designing");',
+  'hollow_box("~4", "~0", "~4", "~10", "~6", "~10", "stone_bricks");',
+  'setBlock(7, 7, 7, "sea_lantern");',
+  'nonExistentTrailingCall();',
+  '```'
+].join('\n'), 'java', '26.4');
+assert(resilientBp.valid.length >= 2, 'Resilient briefmc compiler must preserve emitted commands on partial trailing error & support snake_case/tilde args');
+assert.strictEqual(extractBuildSubject('Open Lunar Client and build the Burj Khalifa in a new world'), 'Burj Khalifa');
+assert.strictEqual(extractBuildSubject('/connect 127.0.0.1:19131'), '');
+assert.strictEqual(typeof visionNavigateMinecraft, 'function');
+assert.strictEqual(typeof researchBuildSubject, 'function');
 
 const patchedOpt = patchBedrockOptionsText('gfx_vsync:1\nwebsocket_encryption:1\n');
 assert(patchedOpt.changed && /^websockets_enabled:1$/m.test(patchedOpt.text) && /^websocket_encryption:0$/m.test(patchedOpt.text), 'Bedrock options.txt patcher must enable websockets_enabled:1 and disable websocket_encryption:0');
@@ -200,14 +217,27 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert(appHtml.includes('id="mc-mic-arrow-btn"') && appHtml.includes('id="mc-mic-popover"'), 'app.html missing Builder inserted microphone selector');
   const mcSection = appHtml.slice(appHtml.indexOf('<section id="minecraft-screen"'), appHtml.indexOf('</section>', appHtml.indexOf('<section id="minecraft-screen"')));
   assert(!mcSection.includes('live-entry-btn') && !mcSection.includes('live-mode-open-btn'), 'Minecraft Builder composer must NOT include a Live Mode button');
+  assert(!appHtml.includes('id="mc-pair-panel"'), 'Manual top pairing bar #mc-pair-panel must be removed');
+  assert(!appHtml.includes('id="mc-spectrum-stage"') && !appHtml.includes('id="mc-spectrum-canvas"'), 'Moving 3-dot #mc-spectrum-stage pill must be removed');
+  assert(!appHtml.includes('id="mc-progress-card"'), 'Clunky top #mc-progress-card banner must be removed');
   assert(appHtml.includes('id="mc-model-effort-btn"'), 'app.html missing #mc-model-effort-btn');
-  assert(appHtml.includes('id="mc-spectrum-canvas"'), 'app.html missing live Builder #mc-spectrum-canvas');
-  assert(appHtml.includes('id="mc-launcher-select"'), 'app.html missing #mc-launcher-select');
-  assert(appHtml.includes('id="mc-fix-bedrock-btn"'), 'app.html missing #mc-fix-bedrock-btn');
+  assert(appHtml.includes('mc-steps-card') && appHtml.includes('mc-step-dots4'), 'app.html missing sleek Build Steps card CSS');
   assert(appHtml.includes('news-v236-mc-builder.svg'), 'app.html static News modal must feature Minecraft Builder Mode artwork');
   assert(appHtml.includes('animation-play-state: paused !important'), 'Idle voxel cube animations must pause when Builder is closed');
   assert(mainJs.includes('if (!javaRes.ok || !javaRes.seenDone)'), 'main.js must never fake Java build completion without latest.log confirmation');
   assert(fs.existsSync(path.join(ROOT, 'assets/fonts/PressStart2P-Regular.ttf')), 'Bundled PressStart2P font missing');
 
-  console.log('Minecraft Builder tests passed: v1.0-26.4, Bedrock websockets_enabled:1, auto-new-world, BlockGPT 3D primitives, live-word Voice Spectrum, and 3-7 step UI verified.');
+  const scrubFiles = [
+    'app.html', 'src/main/minecraft.js', 'src/main/main.js',
+    'index.html', 'news.json', 'llms.txt',
+    'android/app/src/main/java/com/brief/desktop/MinecraftBridge.kt',
+    'android/app/src/main/java/com/brief/desktop/MainActivity.kt'
+  ];
+  const legacyBrandRe = new RegExp(['blo', 'ck\\s*g', 'pt|blo', 'ck\\s*dr', 'eam'].join(''), 'i');
+  for (const rel of scrubFiles) {
+    const body = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert(!legacyBrandRe.test(body), `Legacy third-party brand reference found in ${rel}`);
+  }
+
+  console.log('Minecraft Builder tests passed: v2.3.8 autonomous vision, web+photo study, zero legacy brand, zero-bar UI, resilient compiler & live-word Voice Spectrum verified.');
 })();

@@ -18,8 +18,8 @@
     <line x1="480" y1="0" x2="480" y2="540"/><line x1="720" y1="0" x2="720" y2="540"/>
   </g>
   <rect x="46" y="42" width="236" height="32" rx="16" fill="#173620" stroke="#84cc16" stroke-width="1.5"/>
-  <text x="164" y="63" text-anchor="middle" fill="#bef264" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700">BRIEF v2.3.7 · BUILD 268</text>
-  <text x="48" y="122" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="38" font-weight="800">Minecraft Builder · Auto-Pair &amp; 3D</text>
+  <text x="164" y="63" text-anchor="middle" fill="#bef264" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700">BRIEF v2.3.8 · BUILD 269</text>
+  <text x="48" y="122" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="38" font-weight="800">Minecraft Builder · Vision &amp; 3D</text>
   <text x="48" y="158" fill="#cbd5e1" font-family="Segoe UI, sans-serif" font-size="18">Java 1.0–26.4 · Any Launcher · Bedrock Auto-WebSocket · Pocket Edition</text>
   <g transform="translate(48, 198)">
     <rect width="420" height="270" rx="16" fill="#0d1711" stroke="#4d8a27" stroke-width="2"/>
@@ -33,7 +33,7 @@
       </g>
       <g transform="translate(0, 76)">
         <rect width="22" height="22" rx="6" fill="#5da130"/><text x="11" y="16" text-anchor="middle" fill="#051107" font-weight="800">✓</text>
-        <text x="34" y="16" fill="#bef264">3. Design BlockGPT 3D Voxel Blueprint</text>
+        <text x="34" y="16" fill="#bef264">3. Design Brief 3D Voxel Blueprint</text>
       </g>
       <g transform="translate(0, 114)">
         <rect width="22" height="22" rx="6" fill="#2563eb" stroke="#60a5fa"/><text x="11" y="16" text-anchor="middle" fill="#fff" font-weight="800">4</text>

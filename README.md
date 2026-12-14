@@ -2,32 +2,38 @@
   <img src="assets/brief-wordmark.png" alt="Brief AI Logo" width="320">
 </p>
 
-<h1 align="center">Brief AI · v2.3.7 (Official Release) · #TEAMBRIEF</h1>
+<h1 align="center">Brief AI · v2.3.8 (Official Release) · #TEAMBRIEF</h1>
 
 <p align="center">
   <strong>Brief AI by ALBRHE1466 — Free, open, subscription-free multi-platform AI assistant &amp; autonomous screen agent for Windows, Linux, and Android using your own Gemini, OpenAI, Claude, or OpenRouter API keys.</strong><br>
   Real-time Live Voice &amp; Vision, autonomous desktop/phone control, Artifacts Studio (Live HTML + Console Log, Docs, Projector Slides, Infinite Canvas Design, 3D Modeling Studio), real MCP Bridge (stdio/HTTP/SSE), Ghost Incognito mode, and hardware-encrypted local API keys.
 </p>
 
-> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.3.7`, Build `268`).
+> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.3.8`, Build `269`).
 
 ---
 
-## Latest Release — Brief v2.3.7 (Build 268, December 2026)
+## Latest Release — Brief v2.3.8 (Build 269, December 2026)
 
 - **Official Website (GitHub Pages):** https://albrhe1466-dotcom.github.io/Brief/
 - **Latest GitHub Release (Always Current):** https://github.com/albrhe1466-dotcom/Brief/releases/latest
-- **Direct v2.3.7 Downloads:**
-  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Setup.exe)
-  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/brief-package.zip)
-  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.3.7.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Android-v2.3.7.apk)
+- **Direct v2.3.8 Downloads:**
+  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.8/Brief-Setup.exe)
+  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.8/brief-package.zip)
+  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.3.8.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.8/Brief-Android-v2.3.8.apk)
   - **Linux Desktop Packages (x64 &amp; ARM64):**
-    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Linux-x64.tar.gz)
-    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Linux-arm64.tar.gz)
+    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.8/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.8/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.8/Brief-Linux-x64.tar.gz)
+    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.8/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.8/Brief-Linux-arm64.tar.gz)
+
+### What's New in `v2.3.8` (Build 269 — 2026-12-14)
+
+- **100% Autonomous Vision Navigation &amp; Zero-Bar UI:** Removes the manual top pairing bar and the moving 3-dot pill from Minecraft Builder Mode. Tell Brief what launcher &amp; structure to build in chat, and Brief's Vision Eyes navigate launchers, open or create worlds cleanly without menu looping, unlock Bedrock WebSockets, and build automatically.
+- **Web Search + Visual Photo Replication:** For real-world landmarks and buildings, Brief searches web notes &amp; reference photos and feeds them directly into Brief 3D Architect so generated structures match real proportions and colors.
+- **Resilient Blueprint Compiler &amp; Minimal Build Steps UI:** Fixes zero-command errors (`setBlock`, `hollow_box`, tilde args, multi-stage fallback) and introduces a crisp minimal 3–7 step Build Steps card with live status ticker alongside expanding live-word voice dictation.
 
 ### What's New in `v2.3.7` (Build 268 — 2026-12-14)
 
-- **Auto-Pair Bedrock (`websockets_enabled:1`), Java `1.0`–`26.4+` &amp; Auto-New-World Creator:** Fixes Bedrock `"Websocket server request rejected, go to Settings to enable."` automatically (`options.txt` + live Settings OCR recovery), detects Bedrock `minecraftWorlds` + Java `level.dat` across Dawn/CurseForge/Lunar/Modrinth/Prism/Official, opens named worlds or creates new Creative worlds with Cheats ON automatically, and expands BlockGPT / Block Dream 3D primitives (`cylinder`, `tower`, `arch`, `fountain`, `dome`, `sphere`, `railTransit`).
+- **Auto-Pair Bedrock (`websockets_enabled:1`), Java `1.0`–`26.4+` &amp; Auto-New-World Creator:** Fixes Bedrock `"Websocket server request rejected, go to Settings to enable."` automatically (`options.txt` + live Settings OCR recovery), detects Bedrock `minecraftWorlds` + Java `level.dat` across Dawn/CurseForge/Lunar/Modrinth/Prism/Official, opens named worlds or creates new Creative worlds with Cheats ON automatically, and expands Brief 3D primitives (`cylinder`, `tower`, `arch`, `fountain`, `dome`, `sphere`, `railTransit`).
 - **Live-Word Voice Spectrum &amp; Dynamic 3–7 Step Plans:** Adds the expanding live-word voice dictation &amp; scrolling spectrum UI (with mic device selector &amp; Minecraft effort selector, zero Live button) to Builder Mode, brings dynamic 3–7 step live checklists to both Builder Mode and Regular Work Mode without echoing full user prompts, and ensures clean zero-lag exit/relaunch.
 
 ### What's New in `v2.3.6` (Build 267 — 2026-12-13)
@@ -38,7 +44,7 @@
 ### What's New in `v2.3.5` (Build 266 — 2026-12-13)
 
 - **Universal Brief Builder · Minecraft (Java `1.7`–`26.4` · Bedrock · Pocket):** Auto-detects live running clients &amp; world folders across **Official, CurseForge, Lunar Client, Dawn, Modrinth, PrismLauncher, MultiMC, Feather, Badlion, and custom folders**; reads real `level.dat` World Name, version, and `allowCommands`; auto-unpauses (`Back to Game`) and auto-enables Cheats via `Open to LAN` OCR clicks; and exposes Pocket Edition on both Android &amp; PC LAN Wi-Fi.
-- **BlockGPT 3D Voxel Blueprint Studio, Effort &amp; Mic Dictation:** Compiles parametric 3D structures (`domes`, `pillars`, `hollowBox`, `roofGable`, `railTransit` for 1,000+ block multi-station railways) cleanly into validated commands, adds the Minecraft composer capsule with Model + Effort (`Light`–`Ultra`) and real Voice Mic dictation (zero Live clutter), and fixes the single-instance startup lag/close bug.
+- **Brief 3D Voxel Blueprint Studio, Effort &amp; Mic Dictation:** Compiles parametric 3D structures (`domes`, `pillars`, `hollowBox`, `roofGable`, `railTransit` for 1,000+ block multi-station railways) cleanly into validated commands, adds the Minecraft composer capsule with Model + Effort (`Light`–`Ultra`) and real Voice Mic dictation (zero Live clutter), and fixes the single-instance startup lag/close bug.
 
 ### What's New in `v2.3.4` (Build 265 — 2026-12-13)
 
