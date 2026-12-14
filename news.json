@@ -1,24 +1,24 @@
 {
-  "version": "2.3.9",
-  "build": 270,
+  "version": "2.4.0",
+  "build": 271,
   "releasedAt": "2026-12-14",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.9/Brief-Android-v2.3.9.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.9/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.9/Brief-Linux-x64.deb",
-  "headline": "Brief v2.3.9 · Clean Canvas, How-To Search & Background Building",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.0/Brief-Android-v2.4.0.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.0/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.0/Brief-Linux-x64.deb",
+  "headline": "Brief v2.4.0 · Master Architect Engine, Green/White Aura, Attachments & History",
   "bullets": [
-    "Zero-Clutter Builder UI: Removed all green top control bars, manual pairing rows, and header boxes — leaving a clean borderless workspace with live-word Voice Spectrum.",
-    "Real How-To-Build Search + Reference Photos: Queries Wikipedia architecture facts, Minecraft tutorial block palettes, Wikimedia Commons & Bing photos so Brief knows exactly how to shape and build every request.",
-    "True Background Creation & Bedrock Block Fixes: Researches and designs 3D blueprints in the background, executes silently without focus steal when already paired, and fixes Bedrock block mapping + Java custom launcher log paths."
+    "Master-Architect Multi-Pass Engine & Locked Coordinates: Effort levels (Light to Ultra) run genuine multi-pass planning, shell engineering, interior furnishing, real Soul Sand/Magma redstone elevators, parabolic arches & spatial gap checks with locked world origin coordinates and patient pacing.",
+    "Green & White Particle Desktop Aura + Live Search Proof: Glowing green & white screen-edge particles activate whenever Brief Builder works, with clickable web sources and reference photos displayed right in Build Steps.",
+    "Full + Attachments Menu, Top-Right Usage Ring & Sidebar History: Attach photos, screenshots, folders & drives directly into Builder, track real quota on the top-right ring, and reopen saved builds from Recents & Projects with the Minecraft logo."
   ],
   "photos": [
     {
       "src": "assets/news-v237-mc-autopair.svg",
-      "tag": "v2.3.9",
-      "title": "Clean Canvas & Background Building",
-      "caption": "Zero top clutter — Brief researches, designs, connects, and builds in the background."
+      "tag": "v2.4.0",
+      "title": "Master Architect & Green/White Edge Aura",
+      "caption": "Locked coordinates, real furnished interiors, functional redstone elevators & glowing edge particles."
     },
     {
       "src": "assets/news-v236-mc-builder.svg",

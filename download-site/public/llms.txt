@@ -3,8 +3,8 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.3.9
-Build Number: 270
+Latest Version: 2.4.0
+Build Number: 271
 Release Date: 2026-12-14
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
@@ -13,7 +13,11 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.3.9 (Build 270)
+## Latest Release Highlights — v2.4.0 (Build 271)
+- Master-Architect Multi-Pass Engine & Coordinate Locking: Effort levels (Light to Ultra) run genuine multi-pass architectural planning, structural shells, interior floors, spiral staircases, `redstoneElevator` (Soul Sand UP + Magma DOWN water bubble columns with open fence gates, call buttons & lamps), `furnishRoom`, `parabolicLatticeTower`, `taperedSkyscraper`, and spatial gap checks; locks Bedrock (`querytarget`/`tp`) & Java (`minecraft:marker` `brief_anchor`) coordinates with patient command pacing; and fixes `"curser forge"` + live running Java `--gameDir` datapack targeting.
+- Green & White Particle Desktop Edge Aura, `+` Attachment Menu, Top-Right Usage Ring & Sidebar History: Adds glowing green/white screen-edge particles during active builds, clickable web source pills + photo thumbnails inside Build Steps, smart verb-after subject extraction, regular-chat `+` attachment/drives/screenshot parity, real multi-pass quota accounting in `#mc-usage-ring-btn`, and saved Minecraft Builder history in Sidebar `Recents` & `Projects` with a grass-block icon.
+
+## Previous Release — v2.3.9 (Build 270)
 - Zero-Clutter Minecraft Builder Canvas & True Background Execution: Removes all top green header boxes and pairing bars; performs web/tutorial/photo research and 3D blueprint generation first in the background, streams silently when Bedrock is already paired, auto-minimizes Brief only when Vision Eyes need to launch or open a world, and fixes Bedrock block ID normalization (`bricks`->`brick_block`, `smooth_quartz`->`quartz_block`, `terracotta`->`hardened_clay`) plus Java active `--gameDir` log tracking.
 - Real How-To-Build Search + Photo Study: Searches Wikipedia extracts, Minecraft building tutorials/palettes, Wikimedia Commons, and Bing reference images so Brief knows how to construct iconic landmarks and builds.
 

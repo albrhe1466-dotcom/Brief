@@ -72,7 +72,7 @@ jobs:
 
       - name: Build Brief Windows Setup & Archive
         env:
-          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.9/brief-package.zip
+          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.0/brief-package.zip
           BRIEF_CERT_PFX_BASE64: ${{ secrets.BRIEF_CERT_PFX_BASE64 }}
           BRIEF_CERT_PASSWORD: ${{ secrets.BRIEF_CERT_PASSWORD }}
         run: node scripts/build-installer.js
@@ -215,7 +215,7 @@ jobs:
           gradle -p android assembleRelease --no-daemon
           mkdir -p download-site/public/downloads
           cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android.apk
-          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.3.9.apk
+          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.4.0.apk
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
@@ -239,12 +239,12 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Publish to GitHub Release v2.3.9
+      - name: Publish to GitHub Release v2.4.0
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v2.3.9"
-          NOTES="Brief v2.3.9 (Build 270 — Official Release, #TEAMBRIEF) by ALBRHE1466 for Windows, Linux and Android. Removes all green top control/header boxes from Builder Mode for a zero-clutter canvas, searches Wikipedia architecture + Minecraft build tutorials + Wikimedia/Bing photos to understand how to shape any structure, builds truly in the background (with passive WebSocket server, safe text fallback, Bedrock block mapping fixes & active launcher log tracking), and updates Brief's auto-updater to always check latest releases."
+          TAG="v2.4.0"
+          NOTES="Brief v2.4.0 (Build 271 — Official Release, #TEAMBRIEF) by ALBRHE1466 for Windows, Linux and Android. Introduces the Master-Architect Multi-Pass Engine (Light to Ultra with locked world coordinates, paced streaming, real Soul Sand/Magma redstone elevators, furnished interiors, parabolic Eiffel arches & Y-setback skyscrapers), glowing Green & White Particle Desktop Edge Aura, clickable web sources + reference photo proof strip, full + attachment menu in Minecraft Builder, top-right Usage Limit Ring synced with real multi-pass quota, CurseForge live instance/world discovery fix, and Sidebar Recents & Projects history with Minecraft grass-block icon."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --prerelease=false --latest
           fi

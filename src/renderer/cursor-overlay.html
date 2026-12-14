@@ -48,6 +48,13 @@
       inset 0 0 44px rgba(99, 102, 241, 0.34),
       inset 0 0 110px rgba(79, 70, 229, 0.16);
   }
+  #blue-layout-layer[data-provider="minecraft"] {
+    border: 3.5px solid rgba(74, 222, 128, 0.96);
+    box-shadow:
+      inset 0 0 26px rgba(255, 255, 255, 0.42),
+      inset 0 0 58px rgba(34, 197, 94, 0.50),
+      inset 0 0 130px rgba(22, 163, 74, 0.24);
+  }
   .corner {
     position: fixed;
     width: 24px;
@@ -59,6 +66,7 @@
   #blue-layout-layer[data-provider="openai"] .corner { border-color: #ffffff; }
   #blue-layout-layer[data-provider="anthropic"] .corner { border-color: #fb923c; }
   #blue-layout-layer[data-provider="openrouter"] .corner { border-color: #818cf8; }
+  #blue-layout-layer[data-provider="minecraft"] .corner { border-color: #ffffff; box-shadow: 0 0 12px rgba(74, 222, 128, 0.9); }
   .corner.tl { top: 4px; left: 4px; border-width: 3px 0 0 3px; border-radius: 6px 0 0 0; }
   .corner.tr { top: 4px; right: 4px; border-width: 3px 3px 0 0; border-radius: 0 6px 0 0; }
   .corner.bl { bottom: 4px; left: 4px; border-width: 0 0 3px 3px; border-radius: 0 0 0 6px; }
@@ -105,6 +113,7 @@
   #blue-layout-layer[data-provider="openai"] .layer-banner { border-color: rgba(255, 255, 255, 0.88); box-shadow: 0 8px 26px rgba(0,0,0,0.65), 0 0 18px rgba(255,255,255,0.28); }
   #blue-layout-layer[data-provider="anthropic"] .layer-banner { border-color: rgba(249, 115, 22, 0.88); box-shadow: 0 8px 26px rgba(0,0,0,0.65), 0 0 18px rgba(249,115,22,0.32); }
   #blue-layout-layer[data-provider="openrouter"] .layer-banner { border-color: rgba(129, 140, 248, 0.88); box-shadow: 0 8px 26px rgba(0,0,0,0.65), 0 0 18px rgba(99,102,241,0.34); }
+  #blue-layout-layer[data-provider="minecraft"] .layer-banner { border-color: rgba(74, 222, 128, 0.92); box-shadow: 0 8px 26px rgba(0,0,0,0.7), 0 0 18px rgba(34,197,94,0.45); }
   .layer-dot {
     width: 8px;
     height: 8px;
@@ -115,6 +124,7 @@
   #blue-layout-layer[data-provider="openai"] .layer-dot { background: #ffffff; box-shadow: 0 0 10px #ffffff; }
   #blue-layout-layer[data-provider="anthropic"] .layer-dot { background: #f97316; box-shadow: 0 0 10px #fb923c; }
   #blue-layout-layer[data-provider="openrouter"] .layer-dot { background: #818cf8; box-shadow: 0 0 10px #a5b4fc; }
+  #blue-layout-layer[data-provider="minecraft"] .layer-dot { background: #4ade80; box-shadow: 0 0 10px #ffffff; }
   @keyframes pulseBlueDot {
     0%, 100% { transform: scale(1); opacity: 1; }
     50% { transform: scale(1.4); opacity: 0.55; }
@@ -201,6 +211,8 @@
   body[data-provider="anthropic"] .cursor-dot { background: #f97316; box-shadow: 0 0 8px #fb923c; }
   body[data-provider="openrouter"] .cursor-pill { border-color: rgba(129, 140, 248, 0.92); }
   body[data-provider="openrouter"] .cursor-dot { background: #818cf8; box-shadow: 0 0 8px #a5b4fc; }
+  body[data-provider="minecraft"] .cursor-pill { border-color: rgba(74, 222, 128, 0.94); box-shadow: 0 6px 20px rgba(0,0,0,0.6), 0 0 14px rgba(34,197,94,0.35); }
+  body[data-provider="minecraft"] .cursor-dot { background: #4ade80; box-shadow: 0 0 8px #ffffff; }
   .ripple {
     position: fixed;
     width: 18px;
@@ -226,6 +238,10 @@
     border-color: #818cf8;
     background: radial-gradient(circle, rgba(129, 140, 248, 0.28), rgba(99, 102, 241, 0.06));
   }
+  body[data-provider="minecraft"] .ripple {
+    border-color: #4ade80;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.34), rgba(34, 197, 94, 0.10));
+  }
   .ripple.right {
     border-color: #f59e0b;
     background: radial-gradient(circle, rgba(251, 191, 36, 0.30), rgba(245, 158, 11, 0.06));
@@ -244,7 +260,8 @@
   body[data-provider="gemini"] .cursor-arrow .arrow-gemini,
   body[data-provider="anthropic"] .cursor-arrow .arrow-anthropic,
   body[data-provider="openai"] .cursor-arrow .arrow-openai,
-  body[data-provider="openrouter"] .cursor-arrow .arrow-openrouter {
+  body[data-provider="openrouter"] .cursor-arrow .arrow-openrouter,
+  body[data-provider="minecraft"] .cursor-arrow .arrow-gemini {
     display: block;
   }
   @keyframes ringOut {
@@ -280,6 +297,7 @@
 </head>
 <body>
 <div id="blue-layout-layer">
+  <canvas id="mc-edge-particles-canvas" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5;"></canvas>
   <div class="corner tl"></div>
   <div class="corner tr"></div>
   <div class="corner bl"></div>
@@ -448,12 +466,102 @@
   if (window.overlayAPI) {
     function applyOverlayProvider(rawProv) {
       const p = String(rawProv || '').toLowerCase();
-      const norm = (p === 'claude' || p === 'anthropic') ? 'anthropic'
+      const norm = p === 'minecraft' ? 'minecraft'
+        : (p === 'claude' || p === 'anthropic') ? 'anthropic'
         : (p === 'openai' || p === 'chatgpt' || p === 'codex') ? 'openai'
         : (p === 'openrouter' ? 'openrouter' : (p ? 'gemini' : ''));
       if (!norm) return;
       layer.setAttribute('data-provider', norm);
       document.body.setAttribute('data-provider', norm);
+      syncMcEdgeParticles();
+    }
+
+    const mcParticleCanvas = document.getElementById('mc-edge-particles-canvas');
+    let mcParticles = [];
+    let mcParticleRaf = 0;
+
+    function initMcParticles(lw, lh) {
+      mcParticles = [];
+      for (let i = 0; i < 64; i++) {
+        const edge = i % 4;
+        const speed = 0.28 + (i % 5) * 0.14;
+        const inset = 3 + ((i * 7) % 24);
+        let x = 0, y = 0, vx = 0, vy = 0;
+        if (edge === 0) { x = (i / 64) * lw; y = inset; vx = speed; vy = (i % 2 ? 0.08 : -0.06); }
+        else if (edge === 1) { x = lw - inset; y = (i / 64) * lh; vx = (i % 2 ? -0.08 : 0.05); vy = speed; }
+        else if (edge === 2) { x = (i / 64) * lw; y = lh - inset; vx = -speed; vy = (i % 2 ? -0.08 : 0.06); }
+        else { x = inset; y = (i / 64) * lh; vx = (i % 2 ? 0.08 : -0.05); vy = -speed; }
+        mcParticles.push({
+          edge, x, y, vx, vy,
+          size: 2.2 + (i % 4) * 1.15,
+          isWhite: (i % 3) === 0,
+          isSquare: (i % 2) === 0,
+          phase: i * 0.65
+        });
+      }
+    }
+
+    function drawMcParticlesLoop(now) {
+      const activeMc = layer.classList.contains('active') && layer.getAttribute('data-provider') === 'minecraft';
+      if (!activeMc || !mcParticleCanvas) {
+        if (mcParticleCanvas) {
+          const ctx = mcParticleCanvas.getContext('2d');
+          if (ctx) ctx.clearRect(0, 0, mcParticleCanvas.width, mcParticleCanvas.height);
+        }
+        mcParticleRaf = 0;
+        return;
+      }
+      const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      const lw = Math.max(1, window.innerWidth);
+      const lh = Math.max(1, window.innerHeight);
+      if (mcParticleCanvas.width !== Math.round(lw * dpr) || mcParticleCanvas.height !== Math.round(lh * dpr)) {
+        mcParticleCanvas.width = Math.round(lw * dpr);
+        mcParticleCanvas.height = Math.round(lh * dpr);
+        initMcParticles(lw, lh);
+      } else if (!mcParticles.length) {
+        initMcParticles(lw, lh);
+      }
+      const ctx = mcParticleCanvas.getContext('2d');
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, lw, lh);
+      for (const p of mcParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.edge === 0) { if (p.x > lw) p.x = 0; if (p.y < 2 || p.y > 28) p.vy *= -1; }
+        else if (p.edge === 1) { if (p.y > lh) p.y = 0; if (p.x < lw - 28 || p.x > lw - 2) p.vx *= -1; }
+        else if (p.edge === 2) { if (p.x < 0) p.x = lw; if (p.y < lh - 28 || p.y > lh - 2) p.vy *= -1; }
+        else { if (p.y < 0) p.y = lh; if (p.x < 2 || p.x > 28) p.vx *= -1; }
+
+        const pulse = 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(now * 0.004 + p.phase));
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = p.isWhite ? '#ffffff' : (pulse > 0.72 ? '#86efac' : '#22c55e');
+        ctx.shadowColor = p.isWhite ? 'rgba(255,255,255,0.95)' : 'rgba(74,222,128,0.95)';
+        ctx.shadowBlur = p.isWhite ? 10 : 12;
+        if (p.isSquare) {
+          ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+      mcParticleRaf = requestAnimationFrame(drawMcParticlesLoop);
+    }
+
+    function syncMcEdgeParticles() {
+      const activeMc = layer.classList.contains('active') && layer.getAttribute('data-provider') === 'minecraft';
+      if (activeMc) {
+        if (!mcParticleRaf) mcParticleRaf = requestAnimationFrame(drawMcParticlesLoop);
+      } else if (mcParticleRaf) {
+        cancelAnimationFrame(mcParticleRaf);
+        mcParticleRaf = 0;
+        if (mcParticleCanvas) {
+          const ctx = mcParticleCanvas.getContext('2d');
+          if (ctx) ctx.clearRect(0, 0, mcParticleCanvas.width, mcParticleCanvas.height);
+        }
+      }
     }
 
     window.overlayAPI.onStatus((s) => {
@@ -479,6 +587,7 @@
         wrap.classList.remove('native-cursor');
         if (pillEl) pillEl.classList.remove('watching');
       }
+      syncMcEdgeParticles();
     });
 
     window.overlayAPI.onCursor((evt) => {
@@ -494,6 +603,7 @@
         wrap.classList.remove('visible');
         wrap.classList.remove('native-cursor');
         if (spotlight) spotlight.classList.remove('visible', 'clicking');
+        syncMcEdgeParticles();
         return;
       }
       if (evt.kind === 'mouse-warning') {
@@ -504,9 +614,10 @@
         wrap.classList.toggle('native-cursor', evt.nativeCursor);
       }
       layer.classList.add('active');
+      syncMcEdgeParticles();
       const pillEl = document.getElementById('cursor-pill');
       if (pillEl) pillEl.classList.toggle('watching', evt.kind === 'watch');
-      wrap.classList.add('visible');
+      wrap.classList.toggle('visible', evt.kind !== 'layer-only');
       if (evt.label) label.textContent = evt.label;
       if (evt.kind === 'watch' && evt.label) {
         layerText.textContent = 'Brief Watching · ' + String(evt.label).slice(0, 58) + ' · Ctrl+Alt+Q to Stop';

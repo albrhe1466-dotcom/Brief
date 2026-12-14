@@ -12276,6 +12276,26 @@
       transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
     }
     .mc-circle-btn:hover { background: rgba(132, 204, 22, 0.18); border-color: rgba(132, 204, 22, 0.5); }
+    #mc-capsule { position: relative; }
+    .mc-attach-popover { left: 0; right: auto; bottom: calc(100% + 10px); width: min(390px, calc(100vw - 44px)); display: none; z-index: 45; }
+    .mc-attach-popover.open { display: block; animation: mcSlideFade 0.16s ease both; }
+    .mc-attachments-strip { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; }
+    .mc-att-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 9px; background: rgba(255,255,255,0.06); border: 1px solid rgba(132,204,22,0.36); color: #ecfccb; font-size: 11.5px; max-width: 220px; }
+    .mc-att-chip img { width: 22px; height: 22px; border-radius: 4px; object-fit: cover; flex-shrink: 0; }
+    .mc-att-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mc-att-chip button { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 12px; padding: 0 2px; line-height: 1; }
+    .mc-att-chip button:hover { color: #f87171; }
+    #mc-usage-ring-btn { position: relative; width: 32px; height: 32px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(15,22,17,0.72); border: 1px solid rgba(255,255,255,0.12); cursor: pointer; padding: 0; }
+    #mc-usage-ring-btn svg { position: absolute; inset: 0; }
+    #mc-usage-ring-fill { transition: stroke-dashoffset 0.4s ease, stroke 0.3s ease; }
+    #mc-usage-ring-text { position: relative; font-size: 9px; font-weight: 700; color: #f1f5f9; font-family: var(--font-mono); }
+    .mc-research-proof { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(132,204,22,0.18); display: flex; flex-direction: column; gap: 6px; }
+    .mc-proof-links { display: flex; flex-wrap: wrap; gap: 5px; }
+    .mc-proof-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; background: rgba(132,204,22,0.10); border: 1px solid rgba(132,204,22,0.28); color: #bef264; font-size: 11px; cursor: pointer; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mc-proof-chip:hover { background: rgba(132,204,22,0.22); }
+    .mc-proof-photos { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mc-proof-thumb { width: 58px; height: 42px; border-radius: 6px; object-fit: cover; border: 1px solid rgba(132,204,22,0.4); cursor: pointer; }
+    .chat-item-mc-icon { width: 15px; height: 15px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
     .mc-circle-btn.recording {
       background: rgba(220, 38, 38, 0.28);
       border-color: #f87171;
@@ -12888,7 +12908,7 @@
             <span>Incognito</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.3.9">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.4.0">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -12982,6 +13002,13 @@
               <select class="mc-select" id="mc-model-select" aria-label="Builder Model" style="display:none;"></select>
               <span id="mc-daily-limit" style="display:none;">0/30</span>
               <button class="mc-btn mc-btn-stop" id="mc-stop-btn" type="button" style="display:none;">STOP</button>
+              <button id="mc-usage-ring-btn" type="button" title="Usage limit: 0%" aria-label="Minecraft Builder Usage Limit">
+                <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+                  <circle class="usage-ring-track" cx="18" cy="18" r="15" fill="none" stroke-width="3.5"></circle>
+                  <circle id="mc-usage-ring-fill" cx="18" cy="18" r="15" fill="none" stroke-width="3.5" stroke-linecap="round" transform="rotate(-90 18 18)" stroke-dasharray="94.25" stroke-dashoffset="94.25" stroke="#22c55e"></circle>
+                </svg>
+                <span id="mc-usage-ring-text">0%</span>
+              </button>
               <button class="mc-ghost-btn" id="mc-close-btn" type="button" title="Close Builder" aria-label="Close Builder">✕</button>
             </div>
           </div>
@@ -13035,6 +13062,36 @@
             <div class="mc-chat-feed" id="mc-chat-feed"></div>
 
             <div class="mc-capsule" id="mc-capsule">
+              <div class="popover-panel mc-attach-popover" id="mc-attach-popover" role="dialog" aria-label="Add Content and Files">
+                <div class="pop-section-label">Add Content &amp; Files</div>
+                <div class="attach-menu-list">
+                  <button class="attach-menu-btn" id="mc-attach-opt-files" type="button">
+                    <span class="attach-menu-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 2h8l5 5v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="#1e293b" stroke="#60a5fa" stroke-width="1.8"/><path d="M14 2v5h5" stroke="#60a5fa" stroke-width="1.8"/><path d="M8 12h8M8 16h6" stroke="#93c5fd" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+                    <span class="attach-menu-meta"><span class="attach-menu-title">Select Files or Photos</span><span class="attach-menu-sub">Images, PDFs, code, documents, videos…</span></span>
+                  </button>
+                  <button class="attach-menu-btn" id="mc-attach-opt-folder" type="button">
+                    <span class="attach-menu-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z" fill="#3b82f6" fill-opacity="0.22" stroke="#60a5fa" stroke-width="1.8"/></svg></span>
+                    <span class="attach-menu-meta"><span class="attach-menu-title">Select Folder / Project</span><span class="attach-menu-sub">Attach a folder path and file list from anywhere</span></span>
+                  </button>
+                  <button class="attach-menu-btn" id="mc-attach-opt-screenshot" type="button">
+                    <span class="attach-menu-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="3.5" fill="#1e1530" stroke="#c084fc" stroke-width="1.9"/><circle cx="8.5" cy="9" r="1.9" fill="#d8b4fe"/><path d="M4.5 17.5l4.8-5.1 3.2 3.3 2.7-2.9 4.3 4.7" stroke="#c084fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="attach-menu-meta"><span class="attach-menu-title">Capture Desktop Screenshot</span><span class="attach-menu-sub">Snap your current screen and attach it</span></span>
+                  </button>
+                  <button class="attach-menu-btn" id="mc-attach-opt-3d-power" type="button">
+                    <span class="attach-menu-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" fill="#172554" stroke="#60a5fa" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 7l9 5 9-5M12 22V12" stroke="#93c5fd" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="attach-menu-meta"><span class="attach-menu-title">3D Modeling Studio Power</span><span class="attach-menu-sub">Silent background PBR 3D modeling (.STL · .OBJ · .GLTF)</span></span>
+                  </button>
+                </div>
+                <div class="pop-section-label" style="margin-top:10px;">Select from Drives &amp; Cloud</div>
+                <div class="attach-drives-grid" id="mc-attach-drives-list"><div class="field-hint" style="grid-column:span 2;margin:2px 4px;">Loading drives…</div></div>
+                <div class="attach-menu-list" style="margin-top:6px;">
+                  <button class="attach-menu-btn" id="mc-attach-opt-gdrive" type="button">
+                    <span class="attach-menu-icon">☁️</span>
+                    <span class="attach-menu-meta"><span class="attach-menu-title">Open Google Drive in Browser</span><span class="attach-menu-sub">Let Brief browse or download from drive.google.com</span></span>
+                  </button>
+                </div>
+              </div>
+              <div class="mc-attachments-strip" id="mc-attachments-strip" style="display:none;"></div>
               <textarea id="mc-prompt-input" rows="2" placeholder="Ask Brief Builder what to generate in Minecraft…"></textarea>
               <div class="mc-voice-memo" id="mc-voice-memo" aria-live="polite">
                 <div class="mc-voice-live-wrap">
@@ -13063,7 +13120,7 @@
                 </div>
               </div>
               <div class="mc-capsule-bar">
-                <button class="mc-circle-btn" id="mc-plus-btn" type="button" title="Insert 3D Blueprint Idea">+</button>
+                <button class="mc-circle-btn" id="mc-plus-btn" type="button" title="Add Content &amp; Files">+</button>
                 <div class="mc-capsule-right">
                   <button class="mc-model-pill" id="mc-model-effort-btn" type="button" title="Choose Builder Model &amp; Thinking Effort">
                     <svg viewBox="0 0 32 32" width="15" height="15" aria-hidden="true"><polygon points="16,2 29,9 16,16 3,9" fill="#7cbd3b"/><polygon points="3,9 16,16 16,30 3,23" fill="#8b5a2b"/><polygon points="16,16 29,9 29,23 16,30" fill="#6b4423"/></svg>
@@ -14700,7 +14757,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.3.9</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.4.0</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -14708,10 +14765,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief Builder · Clean Workspace, How-To Search &amp; Background Building
+              Brief Builder · Master Architect Engine, Green/White Aura, Attachments &amp; History
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.3.9</strong>
+              <strong>v2.4.0</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -14750,12 +14807,12 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.3.9</span>
+              <span id="news-col-ver-label">What’s New in v2.4.0</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Zero-Clutter Clean Header &amp; Canvas:</strong> Removed all top green control bars and header boxes — leaving a clean distraction-free Minecraft Builder canvas with expanding live-word Voice Spectrum.</li>
-              <li><strong>Real How-To-Build Search + Reference Photos:</strong> Searches Wikipedia architecture facts, Minecraft tutorial block palettes, Wikimedia Commons &amp; web photos so Brief knows exactly how to shape landmarks and structures.</li>
-              <li><strong>True Background Creation &amp; Execution:</strong> Researches, designs the 3D blueprint, and builds seamlessly in the background without stealing focus when already paired, with fixed Bedrock block mapping.</li>
+              <li><strong>Master-Architect Multi-Pass Engine &amp; Locked Coordinates:</strong> Effort levels (Light to Ultra) run genuine multi-pass planning, shell engineering, real room furnishing, functional Soul Sand/Magma redstone elevators, curved parabolic arches &amp; spatial gap checks with locked world coordinates.</li>
+              <li><strong>Green &amp; White Particle Desktop Aura + Live Search Proof:</strong> Glowing green &amp; white screen-edge particles activate whenever Brief Builder works, with clickable web sources and reference photos visible right in the Build Steps card.</li>
+              <li><strong>Full `+` Attachments Menu, Top-Right Usage Ring &amp; Sidebar History:</strong> Attach photos, screenshots, folders &amp; drives straight into Builder, track real quota on the top-right ring, and reopen saved Minecraft builds from Recents &amp; Projects with the Minecraft logo.</li>
             </ul>
           </div>
         </div>
@@ -17408,6 +17465,18 @@
         State.activeDocId = null;
         State.docEditMode = false;
         State.activeProjectId = chat.projectId || null;
+        if (chat.mode === 'minecraft') {
+          State.activeChatId = chat.id;
+          State.activeDocId = null;
+          State.docEditMode = false;
+          State.activeProjectId = chat.projectId || null;
+          renderSidebar();
+          updateHeaderTitle();
+          if (typeof window.__openBriefMinecraft === 'function') {
+            window.__openBriefMinecraft({ chat });
+          }
+          return;
+        }
         if (chat.mode === 'chat' && State.workspaceTab !== 'chat') {
           setWorkspaceTab('chat', true);
         } else if (chat.mode === 'work' && State.workspaceTab !== 'work') {
@@ -17437,6 +17506,9 @@
         if (State.activeChatId === chatId) {
           State.activeChatId = null;
           setView(State.hasKey ? 'welcome' : 'key-gate');
+        }
+        if (typeof window.__onMcChatDeleted === 'function') {
+          window.__onMcChatDeleted(chatId);
         }
         saveChatsNow();
         renderSidebar();
@@ -17589,10 +17661,16 @@
               if (!isRenaming) selectChat(chat.id);
             }
           });
-          row.appendChild(createElement('span', {
-            className: 'chat-item-mode-dot' + (chat.mode === 'work' ? ' work' : ''),
-            title: chat.mode === 'work' ? 'Work Task' : 'Chat'
-          }));
+          if (chat.mode === 'minecraft') {
+            const mcIc = createElement('span', { className: 'chat-item-mc-icon', title: 'Minecraft Builder' });
+            mcIc.innerHTML = '<svg viewBox="0 0 32 32" width="14" height="14" aria-hidden="true"><polygon points="16,2 29,9 16,16 3,9" fill="#7cbd3b"/><polygon points="3,9 16,16 16,30 3,23" fill="#8b5a2b"/><polygon points="16,16 29,9 29,23 16,30" fill="#6b4423"/><polygon points="3,9 16,16 16,19 3,12" fill="#5da130"/><polygon points="16,16 29,9 29,12 16,19" fill="#4d8a27"/></svg>';
+            row.appendChild(mcIc);
+          } else {
+            row.appendChild(createElement('span', {
+              className: 'chat-item-mode-dot' + (chat.mode === 'work' ? ' work' : ''),
+              title: chat.mode === 'work' ? 'Work Task' : 'Chat'
+            }));
+          }
 
           if (isRenaming) {
             const input = createElement('input', {
@@ -24243,6 +24321,21 @@
         const txt = $('usage-ring-text');
         const btn = $('usage-ring-btn');
         const clockText = $('usage-reset-clock-text');
+        for (const extraRingId of ['live-usage-ring-btn', 'mc-usage-ring-btn']) {
+          const extraBtn = $(extraRingId);
+          if (extraBtn && !extraBtn.dataset.bound) {
+            extraBtn.dataset.bound = '1';
+            extraBtn.addEventListener('click', showUsageInfo);
+            extraBtn.addEventListener('contextmenu', (e) => {
+              e.preventDefault();
+              const name = USAGE_PROVIDER_LABEL[usageProviderKey()];
+              if (window.confirm('Reset the ' + name + ' usage meter to 0%?')) {
+                resetUsageMeterForProvider();
+                showToast(name + ' usage meter reset to 0%.', 'ok');
+              }
+            });
+          }
+        }
         const clockEl = $('usage-reset-clock');
         if (!fill || !txt || !btn) return;
         const circ = 94.25;
@@ -24272,6 +24365,17 @@
         if (liveBtn) {
           liveBtn.hidden = false;
           liveBtn.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' usage: ' + p + '%' + waitInfo + modeNote;
+        }
+        const mcFill = $('mc-usage-ring-fill');
+        const mcTxt = $('mc-usage-ring-text');
+        const mcRingBtn = $('mc-usage-ring-btn');
+        if (mcFill && mcTxt) {
+          mcFill.setAttribute('stroke-dashoffset', String(circ * (1 - p / 100)));
+          mcFill.setAttribute('stroke', usageColor(p));
+          mcTxt.textContent = p + '%';
+        }
+        if (mcRingBtn) {
+          mcRingBtn.title = USAGE_PROVIDER_LABEL[usageProviderKey()] + ' usage: ' + p + '%' + waitInfo + modeNote + ' (right-click to reset)';
         }
       }
 
@@ -24366,7 +24470,9 @@
           }
           return;
         }
-        const cost = usageCostFor(modelId, assistantMsg.thinkingLevel || (State.settings && State.settings.thinkingLevel));
+        const baseCost = usageCostFor(modelId, assistantMsg.thinkingLevel || (State.settings && State.settings.thinkingLevel));
+        const mult = Math.max(1, Math.min(5, Number(assistantMsg.costMultiplier) || 1));
+        const cost = baseCost * mult;
         const cur = getUsageMeter().percent || 0;
         const nextPct = Math.min(100, cur + cost);
         setUsageMeter(nextPct, 0, modelId);
@@ -24401,6 +24507,21 @@
               showToast(name + ' usage meter reset to 0%.', 'ok');
             }
           });
+        }
+        for (const extraRingId of ['live-usage-ring-btn', 'mc-usage-ring-btn']) {
+          const extraBtn = $(extraRingId);
+          if (extraBtn && !extraBtn.dataset.bound) {
+            extraBtn.dataset.bound = '1';
+            extraBtn.addEventListener('click', showUsageInfo);
+            extraBtn.addEventListener('contextmenu', (e) => {
+              e.preventDefault();
+              const name = USAGE_PROVIDER_LABEL[usageProviderKey()];
+              if (window.confirm('Reset the ' + name + ' usage meter to 0%?')) {
+                resetUsageMeterForProvider();
+                showToast(name + ' usage meter reset to 0%.', 'ok');
+              }
+            });
+          }
         }
         const clockEl = $('usage-reset-clock');
         if (clockEl && !clockEl.dataset.bound) {
@@ -25745,8 +25866,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.3.9';
-      const BRIEF_BUILD_NUMBER = 270;
+      const BRIEF_NEWS_VERSION = '2.4.0';
+      const BRIEF_BUILD_NUMBER = 271;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -25912,7 +26033,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.9', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.0', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -32524,6 +32645,8 @@
           phase: 'idle',
           voiceLevel: 0.08,
           messages: [],
+          attachments: [],
+          activeChatId: null,
           bgReady: false,
           micActive: false,
           awaitingAndroidVoice: false,
@@ -32531,6 +32654,157 @@
           buildTimerId: 0
         };
         let mcAnalyser = null;
+
+        function extractMcSubjectForUi(prompt) {
+          let s = String(prompt || '').replace(/\s+/g, ' ').trim();
+          if (!s) return '3D build';
+          s = s
+            .replace(/\b(?:open|launch|start|use|pair|with|via|on)\s+(?:the\s+)?(?:official|vanilla|curs(?:e|er|or)\s*forge|lunar(?:\s+client)?|modrinth(?:\s+app)?|prism(?:\s*launcher)?|dawn|feather(?:\s+launcher)?|badlion(?:\s+client)?|multi\s*mc|at\s*launcher|tlauncher|minecraft(?:\s+(?:java|bedrock|pocket))?)\s*(?:launcher|client|edition|profile|library|called|named)?(?:\s+["']?[A-Za-z0-9 _-]{2,20}["']?)?\b/gi, ' ')
+            .replace(/\b(?:i\s+)?(?:opened|created|made|started)\s+(?:a\s+)?new\s+(?:flat\s+|creative\s+|survival\s+)?world\b[^.!;?\n]*/gi, ' ')
+            .replace(/\b(?:in|into|inside)\s+(?:a\s+|my\s+)?new\s+(?:flat\s+|creative\s+|survival\s+)?world(?:\s+(?:called|named)\s+["']?[A-Za-z0-9 _-]{2,28}["']?)?\b/gi, ' ')
+            .replace(/\s+/g, ' ').trim();
+          const m = s.match(/\b(?:build|create|make|generate|construct|design|replicate|spawn|erect)\s+(?:me\s+)?(?:a\s+|an\s+|the\s+)?(.+)/i);
+          if (m && m[1]) s = m[1].trim();
+          const cut = s.search(/\b(?:with|featuring|including|that\s+has|which\s+has|and\s+(?:then|put|add|make|place)|right\s+here|in\s+minecraft)\b|[,.;!?]/i);
+          if (cut > 2) s = s.slice(0, cut).trim();
+          s = s.replace(/^[\s,.;:!?]*(?:(?:and|then|a|an|the|for\s+me)\s+)+/gi, '').replace(/^[\s,.;:!?]+|[\s,.;:!?]+$/g, '');
+          return s ? s.split(/\s+/).slice(0, 5).join(' ') : '3D build';
+        }
+
+        function sanitizeMcMsgsForStore(msgs) {
+          return (Array.isArray(msgs) ? msgs : []).map((m) => {
+            if (!m || typeof m !== 'object') return m;
+            const copy = Object.assign({}, m);
+            if (Array.isArray(copy.attachments)) {
+              copy.attachments = copy.attachments.map((a) => ({
+                name: a.name || 'Attachment',
+                mimeType: a.mimeType || a.mime || '',
+                path: a.path || '',
+                dataUrl: (a.dataUrl && a.dataUrl.length < 70000) ? a.dataUrl : ''
+              }));
+            }
+            if (copy.research && Array.isArray(copy.research.photoPreviews)) {
+              copy.research = Object.assign({}, copy.research, {
+                photoPreviews: copy.research.photoPreviews.slice(0, 3).map((p) => ({
+                  url: p.url || '',
+                  dataUrl: (p.dataUrl && p.dataUrl.length < 70000) ? p.dataUrl : ''
+                }))
+              });
+            }
+            return copy;
+          });
+        }
+
+        function syncMcChatToSidebar(firstPrompt) {
+          if (State.incognitoMode) return;
+          let chat = Mc.activeChatId ? State.chats.find((c) => c.id === Mc.activeChatId) : null;
+          const subj = extractMcSubjectForUi(firstPrompt);
+          if (!chat) {
+            chat = {
+              id: uid('chat'),
+              title: subj && subj !== '3D build' ? ('Minecraft: ' + subj).slice(0, 70) : 'Minecraft Build',
+              mode: 'minecraft',
+              mcEdition: Mc.edition || 'java',
+              incognito: false,
+              pinned: false,
+              projectId: State.activeProjectId || null,
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+              messages: [],
+              mcMessages: []
+            };
+            State.chats.unshift(chat);
+            Mc.activeChatId = chat.id;
+            State.activeChatId = chat.id;
+          } else {
+            chat.mode = 'minecraft';
+            chat.mcEdition = Mc.edition || chat.mcEdition || 'java';
+            chat.updatedAt = new Date().toISOString();
+          }
+          chat.mcMessages = sanitizeMcMsgsForStore(Mc.messages);
+          saveChatsNow();
+          renderSidebar();
+          updateHeaderTitle();
+        }
+
+        window.__onMcChatDeleted = function (chatId) {
+          if (Mc.activeChatId === chatId) {
+            Mc.activeChatId = null;
+            Mc.messages = [];
+            renderMcMessages();
+          }
+        };
+
+        function renderMcAttachments() {
+          const strip = $('mc-attachments-strip');
+          if (!strip) return;
+          strip.innerHTML = '';
+          if (!Mc.attachments.length) {
+            strip.style.display = 'none';
+            return;
+          }
+          strip.style.display = 'flex';
+          Mc.attachments.forEach((att, idx) => {
+            const chip = document.createElement('div');
+            chip.className = 'mc-att-chip';
+            const thumbSrc = att.dataUrl || (att.base64 && att.mimeType ? ('data:' + att.mimeType + ';base64,' + att.base64) : '');
+            if (thumbSrc && thumbSrc.startsWith('data:image/')) {
+              const im = document.createElement('img');
+              im.src = thumbSrc;
+              im.alt = att.name || 'photo';
+              chip.appendChild(im);
+            }
+            const lbl = document.createElement('span');
+            lbl.textContent = att.name || 'Attachment';
+            const rm = document.createElement('button');
+            rm.type = 'button';
+            rm.title = 'Remove';
+            rm.textContent = '✕';
+            rm.addEventListener('click', () => { Mc.attachments.splice(idx, 1); renderMcAttachments(); });
+            chip.appendChild(lbl);
+            chip.appendChild(rm);
+            strip.appendChild(chip);
+          });
+        }
+
+        async function pickMcAttachments(defaultPath) {
+          if (!api || !api.pickFiles) return;
+          try {
+            const files = await api.pickFiles(defaultPath ? { defaultPath } : undefined);
+            if (Array.isArray(files) && files.length) {
+              Mc.attachments = Mc.attachments.concat(files).slice(0, 6);
+              renderMcAttachments();
+            }
+          } catch (e) { showToast('Could not attach file: ' + e.message, 'error'); }
+        }
+
+        async function populateMcAttachPopover() {
+          const listEl = $('mc-attach-drives-list');
+          if (!listEl) return;
+          if (!api || !api.listDrives) {
+            listEl.innerHTML = '<div class="field-hint" style="grid-column:span 2;">Drive listing requires the desktop app.</div>';
+            return;
+          }
+          try {
+            const res = await api.listDrives();
+            const all = [...(Array.isArray(res && res.drives) ? res.drives : []), ...(Array.isArray(res && res.places) ? res.places : [])];
+            listEl.innerHTML = '';
+            if (!all.length) { listEl.innerHTML = '<div class="field-hint" style="grid-column:span 2;">No drives found.</div>'; return; }
+            for (const item of all) {
+              const ic = item.kind === 'drive' ? '💽' : (item.kind === 'cloud' ? '☁️' : '📂');
+              const pill = createElement('button', {
+                className: 'attach-drive-pill', type: 'button', title: 'Browse ' + (item.path || item.label),
+                onClick: () => { $('mc-attach-popover').classList.remove('open'); pickMcAttachments(item.path); }
+              });
+              pill.appendChild(createElement('span', { text: ic, style: 'font-size:14px;flex-shrink:0;' }));
+              const meta = createElement('span', { className: 'attach-menu-meta' });
+              meta.appendChild(createElement('span', { className: 'attach-menu-title', text: item.label }));
+              if (item.sub || item.path) meta.appendChild(createElement('span', { className: 'attach-menu-sub', text: item.sub || item.path }));
+              pill.appendChild(meta);
+              listEl.appendChild(pill);
+            }
+          } catch (_) { listEl.innerHTML = '<div class="field-hint" style="grid-column:span 2;">Could not load drives.</div>'; }
+        }
 
         function fmtSecs(sec) {
           const s = Math.max(0, Math.floor(sec || 0));
@@ -32678,32 +32952,33 @@
           syncModelEffortPill();
         }
 
-        function buildMcPlanSteps(prompt, edition) {
+        function buildMcPlanSteps(prompt, edition, effort) {
           const clean = String(prompt || '').replace(/\s+/g, ' ').trim();
-          const subj = clean
-            .replace(/^(?:please|can you|could you|brief|build|create|make|generate|open|launch)\s+/i, '')
-            .split(/\b(?:and\s+then|then|with|inside|in\s+a\s+new\s+world)\b|[,.;!?]/i)[0]
-            .trim().split(/\s+/).filter(Boolean).slice(0, 4).join(' ') || '3D build';
+          const subj = extractMcSubjectForUi(clean);
+          const ef = String(effort || Mc.effort || 'low').toLowerCase();
+          const isDeep = ef === 'high' || ef === 'extra' || ef === 'ultra';
           const isNew = /\bnew\s+world\b/i.test(clean);
           const isRail = /\b(rail|train|transit|track|metro|station|minecart)\b/i.test(clean);
-          const isLong = clean.split(/\s+/).length > 18 || /\b(castle|city|stadium|mansion|villa|dome|tower|redstone|1,?000|eiffel|pyramid|palace|skyscraper)\b/i.test(clean);
           const steps = [
             { phase: 'researching', title: 'Search web, tutorials & reference photos', status: 'running' },
-            { phase: 'generating', title: 'Design 3D blueprint for ' + subj, status: 'pending' },
-            { phase: 'launching', title: edition === 'pocket' ? 'Connect Pocket Edition in background' : (isNew ? 'Open Minecraft & create new world' : 'Connect & prepare world'), status: 'pending' },
-            { phase: 'building', title: isRail ? 'Lay powered rails, stations & signs' : 'Build foundation, walls & structure', status: 'pending' },
-            ...(isLong ? [{ phase: 'repairing', title: 'Refine roof trim, arches & lighting', status: 'pending' }] : []),
+            { phase: 'generating', title: isDeep ? ('Plan & engineer ' + subj + ' + interiors') : ('Design 3D blueprint for ' + subj), status: 'pending' },
+            { phase: 'launching', title: edition === 'pocket' ? 'Connect Pocket Edition in background' : (isNew ? 'Open Minecraft & create world' : 'Connect & prepare world'), status: 'pending' },
+            { phase: 'building', title: isRail ? 'Lay powered rails, stations & signs' : 'Build grounded structure, interiors & lighting', status: 'pending' },
+            ...(isDeep ? [{ phase: 'repairing', title: 'Audit proportions, furniture & polish details', status: 'pending' }] : []),
             { phase: 'done', title: 'Verify build in-game', status: 'pending' }
           ];
           return steps.slice(0, 7);
         }
 
-        function advanceMcPlanByPhase(phase, messageText) {
+        function advanceMcPlanByPhase(phase, messageText, researchPayload) {
           const msg = [...Mc.messages].reverse().find((m) => m.role === 'steps' && Array.isArray(m.steps));
           if (!msg) return;
           if (messageText) {
             if (msg.liveMsg !== messageText) msg.stepStartedAt = Date.now();
             msg.liveMsg = messageText;
+          }
+          if (researchPayload && (Array.isArray(researchPayload.sources) || Array.isArray(researchPayload.photoPreviews))) {
+            msg.research = researchPayload;
           }
           const order = { researching: 0, generating: 1, launching: 2, world: 2, pairing: 2, building: 3, repairing: msg.steps.length >= 6 ? 4 : 3, done: 99 };
           const idx = order[phase] ?? -1;
@@ -32809,6 +33084,41 @@
                 listEl.appendChild(row);
               });
               card.appendChild(listEl);
+              if (m.research && ((m.research.sources && m.research.sources.length) || (m.research.photoPreviews && m.research.photoPreviews.length))) {
+                const proof = document.createElement('div');
+                proof.className = 'mc-research-proof';
+                if (m.research.sources && m.research.sources.length) {
+                  const sRow = document.createElement('div');
+                  sRow.className = 'mc-proof-links';
+                  m.research.sources.slice(0, 5).forEach((src) => {
+                    if (!src || !src.url) return;
+                    const pill = document.createElement('button');
+                    pill.type = 'button';
+                    pill.className = 'mc-proof-chip';
+                    pill.title = src.url;
+                    pill.textContent = '🌐 ' + (src.domain || src.title || 'Source');
+                    pill.addEventListener('click', () => { if (api && api.openExternal) api.openExternal(src.url); });
+                    sRow.appendChild(pill);
+                  });
+                  proof.appendChild(sRow);
+                }
+                if (m.research.photoPreviews && m.research.photoPreviews.length) {
+                  const pRow = document.createElement('div');
+                  pRow.className = 'mc-proof-photos';
+                  m.research.photoPreviews.slice(0, 4).forEach((ph) => {
+                    if (!ph || !ph.dataUrl) return;
+                    const im = document.createElement('img');
+                    im.className = 'mc-proof-thumb';
+                    im.src = ph.dataUrl;
+                    im.alt = 'Web reference photo';
+                    im.title = ph.url || 'Studied web reference photo';
+                    im.addEventListener('click', () => { if (ph.url && api && api.openExternal) api.openExternal(ph.url); });
+                    pRow.appendChild(im);
+                  });
+                  proof.appendChild(pRow);
+                }
+                card.appendChild(proof);
+              }
               wrap.appendChild(card);
 
               if (m.active && m.liveMsg) {
@@ -32830,7 +33140,28 @@
             }
             const b = document.createElement('div');
             b.className = 'mc-bubble ' + (m.role === 'user' ? 'user' : 'ai');
-            b.textContent = m.text;
+            if (m.role === 'user' && Array.isArray(m.attachments) && m.attachments.length) {
+              const row = document.createElement('div');
+              row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;';
+              m.attachments.forEach((a) => {
+                if (a && a.dataUrl && a.dataUrl.startsWith('data:image/')) {
+                  const im = document.createElement('img');
+                  im.src = a.dataUrl;
+                  im.alt = a.name || 'photo';
+                  im.style.cssText = 'width:54px;height:40px;object-fit:cover;border-radius:6px;border:1px solid rgba(190,242,100,0.45);';
+                  row.appendChild(im);
+                } else if (a && a.name) {
+                  const tag = document.createElement('span');
+                  tag.style.cssText = 'font-size:11px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,0.1);';
+                  tag.textContent = '📎 ' + a.name;
+                  row.appendChild(tag);
+                }
+              });
+              b.appendChild(row);
+            }
+            const txtSpan = document.createElement('span');
+            txtSpan.textContent = m.text;
+            b.appendChild(txtSpan);
             feed.appendChild(b);
           });
           feed.scrollTop = feed.scrollHeight;
@@ -33108,6 +33439,10 @@
           const inp = $('mc-prompt-input');
           const prompt = String((inp && inp.value) || '').trim();
           if (!prompt) return;
+          if (isUsageLimitReached()) {
+            openUsageLimitModal();
+            return;
+          }
           if (getDailyCount() >= DAILY_MAX) {
             showToast('Daily limit reached (' + DAILY_MAX + '/30 builds today). Come back tomorrow!', 'warn');
             return;
@@ -33116,14 +33451,17 @@
             showToast('Add an API key in Settings first.', 'warn');
             return;
           }
+          const sentAttachments = Mc.attachments.slice();
+          Mc.attachments = [];
+          renderMcAttachments();
           inp.value = '';
           const model = ($('mc-model-select') && $('mc-model-select').value) || '';
           const isCmdPrompt = /^\s*\/?(?:connect|wsserver)\b/i.test(prompt);
-          Mc.messages.push({ role: 'user', text: prompt });
+          Mc.messages.push({ role: 'user', text: prompt, attachments: sentAttachments });
           if (!isCmdPrompt) {
             Mc.messages.push({
               role: 'steps',
-              steps: buildMcPlanSteps(prompt, Mc.edition),
+              steps: buildMcPlanSteps(prompt, Mc.edition, Mc.effort),
               active: true,
               startedAt: Date.now(),
               stepStartedAt: Date.now(),
@@ -33132,44 +33470,57 @@
             });
             startMcBuildTimer();
           }
+          syncMcChatToSidebar(prompt);
           renderMcMessages();
           $('mc-stop-btn').style.display = 'inline-block';
           $('mc-send-btn').disabled = true;
           if ($('mc-capsule')) $('mc-capsule').classList.add('is-building-glow');
           if (!isCmdPrompt) bumpDailyCount();
           try {
-            const res = await mcApi.build({ edition: Mc.edition, prompt, model, effort: Mc.effort });
+            const res = await mcApi.build({ edition: Mc.edition, prompt, model, effort: Mc.effort, attachments: sentAttachments });
             if (res && res.infoOnly) {
               Mc.messages.push({ role: 'ai', text: res.message || 'Ready! Just describe what you want to build.' });
             } else if (res && res.ok) {
               advanceMcPlanByPhase('done', 'Completed build');
               const researchNote = res.photoCount ? ` · studied ${res.photoCount} reference photo(s)` : '';
+              const passNote = res.passes > 1 ? ` · ${res.passes}-pass architect` : '';
               Mc.messages.push({
                 role: 'ai',
-                text: `Built with ${res.model} (${EFFORT_LABELS[Mc.effort] || Mc.effort}${researchNote}): ${res.executed} / ${res.totalCommands} commands executed` +
+                text: `Built with ${res.model} (${EFFORT_LABELS[Mc.effort] || Mc.effort}${passNote}${researchNote}): ${res.executed} / ${res.totalCommands} commands executed` +
                   (res.repaired ? ` (${res.repaired} repaired)` : '') +
                   (res.world ? ` in "${res.world}"` : '') + '.'
               });
+              registerUsageAfterTask({
+                model: res.model || model,
+                thinkingLevel: Mc.effort,
+                costMultiplier: Math.max(1, Number(res.passes) || 1)
+              });
             } else {
               advanceMcPlanByPhase('error');
-              Mc.messages.push({ role: 'ai', text: 'Build error: ' + ((res && res.error) || 'Unknown error') });
+              const errMsg = (res && res.error) || 'Unknown error';
+              Mc.messages.push({ role: 'ai', text: 'Build error: ' + errMsg });
+              registerUsageAfterTask({ model, thinkingLevel: Mc.effort, error: errMsg });
             }
           } catch (err) {
             advanceMcPlanByPhase('error');
-            Mc.messages.push({ role: 'ai', text: 'Build error: ' + (err && err.message ? err.message : 'Failed') });
+            const errMsg = (err && err.message) || 'Failed';
+            Mc.messages.push({ role: 'ai', text: 'Build error: ' + errMsg });
+            registerUsageAfterTask({ model, thinkingLevel: Mc.effort, error: errMsg });
           } finally {
             stopMcBuildTimer();
             $('mc-stop-btn').style.display = 'none';
             $('mc-send-btn').disabled = false;
             if ($('mc-capsule')) $('mc-capsule').classList.remove('is-building-glow');
+            syncMcChatToSidebar(prompt);
             renderMcMessages();
           }
         }
 
-        window.__openBriefMinecraft = async function () {
+        window.__openBriefMinecraft = async function (opts) {
           closeMobileSidebarIfNarrow();
           initVoxelBackground();
           renderDailyLimit();
+          renderUsageRing();
           const st = mcApi && mcApi.status ? await mcApi.status().catch(() => null) : null;
           if (st && st.lanIp) Mc.lanIp = st.lanIp;
           refreshModelsDropdown(st && st.allowedModels);
@@ -33177,7 +33528,26 @@
           if (stage) stage.classList.add('mc-screen-open');
           if ($('sidebar-minecraft-btn')) $('sidebar-minecraft-btn').classList.add('active');
           if ($('claude-minecraft-btn')) $('claude-minecraft-btn').classList.add('active');
-          if (!Mc.edition) showWelcomeOrPicker();
+          if (opts && opts.chat && opts.chat.mode === 'minecraft') {
+            Mc.activeChatId = opts.chat.id;
+            Mc.edition = opts.chat.mcEdition || 'java';
+            Mc.messages = Array.isArray(opts.chat.mcMessages) ? JSON.parse(JSON.stringify(opts.chat.mcMessages)) : [];
+            $('mc-welcome-card').style.display = 'none';
+            $('mc-edition-picker').style.display = 'none';
+            $('mc-workspace').style.display = 'flex';
+            $('mc-back-btn').style.display = 'inline-block';
+            const names = { java: 'Minecraft Java Edition (1.0–26.4)', bedrock: 'Minecraft Bedrock Edition', pocket: 'Minecraft Pocket Edition' };
+            $('mc-edition-badge').textContent = names[Mc.edition] || Mc.edition;
+            $('mc-edition-pills').querySelectorAll('.mc-ed-tab').forEach((t) => t.classList.toggle('active', t.getAttribute('data-ed-switch') === Mc.edition));
+            renderMcMessages();
+          } else {
+            if (!$('mc-stop-btn') || $('mc-stop-btn').style.display === 'none') {
+              Mc.activeChatId = null;
+              Mc.messages = [];
+            }
+            if (!Mc.edition) showWelcomeOrPicker();
+            else renderMcMessages();
+          }
         };
 
         function closeBriefMinecraft() {
@@ -33189,10 +33559,11 @@
           if ($('claude-minecraft-btn')) $('claude-minecraft-btn').classList.remove('active');
           $('mc-model-popover').classList.remove('open');
           $('mc-mic-popover').classList.remove('open');
+          if ($('mc-attach-popover')) $('mc-attach-popover').classList.remove('open');
         }
 
         $('mc-close-btn').addEventListener('click', closeBriefMinecraft);
-        $('mc-back-btn').addEventListener('click', () => { Mc.edition = ''; showWelcomeOrPicker(); });
+        $('mc-back-btn').addEventListener('click', () => { Mc.edition = ''; Mc.activeChatId = null; Mc.messages = []; showWelcomeOrPicker(); });
         $('mc-welcome-ok-btn').addEventListener('click', () => {
           localStorage.setItem('brief.mc.welcomed', '1');
           showWelcomeOrPicker();
@@ -33204,18 +33575,46 @@
           const btn = e.target.closest('[data-ed-switch]');
           if (btn) selectEdition(btn.getAttribute('data-ed-switch'));
         });
-        $('mc-plus-btn').addEventListener('click', () => {
-          const inp = $('mc-prompt-input');
-          if (inp) {
-            inp.value = BLUEPRINT_IDEAS[Mc.ideaIdx % BLUEPRINT_IDEAS.length];
-            Mc.ideaIdx += 1;
-            inp.focus();
+        $('mc-plus-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          $('mc-model-popover').classList.remove('open');
+          $('mc-mic-popover').classList.remove('open');
+          const pop = $('mc-attach-popover');
+          if (!pop) return;
+          const willOpen = !pop.classList.contains('open');
+          pop.classList.toggle('open', willOpen);
+          if (willOpen) populateMcAttachPopover();
+        });
+        $('mc-attach-opt-files').addEventListener('click', () => { $('mc-attach-popover').classList.remove('open'); pickMcAttachments(); });
+        $('mc-attach-opt-folder').addEventListener('click', async () => {
+          $('mc-attach-popover').classList.remove('open');
+          if (api && api.pickFolderAttachment) {
+            const item = await api.pickFolderAttachment().catch(() => null);
+            if (item) { Mc.attachments = Mc.attachments.concat([item]).slice(0, 6); renderMcAttachments(); }
           }
         });
+        $('mc-attach-opt-screenshot').addEventListener('click', async () => {
+          $('mc-attach-popover').classList.remove('open');
+          if (api && api.captureScreenAttachment) {
+            const shot = await api.captureScreenAttachment().catch(() => null);
+            if (shot) { Mc.attachments = Mc.attachments.concat([shot]).slice(0, 6); renderMcAttachments(); }
+          }
+        });
+        $('mc-attach-opt-3d-power').addEventListener('click', () => {
+          $('mc-attach-popover').classList.remove('open');
+          const next = !(State.settings && State.settings.threeDModelingPower);
+          if (State.settings) State.settings.threeDModelingPower = next;
+          if ($('composer-3d-power-pill')) $('composer-3d-power-pill').classList.toggle('active', next);
+          if (api && api.updateSettings) api.updateSettings({ threeDModelingPower: next }).catch(() => {});
+          showToast(next ? '3D Modeling Studio Power enabled.' : '3D Modeling Studio Power turned off.', 'ok');
+        });
+        $('mc-attach-opt-gdrive').addEventListener('click', () => {
+          $('mc-attach-popover').classList.remove('open');
+          if (api && api.openExternal) api.openExternal('https://drive.google.com');
+        });
         $('mc-voice-idea-btn').addEventListener('click', () => {
-          const inp = $('mc-prompt-input');
-          if (inp) { inp.value = BLUEPRINT_IDEAS[Mc.ideaIdx % BLUEPRINT_IDEAS.length]; Mc.ideaIdx += 1; }
           stopMcVoiceMemo({ discard: false, sendNow: false });
+          pickMcAttachments();
         });
         $('mc-voice-send-btn').addEventListener('click', () => stopMcVoiceMemo({ discard: false, sendNow: true }));
         $('mc-voice-cancel-btn').addEventListener('click', () => stopMcVoiceMemo({ discard: true }));
@@ -33251,6 +33650,8 @@
           if (pop && pop.classList.contains('open') && !pop.contains(e.target) && e.target !== $('mc-model-effort-btn')) pop.classList.remove('open');
           const mPop = $('mc-mic-popover');
           if (mPop && mPop.classList.contains('open') && !mPop.contains(e.target) && e.target !== $('mc-mic-arrow-btn')) mPop.classList.remove('open');
+          const aPop = $('mc-attach-popover');
+          if (aPop && aPop.classList.contains('open') && !aPop.contains(e.target) && e.target !== $('mc-plus-btn')) aPop.classList.remove('open');
         });
         if (api && api.onVoiceRms) {
           api.onVoiceRms((p) => { if (Mc.micActive && p && typeof p.level === 'number') Mc.voiceLevel = p.level; });
@@ -33287,7 +33688,7 @@
               Mc.paired = false;
               return;
             }
-            advanceMcPlanByPhase(p.phase, p.message || '');
+            advanceMcPlanByPhase(p.phase, p.message || '', p.research || null);
           });
         }
       })();

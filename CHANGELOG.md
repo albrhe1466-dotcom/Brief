@@ -2,6 +2,11 @@
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
 
+## v2.4.0 (Build 271) — 2026-12-14
+- **Master-Architect Multi-Pass Engine, Locked Coordinates & Paced Execution:** Real effort-scaled architectural planning, exterior shell engineering, furnished interiors (`furnishRoom`, `spiralStairs`, `gabledHouse`), working Soul Sand/Magma bubble-column `redstoneElevator` with open fence gates & call buttons, curved `parabolicLatticeTower`, Y-wing `taperedSkyscraper`, fixed Bedrock (`querytarget`/`tp` + `anchorCommandsToOrigin`) & Java (`minecraft:marker` `brief_anchor`) coordinates, patient `BEDROCK_INFLIGHT_LIMIT = 6` pacing, smart `extractBuildSubject` & `"curser forge"` matching, and strict live running `--gameDir` Java datapack targeting.
+- **Green & White Particle Desktop Edge Aura & Live Web Search Proof:** Glowing green/white edge aura + 60fps moving particles during active builds, plus clickable web source chips and reference photo thumbnails displayed inside Build Steps.
+- **Full `+` Attachment Menu, Top-Right Usage Limit Ring & Sidebar History:** Matches regular chat's `+` Files/Folder/Screenshot/3D Power/Drives menu inside Minecraft Builder, syncs multi-pass token usage on `#mc-usage-ring-btn`, and saves builds into Sidebar `Recents` & `Projects` with a grass-block icon.
+
 ## v2.3.9 (Build 270) — 2026-12-14
 - **Zero-Clutter Clean Top Header & Canvas:** Replaced the green boxed `.mc-ws-head` header bar with a clean borderless `.mc-top-minimal` corner control strip (`← Editions` / `STOP` / `✕`), keeping only the minimal Build Steps card, live ticker, and expanding live-word Voice Spectrum.
 - **Real How-To-Build Tutorial Search & Reliable Photo Fetch:** Fixed `researchBuildSubject()` so it queries Wikipedia extracts + thumbnails directly alongside `minecraft build tutorial block palette` searches, Wikimedia Commons, and Bing Images fallback (`murl`) — returning tutorial guidance + 2 reference photos reliably for landmarks and structures.

@@ -110,14 +110,64 @@ class MinecraftBridge {
         return list.optJSONObject(0)?.optString("id").orEmpty().ifBlank { "gemini-3.5-flash-lite" }
     }
 
+    fun extractBuildSubject(prompt: String): String {
+        var s = prompt.replace(Regex("\\s+"), " ").trim()
+        if (s.isEmpty() || Regex("^/?(?:connect|wsserver|fill|setblock|summon|clone)\\b", RegexOption.IGNORE_CASE).containsMatchIn(s)) return ""
+        s = s
+            .replace(Regex("\\b(?:i\\s+)?(?:opened|created|made|started)\\s+(?:a\\s+)?new\\s+(?:flat\\s+|creative\\s+|survival\\s+)?world\\b[^.!;?\\n]*", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("\\b(?:in|into|inside)\\s+(?:a\\s+|my\\s+)?new\\s+(?:flat\\s+|creative\\s+|survival\\s+)?world\\b", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("\\s+"), " ").trim()
+        val m = Regex("\\b(?:build|create|make|generate|construct|design|replicate|spawn|erect)\\s+(?:me\\s+)?(?:a\\s+|an\\s+|the\\s+)?(.+)", RegexOption.IGNORE_CASE).find(s)
+        if (m != null) s = m.groupValues[1].trim()
+        val cutRe = Regex("\\b(?:with|featuring|including|that\\s+has|which\\s+has|and\\s+(?:then|put|add|make|place)|right\\s+here|in\\s+minecraft)\\b|[,.;!?]", RegexOption.IGNORE_CASE)
+        val cutMatch = cutRe.find(s)
+        if (cutMatch != null && cutMatch.range.first > 2) s = s.substring(0, cutMatch.range.first).trim()
+        return s.replace(Regex("^[\\s,.;:!?]*(?:(?:and|then|a|an|the)\\s+)+", RegexOption.IGNORE_CASE), "")
+            .trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(6).joinToString(" ")
+    }
+
+    fun anchorCommandsToOrigin(commands: List<String>, ox: Int, oy: Int, oz: Int): List<String> {
+        fun toAbs(tok: String, base: Int): String {
+            val t = tok.trim()
+            if (!t.startsWith("~")) return t
+            val off = if (t.length == 1) 0 else (t.substring(1).toDoubleOrNull()?.toInt() ?: 0)
+            return (base + off).toString()
+        }
+        return commands.map { raw ->
+            val parts = raw.trim().split(Regex("\\s+")).toMutableList()
+            if (parts.isEmpty()) return@map raw
+            val cmd = parts[0].removePrefix("/").lowercase()
+            if ((cmd == "fill" || cmd == "clone") && parts.size >= 8) {
+                parts[1] = toAbs(parts[1], ox); parts[2] = toAbs(parts[2], oy); parts[3] = toAbs(parts[3], oz)
+                parts[4] = toAbs(parts[4], ox); parts[5] = toAbs(parts[5], oy); parts[6] = toAbs(parts[6], oz)
+                if (cmd == "clone" && parts.size >= 10) {
+                    parts[7] = toAbs(parts[7], ox); parts[8] = toAbs(parts[8], oy); parts[9] = toAbs(parts[9], oz)
+                }
+                return@map parts.joinToString(" ")
+            }
+            if ((cmd == "setblock" || cmd == "summon") && parts.size >= 5) {
+                val idx = if (cmd == "summon") 2 else 1
+                if (parts.size > idx + 2) {
+                    parts[idx] = toAbs(parts[idx], ox); parts[idx + 1] = toAbs(parts[idx + 1], oy); parts[idx + 2] = toAbs(parts[idx + 2], oz)
+                    return@map parts.joinToString(" ")
+                }
+            }
+            raw
+        }
+    }
+
     fun buildPocketSystemPrompt(): String {
         return listOf(
-            "You are Brief Builder (Brief 3D Voxel Architect) for Minecraft Pocket / Bedrock Edition.",
+            "You are Brief Builder (Master 3D Voxel & Redstone Architect) for Minecraft Pocket / Bedrock Edition.",
             "Return ONLY executable Minecraft commands, ONE command per line. NO markdown fences, NO explanations, NO numbered lists, NO leading slash (/).",
             "Allowed commands ONLY: fill, setblock, clone, summon, say, title, tellraw, gamerule, tp, teleport, kill (only @e[type=minecart] or @e[type=item]). NEVER output execute, function, give, op, gamemode, or data.",
-            "All coordinates MUST use tilde relative offsets (~ ~ ~) starting near ~4 ~0 ~0 along +X or +Z.",
-            "Use Bedrock/Pocket block names: stone, smooth_stone, minecraft:stone_bricks, minecraft:oak_planks, dark_oak_planks, redstone_block, glass, sea_lantern, glowstone, minecraft:standing_sign [\"ground_sign_direction\"=4], minecraft:golden_rail [\"rail_direction\"=1,\"rail_data_bit\"=true].",
-            "Design rich multi-layered Brief 3D architecture: 1) clear space with air; 2) build SOLID stone/cobblestone foundation & corner pillars FIRST; 3) construct hollow walls, recessed glass windows, roof gables/domes, entrances & sea_lantern lighting; 4) for railways: continuous smooth_stone bed + redstone_block core directly under minecraft:golden_rail [\"rail_direction\"=1,\"rail_data_bit\"=true] every <= 8 blocks connected by rail [\"rail_direction\"=1], named stations via minecraft:standing_sign [\"ground_sign_direction\"=4] + tellraw, and summon minecart ~5 ~1 ~0."
+            "All coordinates MUST use tilde relative offsets (~ ~ ~) starting near ~5 ~0 ~0 along +X or +Z; ground floor is y=0, solid foundation pad at y=-1 (NEVER floating mid-air!).",
+            "Use Bedrock/Pocket 1.21+ block names: stone, smooth_stone, minecraft:stone_bricks, minecraft:oak_planks, dark_oak_planks, redstone_block, glass, sea_lantern, glowstone, soul_sand, magma, water, redstone_lamp, stone_button, minecraft:fence_gate [\"open_bit\"=true], bookshelf, chest, crafting_table, furnace, red_carpet, minecraft:standing_sign [\"ground_sign_direction\"=4], minecraft:golden_rail [\"rail_direction\"=1,\"rail_data_bit\"=true].",
+            "CRITICAL ARCHITECT RULES:",
+            "1) NEVER place rails or minecarts unless user explicitly asks for railways/trains/transit!",
+            "2) ALWAYS build solid foundations at y=-1, interior floors, stairs, ceiling lanterns, and furnished rooms (bookshelves, chests, carpets, tables, beds, crafting_table, furnace) for any house/tower/castle/building!",
+            "3) For any functional elevator request: build a real dual bubble-column shaft with soul_sand at bottom of UP water column, magma at bottom of DOWN water column, open minecraft:fence_gate [\"open_bit\"=true] waterlocks per floor, stone_button call buttons & redstone_lamp indicators.",
+            "4) For real landmarks (Eiffel Tower parabolic arches & observation decks, Burj Khalifa Y-wing setbacks & spire), study any reference photo carefully and build faithful curved tiers & proportions!"
         ).joinToString("\n")
     }
 
@@ -151,19 +201,19 @@ class MinecraftBridge {
                     if (vol > 32768L) {
                         var cx = lx
                         while (cx <= hx && valid.size < 25000) {
-                            val ex = minOf(hx, cx + 31)
+                            val ex = minOf(hx, cx + 15)
                             var cy = ly
                             while (cy <= hy && valid.size < 25000) {
                                 val ey = minOf(hy, cy + 15)
                                 var cz = lz
                                 while (cz <= hz && valid.size < 25000) {
-                                    val ez = minOf(hz, cz + 31)
+                                    val ez = minOf(hz, cz + 15)
                                     valid.add("fill ~$cx ~$cy ~$cz ~$ex ~$ey ~$ez $blk")
-                                    cz += 32
+                                    cz += 16
                                 }
                                 cy += 16
                             }
-                            cx += 32
+                            cx += 16
                         }
                         continue
                     }
@@ -409,28 +459,50 @@ class MinecraftBridge {
         return res ?: (-2 to "Command timeout")
     }
 
+    suspend fun queryPlayerPosition(): Triple<Int, Int, Int>? {
+        if (!isPaired()) return null
+        val (_, tpMsg) = sendCommand("tp @s ~ ~ ~", 3500L)
+        val m = Regex("(-?\\d+(?:\\.\\d+)?)\\s*,\\s*(-?\\d+(?:\\.\\d+)?)\\s*,\\s*(-?\\d+(?:\\.\\d+)?)").find(tpMsg)
+        if (m != null) {
+            return Triple(
+                kotlin.math.floor(m.groupValues[1].toDouble()).toInt(),
+                kotlin.math.floor(m.groupValues[2].toDouble()).toInt(),
+                kotlin.math.floor(m.groupValues[3].toDouble()).toInt()
+            )
+        }
+        return null
+    }
+
     suspend fun runCommands(
         commands: List<String>,
         onProgress: (completed: Int, total: Int, failed: Int) -> Unit
     ): McExecResult {
+        val pos = runCatching { queryPlayerPosition() }.getOrNull()
+        val execList = if (pos != null) anchorCommandsToOrigin(commands, pos.first, pos.second, pos.third) else commands
         var completed = 0
         var failed = 0
         val failures = mutableListOf<McCommandFailure>()
-        val total = commands.size
-        val chunkSize = 48
+        val total = execList.size
+        val chunkSize = 6
         var idx = 0
         while (idx < total && running.get()) {
             if (!isPaired()) throw RuntimeException("Minecraft Pocket disconnected mid-build.")
             val end = minOf(total, idx + chunkSize)
-            val slice = commands.subList(idx, end)
+            val slice = execList.subList(idx, end)
             val jobs = mutableListOf<CompletableDeferred<McCommandFailure?>>()
             for (cmd in slice) {
                 val d = CompletableDeferred<McCommandFailure?>()
                 ioScope.launch {
-                    val (code, msg) = sendCommand(cmd)
+                    var (code, msg) = sendCommand(cmd, 12000L)
+                    if (code == -2 && running.get() && isPaired()) {
+                        delay(300L)
+                        val r2 = sendCommand(cmd, 12000L)
+                        code = r2.first; msg = r2.second
+                    }
                     if (code == 0) d.complete(null) else d.complete(McCommandFailure(cmd, code, msg))
                 }
                 jobs.add(d)
+                delay(22L)
             }
             for (j in jobs) {
                 val fail = j.await()

@@ -43,6 +43,7 @@ const {
   inferLauncherId,
   extractRequestedLauncher,
   detectInstalledLaunchers,
+  detectRunningJavaMinecraft,
   findGameWindow,
   extractWorldIntent,
   findBedrockWorlds,
@@ -242,6 +243,36 @@ function hideMcBanner() {
   try {
     if (mcBannerWindow && !mcBannerWindow.isDestroyed() && mcBannerWindow.isVisible()) {
       mcBannerWindow.hide();
+    }
+  } catch (_) {}
+}
+
+function showMcEdgeAura(labelText) {
+  if (IS_SELFTEST || IS_FUNCTEST) return;
+  try {
+    if (!cursorWindow || cursorWindow.isDestroyed()) return;
+    const d = screenSvc.currentDisplay() || screen.getPrimaryDisplay();
+    if (d && (!cursorDisplayBounds || cursorDisplayBounds.x !== d.bounds.x || cursorDisplayBounds.y !== d.bounds.y || cursorDisplayBounds.width !== d.bounds.width || cursorDisplayBounds.height !== d.bounds.height)) {
+      cursorDisplayBounds = d.bounds;
+      cursorWindow.setBounds(d.bounds);
+    }
+    showCursorOverlayAboveAll();
+    cursorWindow.webContents.send('cursor:event', {
+      kind: 'layer-only',
+      provider: 'minecraft',
+      nativeCursor: nativeBlackCursorActive,
+      label: labelText || 'Brief Builder · Active'
+    });
+  } catch (_) {}
+}
+
+function hideMcEdgeAura() {
+  try {
+    if (cursorWindow && !cursorWindow.isDestroyed()) {
+      cursorWindow.webContents.send('cursor:event', { kind: 'hide', nativeCursor: false });
+      if (!currentStatus.running && !activeLiveDesktopHighlight && cursorWindow.isVisible()) {
+        cursorWindow.hide();
+      }
     }
   } catch (_) {}
 }
@@ -1184,7 +1215,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 270,
+      buildNumber: 271,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1348,7 +1379,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.9'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.0'
     ]) {
       try {
         const gr = await fetch(apiUrl, {
@@ -2468,6 +2499,7 @@ function setupIpc() {
   ipcMain.on('mc:banner-stop', () => {
     mcController.stop();
     hideMcBanner();
+    hideMcEdgeAura();
     setNativeBlackCursor(false).catch(() => {});
   });
 
@@ -2572,11 +2604,12 @@ function setupIpc() {
   ipcMain.handle('mc:stop', () => {
     mcController.stop();
     hideMcBanner();
+    hideMcEdgeAura();
     setNativeBlackCursor(false).catch(() => {});
     return { ok: true };
   });
 
-  ipcMain.handle('mc:build', async (_e, { edition, prompt, model, effort, worldPath, launcher } = {}) => {
+  ipcMain.handle('mc:build', async (_e, { edition, prompt, model, effort, worldPath, launcher, attachments } = {}) => {
     const ed = String(edition || 'java').toLowerCase();
     const prov = getConfirmedProvider();
     const key = keyStore.get();
@@ -2601,22 +2634,35 @@ function setupIpc() {
     const chosenModel = resolveMcModel(prov, model);
     const chosenEffort = String(effort || 'low').toLowerCase();
     const requestedLauncher = extractRequestedLauncher(cleanPrompt) || String(launcher || '').toLowerCase();
+    const userAttachments = Array.isArray(attachments) ? attachments : [];
     const ac = new AbortController();
     mcController.abortController = ac;
     mcController.running = true;
     const stopCheck = () => !mcController.running || ac.signal.aborted;
 
+    showMcEdgeAura('Brief Builder · Researching & Designing');
     try {
       // Phase 1: Background Research (how-to-build tutorials, architectural facts & reference photos)
       mcController.emitProgress({ phase: 'researching', sent: 10, total: 100, failed: 0, message: 'Searching web, Minecraft guides & reference photos…' });
-      const research = await researchBuildSubject(cleanPrompt, ac.signal).catch(() => null);
+      const research = await researchBuildSubject(cleanPrompt, ac.signal, chosenEffort).catch(() => null);
       if (research && research.query) {
         const guideCount = research.sources ? research.sources.length : 0;
         const photoCount = research.images ? research.images.length : 0;
         const photoNote = photoCount
           ? `Studied ${photoCount} photo(s) & ${guideCount} guide(s) for "${research.query}"`
           : `Researched ${guideCount} guide(s) for "${research.query}"`;
-        mcController.emitProgress({ phase: 'researching', sent: 18, total: 100, failed: 0, message: photoNote });
+        mcController.emitProgress({
+          phase: 'researching',
+          sent: 18,
+          total: 100,
+          failed: 0,
+          message: photoNote,
+          research: {
+            query: research.query,
+            sources: (research.sources || []).slice(0, 6),
+            photoPreviews: (research.photoPreviews || []).slice(0, 4)
+          }
+        });
       }
       if (stopCheck()) return { ok: false, error: 'Stopped by user.' };
 
@@ -2624,8 +2670,12 @@ function setupIpc() {
       const extraDirs = settingsStore.get().customMinecraftDirs || [];
       let targetWorld = null;
       let jIntent = null;
+      let beforeJavaWorldPaths = new Set();
       if (ed === 'java') {
-        const worlds = await findJavaWorlds(extraDirs).catch(() => []);
+        const liveGamePre = await detectRunningJavaMinecraft().catch(() => null);
+        const scanPre = liveGamePre && liveGamePre.gameDir ? [liveGamePre.gameDir, ...extraDirs] : extraDirs;
+        const worlds = await findJavaWorlds(scanPre).catch(() => []);
+        beforeJavaWorldPaths = new Set(worlds.map((w) => w.path));
         const filteredWorlds = requestedLauncher
           ? worlds.filter((w) => inferLauncherId(w.mcRoot || w.launcher) === requestedLauncher)
           : worlds;
@@ -2633,13 +2683,13 @@ function setupIpc() {
         targetWorld = jIntent.matchedWorld;
       }
 
-      // Phase 2: Generate 3D Blueprint & Build Commands COMPLETELY IN BACKGROUND
+      // Phase 2: Generate 3D Blueprint & Build Commands COMPLETELY IN BACKGROUND (effort-scaled real passes)
       mcController.emitProgress({
         phase: 'generating',
         sent: 25,
         total: 100,
         failed: 0,
-        message: research && research.images && research.images.length
+        message: (research && research.images && research.images.length) || userAttachments.length
           ? `Studying photos & designing 3D blueprint in background…`
           : `Designing 3D blueprint in background with ${chosenModel}…`
       });
@@ -2653,6 +2703,8 @@ function setupIpc() {
         effort: chosenEffort,
         prompt: cleanPrompt,
         research,
+        userAttachments,
+        onProgress: (p) => mcController.emitProgress(p),
         signal: ac.signal
       });
       if (!gen.commands.length) {
@@ -2696,6 +2748,7 @@ function setupIpc() {
           mcController.emitProgress({ phase: 'launching', sent: 40, total: 100, failed: 0, message: 'Opening Minecraft Bedrock & auto-pairing…' });
           await prepareWindowsBedrockSetup({ runUacLoopbackFix: true }).catch(() => {});
           await minimizeSelfForVision();
+          showMcEdgeAura('Brief Builder · Seeing & Entering Bedrock World');
           await setNativeBlackCursor(true).catch(() => {});
           const bedrockWorlds = findBedrockWorlds();
           const bIntent = extractWorldIntent(cleanPrompt, bedrockWorlds, worldPath);
@@ -2733,17 +2786,19 @@ function setupIpc() {
             signal: ac.signal
           }).catch(() => {});
           await setNativeBlackCursor(false).catch(() => {});
+          showMcEdgeAura('Brief Builder · Placing Structure in Bedrock');
           showMcBanner({ phase: 'building', sent: 0, total: gen.commands.length, failed: 0, message: `Building ${gen.commands.length} commands live…` });
         }
         if (!mcController.isBedrockPaired()) {
           throw new Error(`Could not auto-pair yet — make sure Minecraft is in a world with Cheats ON, or run ${connectCmd} in game chat.`);
         }
       } else {
-        // Java Edition: write datapack in background if world already exists, launch/enter world cleanly with Vision if needed
+        // Java Edition: launch/enter world cleanly with Vision, then strictly resolve live --gameDir world!
         const existingWin = await findGameWindow(automation, 'java').catch(() => null);
         if (!existingWin || (jIntent && jIntent.createNew)) {
           await minimizeSelfForVision();
         }
+        showMcEdgeAura('Brief Builder · Seeing & Entering Java World');
         await setNativeBlackCursor(true).catch(() => {});
         const launchRes = await visionNavigateMinecraft({
           router: gemini,
@@ -2764,20 +2819,28 @@ function setupIpc() {
           shouldStop: stopCheck,
           signal: ac.signal
         });
-        if (launchRes && launchRes.activeWorld) {
-          targetWorld = launchRes.activeWorld;
-        }
-        if (!targetWorld) {
-          const refreshed = await findJavaWorlds(extraDirs).catch(() => []);
-          const scopedRef = requestedLauncher
-            ? refreshed.filter((w) => inferLauncherId(w.mcRoot || w.launcher) === requestedLauncher)
-            : refreshed;
-          const pool = scopedRef.length ? scopedRef : refreshed;
-          targetWorld = pool.find((w) => w.isOpen) || pool[0] || null;
-        }
+        // Re-resolve exact world from the live running Java process's `--gameDir` first so newly created/opened worlds in CurseForge/Lunar/etc. NEVER mismatch!
+        const liveGameNow = await detectRunningJavaMinecraft().catch(() => null);
+        const liveScanDirs = liveGameNow && liveGameNow.gameDir ? [liveGameNow.gameDir, ...extraDirs] : extraDirs;
+        const refreshed = await findJavaWorlds(liveScanDirs).catch(() => []);
+        const inLiveGameDir = (liveGameNow && liveGameNow.gameDir)
+          ? refreshed.filter((w) => path.resolve(w.mcRoot || '') === path.resolve(liveGameNow.gameDir))
+          : [];
+        const scopedRef = inLiveGameDir.length
+          ? inLiveGameDir
+          : (requestedLauncher ? refreshed.filter((w) => inferLauncherId(w.mcRoot || w.launcher) === requestedLauncher) : refreshed);
+        const pool = scopedRef.length ? scopedRef : refreshed;
+        const freshNewWorld = (jIntent && jIntent.createNew) ? pool.find((w) => !beforeJavaWorldPaths.has(w.path)) : null;
+        targetWorld = freshNewWorld
+          || pool.find((w) => w.isOpen)
+          || (launchRes && launchRes.activeWorld)
+          || targetWorld
+          || pool[0]
+          || null;
         if (!targetWorld) {
           throw new Error('Could not find or create an active Minecraft Java world yet. Enter your world and try again.');
         }
+        showMcEdgeAura(`Brief Builder · Building in ${targetWorld.name}`);
         showMcBanner({ phase: 'building', sent: 0, total: gen.commands.length, failed: 0, message: `Building ${gen.commands.length} commands in "${targetWorld.name}"…` });
       }
 
@@ -2832,7 +2895,10 @@ function setupIpc() {
           repaired,
           rejected: gen.rejected.length,
           researched: !!(research && (research.summary || (research.images && research.images.length))),
-          photoCount: research && research.images ? research.images.length : 0
+          photoCount: research && research.images ? research.images.length : 0,
+          usage: gen.usage || null,
+          passes: gen.passes || 1,
+          sources: (research && research.sources) || []
         };
       }
 
@@ -2902,7 +2968,10 @@ function setupIpc() {
         repaired,
         rejected: gen.rejected.length,
         researched: !!(research && (research.summary || (research.images && research.images.length))),
-        photoCount: research && research.images ? research.images.length : 0
+        photoCount: research && research.images ? research.images.length : 0,
+        usage: gen.usage || null,
+        passes: gen.passes || 1,
+        sources: (research && research.sources) || []
       };
     } catch (err) {
       const msg = (err && err.message) || 'Minecraft build failed';
@@ -2912,6 +2981,7 @@ function setupIpc() {
       mcController.running = false;
       mcController.abortController = null;
       hideMcBanner();
+      hideMcEdgeAura();
       await setNativeBlackCursor(false).catch(() => {});
     }
   });

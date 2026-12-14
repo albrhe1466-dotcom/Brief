@@ -22,6 +22,7 @@ const {
   extractWorldIntent,
   patchBedrockOptionsText,
   writeJavaDatapack,
+  anchorCommandsToOrigin,
   extractBuildSubject,
   researchBuildSubject,
   visionNavigateMinecraft
@@ -118,6 +119,31 @@ assert(bedrockMapBp.valid.some((c) => c.includes('quartz_block')), 'Bedrock must
 assert(bedrockMapBp.valid.every((c) => !c.includes('[facing=north]')), 'Bedrock must strip Java blockstate brackets');
 assert(resilientBp.valid.length >= 2, 'Resilient briefmc compiler must preserve emitted commands on partial trailing error & support snake_case/tilde args');
 assert.strictEqual(extractBuildSubject('Open Lunar Client and build the Burj Khalifa in a new world'), 'Burj Khalifa');
+assert.strictEqual(
+  extractBuildSubject('or you know what i opened a new world and its better as well!!! Build the Eiffel Tower with steel-iron lattice legs, arches, observation decks, and warm spire lighting'),
+  'Eiffel Tower',
+  'Smart extractBuildSubject must skip conversational intro clauses and capture target after build verb'
+);
+assert.strictEqual(extractRequestedLauncher('open curser forge and build a castle'), 'curseforge', 'Voice typo curser forge must map to curseforge');
+const anchored = anchorCommandsToOrigin(['fill ~1 ~0 ~-2 ~5 ~3 ~2 stone', 'setblock ~ ~1 ~ glass'], { x: 100, y: 64, z: -50 });
+assert.deepStrictEqual(anchored, ['fill 101 64 -52 105 67 -48 stone', 'setblock 100 65 -50 glass'], 'anchorCommandsToOrigin must convert tilde coords cleanly to locked integer world coords');
+
+const archBpJava = compileBlueprintOrCommands([
+  '```briefmc',
+  'redstoneElevator(6, 0, 0, 3, 5);',
+  'furnishRoom(14, 1, 2, 22, 10, "bedroom");',
+  'spiralStairs(28, 0, 6, 10, 2);',
+  'parabolicLatticeTower(50, 0, 0, 12, 40);',
+  'taperedSkyscraper(90, 0, 0, 10, 48);',
+  'gabledHouse(4, 0, 20, 16, 30, 6);',
+  '```'
+].join('\n'), 'java', '26.4');
+assert(archBpJava.valid.length > 200, 'Master architect helpers must compile into rich voxel/redstone commands on Java');
+assert(archBpJava.valid.some((c) => c.includes('soul_sand')) && archBpJava.valid.some((c) => c.includes('magma_block')), 'redstoneElevator must emit real Soul Sand UP + Magma DOWN shafts on Java');
+assert(archBpJava.valid.some((c) => c.includes('redstone_lamp')) && archBpJava.valid.some((c) => c.includes('water')), 'redstoneElevator must include water columns & redstone_lamp indicators');
+assert(archBpJava.valid.some((c) => c.includes('bookshelf')) && archBpJava.valid.some((c) => c.includes('chest')), 'furnishRoom / gabledHouse must populate interior furniture');
+const archBpBed = compileBlueprintOrCommands('redstoneElevator(6, 0, 0, 3, 5); furnishRoom(14, 1, 2, 22, 10, "living");', 'bedrock', '1.21');
+assert(archBpBed.valid.some((c) => c.includes('magma')) && archBpBed.valid.some((c) => c.includes('open_bit')), 'Bedrock redstoneElevator must normalize magma & open_bit fence gate');
 assert.strictEqual(extractBuildSubject('/connect 127.0.0.1:19131'), '');
 assert.strictEqual(typeof visionNavigateMinecraft, 'function');
 assert.strictEqual(typeof researchBuildSubject, 'function');
@@ -202,6 +228,8 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
     const mcmeta = JSON.parse(fs.readFileSync(path.join(res26.datapackPath, 'pack.mcmeta'), 'utf8'));
     assert(Array.isArray(mcmeta.pack.min_format) && Array.isArray(mcmeta.pack.max_format) && !('supported_formats' in mcmeta.pack), '26.4 datapack pack.mcmeta must omit supported_formats');
     assert(fs.existsSync(path.join(res26.datapackPath, 'data/brief/function/build.mcfunction')), '1.21+ / 26.4 build.mcfunction missing');
+    const buildMcFn = fs.readFileSync(path.join(res26.datapackPath, 'data/brief/function/build.mcfunction'), 'utf8');
+    assert(buildMcFn.includes('brief_anchor') && buildMcFn.includes('minecraft:marker'), 'Java build.mcfunction must anchor chunks using brief_anchor marker');
     const res20 = await writeJavaDatapack(tmpWorld, val.valid, '1.20.1');
     assert(fs.existsSync(path.join(res20.datapackPath, 'data/brief/functions/build.mcfunction')), '1.20.1 legacy build.mcfunction missing');
   } finally {
@@ -232,6 +260,9 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert(!appHtml.includes('id="mc-progress-card"'), 'Clunky top #mc-progress-card banner must be removed');
   assert(!appHtml.includes('class="mc-ws-head"') && appHtml.includes('class="mc-top-minimal"'), 'Green boxed .mc-ws-head must be removed in favor of clean .mc-top-minimal');
   assert(appHtml.includes('id="mc-model-effort-btn"'), 'app.html missing #mc-model-effort-btn');
+  assert(appHtml.includes('id="mc-usage-ring-btn"') && appHtml.includes('id="mc-attach-popover"') && appHtml.includes('id="mc-attachments-strip"') && appHtml.includes('chat-item-mc-icon'), 'app.html missing v2.4.0 top-right usage ring, + attachments menu & sidebar Minecraft history icon');
+  const overlayHtml = fs.readFileSync(path.join(ROOT, 'src/renderer/cursor-overlay.html'), 'utf8');
+  assert(overlayHtml.includes('data-provider="minecraft"') && overlayHtml.includes('mc-edge-particles-canvas'), 'cursor-overlay.html missing v2.4.0 green & white particle desktop aura');
   assert(appHtml.includes('mc-steps-card') && appHtml.includes('mc-step-dots4'), 'app.html missing sleek Build Steps card CSS');
   assert(appHtml.includes('news-v236-mc-builder.svg'), 'app.html static News modal must feature Minecraft Builder Mode artwork');
   assert(appHtml.includes('animation-play-state: paused !important'), 'Idle voxel cube animations must pause when Builder is closed');
@@ -250,5 +281,5 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
     assert(!legacyBrandRe.test(body), `Legacy third-party brand reference found in ${rel}`);
   }
 
-  console.log('Minecraft Builder tests passed: v2.3.9 clean header, how-to+photo search, background build, Bedrock block mapping & Voice Spectrum verified.');
+  console.log('Minecraft Builder tests passed: v2.4.0 Master Architect, locked coords, green/white particle aura, + menu, usage ring & history verified.');
 })();
