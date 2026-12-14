@@ -12279,22 +12279,34 @@
     #mc-capsule { position: relative; }
     .mc-attach-popover { left: 0; right: auto; bottom: calc(100% + 10px); width: min(390px, calc(100vw - 44px)); display: none; z-index: 45; }
     .mc-attach-popover.open { display: block; animation: mcSlideFade 0.16s ease both; }
-    .mc-attachments-strip { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; }
-    .mc-att-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 9px; background: rgba(255,255,255,0.06); border: 1px solid rgba(132,204,22,0.36); color: #ecfccb; font-size: 11.5px; max-width: 220px; }
-    .mc-att-chip img { width: 22px; height: 22px; border-radius: 4px; object-fit: cover; flex-shrink: 0; }
-    .mc-att-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .mc-att-chip button { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 12px; padding: 0 2px; line-height: 1; }
-    .mc-att-chip button:hover { color: #f87171; }
+    .mc-attachments-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 6px; }
+    @keyframes mcPopIn { from { opacity: 0; transform: scale(0.84) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes mcDigitSlideUp { from { transform: translateY(82%); opacity: 0.15; } to { transform: translateY(0); opacity: 1; } }
+    .mc-attachments-strip .attach-photo-card, .mc-attachments-strip .attach-chip, .mc-bubble .msg-photo-card, .mc-bubble .attach-chip { animation: mcPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .mc-steps-head-row { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .mc-tally-counter { display: inline-flex; align-items: center; gap: 1px; padding: 2px 8px; border-radius: 999px; background: rgba(15, 23, 18, 0.88); border: 1px solid rgba(132, 204, 22, 0.36); font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: #bef264; line-height: 16px; cursor: pointer; }
+    .mc-tally-reel { display: inline-flex; align-items: center; justify-content: center; height: 16px; overflow: hidden; }
+    .mc-tally-digit { display: inline-block; }
+    .mc-tally-digit.slide-up { animation: mcDigitSlideUp 0.18s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .mc-tally-mute-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; border-radius: 999px; padding: 2px 7px; font-size: 11px; cursor: pointer; line-height: 1.25; }
+    .mc-tally-mute-btn:hover { background: rgba(132,204,22,0.16); border-color: rgba(132,204,22,0.42); color: #ecfccb; }
+    .mc-tally-mute-btn.muted { opacity: 0.65; }
+    #mc-model-popover.is-models-view .effort-analog-view { display: none; }
+    #mc-model-popover.is-models-view .effort-models-view { display: flex; }
+    #mc-effort-analog-track .thinking-tier-btn { display: inline-block; flex: 1; }
+    #mc-effort-analog-track #mc-effort-analog-thumb { left: 2px; }
+    #mc-effort-analog-track #mc-effort-analog-fill { width: 28px; }
     #mc-usage-ring-btn { position: relative; width: 32px; height: 32px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(15,22,17,0.72); border: 1px solid rgba(255,255,255,0.12); cursor: pointer; padding: 0; }
     #mc-usage-ring-btn svg { position: absolute; inset: 0; }
     #mc-usage-ring-fill { transition: stroke-dashoffset 0.4s ease, stroke 0.3s ease; }
     #mc-usage-ring-text { position: relative; font-size: 9px; font-weight: 700; color: #f1f5f9; font-family: var(--font-mono); }
     .mc-research-proof { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(132,204,22,0.18); display: flex; flex-direction: column; gap: 6px; }
+    .mc-proof-query { font-size: 11px; color: #86efac; opacity: 0.9; }
     .mc-proof-links { display: flex; flex-wrap: wrap; gap: 5px; }
-    .mc-proof-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; background: rgba(132,204,22,0.10); border: 1px solid rgba(132,204,22,0.28); color: #bef264; font-size: 11px; cursor: pointer; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mc-proof-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: rgba(132,204,22,0.10); border: 1px solid rgba(132,204,22,0.28); color: #bef264; font-size: 11px; cursor: pointer; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mc-proof-chip:hover { background: rgba(132,204,22,0.22); }
     .mc-proof-photos { display: flex; flex-wrap: wrap; gap: 6px; }
-    .mc-proof-thumb { width: 58px; height: 42px; border-radius: 6px; object-fit: cover; border: 1px solid rgba(132,204,22,0.4); cursor: pointer; }
+    .mc-proof-thumb { width: 62px; height: 44px; border-radius: 7px; object-fit: cover; border: 1px solid rgba(132,204,22,0.4); cursor: pointer; animation: mcPopIn 0.24s ease both; }
     .chat-item-mc-icon { width: 15px; height: 15px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
     .mc-circle-btn.recording {
       background: rgba(220, 38, 38, 0.28);
@@ -12351,18 +12363,7 @@
       border-color: rgba(132, 204, 22, 0.55);
       color: #f7fee7;
     }
-    .mc-effort-row { display: flex; flex-wrap: wrap; gap: 5px; }
-    .mc-effort-chip {
-      padding: 5px 8px;
-      border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(255,255,255,0.05);
-      color: #cbd5e1;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .mc-effort-chip.active { background: #5da130; border-color: #bef264; color: #051107; }
+    .mc-effort-chip { padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: #cbd5e1; font-size: 11px; font-weight: 600; cursor: pointer; }
     .mc-send-circle {
       width: 34px;
       height: 34px;
@@ -12908,7 +12909,7 @@
             <span>Incognito</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.4.0">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.4.1">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -13138,16 +13139,36 @@
                   <button class="mc-send-circle" id="mc-send-btn" type="button" title="Build in Minecraft">
                     <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
                   </button>
-                  <div class="mc-model-popover" id="mc-model-popover" role="dialog" aria-label="Minecraft Model &amp; Effort">
-                    <div style="font-size:11px;font-weight:700;color:#bef264;">Builder Models (Active API)</div>
-                    <div id="mc-pop-models" style="display:flex;flex-direction:column;gap:4px;"></div>
-                    <div style="font-size:11px;font-weight:700;color:#bef264;margin-top:4px;">Thinking Effort</div>
-                    <div class="mc-effort-row" id="mc-effort-row">
-                      <button type="button" class="mc-effort-chip active" data-effort="low">Light</button>
-                      <button type="button" class="mc-effort-chip" data-effort="medium">Medium</button>
-                      <button type="button" class="mc-effort-chip" data-effort="high">High</button>
-                      <button type="button" class="mc-effort-chip" data-effort="extra">Extra</button>
-                      <button type="button" class="mc-effort-chip" data-effort="ultra">Ultra</button>
+                  <div class="mc-model-popover" id="mc-model-popover" role="dialog" aria-label="Select effort and model" style="width:302px;">
+                    <div class="effort-analog-view" id="mc-effort-analog-view">
+                      <button class="effort-reset-btn" id="mc-effort-reset-btn" type="button" title="Reset effort to Light" aria-label="Reset effort">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
+                      </button>
+                      <div class="effort-level-title" id="mc-effort-level-title">Light</div>
+                      <button class="effort-model-pill-btn" id="mc-effort-model-pill-btn" type="button" title="Choose Builder AI model">
+                        <span id="mc-effort-active-model-name">Gemini 3.5 Flash-Lite</span>
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                      </button>
+                      <div class="effort-analog-track is-light-min" id="mc-effort-analog-track" role="slider" tabindex="0" aria-label="Select effort" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0">
+                        <div class="effort-analog-fill" id="mc-effort-analog-fill"><div class="effort-rainbow-dots" aria-hidden="true"></div></div>
+                        <div class="effort-analog-stops" id="mc-effort-row" role="group" aria-label="Select effort">
+                          <button class="thinking-tier-btn active" type="button" data-effort="low" aria-label="Light">Light</button>
+                          <button class="thinking-tier-btn" type="button" data-effort="medium" aria-label="Medium">Medium</button>
+                          <button class="thinking-tier-btn" type="button" data-effort="high" aria-label="High">High</button>
+                          <button class="thinking-tier-btn" type="button" data-effort="extra" aria-label="Extra High">Extra</button>
+                          <button class="thinking-tier-btn" type="button" data-effort="ultra" aria-label="Ultra">Ultra</button>
+                        </div>
+                        <div class="effort-analog-thumb" id="mc-effort-analog-thumb"></div>
+                      </div>
+                    </div>
+                    <div class="effort-models-view" id="mc-effort-models-view">
+                      <div class="effort-models-header">
+                        <div class="effort-models-header-left">
+                          <button class="effort-back-btn" id="mc-effort-models-back-btn" type="button" title="Back to Select effort"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+                          <div class="pop-section-label" style="margin:0;text-transform:none;font-size:13px;letter-spacing:0;">Builder model</div>
+                        </div>
+                      </div>
+                      <div id="mc-pop-models" style="display:flex;flex-direction:column;gap:4px;"></div>
                     </div>
                   </div>
                   <div class="mc-model-popover" id="mc-mic-popover" role="dialog" aria-label="Select Inserted Microphone" style="width:270px;">
@@ -14757,7 +14778,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.4.0</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.4.1</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -14765,10 +14786,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief Builder · Master Architect Engine, Green/White Aura, Attachments &amp; History
+              Brief Builder · Fixed Auto-Pair, 120+ File Logos, Analog Effort &amp; Tally Counter
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.4.0</strong>
+              <strong>v2.4.1</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -14807,12 +14828,12 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.4.0</span>
+              <span id="news-col-ver-label">What’s New in v2.4.1</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Master-Architect Multi-Pass Engine &amp; Locked Coordinates:</strong> Effort levels (Light to Ultra) run genuine multi-pass planning, shell engineering, real room furnishing, functional Soul Sand/Magma redstone elevators, curved parabolic arches &amp; spatial gap checks with locked world coordinates.</li>
-              <li><strong>Green &amp; White Particle Desktop Aura + Live Search Proof:</strong> Glowing green &amp; white screen-edge particles activate whenever Brief Builder works, with clickable web sources and reference photos visible right in the Build Steps card.</li>
-              <li><strong>Full `+` Attachments Menu, Top-Right Usage Ring &amp; Sidebar History:</strong> Attach photos, screenshots, folders &amp; drives straight into Builder, track real quota on the top-right ring, and reopen saved Minecraft builds from Recents &amp; Projects with the Minecraft logo.</li>
+              <li><strong>Reliable Bedrock &amp; Pocket Auto-Connect + Multi-Site Web Search:</strong> Fixes OreUI chat focus timing &amp; Unicode typing fallback so `/connect` pastes reliably; queries diverse web sites &amp; clean exterior photos (no archive document scans).</li>
+              <li><strong>120+ Tech/File Logos, Animated Photo Previews &amp; Strongest Tier Models:</strong> Shows animated photo cards &amp; crisp file/ZIP/APK/code logos inside Minecraft Builder and feeds photos straight into <strong>Gemini 4 Neon</strong>, <strong>Claude Opus 5.5</strong> &amp; <strong>GPT-6.2 Sol</strong>.</li>
+              <li><strong>Regular-Chat Analog Effort Slider &amp; Sound Tally Counter:</strong> Brings Brief's morphing analog effort slider into Builder plus an animated mechanical slide-up tally counter with catch-up spin sound and Mute toggle.</li>
             </ul>
           </div>
         </div>
@@ -25866,8 +25887,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.4.0';
-      const BRIEF_BUILD_NUMBER = 271;
+      const BRIEF_NEWS_VERSION = '2.4.1';
+      const BRIEF_BUILD_NUMBER = 272;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -26033,7 +26054,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.0', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.1', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -32611,26 +32632,33 @@
         const MC_MODELS = {
           gemini: [
             { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' },
-            { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen' }
+            { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen' },
+            { id: 'gemini-4-neon', label: 'Gemini 4 Neon' }
           ],
           anthropic: [
             { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' },
-            { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' }
+            { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
+            { id: 'claude-opus-5-5', label: 'Claude Opus 5.5' }
           ],
           openai: [
             { id: 'gpt-6-luna', label: 'GPT-6 Luna' },
-            { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra' }
+            { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra' },
+            { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol' }
           ],
           openrouter: [
             { id: 'google/gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' },
             { id: 'google/gemini-4-hydrogen', label: 'Gemini 4 Hydrogen' },
+            { id: 'google/gemini-4-neon', label: 'Gemini 4 Neon' },
             { id: 'anthropic/claude-haiku-5-5', label: 'Claude Haiku 5.5' },
             { id: 'anthropic/claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
+            { id: 'anthropic/claude-opus-5-5', label: 'Claude Opus 5.5' },
             { id: 'openai/gpt-6-luna', label: 'GPT-6 Luna' },
-            { id: 'openai/gpt-6.1-terra', label: 'GPT-6.1 Terra' }
+            { id: 'openai/gpt-6.1-terra', label: 'GPT-6.1 Terra' },
+            { id: 'openai/gpt-6.2-sol', label: 'GPT-6.2 Sol' }
           ]
         };
-        const EFFORT_LABELS = { low: 'Light', medium: 'Medium', high: 'High', extra: 'Extra', ultra: 'Ultra' };
+        const EFFORT_LABELS = { low: 'Light', medium: 'Medium', high: 'High', extra: 'Extra High', ultra: 'Ultra' };
+        const EFFORT_ORDER = ['low', 'medium', 'high', 'extra', 'ultra'];
         const BLUEPRINT_IDEAS = [
           'Create a working redstone rail transit system spanning 1,000 blocks with powered rails, glass canopy, lighting, and 3 named stations: Bedrock Plains, Redstone Land, and The End terminus, with a minecart at Bedrock Plains.',
           'Build a grand medieval stone-brick castle with 4 corner towers, glass dome hall, oak timber courtyard, redstone entrance lighting, and welcome sign.',
@@ -32651,7 +32679,11 @@
           micActive: false,
           awaitingAndroidVoice: false,
           ideaIdx: 0,
-          buildTimerId: 0
+          buildTimerId: 0,
+          tallySpinId: 0,
+          tallySecs: 0,
+          tallyMuted: localStorage.getItem('brief.mc.tallyMuted') === '1',
+          tallyAudioCtx: null
         };
         let mcAnalyser = null;
 
@@ -32659,13 +32691,14 @@
           let s = String(prompt || '').replace(/\s+/g, ' ').trim();
           if (!s) return '3D build';
           s = s
+            .replace(/^(?:(?:please|can\s+you|could\s+you|i\s+want\s+(?:you\s+)?to|if\s+you\s+want\s+to\s+(?:put|make|build|do)|make\s+sure(?:\s+that)?(?:\s+he|\s+it)?|you\s+need\s+to|okay|alright|so|now|hey|brief)[,\s]+)+/gi, '')
             .replace(/\b(?:open|launch|start|use|pair|with|via|on)\s+(?:the\s+)?(?:official|vanilla|curs(?:e|er|or)\s*forge|lunar(?:\s+client)?|modrinth(?:\s+app)?|prism(?:\s*launcher)?|dawn|feather(?:\s+launcher)?|badlion(?:\s+client)?|multi\s*mc|at\s*launcher|tlauncher|minecraft(?:\s+(?:java|bedrock|pocket))?)\s*(?:launcher|client|edition|profile|library|called|named)?(?:\s+["']?[A-Za-z0-9 _-]{2,20}["']?)?\b/gi, ' ')
             .replace(/\b(?:i\s+)?(?:opened|created|made|started)\s+(?:a\s+)?new\s+(?:flat\s+|creative\s+|survival\s+)?world\b[^.!;?\n]*/gi, ' ')
             .replace(/\b(?:in|into|inside)\s+(?:a\s+|my\s+)?new\s+(?:flat\s+|creative\s+|survival\s+)?world(?:\s+(?:called|named)\s+["']?[A-Za-z0-9 _-]{2,28}["']?)?\b/gi, ' ')
             .replace(/\s+/g, ' ').trim();
-          const m = s.match(/\b(?:build|create|make|generate|construct|design|replicate|spawn|erect)\s+(?:me\s+)?(?:a\s+|an\s+|the\s+)?(.+)/i);
+          const m = s.match(/\b(?:build|create|make(?!\s+(?:sure|it|them)\b)|generate|construct|design|replicate|spawn|erect)\s+(?:me\s+)?(?:a\s+|an\s+|the\s+)?(.+)/i);
           if (m && m[1]) s = m[1].trim();
-          const cut = s.search(/\b(?:with|featuring|including|that\s+has|which\s+has|and\s+(?:then|put|add|make|place)|right\s+here|in\s+minecraft)\b|[,.;!?]/i);
+          const cut = s.search(/\b(?:with|featuring|including|that\s+has|which\s+has|and\s+(?:then|put|add|make|place)|right\s+(?:here|now)|in\s+minecraft)\b|[,.;!?]/i);
           if (cut > 2) s = s.slice(0, cut).trim();
           s = s.replace(/^[\s,.;:!?]*(?:(?:and|then|a|an|the|for\s+me)\s+)+/gi, '').replace(/^[\s,.;:!?]+|[\s,.;:!?]+$/g, '');
           return s ? s.split(/\s+/).slice(0, 5).join(' ') : '3D build';
@@ -32678,16 +32711,20 @@
             if (Array.isArray(copy.attachments)) {
               copy.attachments = copy.attachments.map((a) => ({
                 name: a.name || 'Attachment',
-                mimeType: a.mimeType || a.mime || '',
+                kind: a.kind || '',
+                mime: a.mime || a.mimeType || '',
+                size: Number(a.size) || 0,
                 path: a.path || '',
-                dataUrl: (a.dataUrl && a.dataUrl.length < 70000) ? a.dataUrl : ''
+                base64: (a.base64 && a.base64.length < 90000) ? a.base64 : '',
+                dataUrl: (a.dataUrl && a.dataUrl.length < 90000) ? a.dataUrl : ''
               }));
             }
             if (copy.research && Array.isArray(copy.research.photoPreviews)) {
               copy.research = Object.assign({}, copy.research, {
-                photoPreviews: copy.research.photoPreviews.slice(0, 3).map((p) => ({
+                query: copy.research.query || '',
+                photoPreviews: copy.research.photoPreviews.slice(0, 4).map((p) => ({
                   url: p.url || '',
-                  dataUrl: (p.dataUrl && p.dataUrl.length < 70000) ? p.dataUrl : ''
+                  dataUrl: (p.dataUrl && p.dataUrl.length < 90000) ? p.dataUrl : ''
                 }))
               });
             }
@@ -32739,29 +32776,50 @@
           const strip = $('mc-attachments-strip');
           if (!strip) return;
           strip.innerHTML = '';
-          if (!Mc.attachments.length) {
-            strip.style.display = 'none';
-            return;
-          }
+          if (!Mc.attachments.length) { strip.style.display = 'none'; return; }
           strip.style.display = 'flex';
           Mc.attachments.forEach((att, idx) => {
-            const chip = document.createElement('div');
-            chip.className = 'mc-att-chip';
-            const thumbSrc = att.dataUrl || (att.base64 && att.mimeType ? ('data:' + att.mimeType + ';base64,' + att.base64) : '');
+            const thumbSrc = getAttachmentImageSrc(att);
             if (thumbSrc && thumbSrc.startsWith('data:image/')) {
+              const card = document.createElement('div');
+              card.className = 'attach-photo-card';
+              card.title = att.name || 'Reference photo';
               const im = document.createElement('img');
               im.src = thumbSrc;
               im.alt = att.name || 'photo';
-              chip.appendChild(im);
+              im.addEventListener('click', () => { if (typeof openLightbox === 'function') openLightbox(thumbSrc, att.name || 'Reference photo'); });
+              const rm = document.createElement('button');
+              rm.type = 'button';
+              rm.className = 'attach-photo-remove';
+              rm.title = 'Remove';
+              rm.textContent = '✕';
+              rm.addEventListener('click', (e) => { e.stopPropagation(); Mc.attachments.splice(idx, 1); renderMcAttachments(); });
+              card.appendChild(im);
+              card.appendChild(rm);
+              strip.appendChild(card);
+              return;
             }
+            const chip = document.createElement('div');
+            chip.className = 'attach-chip';
+            const logo = fileLogoForPath(att.path || att.name || '');
+            const ico = document.createElement('span');
+            ico.className = 'chip-icon';
+            ico.innerHTML = techLogoSvg(att.kind === 'folder' ? 'folder' : logo.kind, 14);
             const lbl = document.createElement('span');
+            lbl.className = 'chip-name';
             lbl.textContent = att.name || 'Attachment';
+            const meta = document.createElement('span');
+            meta.className = 'chip-meta';
+            meta.textContent = att.size ? formatBytes(att.size) : logo.label;
             const rm = document.createElement('button');
             rm.type = 'button';
+            rm.className = 'chip-remove';
             rm.title = 'Remove';
             rm.textContent = '✕';
             rm.addEventListener('click', () => { Mc.attachments.splice(idx, 1); renderMcAttachments(); });
+            chip.appendChild(ico);
             chip.appendChild(lbl);
+            chip.appendChild(meta);
             chip.appendChild(rm);
             strip.appendChild(chip);
           });
@@ -32814,23 +32872,96 @@
           return rem ? (m + 'm ' + rem + 's') : (m + 'm');
         }
 
-        function stopMcBuildTimer() {
-          if (Mc.buildTimerId) {
-            clearInterval(Mc.buildTimerId);
-            Mc.buildTimerId = 0;
+        function playMcTallyClick(fast) {
+          if (Mc.tallyMuted) return;
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            if (!Mc.tallyAudioCtx) Mc.tallyAudioCtx = new AC();
+            if (Mc.tallyAudioCtx.state === 'suspended') Mc.tallyAudioCtx.resume().catch(() => {});
+            const t = Mc.tallyAudioCtx.currentTime;
+            const osc = Mc.tallyAudioCtx.createOscillator();
+            const gain = Mc.tallyAudioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(fast ? 1120 : 880, t);
+            osc.frequency.exponentialRampToValueAtTime(fast ? 420 : 280, t + 0.024);
+            gain.gain.setValueAtTime(fast ? 0.045 : 0.06, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.026);
+            osc.connect(gain);
+            gain.connect(Mc.tallyAudioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.028);
+          } catch (_) {}
+        }
+
+        function formatTallyMMSS(sec) {
+          const s = Math.max(0, Math.floor(sec || 0));
+          return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+        }
+
+        function updateMcTallyDom(sec, fast) {
+          const feed = $('mc-chat-feed');
+          const el = feed ? feed.querySelector('.mc-active-tally') : null;
+          if (!el) return;
+          const str = formatTallyMMSS(sec);
+          const digits = el.querySelectorAll('.mc-tally-digit');
+          let changed = false;
+          digits.forEach((d, idx) => {
+            const ch = str[idx] || '0';
+            if (d.textContent !== ch) {
+              d.textContent = ch;
+              if (ch !== ':') {
+                d.classList.remove('slide-up');
+                void d.offsetWidth;
+                d.classList.add('slide-up');
+                changed = true;
+              }
+            }
+          });
+          if (changed) playMcTallyClick(fast);
+        }
+
+        function spinMcTallyTo(targetSec) {
+          if (Mc.tallySpinId) { clearInterval(Mc.tallySpinId); Mc.tallySpinId = 0; }
+          const target = Math.max(0, Math.floor(targetSec || 0));
+          if (target <= Mc.tallySecs) {
+            Mc.tallySecs = target;
+            updateMcTallyDom(target, false);
+            return;
           }
+          Mc.tallySpinId = setInterval(() => {
+            Mc.tallySecs += Math.max(1, Math.ceil((target - Mc.tallySecs) / 9));
+            if (Mc.tallySecs >= target) {
+              Mc.tallySecs = target;
+              updateMcTallyDom(Mc.tallySecs, true);
+              clearInterval(Mc.tallySpinId);
+              Mc.tallySpinId = 0;
+              return;
+            }
+            updateMcTallyDom(Mc.tallySecs, true);
+          }, 48);
+        }
+
+        function stopMcBuildTimer() {
+          if (Mc.buildTimerId) { clearInterval(Mc.buildTimerId); Mc.buildTimerId = 0; }
+          if (Mc.tallySpinId) { clearInterval(Mc.tallySpinId); Mc.tallySpinId = 0; }
         }
 
         function startMcBuildTimer() {
           stopMcBuildTimer();
+          Mc.tallySecs = 0;
           Mc.buildTimerId = setInterval(() => {
             const msg = [...Mc.messages].reverse().find((m) => m.role === 'steps');
             if (!msg || !msg.active) { stopMcBuildTimer(); return; }
             const feed = $('mc-chat-feed');
             if (!feed) { stopMcBuildTimer(); return; }
-            const totalEl = feed.querySelector('.mc-active-steps-total');
+            const realSec = Math.max(0, Math.floor((Date.now() - msg.startedAt) / 1000));
+            if (realSec > Mc.tallySecs + 2) spinMcTallyTo(realSec);
+            else if (!Mc.tallySpinId && realSec !== Mc.tallySecs) {
+              Mc.tallySecs = realSec;
+              updateMcTallyDom(realSec, false);
+            }
             const subEl = feed.querySelector('.mc-active-ticker-time');
-            if (totalEl) totalEl.textContent = 'Building for ' + fmtSecs((Date.now() - msg.startedAt) / 1000) + ' ›';
             if (subEl) subEl.textContent = fmtSecs((Date.now() - (msg.stepStartedAt || msg.startedAt)) / 1000) + ' ›';
           }, 1000);
         }
@@ -32910,6 +33041,35 @@
           }
         }
 
+        function renderMcEffortAnalogUI(ratioOverride) {
+          const idx = Math.max(0, EFFORT_ORDER.indexOf(Mc.effort));
+          const ratio = typeof ratioOverride === 'number' ? Math.max(0, Math.min(1, ratioOverride)) : (idx / (EFFORT_ORDER.length - 1));
+          const title = $('mc-effort-level-title');
+          if (title) title.textContent = EFFORT_LABELS[Mc.effort] || 'Light';
+          const sel = $('mc-model-select');
+          const opt = sel && sel.options[sel.selectedIndex];
+          const actName = $('mc-effort-active-model-name');
+          if (actName) actName.textContent = opt ? opt.textContent : 'Gemini 3.5 Flash-Lite';
+          const track = $('mc-effort-analog-track');
+          const fill = $('mc-effort-analog-fill');
+          const thumb = $('mc-effort-analog-thumb');
+          if (thumb) thumb.style.left = 'calc(2px + ' + ratio + ' * (100% - 28px))';
+          if (fill) fill.style.width = 'calc(28px + ' + ratio + ' * (100% - 28px))';
+          if (track) {
+            track.classList.toggle('is-light-min', ratio < 0.05);
+            track.setAttribute('aria-valuenow', String(idx));
+          }
+          if ($('mc-effort-row')) {
+            $('mc-effort-row').querySelectorAll('[data-effort]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-effort') === Mc.effort));
+          }
+        }
+
+        function setMcEffortTier(tier) {
+          Mc.effort = EFFORT_ORDER.includes(tier) ? tier : 'low';
+          renderMcEffortAnalogUI();
+          syncModelEffortPill();
+        }
+
         function syncModelEffortPill() {
           const sel = $('mc-model-select');
           const lbl = $('mc-model-effort-label');
@@ -32917,6 +33077,7 @@
           const opt = sel.options[sel.selectedIndex];
           const mLabel = opt ? opt.textContent : 'Gemini 3.5 Flash-Lite';
           lbl.textContent = mLabel + ' · ' + (EFFORT_LABELS[Mc.effort] || 'Light');
+          renderMcEffortAnalogUI();
         }
 
         function refreshModelsDropdown(serverAllowed) {
@@ -32945,7 +33106,7 @@
               sel.value = m.id;
               popList.querySelectorAll('.mc-pop-item').forEach((x) => x.classList.toggle('active', x === btn));
               syncModelEffortPill();
-              $('mc-model-popover').classList.remove('open');
+              $('mc-model-popover').classList.remove('is-models-view', 'open');
             });
             popList.appendChild(btn);
           });
@@ -32987,7 +33148,9 @@
             msg.finishedAt = Date.now();
             msg.steps.forEach((s) => { if (s.status === 'running') s.status = 'failed'; });
             stopMcBuildTimer();
+            const endSec = Math.max(Mc.tallySecs, Math.round((msg.finishedAt - (msg.startedAt || msg.finishedAt)) / 1000));
             renderMcMessages();
+            spinMcTallyTo(endSec);
             return;
           }
           if (idx >= 0) {
@@ -33003,7 +33166,9 @@
               else s.status = 'pending';
             });
           }
+          const targetSec = Math.max(Mc.tallySecs, Math.round(((msg.finishedAt || Date.now()) - (msg.startedAt || Date.now())) / 1000));
           renderMcMessages();
+          if (targetSec > Mc.tallySecs) spinMcTallyTo(targetSec);
         }
 
         function renderMcMessages() {
@@ -33046,22 +33211,53 @@
               const endTs = m.active ? Date.now() : (m.finishedAt || m.startedAt || Date.now());
               const elapsedSec = Math.max(0, Math.round((endTs - (m.startedAt || Date.now())) / 1000));
               const hasFail = m.steps.some((s) => s.status === 'failed');
-              const headerText = m.active
-                ? ('Building for ' + fmtSecs(elapsedSec) + ' ›')
-                : (hasFail ? ('Stopped after ' + fmtSecs(elapsedSec) + ' ›') : ('Built in ' + fmtSecs(elapsedSec) + ' ›'));
-
+              const headRow = document.createElement('div');
+              headRow.className = 'mc-steps-head-row';
               const toggleBtn = document.createElement('button');
               toggleBtn.type = 'button';
-              toggleBtn.className = 'mc-steps-toggle' + ((m.active || isLastSteps) ? ' mc-active-steps-total' : '');
-              toggleBtn.textContent = headerText;
+              toggleBtn.className = 'mc-steps-toggle';
+              toggleBtn.textContent = (m.active ? 'Building' : (hasFail ? 'Stopped' : 'Built')) + ' ›';
+
+              const showSec = isLastSteps ? Math.min(elapsedSec, Mc.tallySecs || elapsedSec) : elapsedSec;
+              const tallyEl = document.createElement('button');
+              tallyEl.type = 'button';
+              tallyEl.className = 'mc-tally-counter' + (isLastSteps ? ' mc-active-tally' : '');
+              tallyEl.title = 'Mechanical Tally Counter';
+              formatTallyMMSS(showSec).split('').forEach((ch) => {
+                const reel = document.createElement('span');
+                reel.className = 'mc-tally-reel';
+                const d = document.createElement('span');
+                d.className = 'mc-tally-digit';
+                d.textContent = ch;
+                reel.appendChild(d);
+                tallyEl.appendChild(reel);
+              });
+
+              const muteBtn = document.createElement('button');
+              muteBtn.type = 'button';
+              muteBtn.className = 'mc-tally-mute-btn' + (Mc.tallyMuted ? ' muted' : '');
+              muteBtn.title = Mc.tallyMuted ? 'Unmute tally sound' : 'Mute tally sound';
+              muteBtn.textContent = Mc.tallyMuted ? '🔇' : '🔊';
+              muteBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                Mc.tallyMuted = !Mc.tallyMuted;
+                try { localStorage.setItem('brief.mc.tallyMuted', Mc.tallyMuted ? '1' : '0'); } catch (_) {}
+                document.querySelectorAll('.mc-tally-mute-btn').forEach((b) => {
+                  b.classList.toggle('muted', Mc.tallyMuted);
+                  b.textContent = Mc.tallyMuted ? '🔇' : '🔊';
+                  b.title = Mc.tallyMuted ? 'Unmute tally sound' : 'Mute tally sound';
+                });
+              });
 
               const card = document.createElement('div');
               card.className = 'mc-steps-card' + (m.collapsed ? ' collapsed' : '');
-              toggleBtn.addEventListener('click', () => {
-                m.collapsed = !m.collapsed;
-                card.classList.toggle('collapsed', !!m.collapsed);
-              });
-              wrap.appendChild(toggleBtn);
+              const flipCard = () => { m.collapsed = !m.collapsed; card.classList.toggle('collapsed', !!m.collapsed); };
+              toggleBtn.addEventListener('click', flipCard);
+              tallyEl.addEventListener('click', flipCard);
+              headRow.appendChild(toggleBtn);
+              headRow.appendChild(tallyEl);
+              headRow.appendChild(muteBtn);
+              wrap.appendChild(headRow);
 
               const listEl = document.createElement('div');
               listEl.className = 'mc-steps-list';
@@ -33087,16 +33283,25 @@
               if (m.research && ((m.research.sources && m.research.sources.length) || (m.research.photoPreviews && m.research.photoPreviews.length))) {
                 const proof = document.createElement('div');
                 proof.className = 'mc-research-proof';
+                if (m.research.query) {
+                  const qLine = document.createElement('div');
+                  qLine.className = 'mc-proof-query';
+                  qLine.textContent = 'Searched web for: "' + m.research.query + '"';
+                  proof.appendChild(qLine);
+                }
                 if (m.research.sources && m.research.sources.length) {
                   const sRow = document.createElement('div');
                   sRow.className = 'mc-proof-links';
-                  m.research.sources.slice(0, 5).forEach((src) => {
+                  m.research.sources.slice(0, 6).forEach((src) => {
                     if (!src || !src.url) return;
                     const pill = document.createElement('button');
                     pill.type = 'button';
                     pill.className = 'mc-proof-chip';
                     pill.title = src.url;
-                    pill.textContent = '🌐 ' + (src.domain || src.title || 'Source');
+                    const dom = String(src.domain || '').toLowerCase();
+                    const iconKind = dom.includes('youtube') ? 'youtube' : (dom.includes('github') ? 'github' : 'browser');
+                    const lblTxt = (src.title ? src.title.slice(0, 24) + ' · ' : '') + (src.domain || 'Source');
+                    pill.innerHTML = techLogoSvg(iconKind, 12) + '<span>' + escapeHtml(lblTxt) + '</span>';
                     pill.addEventListener('click', () => { if (api && api.openExternal) api.openExternal(src.url); });
                     sRow.appendChild(pill);
                   });
@@ -33112,7 +33317,10 @@
                     im.src = ph.dataUrl;
                     im.alt = 'Web reference photo';
                     im.title = ph.url || 'Studied web reference photo';
-                    im.addEventListener('click', () => { if (ph.url && api && api.openExternal) api.openExternal(ph.url); });
+                    im.addEventListener('click', () => {
+                      if (typeof openLightbox === 'function') openLightbox(ph.dataUrl, ph.url || 'Web reference photo');
+                      else if (ph.url && api && api.openExternal) api.openExternal(ph.url);
+                    });
                     pRow.appendChild(im);
                   });
                   proof.appendChild(pRow);
@@ -33144,17 +33352,24 @@
               const row = document.createElement('div');
               row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;';
               m.attachments.forEach((a) => {
-                if (a && a.dataUrl && a.dataUrl.startsWith('data:image/')) {
+                const src = getAttachmentImageSrc(a);
+                if (src && src.startsWith('data:image/')) {
+                  const card = document.createElement('div');
+                  card.className = 'msg-photo-card';
                   const im = document.createElement('img');
-                  im.src = a.dataUrl;
+                  im.src = src;
                   im.alt = a.name || 'photo';
-                  im.style.cssText = 'width:54px;height:40px;object-fit:cover;border-radius:6px;border:1px solid rgba(190,242,100,0.45);';
-                  row.appendChild(im);
+                  card.appendChild(im);
+                  card.addEventListener('click', () => { if (typeof openLightbox === 'function') openLightbox(src, a.name || 'Reference photo'); });
+                  row.appendChild(card);
                 } else if (a && a.name) {
-                  const tag = document.createElement('span');
-                  tag.style.cssText = 'font-size:11px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,0.1);';
-                  tag.textContent = '📎 ' + a.name;
-                  row.appendChild(tag);
+                  const chip = document.createElement('div');
+                  chip.className = 'attach-chip';
+                  const logo = fileLogoForPath(a.path || a.name || '');
+                  chip.innerHTML = '<span class="chip-icon">' + techLogoSvg(a.kind === 'folder' ? 'folder' : logo.kind, 14) + '</span>' +
+                    '<span class="chip-name">' + escapeHtml(a.name) + '</span>' +
+                    '<span class="chip-meta">' + escapeHtml(a.size ? formatBytes(a.size) : logo.label) + '</span>';
+                  row.appendChild(chip);
                 }
               });
               b.appendChild(row);
@@ -33630,15 +33845,60 @@
         $('mc-model-effort-btn').addEventListener('click', (e) => {
           e.stopPropagation();
           $('mc-mic-popover').classList.remove('open');
-          $('mc-model-popover').classList.toggle('open');
+          const pop = $('mc-model-popover');
+          pop.classList.remove('is-models-view');
+          renderMcEffortAnalogUI();
+          pop.classList.toggle('open');
         });
-        $('mc-effort-row').addEventListener('click', (e) => {
-          const chip = e.target.closest('[data-effort]');
-          if (!chip) return;
-          Mc.effort = chip.getAttribute('data-effort') || 'low';
-          $('mc-effort-row').querySelectorAll('.mc-effort-chip').forEach((c) => c.classList.toggle('active', c === chip));
-          syncModelEffortPill();
+        $('mc-effort-model-pill-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          $('mc-model-popover').classList.add('is-models-view');
         });
+        $('mc-effort-models-back-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          $('mc-model-popover').classList.remove('is-models-view');
+        });
+        $('mc-effort-reset-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          setMcEffortTier('low');
+        });
+        (() => {
+          const track = $('mc-effort-analog-track');
+          if (!track) return;
+          let dragging = false, moved = false, startX = 0;
+          const ratioAt = (cx) => {
+            const r = track.getBoundingClientRect();
+            const span = Math.max(1, r.width - 28);
+            return Math.max(0, Math.min(1, (cx - (r.left + 14)) / span));
+          };
+          const tierAt = (ratio) => EFFORT_ORDER[Math.max(0, Math.min(4, Math.round(ratio * 4)))];
+          track.addEventListener('pointerdown', (e) => {
+            dragging = true; moved = false; startX = e.clientX;
+            track.setPointerCapture(e.pointerId);
+            const ratio = ratioAt(e.clientX);
+            Mc.effort = tierAt(ratio);
+            renderMcEffortAnalogUI(ratio);
+          });
+          track.addEventListener('pointermove', (e) => {
+            if (!dragging) return;
+            if (Math.abs(e.clientX - startX) > 4) moved = true;
+            const ratio = ratioAt(e.clientX);
+            Mc.effort = tierAt(ratio);
+            renderMcEffortAnalogUI(ratio);
+          });
+          track.addEventListener('pointerup', (e) => {
+            if (!dragging) return;
+            dragging = false;
+            const stop = !moved && e.target.closest ? e.target.closest('[data-effort]') : null;
+            setMcEffortTier(stop ? stop.getAttribute('data-effort') : tierAt(ratioAt(e.clientX)));
+          });
+          track.addEventListener('pointercancel', () => { dragging = false; renderMcEffortAnalogUI(); });
+          track.addEventListener('keydown', (e) => {
+            const cur = Math.max(0, EFFORT_ORDER.indexOf(Mc.effort));
+            if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); setMcEffortTier(EFFORT_ORDER[Math.min(4, cur + 1)]); }
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); setMcEffortTier(EFFORT_ORDER[Math.max(0, cur - 1)]); }
+          });
+        })();
         $('mc-mic-btn').addEventListener('click', startMcVoiceMemo);
         $('mc-stop-btn').addEventListener('click', () => { if (mcApi && mcApi.stop) mcApi.stop(); });
         $('mc-send-btn').addEventListener('click', sendBuildPrompt);

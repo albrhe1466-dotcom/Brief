@@ -1,36 +1,36 @@
 {
-  "version": "2.4.0",
-  "build": 271,
+  "version": "2.4.1",
+  "build": 272,
   "releasedAt": "2026-12-14",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.0/Brief-Android-v2.4.0.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.0/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.0/Brief-Linux-x64.deb",
-  "headline": "Brief v2.4.0 · Master Architect Engine, Green/White Aura, Attachments & History",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.1/Brief-Android-v2.4.1.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.1/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.1/Brief-Linux-x64.deb",
+  "headline": "Brief v2.4.1 · Mechanical Tally Counter, Analog Effort Slider, Flagship Models & Real Multi-Site Search",
   "bullets": [
-    "Master-Architect Multi-Pass Engine & Locked Coordinates: Effort levels (Light to Ultra) run genuine multi-pass planning, shell engineering, interior furnishing, real Soul Sand/Magma redstone elevators, parabolic arches & spatial gap checks with locked world origin coordinates and patient pacing.",
-    "Green & White Particle Desktop Aura + Live Search Proof: Glowing green & white screen-edge particles activate whenever Brief Builder works, with clickable web sources and reference photos displayed right in Build Steps.",
-    "Full + Attachments Menu, Top-Right Usage Ring & Sidebar History: Attach photos, screenshots, folders & drives directly into Builder, track real quota on the top-right ring, and reopen saved builds from Recents & Projects with the Minecraft logo."
+    "Reliable Bedrock/Pocket Auto-Pair & True Multi-Site Research: Fixes chat auto-connect via OreUI input focusing and Unicode typing fallback; upgrades live search to prioritize non-Wikipedia tutorials & exterior photos while filtering archive document scans.",
+    "120+ File Logos, Photo Pop-In Previews & Morphing Analog Effort Slider: Restores full photo thumbnail previews and 120+ file-type icons inside Builder composer & user bubbles, alongside the regular-chat morphing effort slider and Gemini 4 Neon, Claude Opus 5.5 & GPT-6.2 Sol.",
+    "Animated Mechanical Slide-Up Tally Counter: Replaces static build timers with a mechanical sliding MM:SS tally reel, subtle click audio, fast catch-up spin on step transitions & mute toggle."
   ],
   "photos": [
     {
       "src": "assets/news-v237-mc-autopair.svg",
-      "tag": "v2.4.0",
-      "title": "Master Architect & Green/White Edge Aura",
-      "caption": "Locked coordinates, real furnished interiors, functional redstone elevators & glowing edge particles."
+      "tag": "v2.4.1",
+      "title": "Tally Counter, Analog Effort & Flagship Models",
+      "caption": "Mechanical slide-up MM:SS reel, morphing Analog Effort Slider, Gemini 4 Neon, Opus 5.5 & GPT-6.2 Sol."
     },
     {
       "src": "assets/news-v236-mc-builder.svg",
       "tag": "Minecraft",
       "title": "Minecraft Builder · Java, Bedrock & Pocket",
-      "caption": "Real 1.0–26.4 datapacks & legacy commands, Bedrock Windows bridge & Android Pocket LAN."
+      "caption": "Reliable Bedrock/Pocket auto-connect, 1.0–26.4 datapacks & photo attachments with 120+ file logos."
     },
     {
       "src": "assets/news-v236-mc-spectrum.svg",
       "tag": "Tutorial + Photo",
-      "title": "How-To-Build Tutorials & Photo Study",
-      "caption": "Searches Minecraft build guides & reference photos directly into Brief 3D Architect."
+      "title": "Multi-Site Build Guides & Clean Photo Study",
+      "caption": "Real non-Wikipedia tutorials & exterior photos displayed with brand-icon pills & lightbox preview."
     }
   ]
 }

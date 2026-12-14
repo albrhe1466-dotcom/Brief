@@ -282,7 +282,7 @@ class MainActivity : AppCompatActivity() {
                     val isApprovedAppResource = uri.scheme == "https" && when {
                         host == "raw.githubusercontent.com" -> path.startsWith("/albrhe1466-dotcom/Brief/main/")
                         host == "albrhe1466-dotcom.github.io" -> path.startsWith("/Brief/")
-                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
+                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
                         host == "fonts.googleapis.com" || host == "fonts.gstatic.com" -> true
                         host == "www.google.com" || host.endsWith(".gstatic.com") -> true
                         else -> false
@@ -336,7 +336,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(rootContainer)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=271")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=272")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -706,12 +706,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.4.0"
+        val actualVersionName = pkgInfo?.versionName ?: "2.4.1"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 271
+            pkgInfo?.versionCode ?: 272
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -929,7 +929,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.0")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.1")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()
@@ -1830,7 +1830,7 @@ class MainActivity : AppCompatActivity() {
                                     "<!DOCTYPE html><html><body style='margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070a12;color:#f8fafc;font-family:sans-serif;'><div style='text-align:center;padding:28px;border-radius:20px;background:#111827;'><h2>Verification Failed</h2><p>Return to Brief and try again.</p></div></body></html>"
                                 } else {
                                     code = gotCode
-                                    """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Successfully logged into Brief v2.4.0!</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 80% 45% at 50% 0%,rgba(37,99,235,0.32),transparent 65%),#060913;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.card{width:100%;max-width:440px;padding:30px 22px;border-radius:26px;background:linear-gradient(180deg,rgba(16,23,41,.95),rgba(9,13,24,.98));border:1px solid rgba(148,163,184,.22);text-align:center;box-shadow:0 28px 72px rgba(0,0,0,.78)}.badge{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.16);border:2px solid #4ade80;display:flex;align-items:center;justify-content:center;font-size:28px;color:#4ade80}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 20px}.t{padding:11px 6px;border-radius:14px;background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.1);font-size:11px;font-weight:700;color:#cbd5e1}.pill{display:inline-block;padding:10px 18px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:13px;font-weight:700;text-decoration:none}</style></head><body><div class='card'><div class='badge'>✓</div><h1 style='margin:0 0 8px;font-size:23px;'>Successfully logged into Brief v2.4.0!</h1><p style='margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;'>Enjoy the fantastic, work-free, and subscription-free work for as long as you have quota in your API key.</p><div class='grid'><div class='t'>Brief Builder</div><div class='t'>Minecraft Control</div><div class='t'>Brief Vault</div></div><a class='pill' href='com.brief.desktop://oauth2callback?done=1'>Returning you to Brief…</a></div><script>setTimeout(function(){window.location.href='com.brief.desktop://oauth2callback?done=1';},180);</script></body></html>"""
+                                    """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Successfully logged into Brief v2.4.1!</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 80% 45% at 50% 0%,rgba(37,99,235,0.32),transparent 65%),#060913;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}.card{width:100%;max-width:440px;padding:30px 22px;border-radius:26px;background:linear-gradient(180deg,rgba(16,23,41,.95),rgba(9,13,24,.98));border:1px solid rgba(148,163,184,.22);text-align:center;box-shadow:0 28px 72px rgba(0,0,0,.78)}.badge{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;background:rgba(34,197,94,.16);border:2px solid #4ade80;display:flex;align-items:center;justify-content:center;font-size:28px;color:#4ade80}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 20px}.t{padding:11px 6px;border-radius:14px;background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.1);font-size:11px;font-weight:700;color:#cbd5e1}.pill{display:inline-block;padding:10px 18px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-size:13px;font-weight:700;text-decoration:none}</style></head><body><div class='card'><div class='badge'>✓</div><h1 style='margin:0 0 8px;font-size:23px;'>Successfully logged into Brief v2.4.1!</h1><p style='margin:0;font-size:14px;line-height:1.55;color:#cbd5e1;'>Enjoy the fantastic, work-free, and subscription-free work for as long as you have quota in your API key.</p><div class='grid'><div class='t'>Brief Builder</div><div class='t'>Minecraft Control</div><div class='t'>Brief Vault</div></div><a class='pill' href='com.brief.desktop://oauth2callback?done=1'>Returning you to Brief…</a></div><script>setTimeout(function(){window.location.href='com.brief.desktop://oauth2callback?done=1';},180);</script></body></html>"""
                                 }
                                 val bodyBytes = htmlBody.toByteArray(Charsets.UTF_8)
                                 val hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store, no-cache, must-revalidate\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Length: ${bodyBytes.size}\r\nConnection: close\r\n\r\n"
@@ -2745,7 +2745,7 @@ class MainActivity : AppCompatActivity() {
                                     JSONObject().put("phase", "launching").put("sent", 10).put("total", 100).put("failed", 0)
                                         .put("message", "Opening Minecraft Pocket Edition ($cmdText copied to clipboard)…")
                                 )
-                                for (w in 1..15) {
+                                for (w in 1..35) {
                                     if (minecraftBridge.isPaired() || !minecraftBridge.running.get()) break
                                     delay(1000L)
                                 }
@@ -2772,27 +2772,37 @@ class MainActivity : AppCompatActivity() {
                                 if (userAtts != null) {
                                     for (ai in 0 until userAtts.length()) {
                                         val ao = userAtts.optJSONObject(ai) ?: continue
-                                        val du = ao.optString("dataUrl").ifBlank { ao.optString("base64") }
+                                        val du = ao.optString("dataUrl").trim()
+                                        val b64 = ao.optString("base64").trim()
+                                        val mime = ao.optString("mime").ifBlank { ao.optString("mimeType") }.trim()
                                         if (du.contains("base64,")) {
                                             refJpegBase64 = du.substringAfter("base64,").trim().ifBlank { null }
+                                            break
+                                        } else if (b64.isNotEmpty() && (mime.startsWith("image/") || ao.optString("kind") == "image")) {
+                                            refJpegBase64 = b64
                                             break
                                         }
                                     }
                                 }
                                 val notes = mutableListOf<String>()
+                                val nonWiki = mutableListOf<JSONObject>()
+                                val wikiList = mutableListOf<JSONObject>()
                                 val proofSources = JSONArray()
                                 val proofPhotos = JSONArray()
+                                val seenUrls = mutableSetOf<String>()
                                 for (bundle in listOfNotNull(webData, tutorialData)) {
                                     val srcArr = bundle.optJSONArray("sources")
                                     if (srcArr != null) {
-                                        for (si in 0 until minOf(3, srcArr.length())) {
+                                        for (si in 0 until minOf(4, srcArr.length())) {
                                             val item = srcArr.optJSONObject(si) ?: continue
                                             val t = item.optString("title").trim()
                                             val s = item.optString("snippet").trim()
                                             val u = item.optString("url").trim()
+                                            val d = item.optString("domain").trim()
                                             if (t.isNotEmpty() || s.isNotEmpty()) notes.add("$t: ${s.take(220)}")
-                                            if (u.isNotEmpty()) {
-                                                proofSources.put(JSONObject().put("title", t.ifEmpty { cleanSubject }).put("url", u).put("domain", item.optString("domain")))
+                                            if (u.isNotEmpty() && seenUrls.add(u)) {
+                                                val obj = JSONObject().put("title", t.ifEmpty { cleanSubject }).put("url", u).put("domain", d)
+                                                if (d.contains("wikipedia.org", ignoreCase = true)) wikiList.add(obj) else nonWiki.add(obj)
                                             }
                                         }
                                     }
@@ -2807,6 +2817,8 @@ class MainActivity : AppCompatActivity() {
                                         }
                                     }
                                 }
+                                val mergedSources = (nonWiki + wikiList.take(1)).take(6)
+                                mergedSources.forEach { proofSources.put(it) }
                                 emitJsEvent(
                                     "mc:progress",
                                     JSONObject().put("phase", "researching").put("sent", 18).put("total", 100).put("failed", 0)

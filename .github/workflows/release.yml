@@ -72,7 +72,7 @@ jobs:
 
       - name: Build Brief Windows Setup & Archive
         env:
-          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.0/brief-package.zip
+          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.1/brief-package.zip
           BRIEF_CERT_PFX_BASE64: ${{ secrets.BRIEF_CERT_PFX_BASE64 }}
           BRIEF_CERT_PASSWORD: ${{ secrets.BRIEF_CERT_PASSWORD }}
         run: node scripts/build-installer.js
@@ -215,7 +215,7 @@ jobs:
           gradle -p android assembleRelease --no-daemon
           mkdir -p download-site/public/downloads
           cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android.apk
-          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.4.0.apk
+          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.4.1.apk
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
@@ -239,12 +239,12 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Publish to GitHub Release v2.4.0
+      - name: Publish to GitHub Release v2.4.1
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v2.4.0"
-          NOTES="Brief v2.4.0 (Build 271 — Official Release, #TEAMBRIEF) by ALBRHE1466 for Windows, Linux and Android. Introduces the Master-Architect Multi-Pass Engine (Light to Ultra with locked world coordinates, paced streaming, real Soul Sand/Magma redstone elevators, furnished interiors, parabolic Eiffel arches & Y-setback skyscrapers), glowing Green & White Particle Desktop Edge Aura, clickable web sources + reference photo proof strip, full + attachment menu in Minecraft Builder, top-right Usage Limit Ring synced with real multi-pass quota, CurseForge live instance/world discovery fix, and Sidebar Recents & Projects history with Minecraft grass-block icon."
+          TAG="v2.4.1"
+          NOTES="Brief v2.4.1 (Build 272 — Official Release, #TEAMBRIEF) by ALBRHE1466 for Windows, Linux and Android. Fixes Bedrock & Pocket chat auto-pairing via input-bar focus + Unicode typing fallback, adds real multi-site search & quality photo verification (no Wikipedia-only or archive doc scans), restores full attachment photo previews + 120+ file logos with pop-in animations, introduces the morphing Analog Effort Slider + Gemini 4 Neon / Claude Opus 5.5 / GPT-6.2 Sol in Builder, and upgrades Build Steps with a mechanical slide-up tally counter with click sound, rapid catch-up spin & mute toggle."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --prerelease=false --latest
           fi

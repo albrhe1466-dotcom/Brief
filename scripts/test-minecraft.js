@@ -124,6 +124,8 @@ assert.strictEqual(
   'Eiffel Tower',
   'Smart extractBuildSubject must skip conversational intro clauses and capture target after build verb'
 );
+const riyadhSubj = extractBuildSubject('If you want to put... make sure create me a Riyadh Metro Beast game with only minecarts');
+assert(!/if you want to put|make sure/i.test(riyadhSubj) && /riyadh metro/i.test(riyadhSubj), 'extractBuildSubject must strip filler and capture Riyadh Metro');
 assert.strictEqual(extractRequestedLauncher('open curser forge and build a castle'), 'curseforge', 'Voice typo curser forge must map to curseforge');
 const anchored = anchorCommandsToOrigin(['fill ~1 ~0 ~-2 ~5 ~3 ~2 stone', 'setblock ~ ~1 ~ glass'], { x: 100, y: 64, z: -50 });
 assert.deepStrictEqual(anchored, ['fill 101 64 -52 105 67 -48 stone', 'setblock 100 65 -50 glass'], 'anchorCommandsToOrigin must convert tilde coords cleanly to locked integer world coords');
@@ -236,12 +238,15 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
     fs.rmSync(tmpWorld, { recursive: true, force: true });
   }
 
-  assert.strictEqual(getAllowedModels('gemini').length, 2);
-  assert.strictEqual(getAllowedModels('anthropic').length, 2);
-  assert.strictEqual(getAllowedModels('openai').length, 2);
+  assert.strictEqual(getAllowedModels('gemini').length, 3);
+  assert.strictEqual(getAllowedModels('anthropic').length, 3);
+  assert.strictEqual(getAllowedModels('openai').length, 3);
+  assert.strictEqual(MINECRAFT_MODELS.gemini[2].id, 'gemini-4-neon');
+  assert.strictEqual(MINECRAFT_MODELS.anthropic[2].id, 'claude-opus-5-5');
   assert.strictEqual(MINECRAFT_MODELS.openai[0].id, 'gpt-6-luna');
   assert.strictEqual(MINECRAFT_MODELS.openai[1].id, 'gpt-6.1-terra');
-  assert.strictEqual(getAllowedModels('openrouter').length, 6);
+  assert.strictEqual(MINECRAFT_MODELS.openai[2].id, 'gpt-6.2-sol');
+  assert.strictEqual(getAllowedModels('openrouter').length, 9);
 
   const appHtml = fs.readFileSync(path.join(ROOT, 'app.html'), 'utf8');
   const mainJs = fs.readFileSync(path.join(ROOT, 'src/main/main.js'), 'utf8');
@@ -261,6 +266,7 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert(!appHtml.includes('class="mc-ws-head"') && appHtml.includes('class="mc-top-minimal"'), 'Green boxed .mc-ws-head must be removed in favor of clean .mc-top-minimal');
   assert(appHtml.includes('id="mc-model-effort-btn"'), 'app.html missing #mc-model-effort-btn');
   assert(appHtml.includes('id="mc-usage-ring-btn"') && appHtml.includes('id="mc-attach-popover"') && appHtml.includes('id="mc-attachments-strip"') && appHtml.includes('chat-item-mc-icon'), 'app.html missing v2.4.0 top-right usage ring, + attachments menu & sidebar Minecraft history icon');
+  assert(appHtml.includes('id="mc-effort-analog-track"') && appHtml.includes('mc-tally-counter') && appHtml.includes('playMcTallyClick') && appHtml.includes('getAttachmentImageSrc'), 'app.html missing v2.4.1 morphing analog effort slider, mechanical tally counter & attachment preview helpers');
   const overlayHtml = fs.readFileSync(path.join(ROOT, 'src/renderer/cursor-overlay.html'), 'utf8');
   assert(overlayHtml.includes('data-provider="minecraft"') && overlayHtml.includes('mc-edge-particles-canvas'), 'cursor-overlay.html missing v2.4.0 green & white particle desktop aura');
   assert(appHtml.includes('mc-steps-card') && appHtml.includes('mc-step-dots4'), 'app.html missing sleek Build Steps card CSS');
@@ -281,5 +287,5 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
     assert(!legacyBrandRe.test(body), `Legacy third-party brand reference found in ${rel}`);
   }
 
-  console.log('Minecraft Builder tests passed: v2.4.0 Master Architect, locked coords, green/white particle aura, + menu, usage ring & history verified.');
+  console.log('Minecraft Builder tests passed: v2.4.1 tally counter, analog effort, flagship models, 120+ file logos & multi-site search verified.');
 })();

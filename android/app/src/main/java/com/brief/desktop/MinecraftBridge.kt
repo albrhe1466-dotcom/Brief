@@ -79,22 +79,28 @@ class MinecraftBridge {
             ProviderId.GEMINI -> {
                 add("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", "fast")
                 add("gemini-4-hydrogen", "Gemini 4 Hydrogen", "balanced")
+                add("gemini-4-neon", "Gemini 4 Neon", "ultra")
             }
             ProviderId.ANTHROPIC -> {
                 add("claude-haiku-5-5", "Claude Haiku 5.5", "fast")
                 add("claude-sonnet-5-5", "Claude Sonnet 5.5", "balanced")
+                add("claude-opus-5-5", "Claude Opus 5.5", "ultra")
             }
             ProviderId.OPENAI -> {
                 add("gpt-6-luna", "GPT-6 Luna", "fast")
                 add("gpt-6.1-terra", "GPT-6.1 Terra", "balanced")
+                add("gpt-6.2-sol", "GPT-6.2 Sol", "ultra")
             }
             ProviderId.OPENROUTER -> {
                 add("google/gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", "fast")
                 add("google/gemini-4-hydrogen", "Gemini 4 Hydrogen", "balanced")
+                add("google/gemini-4-neon", "Gemini 4 Neon", "ultra")
                 add("anthropic/claude-haiku-5-5", "Claude Haiku 5.5", "fast")
                 add("anthropic/claude-sonnet-5-5", "Claude Sonnet 5.5", "balanced")
+                add("anthropic/claude-opus-5-5", "Claude Opus 5.5", "ultra")
                 add("openai/gpt-6-luna", "GPT-6 Luna", "fast")
                 add("openai/gpt-6.1-terra", "GPT-6.1 Terra", "balanced")
+                add("openai/gpt-6.2-sol", "GPT-6.2 Sol", "ultra")
             }
         }
         return arr
@@ -114,10 +120,11 @@ class MinecraftBridge {
         var s = prompt.replace(Regex("\\s+"), " ").trim()
         if (s.isEmpty() || Regex("^/?(?:connect|wsserver|fill|setblock|summon|clone)\\b", RegexOption.IGNORE_CASE).containsMatchIn(s)) return ""
         s = s
+            .replace(Regex("^(?:(?:please|can\\s+you|could\\s+you|i\\s+want\\s+(?:you\\s+)?to|if\\s+you\\s+want\\s+to\\s+(?:put|make|build|do)|make\\s+sure(?:\\s+that)?(?:\\s+he|\\s+it)?|you\\s+need\\s+to|okay|alright|so|now|hey|brief)[,\\s]+)+", RegexOption.IGNORE_CASE), "")
             .replace(Regex("\\b(?:i\\s+)?(?:opened|created|made|started)\\s+(?:a\\s+)?new\\s+(?:flat\\s+|creative\\s+|survival\\s+)?world\\b[^.!;?\\n]*", RegexOption.IGNORE_CASE), " ")
             .replace(Regex("\\b(?:in|into|inside)\\s+(?:a\\s+|my\\s+)?new\\s+(?:flat\\s+|creative\\s+|survival\\s+)?world\\b", RegexOption.IGNORE_CASE), " ")
             .replace(Regex("\\s+"), " ").trim()
-        val m = Regex("\\b(?:build|create|make|generate|construct|design|replicate|spawn|erect)\\s+(?:me\\s+)?(?:a\\s+|an\\s+|the\\s+)?(.+)", RegexOption.IGNORE_CASE).find(s)
+        val m = Regex("\\b(?:build|create|make(?!\\s+(?:sure|it|them)\\b)|generate|construct|design|replicate|spawn|erect)\\s+(?:me\\s+)?(?:a\\s+|an\\s+|the\\s+)?(.+)", RegexOption.IGNORE_CASE).find(s)
         if (m != null) s = m.groupValues[1].trim()
         val cutRe = Regex("\\b(?:with|featuring|including|that\\s+has|which\\s+has|and\\s+(?:then|put|add|make|place)|right\\s+here|in\\s+minecraft)\\b|[,.;!?]", RegexOption.IGNORE_CASE)
         val cutMatch = cutRe.find(s)

@@ -2,6 +2,11 @@
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
 
+## v2.4.1 (Build 272) — 2026-12-14
+- **Bedrock & Pocket Chat Auto-Connect Fix + Multi-Site Research:** Fixes `"opens chat and leaves repeatedly"` via longer OreUI open wait, input-bar clicking & `KEYEVENTF_UNICODE` direct typing fallback; fixes conversational filler subject extraction; prioritizes non-Wikipedia guides + exterior photos (filtering archive doc scans) with brand-icon pills & lightbox thumbnails.
+- **Morphing Analog Effort Slider, Flagship Builder Models & 120+ File Logos:** Upgrades Minecraft Builder to the morphing `Light`–`Ultra` Analog Effort Slider and adds `Gemini 4 Neon`, `Claude Opus 5.5`, and `GPT-6.2 Sol` (including OpenRouter variants), while restoring photo thumbnail cards & 120+ file-type SVG chips with pop-in animations.
+- **Mechanical Slide-Up Tally Counter:** Adds a mechanical `MM:SS` digit reel inside Build Steps with Web Audio click sound, rapid catch-up spin when steps advance, and a mute toggle.
+
 ## v2.4.0 (Build 271) — 2026-12-14
 - **Master-Architect Multi-Pass Engine, Locked Coordinates & Paced Execution:** Real effort-scaled architectural planning, exterior shell engineering, furnished interiors (`furnishRoom`, `spiralStairs`, `gabledHouse`), working Soul Sand/Magma bubble-column `redstoneElevator` with open fence gates & call buttons, curved `parabolicLatticeTower`, Y-wing `taperedSkyscraper`, fixed Bedrock (`querytarget`/`tp` + `anchorCommandsToOrigin`) & Java (`minecraft:marker` `brief_anchor`) coordinates, patient `BEDROCK_INFLIGHT_LIMIT = 6` pacing, smart `extractBuildSubject` & `"curser forge"` matching, and strict live running `--gameDir` Java datapack targeting.
 - **Green & White Particle Desktop Edge Aura & Live Web Search Proof:** Glowing green/white edge aura + 60fps moving particles during active builds, plus clickable web source chips and reference photo thumbnails displayed inside Build Steps.

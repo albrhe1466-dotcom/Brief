@@ -27,23 +27,29 @@ const BEDROCK_INFLIGHT_LIMIT = 6;
 const MINECRAFT_MODELS = Object.freeze({
   gemini: Object.freeze([
     Object.freeze({ id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', speed: 'fast' }),
-    Object.freeze({ id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', speed: 'balanced' })
+    Object.freeze({ id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', speed: 'balanced' }),
+    Object.freeze({ id: 'gemini-4-neon', label: 'Gemini 4 Neon', speed: 'strong' })
   ]),
   anthropic: Object.freeze([
     Object.freeze({ id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', speed: 'fast' }),
-    Object.freeze({ id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', speed: 'balanced' })
+    Object.freeze({ id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', speed: 'balanced' }),
+    Object.freeze({ id: 'claude-opus-5-5', label: 'Claude Opus 5.5', speed: 'strong' })
   ]),
   openai: Object.freeze([
     Object.freeze({ id: 'gpt-6-luna', label: 'GPT-6 Luna', speed: 'fast' }),
-    Object.freeze({ id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', speed: 'balanced' })
+    Object.freeze({ id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', speed: 'balanced' }),
+    Object.freeze({ id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', speed: 'strong' })
   ]),
   openrouter: Object.freeze([
     Object.freeze({ id: 'google/gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', speed: 'fast' }),
     Object.freeze({ id: 'google/gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', speed: 'balanced' }),
+    Object.freeze({ id: 'google/gemini-4-neon', label: 'Gemini 4 Neon', speed: 'strong' }),
     Object.freeze({ id: 'anthropic/claude-haiku-5-5', label: 'Claude Haiku 5.5', speed: 'fast' }),
     Object.freeze({ id: 'anthropic/claude-sonnet-5-5', label: 'Claude Sonnet 5.5', speed: 'balanced' }),
+    Object.freeze({ id: 'anthropic/claude-opus-5-5', label: 'Claude Opus 5.5', speed: 'strong' }),
     Object.freeze({ id: 'openai/gpt-6-luna', label: 'GPT-6 Luna', speed: 'fast' }),
-    Object.freeze({ id: 'openai/gpt-6.1-terra', label: 'GPT-6.1 Terra', speed: 'balanced' })
+    Object.freeze({ id: 'openai/gpt-6.1-terra', label: 'GPT-6.1 Terra', speed: 'balanced' }),
+    Object.freeze({ id: 'openai/gpt-6.2-sol', label: 'GPT-6.2 Sol', speed: 'strong' })
   ])
 });
 
@@ -1550,52 +1556,79 @@ function validateCommands(rawText, edition = 'java') {
 function extractBuildSubject(prompt) {
   let s = String(prompt || '').replace(/\s+/g, ' ').trim();
   if (!s || /^\/?(?:connect|wsserver|fill|setblock|summon|clone|execute|function)\b/i.test(s)) return '';
-  // First remove launcher & new-world directives anywhere in the prompt
+  // First remove launcher, new-world & conversational filler clauses anywhere in the prompt
   s = s
     .replace(/\b(?:open|launch|start|use|pair|with|via|on)\s+(?:the\s+)?(?:official|vanilla|curs(?:e|er|or)\s*forge|lunar(?:\s+client)?|modrinth(?:\s+app)?|prism(?:\s*launcher)?|dawn|feather(?:\s+launcher)?|badlion(?:\s+client)?|multi\s*mc|at\s*launcher|tlauncher|minecraft(?:\s+(?:java|bedrock|pocket))?)\s*(?:launcher|client|edition|profile|library|called|named)?(?:\s+["']?[A-Za-z0-9 _-]{2,20}["']?)?\b/gi, ' ')
     .replace(/\b(?:i\s+)?(?:opened|created|made|started)\s+(?:a\s+)?new\s+(?:flat\s+|creative\s+|survival\s+)?world\b[^.!;?\n]*/gi, ' ')
     .replace(/\b(?:in|into|inside)\s+(?:a\s+|my\s+)?new\s+(?:flat\s+|creative\s+|survival\s+)?world(?:\s+(?:called|named)\s+["']?[A-Za-z0-9 _-]{2,28}["']?)?\b/gi, ' ')
     .replace(/\bworld\s+(?:called|named)\s+["']?[A-Za-z0-9 _-]{2,28}["']?/gi, ' ')
+    .replace(/\b(?:if\s+you\s+want(?:\s+to\s+put)?|make\s+sure(?:\s+that)?|you\s+know\s+what|i\s+told\s+you|please|can\s+you|could\s+you|right\s+now)\b/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
-  // Locate the main build-verb clause anywhere in the sentence (skips conversational intros like "or you know what...")
-  const buildClause = s.match(/\b(?:build|create|make|generate|construct|design|replicate|spawn|erect)\s+(?:me\s+)?(?:a\s+|an\s+|the\s+)?(.+)/i);
+  // Locate the primary build-verb clause (avoiding false matches like "make sure" / "make it")
+  const buildClause = s.match(/\b(?:build|create|construct|design|replicate|generate|spawn|erect|make(?!\s+(?:sure|it|them|this|that\s+it)))\s+(?:me\s+)?(?:a\s+|an\s+|the\s+)?(.+)/i);
   if (buildClause && buildClause[1]) {
     s = buildClause[1].trim();
   } else {
-    s = s.replace(/^(?:(?:or\s+)?you\s+know\s+what|hey\s+brief|ok(?:ay)?|alright|well|so|please|can\s+you|could\s+you|and|then|it'?s?\s+better(?:\s+as\s+well)?)[,.;:!\s]*/gi, '');
+    s = s.replace(/^(?:(?:or\s+)?you\s+know\s+what|hey\s+brief|ok(?:ay)?|alright|well|so|and|then|it'?s?\s+better(?:\s+as\s+well)?)[,.;:!\s]*/gi, '');
   }
 
-  // Stop before trailing detail/launcher modifiers so we get a crisp subject ("Eiffel Tower")
-  const splitIdx = s.search(/\b(?:with|featuring|including|that\s+has|which\s+has|and\s+(?:then|put|add|make|place)|right\s+here|in\s+minecraft|on\s+(?:curs(?:e|er|or)\s*forge|lunar|modrinth|prism|dawn))\b|[,.;!?]/i);
+  // Stop before trailing detail/launcher modifiers so we get a crisp subject ("Riyadh Metro" / "Eiffel Tower")
+  const splitIdx = s.search(/\b(?:with|featuring|including|only|using|that\s+has|which\s+has|and\s+(?:then|put|add|make|place)|right\s+here|in\s+minecraft|on\s+(?:curs(?:e|er|or)\s*forge|lunar|modrinth|prism|dawn))\b|[,.;!?]/i);
   if (splitIdx > 2) {
     s = s.slice(0, splitIdx).trim();
   }
 
   s = s
-    .replace(/^[\s,.;:!?]*(?:(?:and|then|a|an|the|for\s+me)\s+)+/gi, '')
+    .replace(/\bgame\b/gi, '')
+    .replace(/^[\s,.;:!?]*(?:(?:and|then|a|an|the|for\s+me|to|put)\s+)+/gi, '')
     .replace(/^[\s,.;:!?]+|[\s,.;:!?]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
   if (!s || s.length < 2) return '';
-  return s.split(' ').slice(0, 6).join(' ');
+  return s.split(' ').slice(0, 5).join(' ');
 }
+
+const MC_SEARCH_STOP = new Set(['with', 'from', 'that', 'this', 'build', 'minecraft', 'game', 'city', 'world', 'structure', 'model', 'create', 'make']);
+const DOC_SCAN_IMG_RE = /\b(?:archive|document|historic|pdf|page|scan|letter|report|memorandum|diagram|chart|coat_of_arms|flag|seal|signature|icon|stub|placeholder|sprite)\b|\.(?:svg|tiff?|gif)(?:$|\?)/i;
 
 async function researchBuildSubject(prompt, signal, effort = 'medium') {
   const subject = extractBuildSubject(prompt);
   if (!subject) return null;
 
   const ef = String(effort || 'medium').toLowerCase();
-  const maxPhotos = ef === 'low' ? 1 : (ef === 'medium' ? 2 : (ef === 'high' ? 3 : 4));
+  const maxPhotos = ef === 'low' ? 2 : (ef === 'medium' ? 2 : (ef === 'high' ? 3 : 4));
   const runDeepInteriorQuery = (ef === 'high' || ef === 'extra' || ef === 'ultra');
+  const keywords = subject.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !MC_SEARCH_STOP.has(w));
+  const isRelevantText = (txt) => {
+    if (!keywords.length) return true;
+    const low = String(txt || '').toLowerCase();
+    return keywords.some((k) => low.includes(k));
+  };
 
   const sources = [];
   const seenUrls = new Set();
-  const pushSource = (src) => {
+  const domainCounts = new Map();
+  const pushSource = (src, relevanceCheckText = '') => {
     if (!src || !src.url || seenUrls.has(src.url)) return;
+    let dom = String(src.domain || '').toLowerCase().replace(/^www\./, '');
+    if (!dom) {
+      try { dom = new URL(src.url).hostname.replace(/^www\./, '').toLowerCase(); } catch (_) {}
+    }
+    if (!dom) return;
+    // Allow at most 1 Wikipedia source and at most 2 from any single site so results are truly multi-site!
+    const cap = dom.includes('wikipedia.org') ? 1 : 2;
+    const cnt = domainCounts.get(dom) || 0;
+    if (cnt >= cap) return;
+    if (relevanceCheckText && !isRelevantText(relevanceCheckText)) return;
     seenUrls.add(src.url);
-    sources.push(src);
+    domainCounts.set(dom, cnt + 1);
+    sources.push({
+      title: String(src.title || subject).replace(/\s+/g, ' ').trim().slice(0, 72),
+      url: src.url,
+      domain: dom
+    });
   };
   const summarySnippets = [];
   const howToSnippets = [];
@@ -1603,7 +1636,7 @@ async function researchBuildSubject(prompt, signal, effort = 'medium') {
   const seenImgs = new Set();
   const pushImg = (u) => {
     const s = String(u || '').trim();
-    if (!/^https?:\/\//i.test(s) || seenImgs.has(s)) return;
+    if (!/^https?:\/\//i.test(s) || seenImgs.has(s) || DOC_SCAN_IMG_RE.test(s)) return;
     seenImgs.add(s);
     imgUrls.push(s);
   };
@@ -1616,7 +1649,7 @@ async function researchBuildSubject(prompt, signal, effort = 'medium') {
     try {
       const res = await fetch(url, {
         signal: ac.signal,
-        headers: { 'User-Agent': 'BriefBuilder/2.4 (https://github.com/albrhe1466-dotcom/Brief)' }
+        headers: { 'User-Agent': 'BriefBuilder/2.4.1 (https://github.com/albrhe1466-dotcom/Brief)' }
       });
       if (!res.ok) return null;
       return await res.json();
@@ -1629,89 +1662,49 @@ async function researchBuildSubject(prompt, signal, effort = 'medium') {
   };
 
   try {
-    // Task A: Direct Wikipedia lookup for exact landmark/structure architecture + photo
-    const wikiTask = (async () => {
-      const wUrl = 'https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
-        encodeURIComponent(subject) +
-        '&gsrlimit=3&prop=extracts|pageimages|info&exintro=1&explaintext=1&exchars=520&piprop=thumbnail&pithumbsize=640&inprop=url&format=json';
-      const wJson = await fetchJsonQuick(wUrl);
-      const pages = Object.values((wJson && wJson.query && wJson.query.pages) || {});
-      pages.sort((a, b) => (a.index || 99) - (b.index || 99));
-      for (const p of pages) {
-        if (p.extract) {
-          summarySnippets.push(`${p.title || subject}: ${String(p.extract).replace(/\s+/g, ' ').trim().slice(0, 440)}`);
-        }
-        if (p.fullurl) {
-          pushSource({ title: p.title || subject, url: p.fullurl, domain: 'en.wikipedia.org' });
-        }
-        if (p.thumbnail && p.thumbnail.source) pushImg(p.thumbnail.source);
-      }
-    })();
-
-    // Task B: Minecraft how-to-build tutorial & block palette live search
-    const tutorialTask = (async () => {
-      const results = await runLiveWebSearch(`${subject} minecraft build tutorial block palette`, 5, { includeImages: true }).catch(() => []);
+    // Task A: Non-Wikipedia multi-site web search FIRST (real architecture sites, photos & official pages)
+    const archWebTask = (async () => {
+      const results = await runLiveWebSearch(`${subject} architecture real photos design`, 6, { includeImages: true }).catch(() => []);
       for (const item of (Array.isArray(results) ? results : [])) {
         if (!item) continue;
+        const txt = `${item.title || ''} ${item.snippet || ''} ${item.url || ''}`;
         if (item.title || item.snippet) {
-          const line = `${item.title || subject}: ${String(item.snippet || '').slice(0, 280)}`;
-          if (/minecraft|tutorial|build|block|palette|guide/i.test(line)) {
-            howToSnippets.push(line);
-          } else {
-            summarySnippets.push(line);
-          }
+          if (isRelevantText(txt)) summarySnippets.push(`${item.title || subject}: ${String(item.snippet || '').slice(0, 300)}`);
         }
-        if (item.url) {
-          pushSource({ title: item.title || subject, url: item.url, domain: item.domain || '' });
-        }
+        if (item.url) pushSource({ title: item.title || subject, url: item.url, domain: item.domain || '' }, txt);
         if (item.image) pushImg(item.image);
         if (Array.isArray(item.extraImages)) item.extraImages.forEach(pushImg);
       }
     })();
 
-    // Task B2 (High/Extra/Ultra only): Interior design, redstone mechanics & floorplan guide search
-    const deepTask = runDeepInteriorQuery
-      ? (async () => {
-          const isRed = /\b(elevator|redstone|piston|rail|farm|door|gate)\b/i.test(prompt);
-          const q2 = isRed
-            ? `${subject} minecraft redstone tutorial mechanism`
-            : `${subject} architecture floor plan interior design proportions`;
-          const res2 = await runLiveWebSearch(q2, 4, { includeImages: true }).catch(() => []);
-          for (const item of (Array.isArray(res2) ? res2 : [])) {
-            if (!item) continue;
-            if (item.title || item.snippet) {
-              howToSnippets.push(`${item.title || subject}: ${String(item.snippet || '').slice(0, 260)}`);
-            }
-            if (item.url) pushSource({ title: item.title || subject, url: item.url, domain: item.domain || '' });
-            if (item.image) pushImg(item.image);
+    // Task B: Minecraft how-to-build tutorial & block palette live search
+    const tutorialTask = (async () => {
+      const results = await runLiveWebSearch(`${subject} minecraft build tutorial`, 5, { includeImages: true }).catch(() => []);
+      for (const item of (Array.isArray(results) ? results : [])) {
+        if (!item) continue;
+        const txt = `${item.title || ''} ${item.snippet || ''} ${item.url || ''}`;
+        if (item.title || item.snippet) {
+          const line = `${item.title || subject}: ${String(item.snippet || '').slice(0, 280)}`;
+          if (isRelevantText(txt) || /minecraft/i.test(line)) {
+            if (/minecraft|tutorial|build|block|palette|guide/i.test(line)) howToSnippets.push(line);
+            else summarySnippets.push(line);
           }
-        })()
-      : Promise.resolve();
-
-    // Task C: Wikimedia Commons high-res reference images
-    const commonsTask = (async () => {
-      const cUrl = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=' +
-        encodeURIComponent(subject) + '&gsrlimit=5&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json';
-      const cJson = await fetchJsonQuick(cUrl);
-      const pages = Object.values((cJson && cJson.query && cJson.query.pages) || {});
-      for (const p of pages) {
-        const info = Array.isArray(p.imageinfo) ? p.imageinfo[0] : null;
-        const thumb = info && (info.thumburl || info.url);
-        if (thumb && /\.(?:jpe?g|png|webp)/i.test(thumb)) pushImg(thumb);
+        }
+        if (item.url) pushSource({ title: item.title || subject, url: item.url, domain: item.domain || '' }, txt);
+        if (item.image) pushImg(item.image);
+        if (Array.isArray(item.extraImages)) item.extraImages.forEach(pushImg);
       }
     })();
 
-    await Promise.all([wikiTask, tutorialTask, deepTask, commonsTask]);
-
-    // Task D: Bing Images fallback if fewer than maxPhotos reference photos were found
-    if (imgUrls.length < maxPhotos && !(signal && signal.aborted)) {
+    // Task C: Bing Images real exterior/building photos FIRST (avoids document scans)
+    const bingImgTask = (async () => {
       try {
         const ac = new AbortController();
         const timer = setTimeout(() => ac.abort(), 4500);
         const onAbort = () => ac.abort();
         if (signal) signal.addEventListener('abort', onAbort, { once: true });
         try {
-          const bRes = await fetch('https://www.bing.com/images/search?q=' + encodeURIComponent(subject + ' architecture building photo') + '&first=1', {
+          const bRes = await fetch('https://www.bing.com/images/search?q=' + encodeURIComponent(subject + ' building exterior photo') + '&first=1', {
             signal: ac.signal,
             headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36' }
           });
@@ -1719,7 +1712,7 @@ async function researchBuildSubject(prompt, signal, effort = 'medium') {
             const html = await bRes.text();
             const murlRe = /murl&quot;:&quot;(https:\/\/[^&"]+\.(?:jpg|jpeg|png))(?:\?[^&"]*)?&quot;/gi;
             let mm;
-            while ((mm = murlRe.exec(html)) !== null && imgUrls.length < 6) {
+            while ((mm = murlRe.exec(html)) !== null && imgUrls.length < 7) {
               pushImg(mm[1]);
             }
           }
@@ -1728,10 +1721,66 @@ async function researchBuildSubject(prompt, signal, effort = 'medium') {
           if (signal) signal.removeEventListener('abort', onAbort);
         }
       } catch (_) {}
+    })();
+
+    // Task D (High/Extra/Ultra): Deeper interior / transit / redstone web query
+    const deepTask = runDeepInteriorQuery
+      ? (async () => {
+          const isRed = /\b(elevator|redstone|piston|rail|metro|train|farm|door|gate)\b/i.test(prompt);
+          const q2 = isRed ? `${subject} stations map minecraft redstone` : `${subject} interior design floorplan`;
+          const res2 = await runLiveWebSearch(q2, 4, { includeImages: true }).catch(() => []);
+          for (const item of (Array.isArray(res2) ? res2 : [])) {
+            if (!item) continue;
+            const txt = `${item.title || ''} ${item.snippet || ''} ${item.url || ''}`;
+            if (isRelevantText(txt) && (item.title || item.snippet)) {
+              howToSnippets.push(`${item.title || subject}: ${String(item.snippet || '').slice(0, 260)}`);
+            }
+            if (item.url) pushSource({ title: item.title || subject, url: item.url, domain: item.domain || '' }, txt);
+            if (item.image) pushImg(item.image);
+          }
+        })()
+      : Promise.resolve();
+
+    // Task E: At most 1 strictly relevant Wikipedia entry as supplemental factual background
+    const wikiTask = (async () => {
+      const wUrl = 'https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
+        encodeURIComponent(subject) +
+        '&gsrlimit=2&prop=extracts|pageimages|info&exintro=1&explaintext=1&exchars=460&piprop=thumbnail&pithumbsize=640&inprop=url&format=json';
+      const wJson = await fetchJsonQuick(wUrl);
+      const pages = Object.values((wJson && wJson.query && wJson.query.pages) || {});
+      pages.sort((a, b) => (a.index || 99) - (b.index || 99));
+      for (const p of pages) {
+        const txt = `${p.title || ''} ${p.extract || ''}`;
+        if (!isRelevantText(txt)) continue;
+        if (p.extract) {
+          summarySnippets.push(`${p.title || subject}: ${String(p.extract).replace(/\s+/g, ' ').trim().slice(0, 420)}`);
+        }
+        if (p.fullurl) {
+          pushSource({ title: p.title || subject, url: p.fullurl, domain: 'en.wikipedia.org' }, txt);
+        }
+        if (p.thumbnail && p.thumbnail.source) pushImg(p.thumbnail.source);
+        break;
+      }
+    })();
+
+    await Promise.all([archWebTask, tutorialTask, bingImgTask, deepTask, wikiTask]);
+
+    // Task F: Filtered Wikimedia Commons fallback only if Bing/web found too few clean photos
+    if (imgUrls.length < maxPhotos && !(signal && signal.aborted)) {
+      const cUrl = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=' +
+        encodeURIComponent(subject) + '&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json';
+      const cJson = await fetchJsonQuick(cUrl);
+      const pages = Object.values((cJson && cJson.query && cJson.query.pages) || {});
+      for (const p of pages) {
+        if (DOC_SCAN_IMG_RE.test(String(p.title || ''))) continue;
+        const info = Array.isArray(p.imageinfo) ? p.imageinfo[0] : null;
+        const thumb = info && (info.thumburl || info.url);
+        if (thumb && /\.(?:jpe?g|png|webp)/i.test(thumb)) pushImg(thumb);
+      }
     }
 
     const images = [];
-    for (const imgUrl of imgUrls.slice(0, 8)) {
+    for (const imgUrl of imgUrls.slice(0, 10)) {
       if (images.length >= maxPhotos || (signal && signal.aborted)) break;
       try {
         const ac = new AbortController();
@@ -1742,7 +1791,7 @@ async function researchBuildSubject(prompt, signal, effort = 'medium') {
         try {
           resp = await fetch(imgUrl, {
             signal: ac.signal,
-            headers: { 'User-Agent': 'BriefBuilder/2.4 (https://github.com/albrhe1466-dotcom/Brief)' }
+            headers: { 'User-Agent': 'BriefBuilder/2.4.1 (https://github.com/albrhe1466-dotcom/Brief)' }
           });
         } finally {
           clearTimeout(timer);
@@ -1752,7 +1801,7 @@ async function researchBuildSubject(prompt, signal, effort = 'medium') {
         const ct = String(resp.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
         if (!/^image\/(?:jpeg|jpg|png|webp)$/.test(ct)) continue;
         const ab = await resp.arrayBuffer();
-        if (!ab || ab.byteLength < 500 || ab.byteLength > 1500000) continue;
+        if (!ab || ab.byteLength < 6000 || ab.byteLength > 1500000) continue;
         const mimeType = ct === 'image/jpg' ? 'image/jpeg' : ct;
         images.push({
           mimeType,
@@ -1761,6 +1810,9 @@ async function researchBuildSubject(prompt, signal, effort = 'medium') {
         });
       } catch (_) {}
     }
+
+    // Prefer non-Wikipedia sources at the front of the list
+    sources.sort((a, b) => (a.domain.includes('wikipedia') ? 1 : 0) - (b.domain.includes('wikipedia') ? 1 : 0));
 
     return {
       query: subject,
@@ -1873,15 +1925,16 @@ function normalizeUserAttachments(userAttachments) {
         mimeType = m[1].toLowerCase();
         b64 = m[2];
       }
-    } else if (rawB64 && /^image\//i.test(mimeType || '')) {
+    } else if (rawB64 && (att.kind === 'image' || /^image\//i.test(mimeType || ''))) {
+      mimeType = mimeType || 'image/png';
       b64 = rawB64;
     }
-    if (b64 && /^image\/(?:jpeg|jpg|png|webp)$/i.test(mimeType)) {
+    if (b64 && /^image\/(?:jpeg|jpg|png|webp|gif)$/i.test(mimeType)) {
       images.push({ mimeType: mimeType === 'image/jpg' ? 'image/jpeg' : mimeType, data: b64, name: att.name || 'photo' });
     } else if (att.textContent) {
-      notes.push(`[Attached file "${att.name || 'note'}"]\n${String(att.textContent).slice(0, 1200)}`);
+      notes.push(`[User Attached File "${att.name || 'file'}" (${att.size || 0} bytes)]\n${String(att.textContent).slice(0, 1600)}`);
     } else if (att.path || att.name) {
-      notes.push(`[Attached reference: ${att.name || att.path}]`);
+      notes.push(`[User Attached File: ${att.name || att.path} (${att.size ? att.size + ' bytes' : 'file'})]`);
     }
   }
   return { images: images.slice(0, 3), notesText: notes.join('\n\n') };
@@ -1960,6 +2013,9 @@ async function generateMinecraftCommands({
   const combinedImages = [...parsedAtt.images, ...((research && Array.isArray(research.images)) ? research.images : [])].slice(0, 4);
 
   let refContext = '';
+  if (parsedAtt.images.length) {
+    refContext += `\n\nUSER ATTACHED REFERENCE PHOTO(S) (${parsedAtt.images.length}): Examine the user's attached image(s) FIRST and faithfully replicate the exact structure, silhouette, colors, trains/vehicles/arches, and architectural signage shown!`;
+  }
   if (parsedAtt.notesText) {
     refContext += `\n\nUser Attached File Context:\n${parsedAtt.notesText}`;
   }
@@ -2474,35 +2530,49 @@ async function ensureCheatsViaLanMenu(automation, screenSvc) {
   return started;
 }
 
-async function runChatCommand(automation, cmdLine, clipboard) {
+async function runChatCommand(automation, cmdLine, clipboard, opts = {}) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const cleanCmd = String(cmdLine || '').trim();
   if (!cleanCmd) return;
+  const isBedrock = !!(opts && opts.isBedrock);
+  const useUnicodeType = !!(opts && opts.useUnicodeType);
   let prevClip = '';
-  const canClip = !!(clipboard && typeof clipboard.writeText === 'function' && typeof clipboard.readText === 'function');
+  const canClip = !useUnicodeType && !!(clipboard && typeof clipboard.writeText === 'function' && typeof clipboard.readText === 'function');
   if (canClip) {
     try { prevClip = clipboard.readText(); } catch (_) {}
     clipboard.writeText(cleanCmd);
   }
   try {
     await automation.keys('t');
-    await sleep(220);
-    if (canClip) {
+    await sleep(isBedrock ? 720 : 260);
+    if (isBedrock && opts && opts.screenSvc) {
+      const hitField = await ocrClickText(automation, opts.screenSvc, /press\s+enter\s+to\s+send|type\s+here|chat/i).catch(() => false);
+      if (!hitField) {
+        try {
+          const pt = opts.screenSvc.mapPoint(340, 940, { scale: 1000 });
+          await automation.move(pt.native.x, pt.native.y, 80);
+          await automation.click('left', 1);
+        } catch (_) {}
+      }
+      await sleep(220);
+    }
+    if (!useUnicodeType && canClip) {
       // Clipboard paste bypasses Arabic / non-US IME key mapping so /, ~, : always enter cleanly!
       await automation.keys('ctrl+a');
-      await sleep(35);
+      await sleep(60);
       await automation.keys('backspace');
-      await sleep(35);
+      await sleep(60);
       await automation.keys('ctrl+v');
-      await sleep(110);
+      await sleep(isBedrock ? 320 : 140);
     } else {
       await automation.type(cleanCmd);
-      await sleep(110);
+      await sleep(isBedrock ? 320 : 140);
     }
     await automation.keys('enter');
+    await sleep(isBedrock ? 360 : 120);
   } finally {
     if (canClip) {
-      setTimeout(() => { try { clipboard.writeText(prevClip); } catch (_) {} }, 120);
+      setTimeout(() => { try { clipboard.writeText(prevClip); } catch (_) {} }, 1500);
     }
   }
 }
@@ -3266,22 +3336,16 @@ async function visionNavigateMinecraft({
 }
 
 async function autoConnectBedrockChat({ automation, screenSvc, clipboard, connectCmd, altCmds = [], router, provider, model, onProgress, isPaired, shouldStop, signal }) {
+  if (isPaired && isPaired()) return { tried: false, paired: true };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const gameWin = await findGameWindow(automation, 'bedrock');
   if (!gameWin || !gameWin.title) return { tried: false, paired: false };
 
   await automation.focusWindow(gameWin.title);
-  await sleep(340);
+  await sleep(420);
   if (screenSvc) {
     if (await ocrClickText(automation, screenSvc, /resume game/i)) {
-      await sleep(240);
-    } else {
-      try {
-        const cPt = screenSvc.mapPoint(500, 520, { scale: 1000 });
-        await automation.move(cPt.native.x, cPt.native.y, 90);
-        await automation.click('left', 1);
-        await sleep(160);
-      } catch (_) {}
+      await sleep(450);
     }
   }
 
@@ -3289,9 +3353,17 @@ async function autoConnectBedrockChat({ automation, screenSvc, clipboard, connec
   for (const c of cmds) {
     if (shouldStop && shouldStop()) break;
     if (isPaired && isPaired()) return { tried: true, paired: true };
-    await runChatCommand(automation, c, clipboard);
-    for (let i = 0; i < 12; i++) {
-      await sleep(220);
+    // Pass 1: Clipboard paste with Bedrock OreUI chat timing + box click
+    await runChatCommand(automation, c, clipboard, { isBedrock: true, screenSvc, useUnicodeType: false });
+    for (let i = 0; i < 16; i++) {
+      await sleep(200);
+      if (isPaired && isPaired()) return { tried: true, paired: true };
+    }
+    if (shouldStop && shouldStop()) break;
+    // Pass 2: KEYEVENTF_UNICODE direct typing fallback if Bedrock UWP dropped Ctrl+V
+    await runChatCommand(automation, c, clipboard, { isBedrock: true, screenSvc, useUnicodeType: true });
+    for (let i = 0; i < 16; i++) {
+      await sleep(200);
       if (isPaired && isPaired()) return { tried: true, paired: true };
     }
   }
@@ -3322,9 +3394,15 @@ async function autoConnectBedrockChat({ automation, screenSvc, clipboard, connec
         for (const c of cmds) {
           if (shouldStop && shouldStop()) break;
           if (isPaired && isPaired()) return { tried: true, paired: true };
-          await runChatCommand(automation, c, clipboard);
-          for (let i = 0; i < 12; i++) {
-            await sleep(220);
+          await runChatCommand(automation, c, clipboard, { isBedrock: true, screenSvc, useUnicodeType: false });
+          for (let i = 0; i < 16; i++) {
+            await sleep(200);
+            if (isPaired && isPaired()) return { tried: true, paired: true };
+          }
+          if (isPaired && isPaired()) return { tried: true, paired: true };
+          await runChatCommand(automation, c, clipboard, { isBedrock: true, screenSvc, useUnicodeType: true });
+          for (let i = 0; i < 16; i++) {
+            await sleep(200);
             if (isPaired && isPaired()) return { tried: true, paired: true };
           }
         }
