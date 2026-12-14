@@ -19,6 +19,8 @@ const {
   buildPackMcmeta,
   inferLauncherId,
   extractRequestedLauncher,
+  extractWorldIntent,
+  patchBedrockOptionsText,
   writeJavaDatapack
 } = require('../src/main/minecraft');
 
@@ -76,10 +78,32 @@ const val = validateCommands(sample, 'java');
 assert.strictEqual(val.valid.length, 6, 'Expected 6 safe commands');
 assert.strictEqual(val.rejected.length, 6, 'Expected 6 dangerous commands rejected');
 
-// 4. Parametric BlockGPT `briefmc` blueprint compiler + version parsing (1.12, 1.21, 26.4)
+// 4. Parametric BlockGPT `briefmc` & `js` blueprint compiler + 1.0–26.4 version parsing
 assert.strictEqual(parseMcVersion('26.4').family, '26plus');
+assert.strictEqual(parseMcVersion('1.16.5').family, '1.13_1.16');
 assert.strictEqual(parseMcVersion('1.12.2').family, '1.12');
 assert.strictEqual(parseMcVersion('1.8.9').family, 'legacy');
+assert.strictEqual(parseMcVersion('1.0').family, 'legacy');
+
+const jsFenceBlueprint = [
+  '```js',
+  'tower(6, 0, 6, 4, 10, "deepslate_bricks", "dark_oak_planks");',
+  'arch(14, 0, 6, 7, 6, "x", "stone_bricks");',
+  '```'
+].join('\n');
+const bpJs116 = compileBlueprintOrCommands(jsFenceBlueprint, 'java', '1.16.5');
+assert(bpJs116.valid.length > 10, 'js-fenced 3D blueprint with tower & arch must compile cleanly');
+assert(bpJs116.valid.some((c) => c.includes('stone_bricks')), '1.16.5 must normalize deepslate_bricks to stone_bricks');
+
+const patchedOpt = patchBedrockOptionsText('gfx_vsync:1\nwebsocket_encryption:1\n');
+assert(patchedOpt.changed && /^websockets_enabled:1$/m.test(patchedOpt.text) && /^websocket_encryption:0$/m.test(patchedOpt.text), 'Bedrock options.txt patcher must enable websockets_enabled:1 and disable websocket_encryption:0');
+
+const intentNew = extractWorldIntent('Launch Dawn and create a new world called Sky Fortress', [{ name: 'OldWorld', folderName: 'OldWorld', path: '/w/old' }], '');
+assert.strictEqual(intentNew.createNew, true);
+assert.strictEqual(intentNew.newWorldName, 'Sky Fortress');
+const intentExisting = extractWorldIntent('Build a fountain in OldWorld', [{ name: 'OldWorld', folderName: 'OldWorld', path: '/w/old' }], '');
+assert.strictEqual(intentExisting.createNew, false);
+assert.strictEqual(intentExisting.matchedWorld.name, 'OldWorld');
 
 const blueprintPrompt = [
   '```briefmc',
@@ -172,6 +196,10 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert(appHtml.includes('id="mc-pick-pocket"'), 'app.html missing #mc-pick-pocket');
   assert(!appHtml.includes('id="mc-pick-pocket" style="display:none;') && !appHtml.includes('id="mc-pick-pocket" type="button" data-edition="pocket" style="display:none;"'), 'Pocket Edition must be visible on desktop too');
   assert(appHtml.includes('id="mc-mic-btn"'), 'app.html missing #mc-mic-btn');
+  assert(appHtml.includes('id="mc-voice-memo"') && appHtml.includes('id="mc-voice-live-text"') && appHtml.includes('id="mc-voice-wave-canvas"'), 'app.html missing Builder live-word voice spectrum UI');
+  assert(appHtml.includes('id="mc-mic-arrow-btn"') && appHtml.includes('id="mc-mic-popover"'), 'app.html missing Builder inserted microphone selector');
+  const mcSection = appHtml.slice(appHtml.indexOf('<section id="minecraft-screen"'), appHtml.indexOf('</section>', appHtml.indexOf('<section id="minecraft-screen"')));
+  assert(!mcSection.includes('live-entry-btn') && !mcSection.includes('live-mode-open-btn'), 'Minecraft Builder composer must NOT include a Live Mode button');
   assert(appHtml.includes('id="mc-model-effort-btn"'), 'app.html missing #mc-model-effort-btn');
   assert(appHtml.includes('id="mc-spectrum-canvas"'), 'app.html missing live Builder #mc-spectrum-canvas');
   assert(appHtml.includes('id="mc-launcher-select"'), 'app.html missing #mc-launcher-select');
@@ -181,5 +209,5 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert(mainJs.includes('if (!javaRes.ok || !javaRes.seenDone)'), 'main.js must never fake Java build completion without latest.log confirmation');
   assert(fs.existsSync(path.join(ROOT, 'assets/fonts/PressStart2P-Regular.ttf')), 'Bundled PressStart2P font missing');
 
-  console.log('Minecraft Builder tests passed: v26.4 & legacy pack.mcmeta, exact launcher matching, zero-lies log verification, BlockGPT 3D compiler, WS frames, Mic/Spectrum/Launcher UI verified.');
+  console.log('Minecraft Builder tests passed: v1.0-26.4, Bedrock websockets_enabled:1, auto-new-world, BlockGPT 3D primitives, live-word Voice Spectrum, and 3-7 step UI verified.');
 })();

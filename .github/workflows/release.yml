@@ -57,6 +57,9 @@ jobs:
       - name: Verify forced cross-platform release news
         run: npm run test:release-news
 
+      - name: Run Minecraft Builder regression tests
+        run: npm run test:minecraft
+
       - name: Configure Google OAuth Credentials (CI Secrets)
         env:
           BRIEF_GOOGLE_CLIENT_ID: ${{ secrets.BRIEF_GOOGLE_CLIENT_ID }}
@@ -69,7 +72,7 @@ jobs:
 
       - name: Build Brief Windows Setup & Archive
         env:
-          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.6/brief-package.zip
+          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/brief-package.zip
           BRIEF_CERT_PFX_BASE64: ${{ secrets.BRIEF_CERT_PFX_BASE64 }}
           BRIEF_CERT_PASSWORD: ${{ secrets.BRIEF_CERT_PASSWORD }}
         run: node scripts/build-installer.js
@@ -212,7 +215,7 @@ jobs:
           gradle -p android assembleRelease --no-daemon
           mkdir -p download-site/public/downloads
           cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android.apk
-          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.3.6.apk
+          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.3.7.apk
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
@@ -236,12 +239,12 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Publish to GitHub Release v2.3.6
+      - name: Publish to GitHub Release v2.3.7
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v2.3.6"
-          NOTES="Brief v2.3.6 (Build 267 â€” Official Release, #TEAMBRIEF) by ALBRHE1466 for Windows, Linux and Android. Fixes real Java 1.7â€“26.4 datapacks (removes banned supported_formats in 1.21.9â€“26.4 pack.mcmeta), launches the exact requested client (CurseForge, Official, Lunar, Modrinth, Prism, Dawn) without mixing up launchers, adds autonomous launcher-to-world control + fixed OCR click coordinates + Arabic-safe clipboard command entry + verified latest.log completion (zero simulated results), adds automatic Windows Bedrock UWP loopback + websocket_encryption fix + instant live connect notifications for Bedrock & Pocket Edition, adds a live reactive voice/build spectrum visualizer in Builder Mode, and refreshes News with Minecraft Builder Mode coverage."
+          TAG="v2.3.7"
+          NOTES="Brief v2.3.7 (Build 268 — Official Release, #TEAMBRIEF) by ALBRHE1466 for Windows, Linux and Android. Auto-enables Bedrock websockets_enabled:1 + websocket_encryption:0 (with automatic in-game Settings OCR recovery if rejected), supports Java 1.0–26.4+ across Official/CurseForge/Lunar/Dawn/Modrinth/Prism + autonomous world open or new-world creation, expands BlockGPT/Block Dream 3D primitives (cylinder, tower, arch, fountain, dome, sphere, railTransit), brings expanding live-word voice dictation & scrolling spectrum (no Live button) to Builder Mode, adds dynamic 3–7 step live checklists across Builder and Work Mode, and ensures zero-lag exit/relaunch."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows Â· Linux Â· Android Phones & Tablets)" --notes "$NOTES" --prerelease=false --latest
           fi

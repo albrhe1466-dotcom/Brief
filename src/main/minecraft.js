@@ -73,17 +73,21 @@ function getLocalLanIp() {
 
 function parseMcVersion(verStr) {
   const raw = String(verStr || '').trim();
+  if (/^(?:alpha|beta|inf-|rd-|c0\.)/i.test(raw)) {
+    return { raw, major: 0, minor: 0, patch: 0, family: 'legacy' };
+  }
   const m = raw.match(/(\d+)\.(\d+)(?:\.(\d+))?/);
-  if (!m) return { raw, major: 1, minor: 21, patch: 0, family: 'modern' };
+  if (!m) return { raw, major: 1, minor: 21, patch: 0, family: '1.21plus' };
   const major = parseInt(m[1], 10);
   const minor = parseInt(m[2], 10);
   const patch = m[3] ? parseInt(m[3], 10) : 0;
   // Year-based drops like 25.x / 26.1 / 26.4 use modern 1.21+ datapack (`function/`) & front_text sign format!
   if (major >= 25) return { raw, major, minor, patch, family: '26plus' };
-  if (minor >= 21) return { raw, major, minor, patch, family: '1.21plus' };
-  if (minor === 20) return { raw, major, minor, patch, family: '1.20' };
-  if (minor >= 13) return { raw, major, minor, patch, family: '1.13_1.19' };
-  if (minor === 12) return { raw, major, minor, patch, family: '1.12' };
+  if (major === 1 && minor >= 21) return { raw, major, minor, patch, family: '1.21plus' };
+  if (major === 1 && minor === 20) return { raw, major, minor, patch, family: '1.20' };
+  if (major === 1 && minor >= 17) return { raw, major, minor, patch, family: '1.17_1.19' };
+  if (major === 1 && minor >= 13) return { raw, major, minor, patch, family: '1.13_1.16' };
+  if (major === 1 && minor === 12) return { raw, major, minor, patch, family: '1.12' };
   return { raw, major, minor, patch, family: 'legacy' };
 }
 
@@ -514,19 +518,55 @@ const ALLOWED_CMDS = new Set([
 function normalizeBlockForVersion(blockSpec, edition, verInfo) {
   let b = String(blockSpec || 'stone').trim();
   const ed = String(edition || 'java').toLowerCase();
-  const fam = (verInfo && verInfo.family) || 'modern';
+  const fam = (verInfo && verInfo.family) || '1.21plus';
+  if (ed === 'java' && fam === '1.13_1.16') {
+    const clean = b.replace(/^minecraft:/i, '').replace(/\[[^\]]*\]/, '');
+    const map116 = {
+      deepslate_bricks: 'stone_bricks',
+      polished_deepslate: 'polished_andesite',
+      deepslate_tiles: 'stone_bricks',
+      cobbled_deepslate: 'cobblestone',
+      tinted_glass: 'black_stained_glass',
+      amethyst_block: 'purpur_block',
+      copper_block: 'terracotta',
+      mud_bricks: 'bricks',
+      cherry_planks: 'birch_planks',
+      mangrove_planks: 'dark_oak_planks',
+      bamboo_planks: 'oak_planks'
+    };
+    if (map116[clean]) return 'minecraft:' + map116[clean];
+  }
   if (ed === 'java' && (fam === '1.12' || fam === 'legacy')) {
     b = b.replace(/^minecraft:/i, '').replace(/\[[^\]]*\]/, '');
+    if (/^[a-z_]+_planks$/i.test(b)) return 'planks';
+    if (/^[a-z_]+_(?:log|wood)$/i.test(b)) return 'log';
+    if (/^[a-z_]+_stained_glass$/i.test(b)) return 'glass';
+    if (/^oak_slab$|^wooden_slab$/i.test(b)) return 'wooden_slab';
+    if (/_slab$/i.test(b)) return 'stone_slab';
     const mapLegacy = {
       smooth_stone: 'stone',
+      polished_andesite: 'stone',
+      polished_deepslate: 'stone',
       stone_bricks: 'stonebrick',
+      deepslate_bricks: 'stonebrick',
+      deepslate_tiles: 'stonebrick',
+      cobbled_deepslate: 'cobblestone',
+      mud_bricks: 'brick_block',
+      bricks: 'brick_block',
       oak_planks: 'planks',
       oak_log: 'log',
       oak_slab: 'wooden_slab',
       oak_stairs: 'oak_stairs',
       oak_fence: 'fence',
+      oak_door: 'wooden_door',
       powered_rail: 'golden_rail',
-      sea_lantern: 'sea_lantern',
+      sea_lantern: 'glowstone',
+      lantern: 'glowstone',
+      shroomlight: 'glowstone',
+      tinted_glass: 'glass',
+      amethyst_block: 'purpur_block',
+      copper_block: 'hardened_clay',
+      iron_bars: 'iron_bars',
       glowstone: 'glowstone'
     };
     b = mapLegacy[b] || b;
@@ -556,38 +596,83 @@ function makeFillChunks(x1, y1, z1, x2, y2, z2, block) {
 }
 
 /**
+ * Emits span-optimized `/fill` runs for arbitrary 3D voxel masks so curved shapes
+ * (domes, spheres, cylinders, cones, ellipsoids, arches, tori) build ~10x faster.
+ */
+function emitVoxelMask(emitted, lx, ly, lz, hx, hy, hz, block, testFn) {
+  for (let y = ly; y <= hy; y++) {
+    for (let z = lz; z <= hz; z++) {
+      let runStart = null;
+      for (let x = lx; x <= hx + 1; x++) {
+        const inside = x <= hx && testFn(x, y, z);
+        if (inside && runStart === null) {
+          runStart = x;
+        } else if (!inside && runStart !== null) {
+          const runEnd = x - 1;
+          if (runStart === runEnd) {
+            emitted.push(`setblock ~${runStart} ~${y} ~${z} ${block}`);
+          } else {
+            emitted.push(...makeFillChunks(runStart, y, z, runEnd, y, z, block));
+          }
+          runStart = null;
+        }
+      }
+    }
+  }
+}
+
+const BLUEPRINT_HELPER_CALL_RE = /\b(?:clear|box|hollowBox|wall|floor|fill|setblock|set|line|pillars|dome|sphere|cylinder|cone|ellipsoid|torus|circle|ring|pyramid|roofGable|roofHip|arch|stairs|tower|turret|windows|door|fountain|tree|bridge|road|sign|say|railTransit|cmd)\s*\(/;
+
+/**
  * Sandboxed BlockGPT / Block Dream 3D Voxel Blueprint Compiler (`briefmc`).
- * Supports BOTH rich parametric `briefmc` JS blueprints AND raw Minecraft command lines!
+ * Supports BOTH rich parametric `briefmc`/`js` JS blueprints AND raw Minecraft command lines!
  */
 function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21.4') {
   const txt = String(rawText || '').trim();
   const verInfo = parseMcVersion(mcVersion);
   const isJava = String(edition || 'java').toLowerCase() === 'java';
-  const blockMatch = txt.match(/```briefmc\s*([\s\S]*?)```/i);
 
-  if (!blockMatch) {
+  let code = '';
+  const briefBlock = txt.match(/```briefmc\s*([\s\S]*?)```/i);
+  if (briefBlock) {
+    code = briefBlock[1];
+  } else {
+    const anyFence = txt.match(/```(?:javascript|js|ts|mc)?\s*([\s\S]*?)```/i);
+    if (anyFence && BLUEPRINT_HELPER_CALL_RE.test(anyFence[1])) {
+      code = anyFence[1];
+    } else if (BLUEPRINT_HELPER_CALL_RE.test(txt)) {
+      code = txt.replace(/^```[^\n]*\n?/gm, '').replace(/```$/gm, '');
+    }
+  }
+
+  if (!code) {
     return validateCommands(txt, edition);
   }
 
-  const code = blockMatch[1];
   const emitted = [];
   const nb = (b) => normalizeBlockForVersion(b, edition, verInfo);
   const ri = (n) => Math.round(Number(n) || 0);
+  const air = isJava ? 'minecraft:air' : 'air';
 
   const helpers = {
     cmd(line) { emitted.push(String(line || '')); },
     clear(x1, y1, z1, x2, y2, z2) {
-      emitted.push(...makeFillChunks(ri(x1), ri(y1), ri(z1), ri(x2), ri(y2), ri(z2), isJava ? 'minecraft:air' : 'air'));
+      emitted.push(...makeFillChunks(ri(x1), ri(y1), ri(z1), ri(x2), ri(y2), ri(z2), air));
     },
     box(x1, y1, z1, x2, y2, z2, block = 'stone') {
       emitted.push(...makeFillChunks(ri(x1), ri(y1), ri(z1), ri(x2), ri(y2), ri(z2), nb(block)));
+    },
+    wall(x1, y1, z1, x2, y2, z2, block = 'stone_bricks') {
+      helpers.box(x1, y1, z1, x2, y2, z2, block);
+    },
+    floor(x1, y, z1, x2, z2, block = 'oak_planks') {
+      helpers.box(x1, y, z1, x2, y, z2, block);
     },
     hollowBox(x1, y1, z1, x2, y2, z2, block = 'stone_bricks') {
       const lx = Math.min(ri(x1), ri(x2)), hx = Math.max(ri(x1), ri(x2));
       const ly = Math.min(ri(y1), ri(y2)), hy = Math.max(ri(y1), ri(y2));
       const lz = Math.min(ri(z1), ri(z2)), hz = Math.max(ri(z1), ri(z2));
       const b = nb(block);
-      const air = isJava ? 'minecraft:air' : 'air';
       emitted.push(...makeFillChunks(lx, ly, lz, hx, hy, hz, b));
       if (hx - lx >= 2 && hy - ly >= 2 && hz - lz >= 2) {
         emitted.push(...makeFillChunks(lx + 1, ly + 1, lz + 1, hx - 1, hy - 1, hz - 1, air));
@@ -595,6 +680,16 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
     },
     set(x, y, z, block = 'stone') {
       emitted.push(`setblock ~${ri(x)} ~${ri(y)} ~${ri(z)} ${nb(block)}`);
+    },
+    line(x1, y1, z1, x2, y2, z2, block = 'stone') {
+      const ax = ri(x1), ay = ri(y1), az = ri(z1);
+      const bx = ri(x2), by = ri(y2), bz = ri(z2);
+      const steps = Math.max(1, Math.min(200, Math.max(Math.abs(bx - ax), Math.abs(by - ay), Math.abs(bz - az))));
+      const b = nb(block);
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        emitted.push(`setblock ~${Math.round(ax + (bx - ax) * t)} ~${Math.round(ay + (by - ay) * t)} ~${Math.round(az + (bz - az) * t)} ${b}`);
+      }
     },
     pillars(x1, z1, x2, z2, yb, yt, step = 4, block = 'stone_bricks') {
       const s = Math.max(2, ri(step));
@@ -606,31 +701,80 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
     },
     dome(cx, cy, cz, r, block = 'glass', hollow = true) {
       const rad = Math.max(2, Math.min(28, ri(r)));
+      const ox = ri(cx), oy = ri(cy), oz = ri(cz);
       const b = nb(block);
-      for (let dx = -rad; dx <= rad; dx++) {
-        for (let dy = 0; dy <= rad; dy++) {
-          for (let dz = -rad; dz <= rad; dz++) {
-            const d2 = dx * dx + dy * dy + dz * dz;
-            if (d2 <= rad * rad && (!hollow || d2 >= (rad - 1) * (rad - 1))) {
-              emitted.push(`setblock ~${ri(cx) + dx} ~${ri(cy) + dy} ~${ri(cz) + dz} ${b}`);
-            }
-          }
-        }
-      }
+      emitVoxelMask(emitted, ox - rad, oy, oz - rad, ox + rad, oy + rad, oz + rad, b, (x, y, z) => {
+        const dx = x - ox, dy = y - oy, dz = z - oz;
+        const d2 = dx * dx + dy * dy + dz * dz;
+        return d2 <= rad * rad && (!hollow || d2 >= (rad - 1) * (rad - 1));
+      });
     },
     sphere(cx, cy, cz, r, block = 'stone', hollow = true) {
       const rad = Math.max(2, Math.min(24, ri(r)));
+      const ox = ri(cx), oy = ri(cy), oz = ri(cz);
       const b = nb(block);
-      for (let dx = -rad; dx <= rad; dx++) {
-        for (let dy = -rad; dy <= rad; dy++) {
-          for (let dz = -rad; dz <= rad; dz++) {
-            const d2 = dx * dx + dy * dy + dz * dz;
-            if (d2 <= rad * rad && (!hollow || d2 >= (rad - 1) * (rad - 1))) {
-              emitted.push(`setblock ~${ri(cx) + dx} ~${ri(cy) + dy} ~${ri(cz) + dz} ${b}`);
-            }
-          }
-        }
-      }
+      emitVoxelMask(emitted, ox - rad, oy - rad, oz - rad, ox + rad, oy + rad, oz + rad, b, (x, y, z) => {
+        const dx = x - ox, dy = y - oy, dz = z - oz;
+        const d2 = dx * dx + dy * dy + dz * dz;
+        return d2 <= rad * rad && (!hollow || d2 >= (rad - 1) * (rad - 1));
+      });
+    },
+    cylinder(cx, yb, cz, r, h, block = 'stone_bricks', hollow = false) {
+      const rad = Math.max(1, Math.min(28, ri(r)));
+      const ht = Math.max(1, Math.min(64, ri(h)));
+      const ox = ri(cx), oy = ri(yb), oz = ri(cz);
+      const b = nb(block);
+      emitVoxelMask(emitted, ox - rad, oy, oz - rad, ox + rad, oy + ht - 1, oz + rad, b, (x, _y, z) => {
+        const dx = x - ox, dz = z - oz;
+        const d2 = dx * dx + dz * dz;
+        return d2 <= rad * rad && (!hollow || d2 >= (rad - 1) * (rad - 1));
+      });
+    },
+    cone(cx, yb, cz, r, h, block = 'dark_oak_planks', hollow = false) {
+      const rad = Math.max(2, Math.min(28, ri(r)));
+      const ht = Math.max(2, Math.min(48, ri(h)));
+      const ox = ri(cx), oy = ri(yb), oz = ri(cz);
+      const b = nb(block);
+      emitVoxelMask(emitted, ox - rad, oy, oz - rad, ox + rad, oy + ht - 1, oz + rad, b, (x, y, z) => {
+        const frac = 1 - (y - oy) / ht;
+        const curR = Math.max(0.5, rad * frac);
+        const dx = x - ox, dz = z - oz;
+        const d2 = dx * dx + dz * dz;
+        return d2 <= curR * curR && (!hollow || d2 >= Math.max(0, curR - 1.2) * Math.max(0, curR - 1.2));
+      });
+    },
+    ellipsoid(cx, cy, cz, rx, ry, rz, block = 'stone', hollow = true) {
+      const ax = Math.max(2, Math.min(24, ri(rx)));
+      const ay = Math.max(2, Math.min(24, ri(ry)));
+      const az = Math.max(2, Math.min(24, ri(rz)));
+      const ox = ri(cx), oy = ri(cy), oz = ri(cz);
+      const b = nb(block);
+      emitVoxelMask(emitted, ox - ax, oy - ay, oz - az, ox + ax, oy + ay, oz + az, b, (x, y, z) => {
+        const nx = (x - ox) / ax, ny = (y - oy) / ay, nz = (z - oz) / az;
+        const d = nx * nx + ny * ny + nz * nz;
+        if (d > 1) return false;
+        if (!hollow) return true;
+        const ix = (x - ox) / Math.max(1, ax - 1), iy = (y - oy) / Math.max(1, ay - 1), iz = (z - oz) / Math.max(1, az - 1);
+        return (ix * ix + iy * iy + iz * iz) >= 1;
+      });
+    },
+    torus(cx, cy, cz, majorR, minorR, block = 'quartz_block') {
+      const R = Math.max(3, Math.min(24, ri(majorR)));
+      const r = Math.max(1, Math.min(8, ri(minorR)));
+      const ox = ri(cx), oy = ri(cy), oz = ri(cz);
+      const b = nb(block);
+      const span = R + r;
+      emitVoxelMask(emitted, ox - span, oy - r, oz - span, ox + span, oy + r, oz + span, b, (x, y, z) => {
+        const dx = x - ox, dy = y - oy, dz = z - oz;
+        const q = Math.sqrt(dx * dx + dz * dz) - R;
+        return (q * q + dy * dy) <= r * r;
+      });
+    },
+    circle(cx, y, cz, r, block = 'stone', filled = true) {
+      helpers.cylinder(cx, y, cz, r, 1, block, !filled);
+    },
+    ring(cx, y, cz, r, block = 'stone') {
+      helpers.cylinder(cx, y, cz, r, 1, block, true);
     },
     pyramid(cx, yb, cz, halfBase, block = 'sandstone') {
       const hb = Math.max(2, Math.min(40, ri(halfBase)));
@@ -649,12 +793,105 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
         emitted.push(...makeFillChunks(lx, ri(y) + step, lz + step, hx, ri(y) + step, hz - step, b));
       }
     },
+    roofHip(x1, y, z1, x2, z2, block = 'dark_oak_planks') {
+      let lx = Math.min(ri(x1), ri(x2)), hx = Math.max(ri(x1), ri(x2));
+      let lz = Math.min(ri(z1), ri(z2)), hz = Math.max(ri(z1), ri(z2));
+      const b = nb(block);
+      let cy = ri(y);
+      while (lx <= hx && lz <= hz) {
+        emitted.push(...makeFillChunks(lx, cy, lz, hx, cy, hz, b));
+        lx++; hx--; lz++; hz--; cy++;
+      }
+    },
+    arch(cx, yb, cz, width = 7, height = 6, axis = 'x', block = 'stone_bricks') {
+      const hw = Math.max(2, Math.floor(ri(width) / 2));
+      const h = Math.max(3, ri(height));
+      const ox = ri(cx), oy = ri(yb), oz = ri(cz);
+      const b = nb(block);
+      const alongX = String(axis || 'x').toLowerCase() !== 'z';
+      for (let s = -hw; s <= hw; s++) {
+        for (let dy = 0; dy <= h; dy++) {
+          const topFrac = dy >= (h - hw) ? ((dy - (h - hw)) / Math.max(1, hw)) : 0;
+          const dist = Math.sqrt((s / hw) * (s / hw) + topFrac * topFrac);
+          if (Math.abs(s) === hw || (dy >= h - hw && dist >= 0.72 && dist <= 1.18)) {
+            const px = alongX ? ox + s : ox;
+            const pz = alongX ? oz : oz + s;
+            emitted.push(`setblock ~${px} ~${oy + dy} ~${pz} ${b}`);
+          }
+        }
+      }
+    },
+    stairs(x1, y1, z1, count = 6, dir = '+x', block = 'oak_stairs') {
+      const sx = ri(x1), sy = ri(y1), sz = ri(z1);
+      const n = Math.max(1, Math.min(48, ri(count)));
+      const d = String(dir || '+x').toLowerCase();
+      const dx = d === '+x' ? 1 : (d === '-x' ? -1 : 0);
+      const dz = d === '+z' ? 1 : (d === '-z' ? -1 : 0);
+      const b = nb(block);
+      for (let i = 0; i < n; i++) {
+        emitted.push(`setblock ~${sx + dx * i} ~${sy + i} ~${sz + dz * i} ${b}`);
+      }
+    },
+    tower(cx, yb, cz, r = 4, h = 14, wallBlock = 'stone_bricks', roofBlock = 'dark_oak_planks') {
+      const rad = Math.max(2, Math.min(16, ri(r)));
+      const ht = Math.max(4, Math.min(48, ri(h)));
+      const ox = ri(cx), oy = ri(yb), oz = ri(cz);
+      helpers.cylinder(ox, oy, oz, rad, ht, wallBlock, true);
+      helpers.circle(ox, oy, oz, rad, wallBlock, true);
+      helpers.circle(ox, oy + ht - 1, oz, rad, wallBlock, true);
+      helpers.cone(ox, oy + ht, oz, rad + 1, Math.max(4, rad + 2), roofBlock, false);
+    },
+    turret(cx, yb, cz, r = 4, h = 14, wallBlock = 'stone_bricks', roofBlock = 'dark_oak_planks') {
+      helpers.tower(cx, yb, cz, r, h, wallBlock, roofBlock);
+    },
+    windows(x1, y1, z1, x2, y2, z2, step = 3, block = 'glass') {
+      const lx = Math.min(ri(x1), ri(x2)), hx = Math.max(ri(x1), ri(x2));
+      const ly = Math.min(ri(y1), ri(y2)), hy = Math.max(ri(y1), ri(y2));
+      const lz = Math.min(ri(z1), ri(z2)), hz = Math.max(ri(z1), ri(z2));
+      const sp = Math.max(2, ri(step));
+      const b = nb(block);
+      for (let x = lx; x <= hx; x += sp) {
+        for (let z = lz; z <= hz; z += sp) {
+          emitted.push(...makeFillChunks(x, ly, z, x, hy, z, b));
+        }
+      }
+    },
+    door(x, y, z, h = 2, w = 1) {
+      emitted.push(...makeFillChunks(ri(x), ri(y), ri(z), ri(x) + Math.max(0, ri(w) - 1), ri(y) + Math.max(1, ri(h) - 1), ri(z), air));
+    },
+    fountain(cx, yb, cz, r = 4) {
+      const rad = Math.max(3, Math.min(14, ri(r)));
+      const ox = ri(cx), oy = ri(yb), oz = ri(cz);
+      helpers.circle(ox, oy, oz, rad, 'stone_bricks', true);
+      helpers.cylinder(ox, oy + 1, oz, rad, 1, 'stone_bricks', true);
+      helpers.circle(ox, oy + 1, oz, rad - 1, 'water', true);
+      emitted.push(...makeFillChunks(ox, oy + 1, oz, ox, oy + 4, oz, nb('quartz_block')));
+      emitted.push(`setblock ~${ox} ~${oy + 5} ~${oz} ${nb('water')}`);
+      emitted.push(`setblock ~${ox} ~${oy + 4} ~${oz + 1} ${nb('sea_lantern')}`);
+    },
+    tree(x, yb, z, h = 5) {
+      const ox = ri(x), oy = ri(yb), oz = ri(z);
+      const ht = Math.max(3, Math.min(12, ri(h)));
+      emitted.push(...makeFillChunks(ox, oy, oz, ox, oy + ht - 1, oz, nb('oak_log')));
+      helpers.dome(ox, oy + ht - 1, oz, 2, 'oak_leaves', false);
+    },
+    bridge(x1, y, z1, x2, z2, deckBlock = 'oak_planks', railBlock = 'oak_fence') {
+      const lx = Math.min(ri(x1), ri(x2)), hx = Math.max(ri(x1), ri(x2));
+      const lz = Math.min(ri(z1), ri(z2)), hz = Math.max(ri(z1), ri(z2));
+      const cy = ri(y);
+      helpers.box(lx, cy, lz, hx, cy, hz, deckBlock);
+      helpers.box(lx, cy + 1, lz, hx, cy + 1, lz, railBlock);
+      helpers.box(lx, cy + 1, hz, hx, cy + 1, hz, railBlock);
+    },
+    road(x1, y, z1, x2, z2, block = 'stone_bricks') {
+      helpers.box(x1, y, z1, x2, y, z2, block);
+    },
     sign(x, y, z, l1 = '', l2 = '', l3 = '', l4 = '') {
       const clean = (s) => String(s || '').replace(/['"\\]/g, '').slice(0, 28);
       if (isJava) {
         if (verInfo.family === '26plus' || verInfo.family === '1.21plus' || verInfo.family === '1.20') {
           emitted.push(`setblock ~${ri(x)} ~${ri(y)} ~${ri(z)} minecraft:oak_sign[rotation=4]{front_text:{messages:['{"text":"${clean(l1)}"}','{"text":"${clean(l2)}"}','{"text":"${clean(l3)}"}','{"text":"${clean(l4)}"}']}}`);
-        } else if (verInfo.family === '1.13_1.19') {
+        } else if (verInfo.family === '1.17_1.19' || verInfo.family === '1.13_1.16') {
           emitted.push(`setblock ~${ri(x)} ~${ri(y)} ~${ri(z)} minecraft:oak_sign[rotation=4]{Text1:'{"text":"${clean(l1)}"}',Text2:'{"text":"${clean(l2)}"}',Text3:'{"text":"${clean(l3)}"}',Text4:'{"text":"${clean(l4)}"}'}`);
         } else {
           emitted.push(`setblock ~${ri(x)} ~${ri(y)} ~${ri(z)} standing_sign`);
@@ -686,7 +923,6 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
         ? (verInfo.family === '1.12' || verInfo.family === 'legacy' ? 'rail' : 'minecraft:rail[shape=east_west]')
         : 'minecraft:rail ["rail_direction"=1]';
       const redBlk = nb('redstone_block');
-      const air = isJava ? 'minecraft:air' : 'air';
 
       emitted.push(...makeFillChunks(sx - 2, y, z - 3, ex + 4, y + 4, z + 3, air));
       emitted.push(...makeFillChunks(sx, y - 1, z - 2, ex, y - 1, z + 2, bedBlock));
@@ -732,12 +968,14 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       emitted.push(`summon ${cartId} ~${sx + 2} ~${y + 1} ~${z}`);
     }
   };
+  helpers.fill = helpers.box;
+  helpers.setblock = helpers.set;
 
   try {
     const sandbox = Object.assign(Object.create(null), helpers, { Math });
     vm.runInNewContext(code, sandbox, { timeout: 1500 });
   } catch (err) {
-    const fallback = validateCommands(txt.replace(blockMatch[0], ''), edition);
+    const fallback = validateCommands(txt.replace(/```[\s\S]*?```/g, ''), edition);
     if (fallback.valid.length) return fallback;
     return { valid: [], rejected: [{ command: 'briefmc', reason: err.message }] };
   }
@@ -817,23 +1055,21 @@ function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
     ].join('\n');
 
   return [
-    'You are Brief Builder (BlockGPT-class 3D Voxel Architect) for Minecraft.',
+    'You are Brief Builder (BlockGPT / Block Dream 3D Voxel Architect) for Minecraft.',
     syntaxRules,
-    'BEST OUTPUT FORMAT (preferred for buildings, castles, stadiums, villas, cities, monuments, spheres, domes, and redstone rail transit):',
-    'Output ONE fenced ```briefmc JavaScript blueprint block (no prose outside!) using these exact built-in 3D helpers (all coordinates relative to player ~0 ~0 ~0, build starts around X=+3..+12):',
+    'REQUIRED OUTPUT FORMAT: Output ONE fenced ```briefmc JavaScript blueprint block (no prose outside!) using these exact built-in 3D helpers (all coordinates relative to player ~0 ~0 ~0, build starts around X=+4..+12):',
     '- clear(x1,y1,z1, x2,y2,z2)',
-    '- box(x1,y1,z1, x2,y2,z2, block)         // auto-splits any size >32k',
+    '- box(x1,y1,z1, x2,y2,z2, block) | wall(x1,y1,z1, x2,y2,z2, block) | floor(x1,y,z1, x2,z2, block)',
     '- hollowBox(x1,y1,z1, x2,y2,z2, block)   // walls+floor+ceiling hollowed cleanly',
-    '- set(x,y,z, block)',
-    '- pillars(x1,z1, x2,z2, yBot,yTop, step, block)',
-    '- dome(cx,cy,cz, radius, block, hollow)',
-    '- sphere(cx,cy,cz, radius, block, hollow)',
-    '- pyramid(cx,yBot,cz, halfBase, block)',
-    '- roofGable(x1,y,z1, x2,z2, block)',
-    '- sign(x,y,z, line1, line2, line3, line4)',
-    '- railTransit({ startX, y, z, length, stations, tunnelGlass, bedBlock, wallBlock, glassBlock, lampBlock })',
-    '- cmd("exact command")',
-    'Design multi-layered, rich architecture: foundation/terrace, corner pillars, recessed windows, roof/dome trim, entrance doors, interior lighting (sea_lantern/glowstone/lantern), landscaping paths, and working redstone/rails. NEVER use require, process, or fetch.'
+    '- set(x,y,z, block) | line(x1,y1,z1, x2,y2,z2, block) | pillars(x1,z1, x2,z2, yBot,yTop, step, block)',
+    '- dome(cx,cy,cz, r, block, hollow) | sphere(cx,cy,cz, r, block, hollow) | cylinder(cx,yBot,cz, r, h, block, hollow)',
+    '- cone(cx,yBot,cz, r, h, block, hollow) | ellipsoid(cx,cy,cz, rx,ry,rz, block, hollow) | torus(cx,cy,cz, majorR, minorR, block)',
+    '- circle(cx,y,cz, r, block, filled) | ring(cx,y,cz, r, block) | pyramid(cx,yBot,cz, halfBase, block)',
+    '- roofGable(x1,y,z1, x2,z2, block) | roofHip(x1,y,z1, x2,z2, block) | arch(cx,yBot,cz, w, h, axis, block)',
+    '- stairs(x1,y1,z1, count, dir, block) | tower(cx,yBot,cz, r, h, wallBlock, roofBlock) | windows(x1,y1,z1, x2,y2,z2, step, block)',
+    '- door(x,y,z, h, w) | fountain(cx,yBot,cz, r) | tree(x,yBot,z, h) | bridge(x1,y,z1, x2,z2, deck, rail) | road(x1,y,z1, x2,z2, block)',
+    '- sign(x,y,z, l1,l2,l3,l4) | railTransit({ startX, y, z, length, stations, tunnelGlass, bedBlock, wallBlock, glassBlock, lampBlock }) | cmd("...")',
+    'Design multi-layered, rich BlockGPT architecture: solid stone/cobblestone foundation & terrace, corner towers/pillars, recessed glass windows, roof overhangs & trims, front entrance door/arch, interior floors/stairs/lanterns (sea_lantern/glowstone/lantern), trees, fountains, and courtyard paths. NEVER use require, process, or fetch.'
   ].join('\n');
 }
 
@@ -881,9 +1117,22 @@ async function generateMinecraftCommands({ router, provider, model, edition, mcV
     generationConfig: genCfg
   };
 
-  const rawRes = await router.generate(chosenModel, body, { signal });
-  const rawText = extractTextFromRouterResponse(rawRes);
-  const compiled = compileBlueprintOrCommands(rawText, edition, mcVersion);
+  let rawRes = await router.generate(chosenModel, body, { signal });
+  let rawText = extractTextFromRouterResponse(rawRes);
+  let compiled = compileBlueprintOrCommands(rawText, edition, mcVersion);
+  if (!compiled.valid.length && !(Array.isArray(failedCommands) && failedCommands.length)) {
+    const retryBody = {
+      systemInstruction: { parts: [{ text: sysPrompt }] },
+      contents: [{
+        role: 'user',
+        parts: [{ text: `Output ONLY ONE fenced \`\`\`briefmc JavaScript block calling box, hollowBox, dome, tower, roofGable, windows, door, or railTransit for: ${userText}` }]
+      }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: genCfg.maxOutputTokens }
+    };
+    rawRes = await router.generate(chosenModel, retryBody, { signal });
+    rawText = extractTextFromRouterResponse(rawRes);
+    compiled = compileBlueprintOrCommands(rawText, edition, mcVersion);
+  }
   return {
     model: chosenModel,
     rawText,
@@ -1277,15 +1526,42 @@ async function runChatCommand(automation, cmdLine, clipboard) {
   }
 }
 
-async function ensureGameRunningAndFocused({ edition = 'java', launcher = '', world = null, prompt = '', automation, screenSvc, shell, onProgress, shouldStop }) {
+function extractWorldIntent(prompt, worlds = [], selectedWorldPath = '') {
+  const txt = String(prompt || '').trim();
+  const list = Array.isArray(worlds) ? worlds : [];
+  const createNew = selectedWorldPath === '__create_new__'
+    || /\b(?:create|make|start|open|build\s+in)\s+(?:a\s+)?new\s+(?:flat\s+|creative\s+|survival\s+)?world\b|\bin\s+(?:a\s+)?new\s+world\b/i.test(txt);
+  const nameMatch = txt.match(/(?:new\s+world\s+(?:called|named)|call\s+(?:the\s+|it\s+)?world|world\s+(?:called|named))\s+["']?([A-Za-z0-9 _-]{2,28})["']?/i);
+  const newWorldName = nameMatch ? nameMatch[1].trim() : 'Brief Builder World';
+
+  let matchedWorld = null;
+  if (!createNew && list.length) {
+    const low = txt.toLowerCase();
+    matchedWorld = list.find((w) => {
+      const n = String((w && w.name) || '').trim().toLowerCase();
+      const f = String((w && w.folderName) || '').trim().toLowerCase();
+      return (n.length >= 2 && low.includes(n)) || (f.length >= 2 && low.includes(f));
+    }) || null;
+    if (!matchedWorld && selectedWorldPath && selectedWorldPath !== '__create_new__') {
+      matchedWorld = list.find((w) => w.path === selectedWorldPath) || null;
+    }
+    if (!matchedWorld) {
+      matchedWorld = list.find((w) => w.isOpen) || list[0] || null;
+    }
+  }
+  return { createNew, newWorldName, matchedWorld };
+}
+
+async function ensureGameRunningAndFocused({ edition = 'java', launcher = '', world = null, createNew = false, newWorldName = 'Brief Builder World', prompt = '', extraDirs = [], automation, screenSvc, clipboard, shell, onProgress, shouldStop }) {
   const emit = (p) => { if (onProgress) try { onProgress(p); } catch (_) {} };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const ed = String(edition || 'java').toLowerCase();
+  let activeWorld = world;
 
   let gameWin = await findGameWindow(automation, ed);
   if (!gameWin) {
     const reqLauncher = extractRequestedLauncher(prompt) || launcher || (world ? inferLauncherId(world.mcRoot || world.launcher) : 'official');
-    emit({ phase: 'launching', sent: 0, total: 100, failed: 0, message: `Opening ${reqLauncher} to start Minecraft…` });
+    emit({ phase: 'launching', sent: 15, total: 100, failed: 0, message: `Opening ${reqLauncher} to start Minecraft…` });
     const lRes = await launchMinecraftApp({ edition: ed, launcher: reqLauncher, worldPath: world && world.path, shell });
     if (!lRes || !lRes.ok) {
       throw new Error((lRes && lRes.message) || `Could not launch ${reqLauncher}. Open Minecraft first and try again.`);
@@ -1293,7 +1569,7 @@ async function ensureGameRunningAndFocused({ edition = 'java', launcher = '', wo
 
     const instanceName = world && world.mcRoot ? path.basename(world.mcRoot) : '';
     let clickedPlay = false;
-    const deadline = Date.now() + 45000;
+    const deadline = Date.now() + 65000;
     while (Date.now() < deadline) {
       if (shouldStop && shouldStop()) throw new Error('Stopped by user.');
       gameWin = await findGameWindow(automation, ed);
@@ -1303,7 +1579,7 @@ async function ensureGameRunningAndFocused({ edition = 'java', launcher = '', wo
         const lWin = await findLauncherWindow(automation, reqLauncher);
         if (lWin && lWin.title) {
           await automation.focusWindow(lWin.title).catch(() => {});
-          await sleep(400);
+          await sleep(420);
           if (instanceName && !/^\.minecraft$/i.test(instanceName)) {
             const safeRe = new RegExp(instanceName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
             await ocrClickText(automation, screenSvc, safeRe);
@@ -1311,77 +1587,221 @@ async function ensureGameRunningAndFocused({ edition = 'java', launcher = '', wo
           }
           if (await ocrClickText(automation, screenSvc, /^\s*play\s*$/i) || await ocrClickText(automation, screenSvc, /\bplay\b|\blaunch\b/i)) {
             clickedPlay = true;
-            emit({ phase: 'launching', sent: 40, total: 100, failed: 0, message: `Clicked Play in ${lRes.launcherName || reqLauncher} — waiting for Minecraft window…` });
+            emit({ phase: 'launching', sent: 45, total: 100, failed: 0, message: `Clicked Play in ${lRes.launcherName || reqLauncher} — waiting for Minecraft window…` });
           }
         }
       }
       await sleep(1200);
     }
     if (!gameWin) {
-      throw new Error(`Opened ${lRes.launcherName || reqLauncher}, but Minecraft game window has not opened yet. Click Play / enter your world and click Build!`);
+      throw new Error(`Opened ${lRes.launcherName || reqLauncher}, but Minecraft game window has not opened yet. Click Play or wait for the game to load.`);
     }
   }
 
   await automation.focusWindow(gameWin.title);
-  await sleep(380);
+  await sleep(420);
   if (shouldStop && shouldStop()) throw new Error('Stopped by user.');
 
   if (screenSvc) {
     const resumeRe = ed === 'java' ? /back to game/i : /resume game/i;
     if (await ocrClickText(automation, screenSvc, resumeRe)) {
-      await sleep(240);
-      return gameWin;
+      await sleep(260);
+      return { gameWin, activeWorld };
     }
+
     if (ed === 'java' && await ocrClickText(automation, screenSvc, /^singleplayer$/i)) {
-      await sleep(650);
-      if (world && world.name) {
-        const wRe = new RegExp(world.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-        await ocrClickText(automation, screenSvc, wRe);
-        await sleep(300);
+      await sleep(750);
+      const wantNew = !!createNew || !activeWorld;
+      if (wantNew) {
+        emit({ phase: 'world', sent: 65, total: 100, failed: 0, message: `Creating new Creative world "${newWorldName}" with Cheats ON…` });
+        const beforePaths = new Set((await findJavaWorlds(extraDirs).catch(() => [])).map((w) => w.path));
+        await ocrClickText(automation, screenSvc, /create new world/i);
+        await sleep(750);
+        if (newWorldName && newWorldName !== 'Brief Builder World' && clipboard) {
+          try {
+            const prevClip = clipboard.readText();
+            clipboard.writeText(newWorldName);
+            await automation.keys('ctrl+a');
+            await sleep(40);
+            await automation.keys('ctrl+v');
+            await sleep(80);
+            clipboard.writeText(prevClip || '');
+          } catch (_) {}
+        }
+        if (await ocrClickText(automation, screenSvc, /game mode:\s*survival/i)) {
+          await sleep(200);
+        }
+        await ocrClickText(automation, screenSvc, /allow\s+(?:commands|cheats)\s*:\s*off/i);
+        await sleep(200);
+        await ocrClickText(automation, screenSvc, /create new world/i);
+
+        const worldDeadline = Date.now() + 35000;
+        while (Date.now() < worldDeadline) {
+          if (shouldStop && shouldStop()) throw new Error('Stopped by user.');
+          await sleep(1400);
+          const nowWorlds = await findJavaWorlds(extraDirs).catch(() => []);
+          const fresh = nowWorlds.find((w) => !beforePaths.has(w.path)) || nowWorlds.find((w) => w.isOpen);
+          if (fresh) {
+            activeWorld = fresh;
+            break;
+          }
+        }
+        await sleep(2500);
+      } else {
+        emit({ phase: 'world', sent: 70, total: 100, failed: 0, message: `Opening Java world "${activeWorld.name}"…` });
+        if (activeWorld && activeWorld.name) {
+          const wRe = new RegExp(activeWorld.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+          await ocrClickText(automation, screenSvc, wRe);
+          await sleep(320);
+        }
+        await ocrClickText(automation, screenSvc, /play selected world/i);
+        await sleep(4000);
       }
-      await ocrClickText(automation, screenSvc, /play selected world/i);
-      await sleep(3500);
+    } else if ((ed === 'bedrock' || ed === 'pocket') && await ocrClickText(automation, screenSvc, /^\s*play\s*$/i)) {
+      await sleep(900);
+      const wantNew = !!createNew || !activeWorld;
+      if (wantNew) {
+        emit({ phase: 'world', sent: 65, total: 100, failed: 0, message: `Creating new Bedrock Creative world…` });
+        await ocrClickText(automation, screenSvc, /create new/i);
+        await sleep(600);
+        await ocrClickText(automation, screenSvc, /create new world/i);
+        await sleep(800);
+        await ocrClickText(automation, screenSvc, /\bcreative\b/i);
+        await sleep(250);
+        await ocrClickText(automation, screenSvc, /^\s*create\s*$/i);
+        await sleep(6000);
+      } else if (activeWorld && activeWorld.name) {
+        emit({ phase: 'world', sent: 70, total: 100, failed: 0, message: `Opening Bedrock world "${activeWorld.name}"…` });
+        const wRe = new RegExp(activeWorld.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+        await ocrClickText(automation, screenSvc, wRe);
+        await sleep(5000);
+      }
     }
   }
-  return gameWin;
+  return { gameWin, activeWorld };
 }
 
-async function prepareWindowsBedrockSetup({ runUacLoopbackFix = false } = {}) {
-  const out = { encryptionFixed: false, loopbackExempt: process.platform !== 'win32', loopbackJustUnlocked: false };
-  if (process.platform !== 'win32') return out;
-
+function getBedrockComMojangDirs() {
+  if (process.platform !== 'win32') return [];
   const localApp = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
   const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
-  const optCandidates = [
-    path.join(localApp, 'Packages', 'Microsoft.MinecraftUWP_8wekyb3d8bbwe', 'LocalState', 'games', 'com.mojang', 'minecraftpe', 'options.txt'),
-    path.join(localApp, 'Packages', 'Microsoft.MinecraftWindowsBeta_8wekyb3d8bbwe', 'LocalState', 'games', 'com.mojang', 'minecraftpe', 'options.txt')
-  ];
+  const dirs = [];
   try {
-    const usersDir = path.join(appData, 'Minecraft Bedrock', 'Users');
-    if (fs.existsSync(usersDir)) {
-      for (const e of fs.readdirSync(usersDir, { withFileTypes: true })) {
-        if (e.isDirectory()) optCandidates.push(path.join(usersDir, e.name, 'games', 'com.mojang', 'minecraftpe', 'options.txt'));
+    const pkgsDir = path.join(localApp, 'Packages');
+    if (fs.existsSync(pkgsDir)) {
+      for (const e of fs.readdirSync(pkgsDir, { withFileTypes: true })) {
+        if (e.isDirectory() && /^Microsoft\.Minecraft/i.test(e.name)) {
+          dirs.push(path.join(pkgsDir, e.name, 'LocalState', 'games', 'com.mojang'));
+        }
       }
     }
   } catch (_) {}
+  for (const base of [path.join(appData, 'Minecraft Bedrock'), path.join(appData, 'Minecraft Bedrock Preview')]) {
+    dirs.push(path.join(base, 'games', 'com.mojang'));
+    try {
+      const usersDir = path.join(base, 'Users');
+      if (fs.existsSync(usersDir)) {
+        for (const e of fs.readdirSync(usersDir, { withFileTypes: true })) {
+          if (e.isDirectory()) dirs.push(path.join(usersDir, e.name, 'games', 'com.mojang'));
+        }
+      }
+    } catch (_) {}
+  }
+  return [...new Set(dirs)];
+}
 
-  for (const optPath of optCandidates) {
+function patchBedrockOptionsText(rawText) {
+  let text = String(rawText || '');
+  let changed = false;
+  if (/^websockets_enabled:/m.test(text)) {
+    if (!/^websockets_enabled:1\b/m.test(text)) {
+      text = text.replace(/^websockets_enabled:\d+/m, 'websockets_enabled:1');
+      changed = true;
+    }
+  } else {
+    text = text.trimEnd() + '\nwebsockets_enabled:1\n';
+    changed = true;
+  }
+  if (/^websocket_encryption:/m.test(text)) {
+    if (!/^websocket_encryption:0\b/m.test(text)) {
+      text = text.replace(/^websocket_encryption:\d+/m, 'websocket_encryption:0');
+      changed = true;
+    }
+  } else {
+    text = text.trimEnd() + '\nwebsocket_encryption:0\n';
+    changed = true;
+  }
+  return { text, changed };
+}
+
+function findBedrockWorlds() {
+  const worlds = [];
+  for (const mojangDir of getBedrockComMojangDirs()) {
+    const mwDir = path.join(mojangDir, 'minecraftWorlds');
+    try {
+      if (!fs.existsSync(mwDir)) continue;
+      for (const entry of fs.readdirSync(mwDir, { withFileTypes: true })) {
+        if (!entry.isDirectory()) continue;
+        const wPath = path.join(mwDir, entry.name);
+        const levelDat = path.join(wPath, 'level.dat');
+        const levelNameTxt = path.join(wPath, 'levelname.txt');
+        if (!fs.existsSync(levelDat) && !fs.existsSync(levelNameTxt)) continue;
+        let name = entry.name;
+        try {
+          if (fs.existsSync(levelNameTxt)) {
+            const raw = fs.readFileSync(levelNameTxt, 'utf8').trim();
+            if (raw) name = raw;
+          }
+        } catch (_) {}
+        let mtimeMs = 0;
+        try {
+          mtimeMs = fs.statSync(fs.existsSync(levelDat) ? levelDat : levelNameTxt).mtimeMs;
+        } catch (_) {}
+        worlds.push({
+          name,
+          folderName: entry.name,
+          path: wPath,
+          edition: 'bedrock',
+          launcher: 'Minecraft Bedrock',
+          mcVersion: 'Bedrock',
+          allowCommands: true,
+          isOpen: false,
+          mtimeMs
+        });
+      }
+    } catch (_) {}
+  }
+  worlds.sort((a, b) => b.mtimeMs - a.mtimeMs);
+  return worlds;
+}
+
+async function prepareWindowsBedrockSetup({ runUacLoopbackFix = false } = {}) {
+  const out = {
+    websocketsEnabledFixed: false,
+    encryptionFixed: false,
+    loopbackExempt: process.platform !== 'win32',
+    loopbackJustUnlocked: false
+  };
+  if (process.platform !== 'win32') return out;
+
+  for (const mojangDir of getBedrockComMojangDirs()) {
+    const optPath = path.join(mojangDir, 'minecraftpe', 'options.txt');
     try {
       if (!fs.existsSync(optPath)) continue;
       const raw = fs.readFileSync(optPath, 'utf8');
-      if (/^websocket_encryption:0\b/m.test(raw)) continue;
-      const next = /^websocket_encryption:/m.test(raw)
-        ? raw.replace(/^websocket_encryption:\d+/m, 'websocket_encryption:0')
-        : (raw.trimEnd() + '\nwebsocket_encryption:0\n');
-      fs.writeFileSync(optPath, next, 'utf8');
-      out.encryptionFixed = true;
+      const patched = patchBedrockOptionsText(raw);
+      if (patched.changed) {
+        fs.writeFileSync(optPath, patched.text, 'utf8');
+        out.websocketsEnabledFixed = true;
+        out.encryptionFixed = true;
+      }
     } catch (_) {}
   }
 
   const checkLoopback = () => new Promise((resolve) => {
     execFile('CheckNetIsolation.exe', ['LoopbackExempt', '-s'], { windowsHide: true, timeout: 4000 }, (err, stdout) => {
       if (err || !stdout) return resolve(false);
-      resolve(/microsoft\.minecraftuwp/i.test(String(stdout)));
+      resolve(/microsoft\.minecraft/i.test(String(stdout)));
     });
   });
 
@@ -1397,6 +1817,47 @@ async function prepareWindowsBedrockSetup({ runUacLoopbackFix = false } = {}) {
     out.loopbackJustUnlocked = out.loopbackExempt;
   }
   return out;
+}
+
+async function autoEnableBedrockWebsocketsInGame(automation, screenSvc) {
+  if (!screenSvc) return false;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  try {
+    await automation.keys('esc');
+    await sleep(420);
+    if (!(await ocrClickText(automation, screenSvc, /^\s*settings\s*$/i))) {
+      return false;
+    }
+    await sleep(650);
+    const hitCreator = await ocrClickText(automation, screenSvc, /\bcreator\b/i)
+      || await ocrClickText(automation, screenSvc, /\bgeneral\b|\bprofile\b/i);
+    if (hitCreator) await sleep(450);
+
+    const d = screenSvc.currentDisplay();
+    const b = (d && d.bounds) || { x: 0, y: 0, width: 1920, height: 1080 };
+    const ocr = await automation.ocrScreen(b.x, b.y, b.width, b.height).catch(() => null);
+    const items = ocr ? (Array.isArray(ocr.lines) && ocr.lines.length ? ocr.lines : (ocr.words || [])) : [];
+    let toggled = false;
+    for (const it of items) {
+      const txt = String((it && it.text) || '').trim();
+      if (/enable\s*websockets|websockets\s*enabled|allow\s*websocket/i.test(txt) && typeof it.x === 'number' && typeof it.y === 'number') {
+        const cx = typeof it.width === 'number' ? Math.round(b.x + it.x + it.width / 2) : Math.round(it.x);
+        const cy = typeof it.height === 'number' ? Math.round(b.y + it.y + it.height / 2) : Math.round(it.y);
+        await automation.move(cx + 160, cy, 120);
+        await automation.click('left', 1);
+        toggled = true;
+        await sleep(250);
+        break;
+      }
+    }
+    await automation.keys('esc');
+    await sleep(380);
+    await ocrClickText(automation, screenSvc, /resume game/i);
+    await sleep(320);
+    return toggled;
+  } catch (_) {
+    return false;
+  }
 }
 
 async function autoConnectBedrockChat({ automation, screenSvc, clipboard, connectCmd, altCmds = [], isPaired, shouldStop }) {
@@ -1420,6 +1881,33 @@ async function autoConnectBedrockChat({ automation, screenSvc, clipboard, connec
     for (let i = 0; i < 12; i++) {
       await sleep(220);
       if (isPaired && isPaired()) return { tried: true, paired: true };
+    }
+  }
+
+  // If Minecraft rejected WebSocket ("Websocket server request rejected, go to Settings to enable."),
+  // auto-open Settings -> Creator/General -> Enable WebSockets via OCR and immediately reconnect!
+  if (screenSvc && !(isPaired && isPaired()) && !(shouldStop && shouldStop())) {
+    let rejectedOnScreen = false;
+    try {
+      const d = screenSvc.currentDisplay();
+      const b = (d && d.bounds) || { x: 0, y: 0, width: 1920, height: 1080 };
+      const ocr = await automation.ocrScreen(b.x, b.y, b.width, b.height);
+      const allText = ((ocr && ocr.lines) || []).map((l) => l.text || '').join(' ');
+      rejectedOnScreen = /websocket\s+server\s+request\s+rejected|go\s+to\s+settings\s+to\s+enable|encrypted\s+session/i.test(allText);
+    } catch (_) {}
+    if (rejectedOnScreen) {
+      const toggled = await autoEnableBedrockWebsocketsInGame(automation, screenSvc);
+      if (toggled) {
+        for (const c of cmds) {
+          if (shouldStop && shouldStop()) break;
+          if (isPaired && isPaired()) return { tried: true, paired: true };
+          await runChatCommand(automation, c, clipboard);
+          for (let i = 0; i < 12; i++) {
+            await sleep(220);
+            if (isPaired && isPaired()) return { tried: true, paired: true };
+          }
+        }
+      }
     }
   }
   return { tried: true, paired: !!(isPaired && isPaired()) };
@@ -1916,7 +2404,11 @@ module.exports = {
   detectInstalledLaunchers,
   findGameWindow,
   findLauncherWindow,
+  extractWorldIntent,
+  patchBedrockOptionsText,
+  findBedrockWorlds,
   prepareWindowsBedrockSetup,
+  autoEnableBedrockWebsocketsInGame,
   autoConnectBedrockChat,
   ensureGameRunningAndFocused,
   computeWebSocketAccept,

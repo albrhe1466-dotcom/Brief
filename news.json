@@ -1,36 +1,36 @@
 {
-  "version": "2.3.6",
-  "build": 267,
-  "releasedAt": "2026-12-13",
+  "version": "2.3.7",
+  "build": 268,
+  "releasedAt": "2026-12-14",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.6/Brief-Android-v2.3.6.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.6/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.6/Brief-Linux-x64.deb",
-  "headline": "Brief v2.3.6 · Minecraft Builder Mode",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Android-v2.3.7.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Linux-x64.deb",
+  "headline": "Brief v2.3.7 · Minecraft Auto-Pair, Live Voice Words & 3–7 Step Engine",
   "bullets": [
-    "Minecraft: Real Java 1.7–26.4 datapacks (fixed 1.21.9–26.4 pack.mcmeta), exact launcher matching (CurseForge, Official, Lunar, Modrinth, Prism, Dawn), Arabic-safe chat execution, and verified latest.log completion.",
-    "Control: Autonomous launcher-to-world control, automatic Bedrock UWP loopback + websocket_encryption fix, instant auto-connect for Bedrock & Pocket Edition, and zero fake builds.",
-    "Spectrum: Live reactive voice & build spectrum visualizer in Minecraft Builder Mode (white user speech bars, orbiting search dots, blue-emerald build spectrum) plus refreshed Minecraft News."
+    "Minecraft 1.0–26.4 & Auto-Pair: Auto-enables websockets_enabled:1 + websocket_encryption:0, auto-recovers rejected WebSockets via Settings OCR, launches Official/CurseForge/Lunar/Dawn/Modrinth/Prism/Bedrock, and opens or creates new worlds automatically.",
+    "Live-Word Voice Spectrum & BlockGPT 3D: Expanding live-word voice dictation + scrolling spectrum + mic selector + effort pill (zero Live button) in Builder Mode, plus span-optimized 3D primitives (cylinder, tower, arch, fountain, dome, sphere, railTransit).",
+    "Dynamic 3–7 Step Plans & Clean Relaunch: Concise 3–7 step live checklists across both Builder Mode and Work Mode without echoing entire user prompts, plus zero-lag exit and relaunch."
   ],
   "photos": [
+    {
+      "src": "assets/news-v237-mc-autopair.svg",
+      "tag": "v2.3.7",
+      "title": "Auto-Pair, New World Creator & 3–7 Steps",
+      "caption": "Auto-enables Bedrock WebSockets, launches any Java 1.0–26.4 client, and creates or opens worlds automatically."
+    },
     {
       "src": "assets/news-v236-mc-builder.svg",
       "tag": "Minecraft",
       "title": "Minecraft Builder · Java, Bedrock & Pocket",
-      "caption": "Real 1.7–26.4 datapacks (fixed 26.x pack.mcmeta), Bedrock Windows bridge & Android Pocket LAN."
-    },
-    {
-      "src": "assets/news-v236-mc-control.svg",
-      "tag": "Control",
-      "title": "Exact Launcher Control & Auto-Pair",
-      "caption": "Opens your exact client (CurseForge, Official, Lunar, Modrinth, Prism, Dawn), unlocks Bedrock loopback & pastes commands safely."
+      "caption": "Real 1.0–26.4 datapacks & legacy commands, Bedrock Windows bridge & Android Pocket LAN."
     },
     {
       "src": "assets/news-v236-mc-spectrum.svg",
       "tag": "Spectrum",
-      "title": "Live Spectrum & BlockGPT 3D",
-      "caption": "Reactive white voice spectrum, orbiting search dots, blue-emerald build spectrum & 1,000-block rail transit."
+      "title": "Live-Word Voice Spectrum & BlockGPT 3D",
+      "caption": "Expanding live-word voice spectrum, effort pill, and multi-layered BlockGPT 3D architecture."
     }
   ]
 }

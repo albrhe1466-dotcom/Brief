@@ -183,36 +183,78 @@ class PhoneAgentRunner(
             .split(Regex("\\b(?:and\\s+then|then|after\\s+that|next|finally)\\b|[;]+", RegexOption.IGNORE_CASE))
             .map { it.trim(' ', ',', '.') }
             .filter { it.split(Regex("\\s+")).size >= 2 && it.length >= 6 }
-        val targetApp = Regex("\\b(YouTube|Chrome|Settings|WhatsApp|Telegram|Spotify|Instagram|TikTok|Roblox|CapCut|Blender|Discord|Gmail|Notes)\\b", RegexOption.IGNORE_CASE)
+        val targetApp = Regex("\\b(Minecraft|YouTube|Chrome|Settings|WhatsApp|Telegram|Spotify|Instagram|TikTok|Roblox|CapCut|Blender|Discord|Gmail|Notes)\\b", RegexOption.IGNORE_CASE)
             .find(clean)?.value?.replaceFirstChar { it.uppercase() }
-        val titles: List<String> = when {
-            clauses.size >= 3 -> clauses.take(3).map { it.replaceFirstChar { c -> c.uppercase() }.take(84) } +
-                listOf("Add final touches and review result")
-            Regex("\\b(youtube|video|short|shorts|channel|watch|play|music|spotify)\\b", RegexOption.IGNORE_CASE).containsMatchIn(clean) -> listOf(
-                "Open ${targetApp ?: "the target app"} on screen",
-                "Check the search and channel results",
-                "Open the matching video or content",
-                "Add final check and make sure it plays"
+        val topicWords = clean
+            .replace(Regex("^(?:please|can you|could you|hey|brief|i want you to|now working on|help me)\\s+", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("^(?:open|launch|create|build|make|write|fix|check|search|find|draw|play)\\s+", RegexOption.IGNORE_CASE), "")
+            .split(Regex("\\b(?:and\\s+then|then|after\\s+that|because)\\b|[,.;!?]", RegexOption.IGNORE_CASE))[0]
+            .trim()
+            .split(Regex("\\s+"))
+            .filter { it.isNotEmpty() }
+            .take(4)
+            .joinToString(" ")
+        val subject = if (topicWords.length >= 3) topicWords else (targetApp ?: "requested task")
+        val wordsCount = clean.split(Regex("\\s+")).count { it.isNotEmpty() }
+        val isComplex = wordsCount > 22 || clauses.size >= 3 || Regex("\\b(full|complete|entire|multiple|build|castle|system|project|website)\\b", RegexOption.IGNORE_CASE).containsMatchIn(clean)
+        val isSimple = wordsCount <= 8 && clauses.size <= 1 && Regex("\\b(open|check|read|show|search|what is)\\b", RegexOption.IGNORE_CASE).containsMatchIn(clean)
+
+        val rawTitles: List<String> = when {
+            clauses.size >= 3 -> listOf("Inspect ${targetApp ?: "screen"} context") +
+                clauses.take(4).map { c ->
+                    val seg = c.split(Regex("\\s+")).take(7).joinToString(" ")
+                    seg.replaceFirstChar { it.uppercase() }.take(74)
+                } + listOf("Verify finished result on screen")
+            Regex("\\b(minecraft|pocket|bedrock|castle|voxel)\\b", RegexOption.IGNORE_CASE).containsMatchIn(clean) -> buildList {
+                add("Check Minecraft Pocket connection")
+                add("Launch world & verify chat bridge")
+                add("Plan 3D structure for $subject")
+                add("Generate blocks & architectural details")
+                if (isComplex) add("Add lighting & interior finishing")
+                add("Run commands & verify in world")
+            }
+            Regex("\\b(youtube|video|short|shorts|channel|watch|play|music|spotify)\\b", RegexOption.IGNORE_CASE).containsMatchIn(clean) -> buildList {
+                add("Open ${targetApp ?: "the target app"} on screen")
+                add("Search for $subject")
+                add("Open the matching result")
+                if (!isSimple) add("Verify playback is active")
+            }
+            Regex("\\b(write|create|edit|code|file|script|html|build)\\b", RegexOption.IGNORE_CASE).containsMatchIn(clean) -> buildList {
+                add("Open ${targetApp ?: "the workspace"} & inspect files")
+                add("Plan structure for $subject")
+                add("Apply updates & build core parts")
+                if (isComplex) add("Refine details & handle edge cases")
+                add("Review output & confirm completion")
+            }
+            isSimple -> listOf(
+                "Inspect ${targetApp ?: "screen"} context",
+                "Run action for $subject",
+                "Confirm result on screen"
             )
-            Regex("\\b(write|create|edit|code|file|script|html|build)\\b", RegexOption.IGNORE_CASE).containsMatchIn(clean) -> listOf(
-                "Open ${targetApp ?: "the workspace"} and locate files",
-                "Check existing structure and requirements",
-                clean.replaceFirstChar { it.uppercase() }.take(82),
-                "Add final touches and review output"
-            )
-            else -> {
+            else -> buildList {
                 val tName = targetApp ?: "the app"
-                val goal = if (clean.length > 68) clean.take(65) + "…" else clean.ifEmpty { "requested task" }
-                listOf(
-                    "Open $tName on screen",
-                    "Check what is currently shown in $tName",
-                    goal.replaceFirstChar { it.uppercase() },
-                    "Add final touches and review result"
-                )
+                add("Open $tName on screen")
+                add("Inspect current view in $tName")
+                add("Prepare controls for $subject")
+                add("Execute primary steps for $subject")
+                if (isComplex) add("Verify details & follow-up checks")
+                add("Confirm clean completion")
             }
         }
+        val uniqueTitles = linkedSetOf<String>()
+        for (t in rawTitles) {
+            val cleanTitle = t.replace(Regex("\\s+"), " ").trim().take(76)
+            if (cleanTitle.length >= 6) uniqueTitles.add(cleanTitle)
+            if (uniqueTitles.size >= 7) break
+        }
+        val finalTitles = uniqueTitles.toMutableList()
+        val fillers = listOf("Inspect active context", "Apply requested updates", "Verify final result")
+        for (f in fillers) {
+            if (finalTitles.size >= 3) break
+            if (!finalTitles.contains(f)) finalTitles.add(f)
+        }
         val arr = JSONArray()
-        titles.take(5).forEachIndexed { idx, t ->
+        finalTitles.take(7).forEachIndexed { idx, t ->
             arr.put(
                 JSONObject()
                     .put("id", "idea-${idx + 1}")

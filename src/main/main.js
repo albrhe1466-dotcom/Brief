@@ -44,6 +44,8 @@ const {
   extractRequestedLauncher,
   detectInstalledLaunchers,
   findGameWindow,
+  extractWorldIntent,
+  findBedrockWorlds,
   prepareWindowsBedrockSetup,
   autoConnectBedrockChat,
   ensureGameRunningAndFocused,
@@ -244,7 +246,7 @@ function hideMcBanner() {
 
 mcController.onProgress((p) => {
   broadcast('mc:progress', p);
-  if (p && (p.phase === 'pairing' || p.phase === 'launching' || p.phase === 'generating' || p.phase === 'building' || p.phase === 'repairing')) {
+  if (p && (p.phase === 'pairing' || p.phase === 'launching' || p.phase === 'world' || p.phase === 'generating' || p.phase === 'building' || p.phase === 'repairing')) {
     if (mcController.running) showMcBanner(p);
   } else if (p && (p.phase === 'done' || p.phase === 'error' || p.phase === 'stopped' || p.phase === 'paired')) {
     if (mcBannerWindow && !mcBannerWindow.isDestroyed()) {
@@ -675,12 +677,15 @@ function createMainWindow() {
   mainWindow.on('restore', () => syncLiveOrbVisibility());
   mainWindow.on('closed', () => {
     mainWindow = null;
-    if (widgetWindow && !widgetWindow.isDestroyed()) widgetWindow.close();
-    if (cursorWindow && !cursorWindow.isDestroyed()) cursorWindow.close();
-    if (liveOrbWindow && !liveOrbWindow.isDestroyed()) liveOrbWindow.close();
-    if (mcBannerWindow && !mcBannerWindow.isDestroyed()) {
-      try { mcBannerWindow.destroy(); } catch (_) {}
+    try { mcController.dispose(); } catch (_) {}
+    for (const aux of [widgetWindow, cursorWindow, liveOrbWindow, mcBannerWindow]) {
+      if (aux && !aux.isDestroyed()) {
+        try { aux.destroy(); } catch (_) {}
+      }
     }
+    widgetWindow = null;
+    cursorWindow = null;
+    liveOrbWindow = null;
     mcBannerWindow = null;
   });
 }
@@ -1177,7 +1182,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 267,
+      buildNumber: 268,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1340,7 +1345,7 @@ function setupIpc() {
       } catch (_) { /* try next */ }
     }
     try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.6', {
+      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.7', {
         headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
       });
       if (gr.ok) {
@@ -2464,8 +2469,9 @@ function setupIpc() {
     const extraDirs = settingsStore.get().customMinecraftDirs || [];
     const [worlds, bedrockSetup] = await Promise.all([
       findJavaWorlds(extraDirs).catch(() => []),
-      prepareWindowsBedrockSetup({ runUacLoopbackFix: false }).catch(() => ({ encryptionFixed: false, loopbackExempt: true }))
+      prepareWindowsBedrockSetup({ runUacLoopbackFix: false }).catch(() => ({ websocketsEnabledFixed: false, encryptionFixed: false, loopbackExempt: true }))
     ]);
+    const bedrockWorlds = findBedrockWorlds();
     return {
       platform: process.platform,
       provider: prov,
@@ -2476,6 +2482,7 @@ function setupIpc() {
       lanIp: getLocalLanIp(),
       bedrockPaired: mcController.isBedrockPaired(),
       javaWorlds: worlds.slice(0, 18),
+      bedrockWorlds: bedrockWorlds.slice(0, 18),
       running: mcController.running,
       phase: mcController.phase
     };
@@ -2507,6 +2514,10 @@ function setupIpc() {
   });
 
   ipcMain.handle('mc:launch', async (_e, { edition, launcher, worldPath } = {}) => {
+    const ed = String(edition || 'java').toLowerCase();
+    if (ed === 'bedrock' || ed === 'pocket') {
+      await prepareWindowsBedrockSetup({ runUacLoopbackFix: false }).catch(() => {});
+    }
     return await launchMinecraftApp({ edition, launcher, worldPath, shell });
   });
 
@@ -2517,8 +2528,9 @@ function setupIpc() {
       const connectHost = ed === 'pocket' ? (started.lanIp || '127.0.0.1') : '127.0.0.1';
       const connectCmd = `/connect ${connectHost}:${started.port}`;
       const setup = await prepareWindowsBedrockSetup({ runUacLoopbackFix: ed === 'bedrock' }).catch(() => ({ loopbackExempt: true }));
+      const bedrockWorlds = findBedrockWorlds().slice(0, 18);
       if (started.paired) {
-        return { ok: true, paired: true, port: started.port, lanIp: started.lanIp, command: connectCmd, loopbackExempt: setup.loopbackExempt };
+        return { ok: true, paired: true, port: started.port, lanIp: started.lanIp, command: connectCmd, loopbackExempt: setup.loopbackExempt, bedrockWorlds };
       }
 
       if (ed === 'bedrock' && process.platform === 'win32') {
@@ -2544,7 +2556,7 @@ function setupIpc() {
           await setNativeBlackCursor(false).catch(() => {});
         }
         if (mcController.isBedrockPaired()) {
-          return { ok: true, paired: true, port: started.port, lanIp: started.lanIp, command: connectCmd, loopbackExempt: setup.loopbackExempt };
+          return { ok: true, paired: true, port: started.port, lanIp: started.lanIp, command: connectCmd, loopbackExempt: setup.loopbackExempt, bedrockWorlds };
         }
       }
 
@@ -2559,7 +2571,7 @@ function setupIpc() {
         });
         await new Promise((r) => setTimeout(r, 1500));
         if (mcController.isBedrockPaired()) {
-          return { ok: true, paired: true, port: started.port, lanIp: started.lanIp, command: connectCmd, loopbackExempt: setup.loopbackExempt };
+          return { ok: true, paired: true, port: started.port, lanIp: started.lanIp, command: connectCmd, loopbackExempt: setup.loopbackExempt, bedrockWorlds };
         }
       }
 
@@ -2571,7 +2583,8 @@ function setupIpc() {
         lanIp: started.lanIp,
         command: connectCmd,
         loopbackExempt: setup.loopbackExempt,
-        error: `Listening live on ${connectCmd} — enter your world, paste ${connectCmd} in chat, and Brief auto-pairs instantly.`
+        bedrockWorlds,
+        error: `Listening live on ${connectCmd} — Brief will auto-pair & launch when you build.`
       };
     }
 
@@ -2648,25 +2661,30 @@ function setupIpc() {
     try {
       let targetWorld = null;
       if (ed === 'bedrock' || ed === 'pocket') {
+        mcController.emitProgress({ phase: 'pairing', sent: 10, total: 100, failed: 0, message: 'Preparing WebSocket bridge & Bedrock settings…' });
         const started = await mcController.startBedrockServer(19131, '0.0.0.0');
         const host = ed === 'pocket' ? getLocalLanIp() : '127.0.0.1';
         const connectCmd = `/connect ${host}:${started.port}`;
         if (!mcController.isBedrockPaired() && ed === 'bedrock' && process.platform === 'win32') {
           await setNativeBlackCursor(true).catch(() => {});
           await prepareWindowsBedrockSetup({ runUacLoopbackFix: true }).catch(() => {});
-          let bWin = await findGameWindow(automation, 'bedrock').catch(() => null);
-          if (!bWin) {
-            await ensureGameRunningAndFocused({
-              edition: 'bedrock',
-              launcher: 'bedrock',
-              prompt,
-              automation,
-              screenSvc,
-              shell,
-              onProgress: (p) => mcController.emitProgress(p),
-              shouldStop: stopCheck
-            }).catch(() => {});
-          }
+          const bedrockWorlds = findBedrockWorlds();
+          const bIntent = extractWorldIntent(prompt, bedrockWorlds, worldPath);
+          await ensureGameRunningAndFocused({
+            edition: 'bedrock',
+            launcher: 'bedrock',
+            world: bIntent.matchedWorld,
+            createNew: bIntent.createNew,
+            newWorldName: bIntent.newWorldName,
+            prompt,
+            automation,
+            screenSvc,
+            clipboard,
+            shell,
+            onProgress: (p) => mcController.emitProgress(p),
+            shouldStop: stopCheck
+          }).catch(() => {});
+          mcController.emitProgress({ phase: 'pairing', sent: 85, total: 100, failed: 0, message: `Auto-connecting ${connectCmd} in Minecraft Bedrock…` });
           await autoConnectBedrockChat({
             automation,
             screenSvc,
@@ -2679,29 +2697,43 @@ function setupIpc() {
           await setNativeBlackCursor(false).catch(() => {});
         }
         if (!mcController.isBedrockPaired()) {
-          throw new Error(`Not paired yet — make sure your world is open with Cheats ON and run ${connectCmd} in Minecraft chat (for Windows Bedrock click "Unlock Bedrock" once if localhost loopback is blocked).`);
+          throw new Error(`Not paired yet — make sure your world is open with Cheats ON, Enable WebSockets ON in Settings → Creator/General, and run ${connectCmd} in chat.`);
         }
       } else {
+        mcController.emitProgress({ phase: 'pairing', sent: 10, total: 100, failed: 0, message: 'Scanning Minecraft launchers & worlds…' });
         const extraDirs = settingsStore.get().customMinecraftDirs || [];
         const worlds = await findJavaWorlds(extraDirs).catch(() => []);
-        targetWorld = (worldPath && worlds.find((w) => w.path === worldPath))
-          || (requestedLauncher && worlds.find((w) => inferLauncherId(w.mcRoot || w.launcher) === requestedLauncher))
-          || worlds[0];
-        if (!targetWorld) {
-          throw new Error('No Minecraft Java world found — select a folder with Browse… or create a world first.');
-        }
+        const filteredWorlds = requestedLauncher
+          ? worlds.filter((w) => inferLauncherId(w.mcRoot || w.launcher) === requestedLauncher)
+          : worlds;
+        const jIntent = extractWorldIntent(prompt, filteredWorlds.length ? filteredWorlds : worlds, worldPath);
+        targetWorld = jIntent.matchedWorld;
         await setNativeBlackCursor(true).catch(() => {});
-        await ensureGameRunningAndFocused({
+        const launchRes = await ensureGameRunningAndFocused({
           edition: 'java',
-          launcher: requestedLauncher || inferLauncherId(targetWorld.mcRoot || targetWorld.launcher),
+          launcher: requestedLauncher || (targetWorld ? inferLauncherId(targetWorld.mcRoot || targetWorld.launcher) : 'official'),
           world: targetWorld,
+          createNew: jIntent.createNew,
+          newWorldName: jIntent.newWorldName,
           prompt,
+          extraDirs,
           automation,
           screenSvc,
+          clipboard,
           shell,
           onProgress: (p) => mcController.emitProgress(p),
           shouldStop: stopCheck
         });
+        if (launchRes && launchRes.activeWorld) {
+          targetWorld = launchRes.activeWorld;
+        }
+        if (!targetWorld) {
+          const refreshed = await findJavaWorlds(extraDirs).catch(() => []);
+          targetWorld = refreshed.find((w) => w.isOpen) || refreshed[0] || null;
+        }
+        if (!targetWorld) {
+          throw new Error('No Minecraft Java world found — select a folder with Browse… or create a world first.');
+        }
       }
 
       showMcBanner({ phase: 'generating', sent: 0, total: 100, failed: 0, message: `Thinking (${chosenEffort}) & generating ${ed.toUpperCase()} blueprint with ${chosenModel}…` });

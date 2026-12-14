@@ -1945,62 +1945,119 @@ class AgentRunner extends EventEmitter {
           ]
         : [];
 
-      // Build structured 4-5 idea steps immediately so the live checklist shows total steps right away
+      // Build structured 3-7 dynamic idea steps based on task complexity (never echoing full raw prompt)
       const buildIdeaStepsForTask = (rawTask, specBlueprint) => {
         const clean = String(rawTask || '').replace(/\s+/g, ' ').trim();
+        const dedupeAndClamp = (list, minN, maxN) => {
+          const out = [];
+          const seen = new Set();
+          for (const raw of list) {
+            const t = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 76);
+            const k = t.toLowerCase();
+            if (t.length >= 6 && !seen.has(k)) {
+              seen.add(k);
+              out.push(t);
+            }
+            if (out.length >= maxN) break;
+          }
+          const fillers = ['Review workspace context', 'Apply primary changes', 'Verify final output'];
+          for (const f of fillers) {
+            if (out.length >= minN) break;
+            if (!seen.has(f.toLowerCase())) { seen.add(f.toLowerCase()); out.push(f); }
+          }
+          return out.map((title, idx) => ({
+            id: 'idea-' + (idx + 1),
+            title,
+            status: idx === 0 ? 'running' : 'pending',
+            isRetry: false
+          }));
+        };
+
         if (specBlueprint) {
           const bullets = String(specBlueprint)
             .split(/\r?\n/)
             .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
             .filter((l) => l.length >= 6 && !/^\[Specialist/i.test(l));
           if (bullets.length >= 3) {
-            return bullets.slice(0, 5).map((t, idx) => ({
-              id: 'idea-' + (idx + 1),
-              title: t.slice(0, 92),
-              status: idx === 0 ? 'running' : 'pending',
-              isRetry: false
-            }));
+            return dedupeAndClamp(bullets, 3, 7);
           }
         }
+
+        const appMatch = clean.match(/\b(Minecraft|CurseForge|Lunar\s*Client|Modrinth|Roblox(?:\s*Studio)?|Blender|Unity|Unreal|CapCut|Photoshop|Figma|VS\s*Code|YouTube|Chrome|Edge|Discord|Spotify|Notepad)\b/i);
+        const appLabel = appMatch ? appMatch[0].replace(/\s+/g, ' ') : '';
+        const topicWords = clean
+          .replace(/^(?:please|can you|could you|would you|hey|brief|i want you to|now working on|go ahead and|help me)\s+/i, '')
+          .replace(/^(?:open|launch|create|build|make|write|fix|check|search|find|draw|play)\s+/i, '')
+          .split(/\b(?:and\s+then|then|after\s+that|because|so\s+that)\b|[,.;!?]/i)[0]
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 4)
+          .join(' ');
+        const subject = (topicWords && topicWords.length >= 3) ? topicWords : (appLabel || 'target task');
+
         const clauses = clean
           .split(/\b(?:and\s+then|then|after\s+that|next|finally)\b|[;]+/i)
           .map((s) => s.replace(/^[\s,]+|[\s,.]+$/g, '').trim())
-          .filter((s) => s.length >= 4);
+          .filter((s) => s.split(/\s+/).length >= 2 && s.length >= 6);
+        const wordCount = clean.split(/\s+/).filter(Boolean).length;
+        const isComplex = wordCount > 22 || clauses.length >= 3 || /\b(full|complete|entire|multiple|build|implement|refactor|architecture|castle|transit|website|application|system)\b/i.test(clean);
+        const isSimple = wordCount <= 8 && clauses.length <= 1 && /\b(open|check|read|show|search|what is|screenshot|list)\b/i.test(clean);
+
         let titles = [];
         if (clauses.length >= 3) {
-          titles = clauses.slice(0, 4).map((c) => c.charAt(0).toUpperCase() + c.slice(1, 84));
-          titles.push('Verify result & confirm completion');
+          titles = [
+            `Inspect context${appLabel ? ' in ' + appLabel : ''}`,
+            ...clauses.slice(0, 4).map((c) => {
+              const seg = c.split(/\s+/).slice(0, 7).join(' ');
+              return seg.charAt(0).toUpperCase() + seg.slice(1);
+            }),
+            'Verify finished result & confirm'
+          ];
+          return dedupeAndClamp(titles, 3, 7);
+        }
+
+        if (/\b(minecraft|curseforge|lunar|modrinth|dawn|bedrock|datapack|voxel)\b/i.test(clean)) {
+          titles = [
+            `Detect ${appLabel || 'Minecraft'} client & active world`,
+            'Launch game & prepare world access',
+            `Design 3D layout for ${subject}`,
+            'Generate voxel structures & details',
+            ...(isComplex ? ['Add lighting, trim & finishing blocks'] : []),
+            'Execute commands & verify in-game'
+          ];
         } else if (/\b(write|create|edit|code|html|css|js|python|script|file|refactor|build|implement)\b/i.test(clean)) {
           titles = [
-            'Check workspace & locate target files',
-            'Plan structure & implementation details',
-            'Create & update required files',
-            'Run verification check',
-            'Confirm clean output & summarize'
+            'Inspect workspace & target files',
+            `Plan architecture for ${subject}`,
+            'Implement core code & updates',
+            ...(isComplex ? ['Wire UI, styling & edge cases'] : []),
+            'Run verification & fix any issues',
+            ...(isComplex ? ['Confirm clean diff & summarize'] : [])
           ];
         } else if (/\b(youtube|video|short|shorts|channel|watch|play|music|spotify)\b/i.test(clean)) {
           titles = [
-            'Check screen & open target app',
-            'Search for requested channel or topic',
-            'Open matching channel or result',
-            'Select & launch requested video or Short',
-            'Verify playback on screen'
+            `Open ${appLabel || 'media app'} on screen`,
+            `Search for ${subject}`,
+            'Select matching result & start playback',
+            ...(isSimple ? [] : ['Verify active playback on screen'])
+          ];
+        } else if (isSimple) {
+          titles = [
+            `Inspect ${appLabel || 'screen'} context`,
+            `Run action for ${subject}`,
+            'Verify result on screen'
           ];
         } else {
-          const shortGoal = clean.length > 56 ? (clean.slice(0, 53) + '…') : (clean || 'requested task');
           titles = [
-            'Inspect screen & active context',
-            'Prepare target app for: ' + shortGoal,
-            'Execute primary actions step by step',
-            'Validate result & finish cleanly'
+            `Inspect ${appLabel || 'screen'} & active state`,
+            `Prepare target setup for ${subject}`,
+            `Execute primary updates for ${subject}`,
+            ...(isComplex ? ['Handle follow-up details & checks', 'Validate final state across views'] : []),
+            'Confirm completion cleanly'
           ];
         }
-        return titles.slice(0, 5).map((t, idx) => ({
-          id: 'idea-' + (idx + 1),
-          title: t,
-          status: idx === 0 ? 'running' : 'pending',
-          isRetry: false
-        }));
+        return dedupeAndClamp(titles, 3, isComplex ? 7 : 5);
       };
 
       let ideaPlanSteps = buildIdeaStepsForTask(task, '');

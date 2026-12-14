@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07100b"/>
+      <stop offset="55%" stop-color="#0c1b12"/>
+      <stop offset="100%" stop-color="#050907"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="50%" stop-color="#84cc16"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" rx="24" fill="url(#bg)"/>
+  <g opacity="0.16" stroke="#84cc16" stroke-width="1">
+    <line x1="0" y1="120" x2="960" y2="120"/><line x1="0" y1="240" x2="960" y2="240"/>
+    <line x1="0" y1="360" x2="960" y2="360"/><line x1="240" y1="0" x2="240" y2="540"/>
+    <line x1="480" y1="0" x2="480" y2="540"/><line x1="720" y1="0" x2="720" y2="540"/>
+  </g>
+  <rect x="46" y="42" width="236" height="32" rx="16" fill="#173620" stroke="#84cc16" stroke-width="1.5"/>
+  <text x="164" y="63" text-anchor="middle" fill="#bef264" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700">BRIEF v2.3.7 · BUILD 268</text>
+  <text x="48" y="122" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="38" font-weight="800">Minecraft Builder · Auto-Pair &amp; 3D</text>
+  <text x="48" y="158" fill="#cbd5e1" font-family="Segoe UI, sans-serif" font-size="18">Java 1.0–26.4 · Any Launcher · Bedrock Auto-WebSocket · Pocket Edition</text>
+  <g transform="translate(48, 198)">
+    <rect width="420" height="270" rx="16" fill="#0d1711" stroke="#4d8a27" stroke-width="2"/>
+    <text x="22" y="34" fill="#bef264" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700">LIVE BUILD STEPS (3–7 DYNAMIC)</text>
+    <g transform="translate(22, 54)" font-family="Segoe UI, sans-serif" font-size="14">
+      <rect width="22" height="22" rx="6" fill="#5da130"/><text x="11" y="16" text-anchor="middle" fill="#051107" font-weight="800">✓</text>
+      <text x="34" y="16" fill="#bef264">1. Enable Bedrock WebSockets &amp; Loopback</text>
+      <g transform="translate(0, 38)">
+        <rect width="22" height="22" rx="6" fill="#5da130"/><text x="11" y="16" text-anchor="middle" fill="#051107" font-weight="800">✓</text>
+        <text x="34" y="16" fill="#bef264">2. Launch Client &amp; Create New World</text>
+      </g>
+      <g transform="translate(0, 76)">
+        <rect width="22" height="22" rx="6" fill="#5da130"/><text x="11" y="16" text-anchor="middle" fill="#051107" font-weight="800">✓</text>
+        <text x="34" y="16" fill="#bef264">3. Design BlockGPT 3D Voxel Blueprint</text>
+      </g>
+      <g transform="translate(0, 114)">
+        <rect width="22" height="22" rx="6" fill="#2563eb" stroke="#60a5fa"/><text x="11" y="16" text-anchor="middle" fill="#fff" font-weight="800">4</text>
+        <text x="34" y="16" fill="#f8fafc" font-weight="700">4. Build Towers, Arches, Domes &amp; Rails</text>
+      </g>
+      <g transform="translate(0, 152)">
+        <rect width="22" height="22" rx="6" fill="#1e293b" stroke="#475569"/><text x="11" y="16" text-anchor="middle" fill="#94a3b8" font-weight="700">5</text>
+        <text x="34" y="16" fill="#94a3b8">5. Verify Commands In-Game</text>
+      </g>
+    </g>
+  </g>
+  <g transform="translate(494, 198)">
+    <rect width="418" height="270" rx="16" fill="#0d1711" stroke="#38bdf8" stroke-width="2"/>
+    <text x="22" y="34" fill="#7dd3fc" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700">LIVE VOICE SPECTRUM · WORDS POP IN</text>
+    <rect x="22" y="54" width="374" height="72" rx="12" fill="#070d0a" stroke="#4d8a27"/>
+    <text x="36" y="84" fill="#ecfccb" font-family="Segoe UI, sans-serif" font-size="16" font-weight="600">"Build a medieval castle in a new world"</text>
+    <text x="36" y="110" fill="#84cc16" font-family="Segoe UI, sans-serif" font-size="13">Effort: High · Mic: Studio USB · No Live clutter</text>
+    <g transform="translate(42, 186)" fill="url(#glow)">
+      <rect x="0" y="-14" width="10" height="28" rx="5"/><rect x="18" y="-26" width="10" height="52" rx="5"/>
+      <rect x="36" y="-18" width="10" height="36" rx="5"/><rect x="54" y="-34" width="10" height="68" rx="5"/>
+      <rect x="72" y="-22" width="10" height="44" rx="5"/><rect x="90" y="-38" width="10" height="76" rx="5"/>
+      <rect x="108" y="-20" width="10" height="40" rx="5"/><rect x="126" y="-30" width="10" height="60" rx="5"/>
+      <rect x="144" y="-12" width="10" height="24" rx="5"/><rect x="162" y="-28" width="10" height="56" rx="5"/>
+      <rect x="180" y="-16" width="10" height="32" rx="5"/><rect x="198" y="-24" width="10" height="48" rx="5"/>
+    </g>
+    <g transform="translate(310, 146)">
+      <polygon points="36,2 70,20 36,38 2,20" fill="#7cbd3b"/>
+      <polygon points="2,20 36,38 36,74 2,56" fill="#8b5a2b"/>
+      <polygon points="36,38 70,20 70,56 36,74" fill="#6b4423"/>
+    </g>
+  </g>
+</svg>

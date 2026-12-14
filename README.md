@@ -2,28 +2,33 @@
   <img src="assets/brief-wordmark.png" alt="Brief AI Logo" width="320">
 </p>
 
-<h1 align="center">Brief AI · v2.3.6 (Official Release) · #TEAMBRIEF</h1>
+<h1 align="center">Brief AI · v2.3.7 (Official Release) · #TEAMBRIEF</h1>
 
 <p align="center">
   <strong>Brief AI by ALBRHE1466 — Free, open, subscription-free multi-platform AI assistant &amp; autonomous screen agent for Windows, Linux, and Android using your own Gemini, OpenAI, Claude, or OpenRouter API keys.</strong><br>
   Real-time Live Voice &amp; Vision, autonomous desktop/phone control, Artifacts Studio (Live HTML + Console Log, Docs, Projector Slides, Infinite Canvas Design, 3D Modeling Studio), real MCP Bridge (stdio/HTTP/SSE), Ghost Incognito mode, and hardware-encrypted local API keys.
 </p>
 
-> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.3.6`, Build `267`).
+> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.3.7`, Build `268`).
 
 ---
 
-## Latest Release — Brief v2.3.6 (Build 267, December 2026)
+## Latest Release — Brief v2.3.7 (Build 268, December 2026)
 
 - **Official Website (GitHub Pages):** https://albrhe1466-dotcom.github.io/Brief/
 - **Latest GitHub Release (Always Current):** https://github.com/albrhe1466-dotcom/Brief/releases/latest
-- **Direct v2.3.6 Downloads:**
-  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.6/Brief-Setup.exe)
-  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.6/brief-package.zip)
-  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.3.6.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.6/Brief-Android-v2.3.6.apk)
+- **Direct v2.3.7 Downloads:**
+  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Setup.exe)
+  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/brief-package.zip)
+  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.3.7.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Android-v2.3.7.apk)
   - **Linux Desktop Packages (x64 &amp; ARM64):**
-    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.6/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.6/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.6/Brief-Linux-x64.tar.gz)
-    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.6/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.6/Brief-Linux-arm64.tar.gz)
+    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Linux-x64.tar.gz)
+    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.7/Brief-Linux-arm64.tar.gz)
+
+### What's New in `v2.3.7` (Build 268 — 2026-12-14)
+
+- **Auto-Pair Bedrock (`websockets_enabled:1`), Java `1.0`–`26.4+` &amp; Auto-New-World Creator:** Fixes Bedrock `"Websocket server request rejected, go to Settings to enable."` automatically (`options.txt` + live Settings OCR recovery), detects Bedrock `minecraftWorlds` + Java `level.dat` across Dawn/CurseForge/Lunar/Modrinth/Prism/Official, opens named worlds or creates new Creative worlds with Cheats ON automatically, and expands BlockGPT / Block Dream 3D primitives (`cylinder`, `tower`, `arch`, `fountain`, `dome`, `sphere`, `railTransit`).
+- **Live-Word Voice Spectrum &amp; Dynamic 3–7 Step Plans:** Adds the expanding live-word voice dictation &amp; scrolling spectrum UI (with mic device selector &amp; Minecraft effort selector, zero Live button) to Builder Mode, brings dynamic 3–7 step live checklists to both Builder Mode and Regular Work Mode without echoing full user prompts, and ensures clean zero-lag exit/relaunch.
 
 ### What's New in `v2.3.6` (Build 267 — 2026-12-13)
 

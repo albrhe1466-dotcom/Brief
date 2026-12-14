@@ -12029,7 +12029,149 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+      transition: border-color 0.22s ease, box-shadow 0.22s ease;
     }
+    .mc-capsule.is-building-glow {
+      border-color: #4ade80;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72), 0 0 36px rgba(74, 222, 128, 0.32);
+    }
+    .mc-capsule.is-recording-memo #mc-prompt-input,
+    .mc-capsule.is-recording-memo .mc-capsule-bar { display: none; }
+    .mc-voice-memo {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      animation: voiceMemoReveal 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .mc-capsule.is-recording-memo .mc-voice-memo { display: flex; }
+    .mc-voice-live-wrap {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      max-height: 112px;
+      overflow-y: auto;
+      padding: 4px 6px;
+      border-radius: 12px;
+      background: rgba(8, 13, 10, 0.75);
+      border: 1px solid rgba(132, 204, 22, 0.28);
+    }
+    .mc-voice-live-text {
+      flex: 1;
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: #ecfccb;
+      min-height: 22px;
+      word-break: break-word;
+    }
+    .mc-voice-live-text.is-empty::before {
+      content: 'Speak your Minecraft build…';
+      color: rgba(190, 242, 100, 0.45);
+    }
+    .mc-voice-wave {
+      flex: 1;
+      height: 40px;
+      min-width: 90px;
+      display: flex;
+      align-items: center;
+    }
+    .mc-voice-wave canvas { width: 100%; height: 40px; display: block; }
+    .mc-voice-controls-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .mc-voice-ctrl-left, .mc-voice-ctrl-right { display: flex; align-items: center; gap: 8px; }
+    .mc-voice-ctrl-right { flex: 1; justify-content: flex-end; }
+    .mc-mic-group {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      border: 1px solid rgba(132, 204, 22, 0.35);
+      background: rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+    }
+    .mc-mic-group .mc-circle-btn { border: none; background: transparent; border-radius: 0; }
+    .mc-mic-divider { width: 1px; height: 18px; background: rgba(132, 204, 22, 0.28); }
+    .mc-mic-arrow-btn {
+      width: 24px;
+      height: 34px;
+      border: none;
+      background: transparent;
+      color: #bef264;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .mc-mic-arrow-btn:hover { background: rgba(132, 204, 22, 0.16); }
+    .mc-steps-card {
+      align-self: stretch;
+      background: rgba(14, 23, 17, 0.94);
+      border: 1.5px solid rgba(132, 204, 22, 0.46);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+      animation: mcSlideFade 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .mc-steps-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+    }
+    .mc-steps-list { display: flex; flex-direction: column; gap: 6px; }
+    .mc-step-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .mc-step-row.done { color: #bef264; }
+    .mc-step-row.running { color: #f8fafc; font-weight: 700; }
+    .mc-step-row.failed { color: #fca5a5; }
+    .mc-step-mark {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .mc-step-mark.running {
+      background: rgba(132, 204, 22, 0.25);
+      border-color: #84cc16;
+      color: #ecfccb;
+      animation: mcDotPulse 1.1s ease-in-out infinite;
+    }
+    .mc-step-mark.done { background: #5da130; border-color: #bef264; color: #051107; }
+    .mc-step-mark.failed { background: rgba(220, 38, 38, 0.35); border-color: #f87171; color: #fecaca; }
+    .mc-xp-orb {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background: radial-gradient(circle, #bef264, #22c55e);
+      box-shadow: 0 0 12px #84cc16;
+      opacity: 0.45;
+      pointer-events: none;
+      animation: mcXpDrift var(--xp-dur, 12s) ease-in-out infinite;
+    }
+    @keyframes mcXpDrift {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(0.9); opacity: 0.25; }
+      50% { transform: translate3d(var(--xp-dx, 18px), var(--xp-dy, -44px), 0) scale(1.25); opacity: 0.72; }
+    }
+    #main-area:not(.mc-screen-open) .mc-xp-orb,
+    #main-area:not(.mc-screen-open) .mc-hero-bob { animation-play-state: paused !important; }
+    @keyframes mcHeroBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    .mc-hero-bob { animation: mcHeroBob 3.2s ease-in-out infinite; }
     .mc-capsule:focus-within {
       border-color: #84cc16;
       box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 32px rgba(132, 204, 22, 0.25);
@@ -12721,7 +12863,7 @@
             <span>Incognito</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.3.5">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.3.7">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -12832,11 +12974,11 @@
           <div class="mc-card" id="mc-welcome-card" style="display:none;max-width:740px;width:100%;margin:auto;">
             <div class="mc-pixel-title" style="font-size:14px;color:#bef264;margin-bottom:10px;">Welcome to Brief Builder</div>
             <p style="font-size:13.5px;line-height:1.55;color:#e2e8f0;margin:0 0 10px;">
-              BlockGPT-class real Minecraft 3D architecture &amp; redstone builder supporting Java (1.7–26.4 across Official, CurseForge, Lunar, Modrinth, Prism, Dawn &amp; any launcher), Bedrock, and Pocket Edition.
+              BlockGPT / Block Dream 3D voxel &amp; redstone builder supporting Java (1.0–26.4 across Official, CurseForge, Lunar, Modrinth, Prism, Dawn &amp; any launcher), Bedrock, and Pocket Edition.
             </p>
             <ul style="margin:0 0 14px 18px;font-size:12.5px;line-height:1.6;color:#cbd5e1;">
-              <li><b>Java (Windows / Linux):</b> Open your world — Brief auto-detects its real name &amp; version, auto-unpauses, auto-enables Cheats if needed, and runs real datapacks.</li>
-              <li><b>Bedrock &amp; Pocket Edition:</b> Turn <i>Require Encrypted Websockets</i> OFF in Settings → General, and run the <code>/connect</code> command in chat.</li>
+              <li><b>Java (1.0–26.4):</b> Brief auto-detects your client &amp; world, auto-opens or creates a new world, auto-unpauses, auto-enables Cheats if needed, and runs real datapacks or commands.</li>
+              <li><b>Bedrock &amp; Pocket Edition:</b> Brief automatically unlocks <code>websockets_enabled:1</code> + <code>websocket_encryption:0</code> + Windows loopback and auto-pairs via <code>/connect</code> when you build.</li>
             </ul>
             <button class="mc-btn mc-pixel-title" id="mc-welcome-ok-btn" type="button" style="font-size:10px;padding:11px 16px;">Choose Edition</button>
           </div>
@@ -12849,9 +12991,9 @@
                 <div class="mc-os-logos">
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-label="Windows"><path d="M2 3.5l9-1.3v9.1H2V3.5zm10-1.4L22 .6v10.7H12V2.1zM2 12.6h9v9.1L2 20.4v-7.8zm10 0h10V23l-10-1.5v-8.9z"/></svg>
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-label="Linux"><path d="M12 2c-3 0-4.5 2.5-4.5 5.5 0 2-1.8 4.2-2.5 7 0 2.2 1.8 3.5 3.5 3.5h7c1.7 0 3.5-1.3 3.5-3.5-.7-2.8-2.5-5-2.5-7C16.5 4.5 15 2 12 2z"/><circle cx="10.5" cy="6.2" r=".8" fill="currentColor"/><circle cx="13.5" cy="6.2" r=".8" fill="currentColor"/></svg>
-                  <span style="font-size:12px;">v1.7 – 26.4 · Any Launcher</span>
+                  <span style="font-size:12px;">v1.0 – 26.4 · Any Launcher</span>
                 </div>
-                <div style="font-size:12px;color:#94a3b8;">Official, CurseForge, Lunar, Modrinth, Prism, Dawn + auto-cheats.</div>
+                <div style="font-size:12px;color:#94a3b8;">Official, CurseForge, Lunar, Modrinth, Prism, Dawn + auto-world.</div>
               </button>
 
               <button class="mc-edition-card" id="mc-pick-bedrock" type="button" data-edition="bedrock">
@@ -12860,7 +13002,7 @@
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-label="Windows"><path d="M2 3.5l9-1.3v9.1H2V3.5zm10-1.4L22 .6v10.7H12V2.1zM2 12.6h9v9.1L2 20.4v-7.8zm10 0h10V23l-10-1.5v-8.9z"/></svg>
                   <span style="font-size:12px;">Windows Bedrock</span>
                 </div>
-                <div style="font-size:12px;color:#94a3b8;">Live WebSocket bridge via <code>/connect 127.0.0.1:19131</code>.</div>
+                <div style="font-size:12px;color:#94a3b8;">Auto-enables WebSockets, launches game &amp; pairs live.</div>
               </button>
 
               <button class="mc-edition-card" id="mc-pick-pocket" type="button" data-edition="pocket">
@@ -12878,13 +13020,13 @@
             <div class="mc-card" id="mc-pair-panel" style="padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
               <div style="display:flex;align-items:center;gap:9px;min-width:210px;flex:1;">
                 <span id="mc-pair-dot" style="width:11px;height:11px;border-radius:50%;background:#f59e0b;display:inline-block;flex-shrink:0;"></span>
-                <div id="mc-pair-text" style="font-size:12.5px;color:#e2e8f0;">Pair with Minecraft to start building.</div>
+                <div id="mc-pair-text" style="font-size:12.5px;color:#e2e8f0;">Brief auto-pairs &amp; launches Minecraft when you build.</div>
               </div>
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
                 <select class="mc-select" id="mc-launcher-select" style="display:none;max-width:170px;" title="Minecraft Launcher"></select>
                 <select class="mc-select" id="mc-world-select" style="display:none;max-width:250px;"></select>
                 <button class="mc-btn" id="mc-browse-world-btn" type="button" style="display:none;">Browse…</button>
-                <button class="mc-btn" id="mc-fix-bedrock-btn" type="button" style="display:none;" title="Unlock Windows UWP Localhost & Disable Encrypted Websockets">Unlock Bedrock</button>
+                <button class="mc-btn" id="mc-fix-bedrock-btn" type="button" style="display:none;" title="Enable WebSockets & Unlock Windows UWP Loopback">Unlock Bedrock</button>
                 <button class="mc-btn" id="mc-copy-connect-btn" type="button" style="display:none;">Copy /connect</button>
                 <button class="mc-btn" id="mc-launch-btn" type="button">Launch</button>
                 <button class="mc-btn" id="mc-pair-btn" type="button">Pair</button>
@@ -12907,8 +13049,34 @@
 
             <div class="mc-chat-feed" id="mc-chat-feed"></div>
 
-            <div class="mc-capsule">
+            <div class="mc-capsule" id="mc-capsule">
               <textarea id="mc-prompt-input" rows="2" placeholder="Ask Brief Builder what to generate in Minecraft…"></textarea>
+              <div class="mc-voice-memo" id="mc-voice-memo" aria-live="polite">
+                <div class="mc-voice-live-wrap">
+                  <div class="mc-voice-live-text is-empty" id="mc-voice-live-text" dir="auto"></div>
+                  <div class="voice-memo-live-meta">
+                    <span class="voice-memo-rec-dot" style="background:#84cc16;box-shadow:0 0 8px #84cc16;"></span>
+                    <span class="voice-memo-timer" id="mc-voice-timer">0:00</span>
+                  </div>
+                </div>
+                <div class="mc-voice-controls-row">
+                  <div class="mc-voice-ctrl-left">
+                    <button class="mc-circle-btn" id="mc-voice-idea-btn" type="button" title="Insert 3D Idea">+</button>
+                    <button class="mc-send-circle" id="mc-voice-send-btn" type="button" title="Convert &amp; Build Now">
+                      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                    </button>
+                  </div>
+                  <div class="mc-voice-ctrl-right">
+                    <div class="mc-voice-wave"><canvas id="mc-voice-wave-canvas"></canvas></div>
+                    <button class="mc-circle-btn" id="mc-voice-cancel-btn" type="button" title="Discard Voice">
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                    <button class="mc-circle-btn" id="mc-voice-done-btn" type="button" title="Convert to Text">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
               <div class="mc-capsule-bar">
                 <button class="mc-circle-btn" id="mc-plus-btn" type="button" title="Insert 3D Blueprint Idea">+</button>
                 <div class="mc-capsule-right">
@@ -12916,9 +13084,15 @@
                     <svg viewBox="0 0 32 32" width="15" height="15" aria-hidden="true"><polygon points="16,2 29,9 16,16 3,9" fill="#7cbd3b"/><polygon points="3,9 16,16 16,30 3,23" fill="#8b5a2b"/><polygon points="16,16 29,9 29,23 16,30" fill="#6b4423"/></svg>
                     <span id="mc-model-effort-label">Gemini 3.5 Flash-Lite · Light</span>
                   </button>
-                  <button class="mc-circle-btn" id="mc-mic-btn" type="button" title="Voice Dictation (Mic Only)">
-                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
-                  </button>
+                  <div class="mc-mic-group" id="mc-mic-group">
+                    <button class="mc-circle-btn" id="mc-mic-btn" type="button" title="Voice Dictation (Live Spectrum)" aria-label="Minecraft Voice Mic">
+                      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
+                    </button>
+                    <span class="mc-mic-divider" aria-hidden="true"></span>
+                    <button class="mc-mic-arrow-btn" id="mc-mic-arrow-btn" type="button" title="Select Inserted Microphone" aria-label="Choose Microphone Input">
+                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                    </button>
+                  </div>
                   <button class="mc-send-circle" id="mc-send-btn" type="button" title="Build in Minecraft">
                     <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
                   </button>
@@ -12934,11 +13108,18 @@
                       <button type="button" class="mc-effort-chip" data-effort="ultra">Ultra</button>
                     </div>
                   </div>
+                  <div class="mc-model-popover" id="mc-mic-popover" role="dialog" aria-label="Select Inserted Microphone" style="width:270px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                      <span style="font-size:11px;font-weight:700;color:#bef264;">Inserted Microphone Input</span>
+                      <button class="mc-effort-chip" id="mc-mic-refresh-btn" type="button">Refresh</button>
+                    </div>
+                    <div id="mc-mic-device-list" style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;">Click Refresh to scan microphones…</div>
+                  </div>
                 </div>
               </div>
             </div>
             <div class="mc-edition-pills" id="mc-edition-pills">
-              <button type="button" class="mc-ed-tab" data-ed-switch="java">Java (1.7–26.4)</button>
+              <button type="button" class="mc-ed-tab" data-ed-switch="java">Java (1.0–26.4)</button>
               <button type="button" class="mc-ed-tab" data-ed-switch="bedrock">Bedrock</button>
               <button type="button" class="mc-ed-tab" data-ed-switch="pocket">Pocket Edition</button>
             </div>
@@ -14534,7 +14715,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.3.6</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.3.7</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -14545,7 +14726,7 @@
               Brief Builder · Minecraft Mode
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.3.6</strong>
+              <strong>v2.3.7</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -14584,12 +14765,12 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.3.6</span>
+              <span id="news-col-ver-label">What’s New in v2.3.7</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Minecraft:</strong> Real Java 1.7–26.4 datapacks (fixed 1.21.9–26.4 pack.mcmeta), exact launcher matching (CurseForge, Official, Lunar, Modrinth, Prism, Dawn), Arabic-safe chat execution, and verified latest.log completion.</li>
-              <li><strong>Control:</strong> Autonomous launcher-to-world control, automatic Bedrock UWP loopback + websocket_encryption fix, instant auto-connect for Bedrock &amp; Pocket Edition, and zero fake builds.</li>
-              <li><strong>Spectrum:</strong> Live reactive voice &amp; build spectrum visualizer in Minecraft Builder Mode (white user speech bars, orbiting search dots, blue-emerald build spectrum) plus refreshed Minecraft News.</li>
+              <li><strong>Minecraft 1.0–26.4 &amp; Auto-Pair:</strong> Auto-enables <code>websockets_enabled:1</code> + <code>websocket_encryption:0</code>, resolves rejected Bedrock WebSockets in Settings automatically, opens or creates new worlds from prompts, and expands BlockGPT 3D primitives (cylinders, towers, arches, domes, spheres).</li>
+              <li><strong>Live-Word Voice Spectrum &amp; 3–7 Build Steps:</strong> Adds regular-chat expanding live-word voice dictation &amp; scrolling spectrum inside Minecraft Builder Mode (with mic selector &amp; effort pill, zero Live button), plus dynamic 3–7 step live progress checklists across Builder and Work Mode.</li>
+              <li><strong>Clean Startup &amp; Relaunch:</strong> Disposes background WebSocket/overlay windows cleanly on exit so Brief opens smoothly every time.</li>
             </ul>
           </div>
         </div>
@@ -21696,6 +21877,7 @@
         ].join(' ');
 
         const known = [
+          [/\b(minecraft|curseforge|lunar\s*client|modrinth|prismlauncher|dawn|bedrock|datapack|mcfunction)\b/i, 'Minecraft'],
           [/\b(roblox\s*studio|obby|elevator|luau)\b/i, 'Roblox Studio'],
           [/\bblender\b/i, 'Blender'],
           [/\b(unity\s*editor|unity|csproj)\b/i, 'Unity'],
@@ -21710,59 +21892,86 @@
           [/\bcapcut\b/i, 'CapCut'],
           [/\b(ms\s*paint|mspaint|paint)\b/i, 'MS Paint'],
           [/\byoutube\b/i, 'YouTube'],
+          [/\bdiscord\b/i, 'Discord'],
+          [/\bspotify\b/i, 'Spotify'],
+          [/\bsteam\b/i, 'Steam'],
+          [/\bgithub\b/i, 'GitHub'],
           [/\b(chrome|edge|firefox|browser)\b/i, 'Browser'],
           [/\b(powershell|terminal|cmd)\b/i, 'Terminal'],
           [/\bnotepad\b/i, 'Notepad'],
+          [/\bsettings\b/i, 'Settings'],
           [/\b(file\s*explorer|explorer|desktop|folder)\b/i, 'Desktop & Files']
         ];
         for (const [re, label] of known) {
           if (re.test(blob)) return label;
         }
-        const cleaned = String(taskText || '')
-          .replace(/^(please|can you|could you|brief|open|go to|make|create|draw|search|find|help me|fix|build)\s+/i, '')
-          .replace(/\s+/g, ' ')
-          .trim();
-        const words = cleaned.split(' ').filter(Boolean);
-        const phrase = words.length > 1 ? words.slice(0, 4).join(' ') : (words[0] ? ('your ' + words[0]) : 'your task');
-        return clipWorkLabel(phrase, 28) || 'Desktop';
+        return 'Desktop';
       }
 
       function deriveNaturalTopicPlan(taskPrompt, target) {
         const clean = String(taskPrompt || '').replace(/\s+/g, ' ').trim();
         const tgt = target || extractWorkTarget(clean, [], [], '');
+        const subject = clean
+          .replace(/^(?:please|can you|could you|help me|i want you to|now working on|go ahead and)\s+/i, '')
+          .replace(/^(?:open|launch|create|build|make|write|fix|check|search|find|draw|play)\s+/i, '')
+          .split(/\b(?:and\s+then|then|after\s+that|because)\b|[,.;!?]/i)[0]
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 4)
+          .join(' ') || ('the request in ' + tgt);
+        const words = clean.split(/\s+/).filter(Boolean).length;
+        const isComplex = words > 20 || /\b(full|complete|entire|multiple|castle|system|project|website)\b/i.test(clean);
+        const isSimple = words <= 8 && /\b(open|check|read|show|search|what is)\b/i.test(clean);
+        if (/\b(minecraft|curseforge|lunar|modrinth|dawn|bedrock|datapack|voxel)\b/i.test(clean)) {
+          return [
+            'Detect Minecraft client & active world',
+            'Launch game & prepare world access',
+            'Plan 3D architecture for ' + clipWorkLabel(subject, 28),
+            'Generate voxel structure & details',
+            ...(isComplex ? ['Add lighting, trim & finishing blocks'] : []),
+            'Execute commands & verify in-game'
+          ];
+        }
         if (/\b(roblox|obby|script|code|c#|html|css|js|python|file|bug|fix|build|project|refactor|implement)\b/i.test(clean)) {
           return [
-            'Check ' + tgt + ' files and current project structure',
-            'Identify what needs to be created or changed in ' + tgt,
-            'Write the updates cleanly across the matching files',
-            'Review the finished files and confirm everything works'
+            'Check ' + tgt + ' files and current structure',
+            'Plan changes for ' + clipWorkLabel(subject, 28),
+            'Write updates cleanly across target files',
+            ...(isComplex ? ['Wire details and edge cases'] : []),
+            'Review output and confirm everything works'
           ];
         }
         if (/\b(youtube|video|short|shorts|channel|watch|play|music|spotify)\b/i.test(clean)) {
           return [
-            'Open ' + tgt + ' and inspect what is currently on screen',
-            'Search for the exact video or channel requested',
-            'Open the best matching result and start playback',
-            'Confirm playback is active cleanly on ' + tgt
+            'Open ' + tgt + ' and check current screen',
+            'Search for ' + clipWorkLabel(subject, 28),
+            'Open the best matching result',
+            ...(isSimple ? [] : ['Confirm playback is active on ' + tgt])
           ];
         }
         if (/\b(draw|paint|sketch|art|blender|model|3d|design|figma|capcut|edit)\b/i.test(clean)) {
           return [
-            'Look at ' + tgt + ' canvas and active toolbars',
-            'Prepare the layout, colors, and shapes needed for the piece',
-            'Build out the visual work step by step in ' + tgt,
-            'Double-check the finished look inside ' + tgt
+            'Look at ' + tgt + ' canvas and toolbars',
+            'Prepare layout and materials for ' + clipWorkLabel(subject, 28),
+            'Build out the visual work step by step',
+            ...(isComplex ? ['Refine shading, lighting & details'] : []),
+            'Double-check the finished look in ' + tgt
           ];
         }
-        const topic = clipWorkLabel(
-          clean.replace(/^(please|can you|could you|help me)\s+/i, '') || ('the request in ' + tgt),
-          46
-        );
+        if (isSimple) {
+          return [
+            'Inspect what is open in ' + tgt,
+            'Run action for ' + clipWorkLabel(subject, 28),
+            'Confirm result on screen'
+          ];
+        }
         return [
           'Inspect what is currently open in ' + tgt,
-          'Locate the right controls and setup for ' + topic,
-          'Carry out the changes cleanly inside ' + tgt,
-          'Double-check the result and summarize what changed'
+          'Prepare controls for ' + clipWorkLabel(subject, 28),
+          'Carry out primary updates inside ' + tgt,
+          ...(isComplex ? ['Validate details and follow-up checks'] : []),
+          'Double-check result and summarize'
         ];
       }
 
@@ -22650,14 +22859,23 @@
           const lines = String(planText)
             .split(/\r?\n/)
             .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
-            .filter((l) => l.length >= 8 && !/^\[Specialist/i.test(l));
+            .filter((l) => l.length >= 6 && !/^\[Specialist/i.test(l));
           if (lines.length >= 3) {
-            return lines.slice(0, 5).map((t, i) => ({
-              id: 'idea-' + (i + 1),
-              title: t.slice(0, 92),
-              status: i === 0 ? 'running' : 'pending',
-              isRetry: false
-            }));
+            const seen = new Set();
+            const uniq = [];
+            for (const l of lines) {
+              const t = l.slice(0, 76);
+              if (!seen.has(t.toLowerCase())) { seen.add(t.toLowerCase()); uniq.push(t); }
+              if (uniq.length >= 7) break;
+            }
+            if (uniq.length >= 3) {
+              return uniq.map((t, i) => ({
+                id: 'idea-' + (i + 1),
+                title: t,
+                status: i === 0 ? 'running' : 'pending',
+                isRetry: false
+              }));
+            }
           }
         }
         const clean = String(taskPrompt || '').replace(/\s+/g, ' ').trim();
@@ -22667,11 +22885,15 @@
           .filter((s) => s.length >= 6);
         let titles = [];
         if (clauses.length >= 3) {
-          titles = clauses.slice(0, 4).map((c) => c.charAt(0).toUpperCase() + c.slice(1, 84));
+          titles = clauses.slice(0, 5).map((c) => {
+            const seg = c.split(/\s+/).slice(0, 7).join(' ');
+            return seg.charAt(0).toUpperCase() + seg.slice(1, 72);
+          });
+          titles.push('Verify finished result');
         } else {
           titles = deriveNaturalTopicPlan(clean, extractWorkTarget(clean, [], [], ''));
         }
-        return titles.slice(0, 4).map((t, i) => ({
+        return titles.slice(0, 7).map((t, i) => ({
           id: 'idea-' + (i + 1),
           title: t,
           status: i === 0 ? 'running' : 'pending',
@@ -25538,8 +25760,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.3.6';
-      const BRIEF_BUILD_NUMBER = 266;
+      const BRIEF_NEWS_VERSION = '2.3.7';
+      const BRIEF_BUILD_NUMBER = 268;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -25705,7 +25927,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.6', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.7', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -32554,6 +32776,12 @@
             wrap.appendChild(cube);
             stage.appendChild(wrap);
           });
+          for (let i = 0; i < 10; i++) {
+            const orb = document.createElement('div');
+            orb.className = 'mc-xp-orb';
+            orb.style.cssText = `left:${8 + ((i * 9) % 86)}%;top:${14 + ((i * 13) % 74)}%;--xp-dur:${9 + (i % 5) * 2}s;--xp-dx:${i % 2 ? 20 : -20}px;--xp-dy:${-28 - (i % 3) * 14}px;animation-delay:-${i * 1.1}s;`;
+            stage.appendChild(orb);
+          }
         }
 
         function syncModelEffortPill() {
@@ -32649,20 +32877,65 @@
 
         function populateWorldsDropdown(worlds) {
           const ws = $('mc-world-select');
-          if (!ws || !Array.isArray(worlds)) return;
-          Mc.worlds = worlds;
+          if (!ws) return;
+          const list = Array.isArray(worlds) ? worlds : [];
+          Mc.worlds = list;
           const prev = ws.value;
           ws.innerHTML = '';
-          worlds.forEach((w) => {
+          list.forEach((w) => {
             const o = document.createElement('option');
             o.value = w.path;
             const tag = [w.mcVersion ? ('v' + w.mcVersion) : '', w.launcher || '', w.isOpen ? 'OPEN' : ''].filter(Boolean).join(' · ');
             o.textContent = w.name + (tag ? (' (' + tag + ')') : '');
             ws.appendChild(o);
           });
-          if (prev && worlds.some((w) => w.path === prev)) ws.value = prev;
-          const active = worlds.find((w) => w.path === ws.value) || worlds[0];
-          if (active) syncLauncherToSelectedWorld(active);
+          const newOpt = document.createElement('option');
+          newOpt.value = '__create_new__';
+          newOpt.textContent = '✨ Create New World (Auto)';
+          ws.appendChild(newOpt);
+          if (prev && (prev === '__create_new__' || list.some((w) => w.path === prev))) ws.value = prev;
+          const active = list.find((w) => w.path === ws.value) || list[0];
+          if (active && Mc.edition === 'java') syncLauncherToSelectedWorld(active);
+        }
+
+        function buildMcPlanSteps(prompt, edition, worldPath) {
+          const clean = String(prompt || '').replace(/\s+/g, ' ').trim();
+          const subj = clean
+            .replace(/^(?:please|can you|could you|brief|build|create|make|generate|open)\s+/i, '')
+            .split(/\b(?:and\s+then|then|with|inside|in\s+a\s+new\s+world)\b|[,.;!?]/i)[0]
+            .trim().split(/\s+/).filter(Boolean).slice(0, 4).join(' ') || '3D build';
+          const isNew = worldPath === '__create_new__' || /\bnew\s+world\b/i.test(clean);
+          const isRail = /\b(rail|train|transit|track|metro|station|minecart)\b/i.test(clean);
+          const isLong = clean.split(/\s+/).length > 18 || /\b(castle|city|stadium|mansion|villa|dome|tower|redstone|1,?000)\b/i.test(clean);
+          const steps = [
+            { phase: 'pairing', title: edition === 'java' ? 'Pair launcher & world bridge' : 'Prepare WebSocket & unlock game', status: 'running' },
+            { phase: 'launching', title: isNew ? 'Launch Minecraft & create new world' : 'Launch Minecraft & enter world', status: 'pending' },
+            { phase: 'generating', title: 'Design BlockGPT 3D plan for ' + subj, status: 'pending' },
+            { phase: 'building', title: isRail ? 'Lay powered rails, stations & signs' : 'Build foundation, walls & structure', status: 'pending' },
+            ...(isLong ? [{ phase: 'building2', title: 'Add roof trim, windows & lighting', status: 'pending' }] : []),
+            { phase: 'done', title: 'Verify blocks & finish in-game', status: 'pending' }
+          ];
+          return steps.slice(0, 7);
+        }
+
+        function advanceMcPlanByPhase(phase) {
+          const msg = [...Mc.messages].reverse().find((m) => m.role === 'steps' && Array.isArray(m.steps));
+          if (!msg) return;
+          const order = { pairing: 0, launching: 1, world: 1, generating: 2, building: 3, repairing: 3, done: 99 };
+          const idx = order[phase] ?? -1;
+          if (phase === 'error' || phase === 'stopped') {
+            msg.steps.forEach((s) => { if (s.status === 'running') s.status = 'failed'; });
+            renderMcMessages();
+            return;
+          }
+          if (idx < 0) return;
+          msg.steps.forEach((s, i) => {
+            if (phase === 'done') s.status = 'done';
+            else if (i < idx) s.status = 'done';
+            else if (i === idx) s.status = 'running';
+            else if (phase === 'building' && s.phase === 'building2') s.status = 'pending';
+          });
+          renderMcMessages();
         }
 
         function renderMcMessages() {
@@ -32674,10 +32947,10 @@
             hero.style.cssText = 'margin:auto;text-align:center;max-width:560px;display:flex;flex-direction:column;align-items:center;gap:12px;';
             const userName = (State.settings && State.settings.userName) ? (', ' + State.settings.userName.split(' ')[0]) : '';
             hero.innerHTML = '<div class="mc-hero-greeting">' +
-              '<svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true"><polygon points="16,2 29,9 16,16 3,9" fill="#7cbd3b"/><polygon points="3,9 16,16 16,30 3,23" fill="#8b5a2b"/><polygon points="16,16 29,9 29,23 16,30" fill="#6b4423"/><polygon points="3,9 16,16 16,19 3,12" fill="#5da130"/><polygon points="16,16 29,9 29,12 16,19" fill="#4d8a27"/></svg>' +
+              '<svg class="mc-hero-bob" viewBox="0 0 32 32" width="44" height="44" aria-hidden="true"><polygon points="16,2 29,9 16,16 3,9" fill="#7cbd3b"/><polygon points="3,9 16,16 16,30 3,23" fill="#8b5a2b"/><polygon points="16,16 29,9 29,23 16,30" fill="#6b4423"/><polygon points="3,9 16,16 16,19 3,12" fill="#5da130"/><polygon points="16,16 29,9 29,12 16,19" fill="#4d8a27"/></svg>' +
               '<div class="mc-pixel-title" style="font-size:15px;color:#ecfccb;">Ready to Build' + escapeHtml(userName) + '</div>' +
               '</div>' +
-              '<div style="font-size:13px;color:#cbd5e1;">BlockGPT 3D Voxel Architect — Java (1.7–26.4), Bedrock &amp; Pocket Edition.</div>';
+              '<div style="font-size:13px;color:#cbd5e1;">BlockGPT / Block Dream 3D Architect — Java (1.0–26.4), Bedrock &amp; Pocket Edition.</div>';
             const chipRow = document.createElement('div');
             chipRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;justify-content:center;';
             [
@@ -32697,6 +32970,33 @@
             return;
           }
           Mc.messages.forEach((m) => {
+            if (m.role === 'steps' && Array.isArray(m.steps)) {
+              const card = document.createElement('div');
+              card.className = 'mc-steps-card';
+              const doneN = m.steps.filter((s) => s.status === 'done').length;
+              const head = document.createElement('div');
+              head.className = 'mc-steps-head';
+              head.innerHTML = '<span class="mc-pixel-title" style="font-size:10px;color:#bef264;">Build Steps</span>' +
+                '<span class="mc-effort-chip active">' + doneN + ' / ' + m.steps.length + ' steps</span>';
+              card.appendChild(head);
+              const listEl = document.createElement('div');
+              listEl.className = 'mc-steps-list';
+              m.steps.forEach((st, idx) => {
+                const row = document.createElement('div');
+                row.className = 'mc-step-row ' + (st.status || 'pending');
+                const mark = document.createElement('span');
+                mark.className = 'mc-step-mark ' + (st.status || 'pending');
+                mark.textContent = st.status === 'done' ? '✓' : (st.status === 'failed' ? '✕' : String(idx + 1));
+                const lbl = document.createElement('span');
+                lbl.textContent = st.title;
+                row.appendChild(mark);
+                row.appendChild(lbl);
+                listEl.appendChild(row);
+              });
+              card.appendChild(listEl);
+              feed.appendChild(card);
+              return;
+            }
             const b = document.createElement('div');
             b.className = 'mc-bubble ' + (m.role === 'user' ? 'user' : 'ai');
             b.textContent = m.text;
@@ -32722,9 +33022,9 @@
           $('mc-edition-picker').style.display = 'none';
           $('mc-workspace').style.display = 'flex';
           $('mc-back-btn').style.display = 'inline-block';
-          const names = { java: 'Minecraft Java Edition (1.7–26.4)', bedrock: 'Minecraft Bedrock Edition', pocket: 'Minecraft Pocket Edition' };
+          const names = { java: 'Minecraft Java Edition (1.0–26.4)', bedrock: 'Minecraft Bedrock Edition', pocket: 'Minecraft Pocket Edition' };
           $('mc-edition-badge').textContent = names[ed] || ed;
-          $('mc-world-select').style.display = ed === 'java' ? 'inline-block' : 'none';
+          $('mc-world-select').style.display = (ed === 'java' || (ed === 'bedrock' && !isAndroidPlat)) ? 'inline-block' : 'none';
           $('mc-launcher-select').style.display = (ed === 'java' && !isAndroidPlat) ? 'inline-block' : 'none';
           $('mc-browse-world-btn').style.display = (ed === 'java' && mcApi && mcApi.pickWorld && !isAndroidPlat) ? 'inline-block' : 'none';
           $('mc-fix-bedrock-btn').style.display = (ed === 'bedrock' && !isAndroidPlat && mcApi && mcApi.fixBedrock) ? 'inline-block' : 'none';
@@ -32749,7 +33049,8 @@
           if (res && res.port) Mc.port = res.port;
           if (res && res.lanIp) Mc.lanIp = res.lanIp;
           if (res && Array.isArray(res.launchers)) populateLaunchersDropdown(res.launchers);
-          if (res && Array.isArray(res.worlds)) populateWorldsDropdown(res.worlds);
+          if (Mc.edition === 'java' && res && Array.isArray(res.worlds)) populateWorldsDropdown(res.worlds);
+          if (Mc.edition === 'bedrock' && res && Array.isArray(res.bedrockWorlds)) populateWorldsDropdown(res.bedrockWorlds);
           dot.classList.remove('mc-dot-pulse');
           if (res && res.ok && res.paired) {
             Mc.paired = true;
@@ -32772,7 +33073,7 @@
           } else {
             Mc.paired = false;
             dot.style.background = '#ef4444';
-            $('mc-pair-text').textContent = (res && res.error) || 'Not paired yet — click Launch or Pair to connect.';
+            $('mc-pair-text').textContent = (res && res.error) || 'Ready — Brief auto-pairs & launches when you build.';
             setMcSpectrumPhase('idle', 'Not Paired');
           }
         }
@@ -32782,40 +33083,162 @@
         let mcStream = null;
         let mcAudioCtx = null;
         let mcProc = null;
-        async function toggleMcMic() {
-          const btn = $('mc-mic-btn');
-          const inp = $('mc-prompt-input');
-          if (Mc.micActive) {
-            Mc.micActive = false;
-            mcAnalyser = null;
-            Mc.voiceLevel = 0.08;
-            setMcSpectrumPhase('idle', Mc.paired ? 'Paired Live' : 'Ready');
-            if (btn) btn.classList.remove('recording');
-            try { if (mcVoiceRec) { mcVoiceRec.stop(); mcVoiceRec = null; } } catch (_) {}
-            if (mcProc) { try { mcProc.disconnect(); } catch (_) {} mcProc = null; }
-            if (mcAudioCtx) { try { mcAudioCtx.close(); } catch (_) {} mcAudioCtx = null; }
-            if (mcStream) { try { mcStream.getTracks().forEach((t) => t.stop()); } catch (_) {} mcStream = null; }
-            if (document.documentElement.getAttribute('data-platform') === 'android' && api && api.stopNativeVoiceMemo) {
-              Mc.awaitingAndroidVoice = true;
-              await api.stopNativeVoiceMemo(false).catch(() => null);
-              setTimeout(() => { Mc.awaitingAndroidVoice = false; }, 2200);
-            } else if (mcAudioChunks.length && api && api.transcribeVoice) {
-              const wavBase64 = encodeFloat32ToWavBase64(mcAudioChunks, 48000);
-              mcAudioChunks = [];
-              if (wavBase64) {
-                const res = await api.transcribeVoice({ wavBase64, language: (State.settings && State.settings.voiceLanguage) || 'auto' }).catch(() => null);
-                if (res && res.ok && res.text && inp) inp.value = (inp.value ? inp.value + ' ' : '') + res.text;
-              }
-            }
+        let mcVoiceTimerId = null;
+        let mcVoiceWaveRaf = 0;
+        let mcVoiceStartedAt = 0;
+        let mcVoiceFinal = '';
+        let mcVoiceInterim = '';
+        let mcVoiceRenderedWords = [];
+        let mcVoiceWaveHist = new Array(48).fill(0.03);
+        let mcVoiceLastPush = 0;
+
+        function renderMcVoiceLiveWords() {
+          const el = $('mc-voice-live-text');
+          if (!el) return;
+          const txt = normalizeVoiceTranscript(mergeVoiceTranscript(mcVoiceFinal, mcVoiceInterim));
+          if (!txt) {
+            el.textContent = '';
+            el.classList.add('is-empty');
+            mcVoiceRenderedWords = [];
             return;
           }
+          el.classList.remove('is-empty');
+          const words = txt.split(/\s+/).filter(Boolean);
+          el.innerHTML = '';
+          words.forEach((w, idx) => {
+            const sp = document.createElement('span');
+            const isNew = idx >= mcVoiceRenderedWords.length || mcVoiceRenderedWords[idx] !== w;
+            sp.className = 'voice-live-word' + (isNew ? ' is-new' : '');
+            sp.textContent = (idx > 0 ? ' ' : '') + w;
+            el.appendChild(sp);
+          });
+          mcVoiceRenderedWords = words;
+          if (el.parentElement) el.parentElement.scrollTop = el.parentElement.scrollHeight;
+        }
+
+        function drawMcVoiceWaveLoop() {
+          if (!Mc.micActive) return;
+          const cvs = $('mc-voice-wave-canvas');
+          if (cvs) {
+            const now = performance.now();
+            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            const cssW = Math.max(80, Math.floor(cvs.clientWidth || 160));
+            const cssH = 40;
+            if (cvs.width !== cssW * dpr || cvs.height !== cssH * dpr) {
+              cvs.width = cssW * dpr;
+              cvs.height = cssH * dpr;
+            }
+            if (now - mcVoiceLastPush >= 64) {
+              mcVoiceLastPush = now;
+              let lvl = Mc.voiceLevel || 0.04;
+              if (mcAnalyser) {
+                const td = new Uint8Array(mcAnalyser.fftSize);
+                mcAnalyser.getByteTimeDomainData(td);
+                let sq = 0;
+                for (let i = 0; i < td.length; i++) { const v = (td[i] - 128) / 128; sq += v * v; }
+                lvl = Math.min(1, Math.max(0.02, Math.sqrt(sq / td.length) * 4.6));
+              }
+              mcVoiceWaveHist.push(lvl);
+              if (mcVoiceWaveHist.length > Math.ceil(cssW / 6) + 3) mcVoiceWaveHist.shift();
+            }
+            const ctx = cvs.getContext('2d');
+            if (ctx) {
+              ctx.save();
+              ctx.scale(dpr, dpr);
+              ctx.clearRect(0, 0, cssW, cssH);
+              const mid = cssH / 2;
+              for (let i = 0; i < mcVoiceWaveHist.length; i++) {
+                const x = cssW - 4 - (mcVoiceWaveHist.length - 1 - i) * 6;
+                if (x < -4 || x > cssW + 4) continue;
+                const v = mcVoiceWaveHist[i];
+                if (v < 0.08) {
+                  ctx.fillStyle = 'rgba(190, 242, 100, 0.35)';
+                  ctx.beginPath();
+                  ctx.arc(x, mid, 1.35, 0, Math.PI * 2);
+                  ctx.fill();
+                } else {
+                  const h = Math.max(5, Math.min(cssH - 6, 4 + Math.pow(v, 0.85) * (cssH - 10)));
+                  ctx.fillStyle = v > 0.65 ? '#4ade80' : '#bef264';
+                  ctx.beginPath();
+                  if (ctx.roundRect) ctx.roundRect(x - 1.4, mid - h / 2, 2.8, h, 1.4);
+                  else ctx.rect(x - 1.4, mid - h / 2, 2.8, h);
+                  ctx.fill();
+                }
+              }
+              ctx.restore();
+            }
+          }
+          mcVoiceWaveRaf = requestAnimationFrame(drawMcVoiceWaveLoop);
+        }
+
+        async function stopMcVoiceMemo({ discard = false, sendNow = false } = {}) {
+          if (!Mc.micActive) return;
+          Mc.micActive = false;
+          mcAnalyser = null;
+          Mc.voiceLevel = 0.08;
+          if (mcVoiceTimerId) { clearInterval(mcVoiceTimerId); mcVoiceTimerId = null; }
+          if (mcVoiceWaveRaf) { cancelAnimationFrame(mcVoiceWaveRaf); mcVoiceWaveRaf = 0; }
+          const cap = $('mc-capsule');
+          const btn = $('mc-mic-btn');
+          const inp = $('mc-prompt-input');
+          if (cap) cap.classList.remove('is-recording-memo');
+          if (btn) btn.classList.remove('recording');
+          setMcSpectrumPhase('idle', Mc.paired ? 'Paired Live' : 'Ready');
+          try { if (mcVoiceRec) { mcVoiceRec.onend = null; mcVoiceRec.stop(); mcVoiceRec = null; } } catch (_) {}
+          if (mcProc) { try { mcProc.disconnect(); } catch (_) {} mcProc = null; }
+          if (mcAudioCtx) { try { mcAudioCtx.close(); } catch (_) {} mcAudioCtx = null; }
+          if (mcStream) { try { mcStream.getTracks().forEach((t) => t.stop()); } catch (_) {} mcStream = null; }
+
+          if (discard) {
+            mcAudioChunks = [];
+            mcVoiceFinal = '';
+            mcVoiceInterim = '';
+            renderMcVoiceLiveWords();
+            return;
+          }
+          let finalTxt = normalizeVoiceTranscript(mergeVoiceTranscript(mcVoiceFinal, mcVoiceInterim));
+          if (document.documentElement.getAttribute('data-platform') === 'android' && api && api.stopNativeVoiceMemo) {
+            Mc.awaitingAndroidVoice = true;
+            await api.stopNativeVoiceMemo(false).catch(() => null);
+            setTimeout(() => { Mc.awaitingAndroidVoice = false; }, 1600);
+          } else if (!finalTxt && mcAudioChunks.length && api && api.transcribeVoice) {
+            const wavBase64 = encodeFloat32ToWavBase64(mcAudioChunks, 48000);
+            if (wavBase64) {
+              const res = await api.transcribeVoice({ wavBase64, language: (State.settings && State.settings.voiceLanguage) || 'auto' }).catch(() => null);
+              if (res && res.ok && res.text) finalTxt = normalizeVoiceTranscript(res.text);
+            }
+          }
+          mcAudioChunks = [];
+          if (finalTxt && inp) inp.value = (inp.value ? inp.value + ' ' : '') + finalTxt;
+          mcVoiceFinal = '';
+          mcVoiceInterim = '';
+          renderMcVoiceLiveWords();
+          if (sendNow && inp && inp.value.trim()) await sendBuildPrompt();
+        }
+
+        async function startMcVoiceMemo() {
+          if (Mc.micActive) { await stopMcVoiceMemo({ discard: false, sendNow: false }); return; }
           Mc.micActive = true;
+          mcVoiceFinal = '';
+          mcVoiceInterim = '';
+          mcVoiceRenderedWords = [];
+          mcVoiceWaveHist = new Array(48).fill(0.03);
+          mcVoiceLastPush = performance.now();
+          mcVoiceStartedAt = Date.now();
+          if ($('mc-voice-timer')) $('mc-voice-timer').textContent = '0:00';
+          mcVoiceTimerId = setInterval(() => {
+            if ($('mc-voice-timer')) $('mc-voice-timer').textContent = formatMemoTimer(Math.floor((Date.now() - mcVoiceStartedAt) / 1000));
+          }, 500);
+          if ($('mc-capsule')) $('mc-capsule').classList.add('is-recording-memo');
+          if ($('mc-mic-btn')) $('mc-mic-btn').classList.add('recording');
+          renderMcVoiceLiveWords();
           setMcSpectrumPhase('listening', 'Listening…');
           startMcSpectrumLoop();
-          if (btn) btn.classList.add('recording');
+          drawMcVoiceWaveLoop();
+
           if (document.documentElement.getAttribute('data-platform') === 'android' && api && api.startNativeVoiceMemo) {
             const nat = await api.startNativeVoiceMemo((State.settings && State.settings.voiceLanguage) || 'auto').catch(() => null);
-            if (!nat || !nat.ok) { Mc.micActive = false; btn && btn.classList.remove('recording'); }
+            if (!nat || !nat.ok) await stopMcVoiceMemo({ discard: true });
             return;
           }
           const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -32823,21 +33246,34 @@
             try {
               mcVoiceRec = new SR();
               mcVoiceRec.continuous = true;
-              mcVoiceRec.interimResults = false;
+              mcVoiceRec.interimResults = true;
+              let committedIdx = 0;
+              mcVoiceRec.onstart = () => { committedIdx = 0; };
               mcVoiceRec.onresult = (ev) => {
-                for (let i = ev.resultIndex; i < ev.results.length; i++) {
-                  if (ev.results[i].isFinal && inp) {
-                    const txt = String(ev.results[i][0].transcript || '').trim();
-                    if (txt) inp.value = (inp.value ? inp.value + ' ' : '') + txt;
-                  }
+                let fin = '';
+                let inter = '';
+                for (let i = 0; i < ev.results.length; i++) {
+                  const tr = (ev.results[i][0] && ev.results[i][0].transcript) || '';
+                  if (ev.results[i].isFinal) {
+                    if (i >= committedIdx) { fin += tr + ' '; committedIdx = i + 1; }
+                  } else inter += tr + ' ';
                 }
+                if (fin.trim()) mcVoiceFinal = mergeVoiceTranscript(mcVoiceFinal, fin);
+                mcVoiceInterim = inter.trim();
+                renderMcVoiceLiveWords();
+              };
+              mcVoiceRec.onend = () => {
+                if (!Mc.micActive || !mcVoiceRec) return;
+                setTimeout(() => { if (Mc.micActive && mcVoiceRec) try { mcVoiceRec.start(); } catch (_) {} }, 150);
               };
               mcVoiceRec.start();
             } catch (_) {}
           }
           try {
             mcAudioChunks = [];
-            mcStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const micId = (State.settings && State.settings.selectedMicDeviceId) ? String(State.settings.selectedMicDeviceId) : '';
+            const c = micId ? { audio: { deviceId: { exact: micId }, autoGainControl: true } } : { audio: true };
+            mcStream = await navigator.mediaDevices.getUserMedia(c).catch(() => navigator.mediaDevices.getUserMedia({ audio: true }));
             mcAudioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
             const src = mcAudioCtx.createMediaStreamSource(mcStream);
             mcAnalyser = mcAudioCtx.createAnalyser();
@@ -32857,9 +33293,33 @@
           } catch (_) {}
         }
 
+        async function refreshMcMicDevices() {
+          const listEl = $('mc-mic-device-list');
+          if (!listEl || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+          try {
+            const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+            listEl.innerHTML = '';
+            if (!devs.length) { listEl.textContent = 'No microphone detected.'; return; }
+            devs.forEach((d, idx) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              const activeId = (State.settings && State.settings.selectedMicDeviceId) || '';
+              btn.className = 'mc-pop-item' + (activeId === d.deviceId ? ' active' : '');
+              btn.textContent = d.label || ('Microphone ' + (idx + 1));
+              btn.addEventListener('click', () => {
+                if (api && api.updateSettings) api.updateSettings({ selectedMicDeviceId: d.deviceId }).catch(() => {});
+                if (State.settings) State.settings.selectedMicDeviceId = d.deviceId;
+                $('mc-mic-popover').classList.remove('open');
+                showToast('Selected mic: ' + btn.textContent, 'ok');
+              });
+              listEl.appendChild(btn);
+            });
+          } catch (_) { listEl.textContent = 'Allow mic access first.'; }
+        }
+
         async function sendBuildPrompt() {
           if (!mcApi) return;
-          if (Mc.micActive) await toggleMcMic();
+          if (Mc.micActive) await stopMcVoiceMemo({ discard: false, sendNow: false });
           const inp = $('mc-prompt-input');
           const prompt = String((inp && inp.value) || '').trim();
           if (!prompt) return;
@@ -32872,20 +33332,23 @@
             return;
           }
           inp.value = '';
+          const model = ($('mc-model-select') && $('mc-model-select').value) || '';
+          const worldPath = ($('mc-world-select') && $('mc-world-select').value) || '';
+          const launcher = ($('mc-launcher-select') && $('mc-launcher-select').value) || '';
           Mc.messages.push({ role: 'user', text: prompt });
+          Mc.messages.push({ role: 'steps', steps: buildMcPlanSteps(prompt, Mc.edition, worldPath) });
           renderMcMessages();
           $('mc-progress-card').style.display = 'block';
           $('mc-stop-btn').style.display = 'inline-block';
           $('mc-send-btn').disabled = true;
-          const model = ($('mc-model-select') && $('mc-model-select').value) || '';
-          const worldPath = ($('mc-world-select') && $('mc-world-select').value) || '';
-          const launcher = ($('mc-launcher-select') && $('mc-launcher-select').value) || '';
-          setMcSpectrumPhase('generating', 'Thinking…');
+          if ($('mc-capsule')) $('mc-capsule').classList.add('is-building-glow');
+          setMcSpectrumPhase('pairing', 'Preparing…');
           startMcSpectrumLoop();
           bumpDailyCount();
           try {
             const res = await mcApi.build({ edition: Mc.edition, prompt, model, effort: Mc.effort, worldPath, launcher });
             if (res && res.ok) {
+              advanceMcPlanByPhase('done');
               Mc.messages.push({
                 role: 'ai',
                 text: `Built with ${res.model} (${EFFORT_LABELS[Mc.effort] || Mc.effort}): ${res.executed} / ${res.totalCommands} commands executed` +
@@ -32893,13 +33356,16 @@
                   (res.world ? ` in "${res.world}"` : '') + '.'
               });
             } else {
+              advanceMcPlanByPhase('error');
               Mc.messages.push({ role: 'ai', text: 'Build error: ' + ((res && res.error) || 'Unknown error') });
             }
           } catch (err) {
+            advanceMcPlanByPhase('error');
             Mc.messages.push({ role: 'ai', text: 'Build error: ' + (err && err.message ? err.message : 'Failed') });
           } finally {
             $('mc-stop-btn').style.display = 'none';
             $('mc-send-btn').disabled = false;
+            if ($('mc-capsule')) $('mc-capsule').classList.remove('is-building-glow');
             setMcSpectrumPhase('idle', Mc.paired ? 'Done!' : 'Ready');
             renderMcMessages();
           }
@@ -32913,7 +33379,8 @@
           if (st && st.lanIp) Mc.lanIp = st.lanIp;
           refreshModelsDropdown(st && st.allowedModels);
           if (st && Array.isArray(st.launchers)) populateLaunchersDropdown(st.launchers);
-          if (st && Array.isArray(st.javaWorlds)) populateWorldsDropdown(st.javaWorlds);
+          if (st && Array.isArray(st.javaWorlds) && (!Mc.edition || Mc.edition === 'java')) populateWorldsDropdown(st.javaWorlds);
+          if (st && Array.isArray(st.bedrockWorlds) && Mc.edition === 'bedrock') populateWorldsDropdown(st.bedrockWorlds);
           const stage = $('main-area');
           if (stage) stage.classList.add('mc-screen-open');
           if ($('sidebar-minecraft-btn')) $('sidebar-minecraft-btn').classList.add('active');
@@ -32924,11 +33391,13 @@
 
         function closeBriefMinecraft() {
           stopMcSpectrumLoop();
+          if (Mc.micActive) stopMcVoiceMemo({ discard: true });
           const stage = $('main-area');
           if (stage) stage.classList.remove('mc-screen-open');
           if ($('sidebar-minecraft-btn')) $('sidebar-minecraft-btn').classList.remove('active');
           if ($('claude-minecraft-btn')) $('claude-minecraft-btn').classList.remove('active');
           $('mc-model-popover').classList.remove('open');
+          $('mc-mic-popover').classList.remove('open');
         }
 
         $('mc-close-btn').addEventListener('click', closeBriefMinecraft);
@@ -32946,18 +33415,22 @@
         });
         $('mc-pair-btn').addEventListener('click', pairEdition);
         $('mc-world-select').addEventListener('change', () => {
+          if ($('mc-world-select').value === '__create_new__') {
+            $('mc-pair-text').textContent = 'New Creative world (Cheats ON) will be created automatically when you build.';
+            return;
+          }
           const wObj = (Mc.worlds || []).find((w) => w.path === $('mc-world-select').value);
-          if (wObj) syncLauncherToSelectedWorld(wObj);
+          if (wObj && Mc.edition === 'java') syncLauncherToSelectedWorld(wObj);
           pairEdition();
         });
         $('mc-fix-bedrock-btn').addEventListener('click', async () => {
           if (!mcApi || !mcApi.fixBedrock) return;
           const r = await mcApi.fixBedrock().catch(() => null);
           if (r && r.loopbackExempt) {
-            showToast('Bedrock localhost loopback & websocket settings unlocked! Run /connect in chat.', 'ok');
+            showToast('Bedrock WebSockets & localhost loopback unlocked!', 'ok');
             await pairEdition();
           } else {
-            showToast('Could not auto-grant UWP loopback — approve the Windows Administrator prompt or run CheckNetIsolation.', 'warn');
+            showToast('Could not auto-grant UWP loopback — approve the Windows Administrator prompt.', 'warn');
           }
         });
         $('mc-browse-world-btn').addEventListener('click', async () => {
@@ -32990,8 +33463,25 @@
             inp.focus();
           }
         });
+        $('mc-voice-idea-btn').addEventListener('click', () => {
+          const inp = $('mc-prompt-input');
+          if (inp) { inp.value = BLUEPRINT_IDEAS[Mc.ideaIdx % BLUEPRINT_IDEAS.length]; Mc.ideaIdx += 1; }
+          stopMcVoiceMemo({ discard: false, sendNow: false });
+        });
+        $('mc-voice-send-btn').addEventListener('click', () => stopMcVoiceMemo({ discard: false, sendNow: true }));
+        $('mc-voice-cancel-btn').addEventListener('click', () => stopMcVoiceMemo({ discard: true }));
+        $('mc-voice-done-btn').addEventListener('click', () => stopMcVoiceMemo({ discard: false, sendNow: false }));
+        $('mc-mic-arrow-btn').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          $('mc-model-popover').classList.remove('open');
+          const pop = $('mc-mic-popover');
+          pop.classList.toggle('open');
+          if (pop.classList.contains('open')) await refreshMcMicDevices();
+        });
+        $('mc-mic-refresh-btn').addEventListener('click', (e) => { e.stopPropagation(); refreshMcMicDevices(); });
         $('mc-model-effort-btn').addEventListener('click', (e) => {
           e.stopPropagation();
+          $('mc-mic-popover').classList.remove('open');
           $('mc-model-popover').classList.toggle('open');
         });
         $('mc-effort-row').addEventListener('click', (e) => {
@@ -33001,7 +33491,7 @@
           $('mc-effort-row').querySelectorAll('.mc-effort-chip').forEach((c) => c.classList.toggle('active', c === chip));
           syncModelEffortPill();
         });
-        $('mc-mic-btn').addEventListener('click', toggleMcMic);
+        $('mc-mic-btn').addEventListener('click', startMcVoiceMemo);
         $('mc-stop-btn').addEventListener('click', () => { if (mcApi && mcApi.stop) mcApi.stop(); });
         $('mc-send-btn').addEventListener('click', sendBuildPrompt);
         $('mc-prompt-input').addEventListener('keydown', (e) => {
@@ -33009,17 +33499,32 @@
         });
         document.addEventListener('click', (e) => {
           const pop = $('mc-model-popover');
-          if (pop && pop.classList.contains('open') && !pop.contains(e.target) && e.target !== $('mc-model-effort-btn')) {
-            pop.classList.remove('open');
-          }
+          if (pop && pop.classList.contains('open') && !pop.contains(e.target) && e.target !== $('mc-model-effort-btn')) pop.classList.remove('open');
+          const mPop = $('mc-mic-popover');
+          if (mPop && mPop.classList.contains('open') && !mPop.contains(e.target) && e.target !== $('mc-mic-arrow-btn')) mPop.classList.remove('open');
         });
+        if (api && api.onVoiceRms) {
+          api.onVoiceRms((p) => { if (Mc.micActive && p && typeof p.level === 'number') Mc.voiceLevel = p.level; });
+        }
+        if (api && api.onVoicePartial) {
+          api.onVoicePartial((p) => {
+            if (!Mc.micActive || !p || !p.text) return;
+            const t = String(p.text).trim();
+            if (p.isFinal) mcVoiceFinal = mergeVoiceTranscript(mcVoiceFinal, t);
+            else mcVoiceInterim = t;
+            renderMcVoiceLiveWords();
+          });
+        }
         if (api && api.onVoiceResult) {
           api.onVoiceResult((r) => {
             if (!(Mc.micActive || Mc.awaitingAndroidVoice)) return;
             Mc.awaitingAndroidVoice = false;
             const inp = $('mc-prompt-input');
             const txt = String((r && r.text) || '').trim();
-            if (txt && inp) inp.value = (inp.value ? inp.value + ' ' : '') + txt;
+            if (txt) {
+              if (Mc.micActive) { mcVoiceFinal = mergeVoiceTranscript(mcVoiceFinal, txt); renderMcVoiceLiveWords(); }
+              else if (inp) inp.value = (inp.value ? inp.value + ' ' : '') + txt;
+            }
           });
         }
         if (mcApi && mcApi.onProgress) {
@@ -33047,8 +33552,9 @@
             const pct = p.total > 0 ? Math.min(100, Math.round(((p.sent || 0) / p.total) * 100)) : (p.phase === 'done' ? 100 : 18);
             $('mc-progress-fill').style.width = pct + '%';
             $('mc-progress-msg').textContent = p.message || '';
-            const phaseLabels = { launching: 'Launching…', pairing: 'Pairing…', generating: 'Designing…', building: 'Building…', repairing: 'Repairing…', done: 'Complete!', error: 'Error', stopped: 'Stopped' };
+            const phaseLabels = { launching: 'Launching…', world: 'Opening World…', pairing: 'Pairing…', generating: 'Designing…', building: 'Building…', repairing: 'Repairing…', done: 'Complete!', error: 'Error', stopped: 'Stopped' };
             setMcSpectrumPhase(p.phase, phaseLabels[p.phase] || 'Working…');
+            advanceMcPlanByPhase(p.phase);
             if (p.phase === 'pairing') {
               if (dot) { dot.style.background = '#f59e0b'; dot.classList.add('mc-dot-pulse'); }
               $('mc-pair-text').textContent = p.message || 'Pairing with Minecraft…';
