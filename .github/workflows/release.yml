@@ -244,7 +244,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v2.3.7"
-          NOTES="Brief v2.3.7 (Build 268 — Official Release, #TEAMBRIEF) by ALBRHE1466 for Windows, Linux and Android. Auto-enables Bedrock websockets_enabled:1 + websocket_encryption:0 (with automatic in-game Settings OCR recovery if rejected), supports Java 1.0–26.4+ across Official/CurseForge/Lunar/Dawn/Modrinth/Prism + autonomous world open or new-world creation, expands BlockGPT/Block Dream 3D primitives (cylinder, tower, arch, fountain, dome, sphere, railTransit), brings expanding live-word voice dictation & scrolling spectrum (no Live button) to Builder Mode, adds dynamic 3–7 step live checklists across Builder and Work Mode, and ensures zero-lag exit/relaunch."
+          NOTES="Brief v2.3.7 (Build 268 â€” Official Release, #TEAMBRIEF) by ALBRHE1466 for Windows, Linux and Android. Auto-enables Bedrock websockets_enabled:1 + websocket_encryption:0 (with automatic in-game Settings OCR recovery if rejected), supports Java 1.0â€“26.4+ across Official/CurseForge/Lunar/Dawn/Modrinth/Prism + autonomous world open or new-world creation, expands BlockGPT/Block Dream 3D primitives (cylinder, tower, arch, fountain, dome, sphere, railTransit), brings expanding live-word voice dictation & scrolling spectrum (no Live button) to Builder Mode, adds dynamic 3â€“7 step live checklists across Builder and Work Mode, and ensures zero-lag exit/relaunch."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows Â· Linux Â· Android Phones & Tablets)" --notes "$NOTES" --prerelease=false --latest
           fi
