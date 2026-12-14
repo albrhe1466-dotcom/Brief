@@ -12427,17 +12427,26 @@
       box-shadow: 0 12px 26px rgba(93, 161, 48, 0.24);
     }
     .mc-os-logos { display: flex; align-items: center; gap: 10px; color: #cbd5e1; }
-    .mc-ws-head {
+    .mc-top-minimal {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      background: rgba(15, 22, 17, 0.9);
-      border: 2px solid rgba(124, 189, 59, 0.36);
+      padding: 2px 4px;
+      background: transparent;
+      border: none;
     }
+    .mc-ghost-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mc-ghost-btn:hover { background: rgba(132, 204, 22, 0.16); border-color: rgba(132, 204, 22, 0.45); color: #ecfccb; }
     .mc-btn {
       padding: 8px 13px;
       border-radius: 10px;
@@ -12879,7 +12888,7 @@
             <span>Incognito</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.3.8">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.3.9">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -12964,26 +12973,16 @@
         <div id="mc-bg-stage" aria-hidden="true"></div>
         <div class="mc-bg-scrim" aria-hidden="true"></div>
         <div class="mc-ui-layer">
-          <div class="mc-ws-head">
+          <div class="mc-top-minimal">
             <div style="display:flex;align-items:center;gap:10px;">
-              <button class="mc-btn" id="mc-back-btn" type="button" style="display:none;">Editions</button>
-              <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
-                <polygon points="16,2 29,9 16,16 3,9" fill="#7cbd3b"/>
-                <polygon points="3,9 16,16 16,30 3,23" fill="#8b5a2b"/>
-                <polygon points="16,16 29,9 29,23 16,30" fill="#6b4423"/>
-                <polygon points="3,9 16,16 16,19 3,12" fill="#5da130"/>
-                <polygon points="16,16 29,9 29,12 16,19" fill="#4d8a27"/>
-              </svg>
-              <div>
-                <div class="mc-pixel-title" style="font-size:12px;color:#d9f99d;">Brief Builder</div>
-                <div id="mc-edition-badge" style="font-size:11.5px;color:#94a3b8;">Select Minecraft Edition</div>
-              </div>
+              <button class="mc-ghost-btn" id="mc-back-btn" type="button" style="display:none;">← Editions</button>
+              <div id="mc-edition-badge" style="font-size:12px;color:#94a3b8;font-weight:500;">Select Minecraft Edition</div>
             </div>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;">
               <select class="mc-select" id="mc-model-select" aria-label="Builder Model" style="display:none;"></select>
-              <span id="mc-daily-limit" style="font-size:11.5px;color:#bef264;font-weight:700;">Builds today: 0/30</span>
+              <span id="mc-daily-limit" style="display:none;">0/30</span>
               <button class="mc-btn mc-btn-stop" id="mc-stop-btn" type="button" style="display:none;">STOP</button>
-              <button class="mc-btn" id="mc-close-btn" type="button">Close</button>
+              <button class="mc-ghost-btn" id="mc-close-btn" type="button" title="Close Builder" aria-label="Close Builder">✕</button>
             </div>
           </div>
 
@@ -14701,7 +14700,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.3.8</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.3.9</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -14709,10 +14708,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief Builder · Autonomous Vision &amp; Photo Replication
+              Brief Builder · Clean Workspace, How-To Search &amp; Background Building
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.3.8</strong>
+              <strong>v2.3.9</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -14751,12 +14750,12 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.3.8</span>
+              <span id="news-col-ver-label">What’s New in v2.3.9</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Autonomous Vision Eyes (Java, Bedrock &amp; Pocket):</strong> Removed the manual pairing bar and moving 3-dot pill — just tell Brief what to open and build, and Vision Eyes navigate menus cleanly without looping.</li>
-              <li><strong>Live Web Search &amp; Reference Photo Replication:</strong> For real buildings and landmarks, Brief searches architectural notes &amp; photos and attaches them directly to Brief 3D Architect for faithful voxel structures.</li>
-              <li><strong>Zero-Command Compiler Fix &amp; Clean Build Steps UI:</strong> Resilient <code>briefmc</code> compiler with multi-stage retries + sleek minimal Build Steps checklist &amp; live status bar.</li>
+              <li><strong>Zero-Clutter Clean Header &amp; Canvas:</strong> Removed all top green control bars and header boxes — leaving a clean distraction-free Minecraft Builder canvas with expanding live-word Voice Spectrum.</li>
+              <li><strong>Real How-To-Build Search + Reference Photos:</strong> Searches Wikipedia architecture facts, Minecraft tutorial block palettes, Wikimedia Commons &amp; web photos so Brief knows exactly how to shape landmarks and structures.</li>
+              <li><strong>True Background Creation &amp; Execution:</strong> Researches, designs the 3D blueprint, and builds seamlessly in the background without stealing focus when already paired, with fixed Bedrock block mapping.</li>
             </ul>
           </div>
         </div>
@@ -25746,8 +25745,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.3.8';
-      const BRIEF_BUILD_NUMBER = 269;
+      const BRIEF_NEWS_VERSION = '2.3.9';
+      const BRIEF_BUILD_NUMBER = 270;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -25913,7 +25912,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.8', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.9', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -32689,9 +32688,9 @@
           const isRail = /\b(rail|train|transit|track|metro|station|minecart)\b/i.test(clean);
           const isLong = clean.split(/\s+/).length > 18 || /\b(castle|city|stadium|mansion|villa|dome|tower|redstone|1,?000|eiffel|pyramid|palace|skyscraper)\b/i.test(clean);
           const steps = [
-            { phase: 'researching', title: 'Search web & study reference photo', status: 'running' },
-            { phase: 'launching', title: edition === 'pocket' ? 'Prepare Pocket Edition connection' : (isNew ? 'Open Minecraft & create new world' : 'Open Minecraft & enter world'), status: 'pending' },
-            { phase: 'generating', title: 'Design Brief 3D architecture for ' + subj, status: 'pending' },
+            { phase: 'researching', title: 'Search web, tutorials & reference photos', status: 'running' },
+            { phase: 'generating', title: 'Design 3D blueprint for ' + subj, status: 'pending' },
+            { phase: 'launching', title: edition === 'pocket' ? 'Connect Pocket Edition in background' : (isNew ? 'Open Minecraft & create new world' : 'Connect & prepare world'), status: 'pending' },
             { phase: 'building', title: isRail ? 'Lay powered rails, stations & signs' : 'Build foundation, walls & structure', status: 'pending' },
             ...(isLong ? [{ phase: 'repairing', title: 'Refine roof trim, arches & lighting', status: 'pending' }] : []),
             { phase: 'done', title: 'Verify build in-game', status: 'pending' }
@@ -32706,7 +32705,7 @@
             if (msg.liveMsg !== messageText) msg.stepStartedAt = Date.now();
             msg.liveMsg = messageText;
           }
-          const order = { researching: 0, launching: 1, world: 1, pairing: 1, generating: 2, building: 3, repairing: msg.steps.length >= 6 ? 4 : 3, done: 99 };
+          const order = { researching: 0, generating: 1, launching: 2, world: 2, pairing: 2, building: 3, repairing: msg.steps.length >= 6 ? 4 : 3, done: 99 };
           const idx = order[phase] ?? -1;
           if (phase === 'error' || phase === 'stopped') {
             msg.active = false;

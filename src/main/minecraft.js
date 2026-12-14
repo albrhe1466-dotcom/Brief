@@ -521,6 +521,31 @@ function normalizeBlockForVersion(blockSpec, edition, verInfo) {
   let b = String(blockSpec || 'stone').trim();
   const ed = String(edition || 'java').toLowerCase();
   const fam = (verInfo && verInfo.family) || '1.21plus';
+  if (ed !== 'java') {
+    let stripped = b.replace(/^minecraft:/i, '').trim();
+    // Strip Java unquoted blockstates like [facing=north,half=bottom], keep Bedrock ["rail_direction"=1]
+    if (!/\["[^"]+"\s*=/.test(stripped)) {
+      stripped = stripped.replace(/\[[^\]]*\]/g, '').trim();
+    }
+    const bedMap = {
+      bricks: 'brick_block',
+      smooth_quartz: 'quartz_block',
+      terracotta: 'hardened_clay',
+      snow_block: 'snow',
+      magma_block: 'magma',
+      note_block: 'noteblock',
+      nether_bricks: 'nether_brick',
+      end_stone_bricks: 'end_bricks',
+      powered_rail: 'golden_rail',
+      oak_sign: 'standing_sign',
+      spruce_sign: 'standing_sign',
+      birch_sign: 'standing_sign',
+      dark_oak_sign: 'standing_sign',
+      tinted_glass: 'glass'
+    };
+    const low = stripped.toLowerCase();
+    return bedMap[low] || stripped;
+  }
   if (ed === 'java' && fam === '1.13_1.16') {
     const clean = b.replace(/^minecraft:/i, '').replace(/\[[^\]]*\]/, '');
     const map116 = {
@@ -892,7 +917,7 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       const clean = (s) => String(s || '').replace(/['"\\]/g, '').slice(0, 28);
       if (isJava) {
         if (verInfo.family === '26plus' || verInfo.family === '1.21plus' || verInfo.family === '1.20') {
-          emitted.push(`setblock ~${ri(x)} ~${ri(y)} ~${ri(z)} minecraft:oak_sign[rotation=4]{front_text:{messages:['{"text":"${clean(l1)}"}','{"text":"${clean(l2)}"}','{"text":"${clean(l3)}"}','{"text":"${clean(l4)}"}']}}`);
+          emitted.push(`setblock ~${ri(x)} ~${ri(y)} ~${ri(z)} minecraft:oak_sign[rotation=4]{front_text:{messages:["${clean(l1)}","${clean(l2)}","${clean(l3)}","${clean(l4)}"]}}`);
         } else if (verInfo.family === '1.17_1.19' || verInfo.family === '1.13_1.16') {
           emitted.push(`setblock ~${ri(x)} ~${ri(y)} ~${ri(z)} minecraft:oak_sign[rotation=4]{Text1:'{"text":"${clean(l1)}"}',Text2:'{"text":"${clean(l2)}"}',Text3:'{"text":"${clean(l3)}"}',Text4:'{"text":"${clean(l4)}"}'}`);
         } else {
@@ -1119,39 +1144,128 @@ function extractBuildSubject(prompt) {
 async function researchBuildSubject(prompt, signal) {
   const subject = extractBuildSubject(prompt);
   if (!subject) return null;
+
+  const sources = [];
+  const summarySnippets = [];
+  const howToSnippets = [];
+  const imgUrls = [];
+  const seenImgs = new Set();
+  const pushImg = (u) => {
+    const s = String(u || '').trim();
+    if (!/^https?:\/\//i.test(s) || seenImgs.has(s)) return;
+    seenImgs.add(s);
+    imgUrls.push(s);
+  };
+
+  const fetchJsonQuick = async (url) => {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 4500);
+    const onAbort = () => ac.abort();
+    if (signal) signal.addEventListener('abort', onAbort, { once: true });
+    try {
+      const res = await fetch(url, {
+        signal: ac.signal,
+        headers: { 'User-Agent': 'BriefBuilder/2.3 (https://github.com/albrhe1466-dotcom/Brief)' }
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (_) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', onAbort);
+    }
+  };
+
   try {
-    const results = await runLiveWebSearch(`${subject} architecture structure`, 5, { includeImages: true });
-    if (!Array.isArray(results) || !results.length) return null;
-
-    const sources = [];
-    const snippets = [];
-    const imgUrls = [];
-    const seenImgs = new Set();
-    const pushImg = (u) => {
-      const s = String(u || '').trim();
-      if (!/^https?:\/\//i.test(s) || seenImgs.has(s)) return;
-      seenImgs.add(s);
-      imgUrls.push(s);
-    };
-
-    for (const item of results) {
-      if (!item) continue;
-      if (item.title || item.snippet) {
-        snippets.push(`${item.title || subject}: ${String(item.snippet || '').slice(0, 260)}`);
+    // Task A: Direct Wikipedia lookup for exact landmark/structure architecture + 640px photo
+    const wikiTask = (async () => {
+      const wUrl = 'https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
+        encodeURIComponent(subject) +
+        '&gsrlimit=3&prop=extracts|pageimages|info&exintro=1&explaintext=1&exchars=480&piprop=thumbnail&pithumbsize=640&inprop=url&format=json';
+      const wJson = await fetchJsonQuick(wUrl);
+      const pages = Object.values((wJson && wJson.query && wJson.query.pages) || {});
+      pages.sort((a, b) => (a.index || 99) - (b.index || 99));
+      for (const p of pages) {
+        if (p.extract) {
+          summarySnippets.push(`${p.title || subject}: ${String(p.extract).replace(/\s+/g, ' ').trim().slice(0, 420)}`);
+        }
+        if (p.fullurl) {
+          sources.push({ title: p.title || subject, url: p.fullurl, domain: 'en.wikipedia.org' });
+        }
+        if (p.thumbnail && p.thumbnail.source) pushImg(p.thumbnail.source);
       }
-      if (item.url) {
-        sources.push({ title: item.title || subject, url: item.url, domain: item.domain || '' });
+    })();
+
+    // Task B: Minecraft how-to-build tutorial & block palette live search
+    const tutorialTask = (async () => {
+      const results = await runLiveWebSearch(`${subject} minecraft build tutorial block palette`, 5, { includeImages: true }).catch(() => []);
+      for (const item of (Array.isArray(results) ? results : [])) {
+        if (!item) continue;
+        if (item.title || item.snippet) {
+          const line = `${item.title || subject}: ${String(item.snippet || '').slice(0, 260)}`;
+          if (/minecraft|tutorial|build|block|palette|guide/i.test(line)) {
+            howToSnippets.push(line);
+          } else {
+            summarySnippets.push(line);
+          }
+        }
+        if (item.url) {
+          sources.push({ title: item.title || subject, url: item.url, domain: item.domain || '' });
+        }
+        if (item.image) pushImg(item.image);
+        if (Array.isArray(item.extraImages)) item.extraImages.forEach(pushImg);
       }
-      if (item.image) pushImg(item.image);
-      if (Array.isArray(item.extraImages)) item.extraImages.forEach(pushImg);
+    })();
+
+    // Task C: Wikimedia Commons high-res reference images
+    const commonsTask = (async () => {
+      const cUrl = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=' +
+        encodeURIComponent(subject) + '&gsrlimit=4&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json';
+      const cJson = await fetchJsonQuick(cUrl);
+      const pages = Object.values((cJson && cJson.query && cJson.query.pages) || {});
+      for (const p of pages) {
+        const info = Array.isArray(p.imageinfo) ? p.imageinfo[0] : null;
+        const thumb = info && (info.thumburl || info.url);
+        if (thumb && /\.(?:jpe?g|png|webp)/i.test(thumb)) pushImg(thumb);
+      }
+    })();
+
+    await Promise.all([wikiTask, tutorialTask, commonsTask]);
+
+    // Task D: Bing Images fallback if fewer than 2 reference photos were found
+    if (imgUrls.length < 2 && !(signal && signal.aborted)) {
+      try {
+        const ac = new AbortController();
+        const timer = setTimeout(() => ac.abort(), 4500);
+        const onAbort = () => ac.abort();
+        if (signal) signal.addEventListener('abort', onAbort, { once: true });
+        try {
+          const bRes = await fetch('https://www.bing.com/images/search?q=' + encodeURIComponent(subject + ' architecture building photo') + '&first=1', {
+            signal: ac.signal,
+            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36' }
+          });
+          if (bRes && bRes.ok) {
+            const html = await bRes.text();
+            const murlRe = /murl&quot;:&quot;(https:\/\/[^&"]+\.(?:jpg|jpeg|png))(?:\?[^&"]*)?&quot;/gi;
+            let mm;
+            while ((mm = murlRe.exec(html)) !== null && imgUrls.length < 5) {
+              pushImg(mm[1]);
+            }
+          }
+        } finally {
+          clearTimeout(timer);
+          if (signal) signal.removeEventListener('abort', onAbort);
+        }
+      } catch (_) {}
     }
 
     const images = [];
-    for (const imgUrl of imgUrls.slice(0, 5)) {
+    for (const imgUrl of imgUrls.slice(0, 6)) {
       if (images.length >= 2 || (signal && signal.aborted)) break;
       try {
         const ac = new AbortController();
-        const timer = setTimeout(() => ac.abort(), 3500);
+        const timer = setTimeout(() => ac.abort(), 4500);
         const onAbort = () => ac.abort();
         if (signal) signal.addEventListener('abort', onAbort, { once: true });
         let resp;
@@ -1179,8 +1293,9 @@ async function researchBuildSubject(prompt, signal) {
 
     return {
       query: subject,
-      summary: snippets.join('\n').slice(0, 1400),
-      sources: sources.slice(0, 4),
+      summary: summarySnippets.join('\n').slice(0, 1400),
+      howToBuild: howToSnippets.join('\n').slice(0, 1200),
+      sources: sources.slice(0, 5),
       images
     };
   } catch (_) {
@@ -1273,8 +1388,11 @@ async function generateMinecraftCommands({ router, provider, model, edition, mcV
   if (Array.isArray(failedCommands) && failedCommands.length) {
     const sample = failedCommands.slice(0, 60).map((f) => `${f.command}  # ERROR: ${f.statusMessage || f.error || 'failed'}`).join('\n');
     userText = `Fix ONLY the failed Minecraft commands below for ${edition} ${mcVersion || ''} (original goal: "${userText}").\nReturn ONLY corrected raw command lines (no prose, no slashes):\n${sample}`;
-  } else if (research && (research.summary || (research.images && research.images.length))) {
-    userText += `\n\nReal-world architectural reference for "${research.query}":\n${research.summary || 'Reference photos attached.'}\nStudy any attached reference photos closely — memorize the exact shape, proportions, levels, roof/spire silhouette, and block colors — and replicate it faithfully in Minecraft 3D voxels using \`\`\`briefmc helper calls.`;
+  } else if (research && (research.summary || research.howToBuild || (research.images && research.images.length))) {
+    const partsTxt = [];
+    if (research.summary) partsTxt.push(`Real-world architectural facts:\n${research.summary}`);
+    if (research.howToBuild) partsTxt.push(`Minecraft building tutorial & palette guide:\n${research.howToBuild}`);
+    userText += `\n\nWeb & Photo Reference for "${research.query}":\n${partsTxt.join('\n\n') || 'Reference photos attached.'}\nStudy any attached reference photos and building guides closely — memorize exact silhouette, height-to-width proportions, tiers, arches/spires, and block palette — and build it faithfully in Minecraft 3D voxels using \`\`\`briefmc helper calls.`;
   }
 
   const userParts = [{ text: userText }];
@@ -1292,7 +1410,22 @@ async function generateMinecraftCommands({ router, provider, model, edition, mcV
     generationConfig: genCfg
   };
 
-  let rawRes = await router.generate(chosenModel, body, { signal });
+  let rawRes;
+  try {
+    rawRes = await router.generate(chosenModel, body, { signal });
+  } catch (err) {
+    if (userParts.length > 1) {
+      // Safe fallback to text-only if an image format/provider error occurred
+      const textOnlyBody = {
+        systemInstruction: { parts: [{ text: sysPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userText }] }],
+        generationConfig: genCfg
+      };
+      rawRes = await router.generate(chosenModel, textOnlyBody, { signal });
+    } else {
+      throw err;
+    }
+  }
   let rawText = extractTextFromRouterResponse(rawRes);
   let compiled = compileBlueprintOrCommands(rawText, edition, mcVersion);
 
@@ -2476,6 +2609,13 @@ async function autoConnectBedrockChat({ automation, screenSvc, clipboard, connec
   if (screenSvc) {
     if (await ocrClickText(automation, screenSvc, /resume game/i)) {
       await sleep(240);
+    } else {
+      try {
+        const cPt = screenSvc.mapPoint(500, 520, { scale: 1000 });
+        await automation.move(cPt.native.x, cPt.native.y, 90);
+        await automation.click('left', 1);
+        await sleep(160);
+      } catch (_) {}
     }
   }
 
@@ -2541,7 +2681,12 @@ async function runJavaBuild({ world, commands, automation, screenSvc, clipboard,
     await writeJavaDatapack(world.path, commands, world.mcVersion, world.dataVersion);
   }
 
-  const logPath = path.join(world.mcRoot || path.dirname(path.dirname(world.path)), 'logs', 'latest.log');
+  const liveGame = await detectRunningJavaMinecraft().catch(() => null);
+  const candidateLogs = [
+    liveGame && liveGame.gameDir ? path.join(liveGame.gameDir, 'logs', 'latest.log') : '',
+    path.join(world.mcRoot || path.dirname(path.dirname(world.path)), 'logs', 'latest.log')
+  ].filter(Boolean);
+  const logPath = candidateLogs.find((p) => fs.existsSync(p)) || candidateLogs[0];
   let logOffset = 0;
   try {
     if (fs.existsSync(logPath)) logOffset = fs.statSync(logPath).size;

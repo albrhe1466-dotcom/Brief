@@ -1184,7 +1184,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 269,
+      buildNumber: 270,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1346,11 +1346,15 @@ function setupIpc() {
         }
       } catch (_) { /* try next */ }
     }
-    try {
-      const gr = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.8', {
-        headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
-      });
-      if (gr.ok) {
+    for (const apiUrl of [
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.9'
+    ]) {
+      try {
+        const gr = await fetch(apiUrl, {
+          headers: { 'Accept': 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
+        });
+        if (!gr.ok) continue;
         const gh = await gr.json();
         const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
         const assets = Array.isArray(gh.assets) ? gh.assets : [];
@@ -1381,8 +1385,9 @@ function setupIpc() {
           winUrl: (ghSameOrNewer && winHit) || (feed && feed.winUrl),
           linuxDebUrl: (ghSameOrNewer && debHit) || (feed && feed.linuxDebUrl)
         });
-      }
-    } catch (_) { /* offline */ }
+        break;
+      } catch (_) { /* try next */ }
+    }
     return feed || { ok: false };
   });
 
@@ -2529,109 +2534,39 @@ function setupIpc() {
       const started = await mcController.startBedrockServer(19131, '0.0.0.0');
       const connectHost = ed === 'pocket' ? (started.lanIp || '127.0.0.1') : '127.0.0.1';
       const connectCmd = `/connect ${connectHost}:${started.port}`;
-      const setup = await prepareWindowsBedrockSetup({ runUacLoopbackFix: ed === 'bedrock' }).catch(() => ({ loopbackExempt: true }));
+      const setup = await prepareWindowsBedrockSetup({ runUacLoopbackFix: false }).catch(() => ({ loopbackExempt: true }));
       const bedrockWorlds = findBedrockWorlds().slice(0, 18);
-      if (started.paired) {
-        return { ok: true, paired: true, port: started.port, lanIp: started.lanIp, command: connectCmd, loopbackExempt: setup.loopbackExempt, bedrockWorlds };
-      }
-
-      if (ed === 'bedrock' && process.platform === 'win32') {
-        mcController.emitProgress({
-          phase: 'pairing',
-          sent: 0,
-          total: 3,
-          failed: 0,
-          attempt: 1,
-          message: `Checking Minecraft Bedrock & auto-typing ${connectCmd}…`
-        });
-        await setNativeBlackCursor(true).catch(() => {});
-        try {
-          await autoConnectBedrockChat({
-            automation,
-            screenSvc,
-            clipboard,
-            connectCmd,
-            altCmds: [`/wsserver 127.0.0.1:${started.port}`, `/connect ${started.lanIp || '127.0.0.1'}:${started.port}`],
-            isPaired: () => mcController.isBedrockPaired()
-          });
-        } finally {
-          await setNativeBlackCursor(false).catch(() => {});
-        }
-        if (mcController.isBedrockPaired()) {
-          return { ok: true, paired: true, port: started.port, lanIp: started.lanIp, command: connectCmd, loopbackExempt: setup.loopbackExempt, bedrockWorlds };
-        }
-      }
-
-      for (let attempt = 1; attempt <= 4; attempt++) {
-        mcController.emitProgress({
-          phase: 'pairing',
-          sent: 0,
-          total: 4,
-          failed: 0,
-          attempt,
-          message: `Listening live on ${connectCmd} — paste in Minecraft chat (Cheats ON)…`
-        });
-        await new Promise((r) => setTimeout(r, 1500));
-        if (mcController.isBedrockPaired()) {
-          return { ok: true, paired: true, port: started.port, lanIp: started.lanIp, command: connectCmd, loopbackExempt: setup.loopbackExempt, bedrockWorlds };
-        }
-      }
-
       return {
-        ok: false,
-        paired: false,
+        ok: started.paired,
+        paired: started.paired,
         listening: true,
         port: started.port,
         lanIp: started.lanIp,
         command: connectCmd,
         loopbackExempt: setup.loopbackExempt,
-        bedrockWorlds,
-        error: `Listening live on ${connectCmd} — Brief will auto-pair & launch when you build.`
+        bedrockWorlds
       };
     }
 
     const extraDirs = settingsStore.get().customMinecraftDirs || [];
     const launchers = detectInstalledLaunchers();
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      const worlds = await findJavaWorlds(extraDirs).catch(() => []);
-      if (worlds.length > 0) {
-        const chosenWorld = (worldPath && worlds.find((w) => w.path === worldPath))
-          || (launcher && worlds.find((w) => inferLauncherId(w.mcRoot || w.launcher) === String(launcher).toLowerCase()))
-          || worlds[0];
-        try {
-          await writeJavaDatapack(chosenWorld.path, [], chosenWorld.mcVersion, chosenWorld.dataVersion);
-          const gameWin = await findGameWindow(automation, 'java').catch(() => null);
-          return {
-            ok: true,
-            paired: true,
-            gameRunning: !!gameWin,
-            world: chosenWorld,
-            worlds: worlds.slice(0, 18),
-            launchers
-          };
-        } catch (err) {
-          if (attempt === 2) {
-            return { ok: false, paired: false, worlds: worlds.slice(0, 18), launchers, error: err.message || 'Could not write datapack.' };
-          }
-        }
-      }
-      mcController.emitProgress({
-        phase: 'pairing',
-        sent: 0,
-        total: 2,
-        failed: 0,
-        attempt,
-        message: 'Scanning all launchers (Official, CurseForge, Lunar, Modrinth, Dawn, Prism)…'
-      });
-      await new Promise((r) => setTimeout(r, 1200));
+    const worlds = await findJavaWorlds(extraDirs).catch(() => []);
+    if (worlds.length > 0) {
+      const chosenWorld = (worldPath && worlds.find((w) => w.path === worldPath))
+        || (launcher && worlds.find((w) => inferLauncherId(w.mcRoot || w.launcher) === String(launcher).toLowerCase()))
+        || worlds.find((w) => w.isOpen)
+        || worlds[0];
+      const gameWin = await findGameWindow(automation, 'java').catch(() => null);
+      return {
+        ok: true,
+        paired: true,
+        gameRunning: !!gameWin,
+        world: chosenWorld,
+        worlds: worlds.slice(0, 18),
+        launchers
+      };
     }
-    return {
-      ok: false,
-      paired: false,
-      worlds: [],
-      launchers,
-      error: 'No Java world found yet — click "Browse…" to select your Minecraft folder or create a world first.'
-    };
+    return { ok: false, paired: false, worlds: [], launchers };
   });
 
   ipcMain.handle('mc:stop', () => {
@@ -2672,38 +2607,96 @@ function setupIpc() {
     const stopCheck = () => !mcController.running || ac.signal.aborted;
 
     try {
-      mcController.emitProgress({ phase: 'researching', sent: 8, total: 100, failed: 0, message: 'Searching web & studying reference photos…' });
+      // Phase 1: Background Research (how-to-build tutorials, architectural facts & reference photos)
+      mcController.emitProgress({ phase: 'researching', sent: 10, total: 100, failed: 0, message: 'Searching web, Minecraft guides & reference photos…' });
       const research = await researchBuildSubject(cleanPrompt, ac.signal).catch(() => null);
       if (research && research.query) {
-        const photoNote = research.images && research.images.length
-          ? `Studied ${research.images.length} reference photo(s) & notes for "${research.query}"`
-          : `Researched architecture notes for "${research.query}"`;
-        mcController.emitProgress({ phase: 'researching', sent: 14, total: 100, failed: 0, message: photoNote });
+        const guideCount = research.sources ? research.sources.length : 0;
+        const photoCount = research.images ? research.images.length : 0;
+        const photoNote = photoCount
+          ? `Studied ${photoCount} photo(s) & ${guideCount} guide(s) for "${research.query}"`
+          : `Researched ${guideCount} guide(s) for "${research.query}"`;
+        mcController.emitProgress({ phase: 'researching', sent: 18, total: 100, failed: 0, message: photoNote });
+      }
+      if (stopCheck()) return { ok: false, error: 'Stopped by user.' };
+
+      // Pre-detect target world/version quietly in background for accurate block generation
+      const extraDirs = settingsStore.get().customMinecraftDirs || [];
+      let targetWorld = null;
+      let jIntent = null;
+      if (ed === 'java') {
+        const worlds = await findJavaWorlds(extraDirs).catch(() => []);
+        const filteredWorlds = requestedLauncher
+          ? worlds.filter((w) => inferLauncherId(w.mcRoot || w.launcher) === requestedLauncher)
+          : worlds;
+        jIntent = extractWorldIntent(cleanPrompt, filteredWorlds.length ? filteredWorlds : worlds, worldPath);
+        targetWorld = jIntent.matchedWorld;
       }
 
-      let targetWorld = null;
+      // Phase 2: Generate 3D Blueprint & Build Commands COMPLETELY IN BACKGROUND
+      mcController.emitProgress({
+        phase: 'generating',
+        sent: 25,
+        total: 100,
+        failed: 0,
+        message: research && research.images && research.images.length
+          ? `Studying photos & designing 3D blueprint in background…`
+          : `Designing 3D blueprint in background with ${chosenModel}…`
+      });
+
+      const gen = await generateMinecraftCommands({
+        router: gemini,
+        provider: prov,
+        model: chosenModel,
+        edition: ed,
+        mcVersion: targetWorld ? targetWorld.mcVersion : '',
+        effort: chosenEffort,
+        prompt: cleanPrompt,
+        research,
+        signal: ac.signal
+      });
+      if (!gen.commands.length) {
+        throw new Error('Model returned zero valid build commands. Try describing the structure clearly.');
+      }
+      if (stopCheck()) return { ok: false, error: 'Stopped by user.' };
+
+      // Helper to minimize Brief briefly only when Vision/UI focus is actually needed
+      const minimizeSelfForVision = async () => {
+        try {
+          if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized()) {
+            mainWindow.minimize();
+            await new Promise((r) => setTimeout(r, 320));
+          }
+        } catch (_) {}
+      };
+
+      // Phase 3: Connect (only if not already paired/open) & Execute
       if (ed === 'bedrock' || ed === 'pocket') {
-        mcController.emitProgress({ phase: 'pairing', sent: 18, total: 100, failed: 0, message: 'Preparing WebSocket bridge & Bedrock settings…' });
         const started = await mcController.startBedrockServer(19131, '0.0.0.0');
         const host = ed === 'pocket' ? getLocalLanIp() : '127.0.0.1';
         const connectCmd = `/connect ${host}:${started.port}`;
-        if (!mcController.isBedrockPaired() && ed === 'pocket') {
+
+        if (mcController.isBedrockPaired()) {
+          // ALREADY PAIRED: 100% Silent Background Build — no focus steal, no minimize, no cursor lock!
+          showMcBanner({ phase: 'building', sent: 0, total: gen.commands.length, failed: 0, message: `Building ${gen.commands.length} commands silently in background…` });
+        } else if (ed === 'pocket') {
           try { if (clipboard && clipboard.writeText) clipboard.writeText(connectCmd); } catch (_) {}
           for (let waitIdx = 0; waitIdx < 13 && !mcController.isBedrockPaired(); waitIdx++) {
             if (stopCheck()) throw new Error('Stopped by user.');
             mcController.emitProgress({
               phase: 'pairing',
-              sent: 20 + waitIdx * 4,
+              sent: 30 + waitIdx * 4,
               total: 100,
               failed: 0,
               message: `Pocket Bridge listening (${connectCmd} copied) — paste in Minecraft Pocket chat…`
             });
             await new Promise((r) => setTimeout(r, 1500));
           }
-        }
-        if (!mcController.isBedrockPaired() && ed === 'bedrock' && process.platform === 'win32') {
-          await setNativeBlackCursor(true).catch(() => {});
+        } else if (ed === 'bedrock' && process.platform === 'win32') {
+          mcController.emitProgress({ phase: 'launching', sent: 40, total: 100, failed: 0, message: 'Opening Minecraft Bedrock & auto-pairing…' });
           await prepareWindowsBedrockSetup({ runUacLoopbackFix: true }).catch(() => {});
+          await minimizeSelfForVision();
+          await setNativeBlackCursor(true).catch(() => {});
           const bedrockWorlds = findBedrockWorlds();
           const bIntent = extractWorldIntent(cleanPrompt, bedrockWorlds, worldPath);
           await visionNavigateMinecraft({
@@ -2724,7 +2717,7 @@ function setupIpc() {
             shouldStop: stopCheck,
             signal: ac.signal
           }).catch(() => {});
-          mcController.emitProgress({ phase: 'pairing', sent: 85, total: 100, failed: 0, message: `Auto-connecting ${connectCmd} in Minecraft Bedrock…` });
+          mcController.emitProgress({ phase: 'pairing', sent: 85, total: 100, failed: 0, message: `Connecting ${connectCmd}…` });
           await autoConnectBedrockChat({
             automation,
             screenSvc,
@@ -2740,19 +2733,17 @@ function setupIpc() {
             signal: ac.signal
           }).catch(() => {});
           await setNativeBlackCursor(false).catch(() => {});
+          showMcBanner({ phase: 'building', sent: 0, total: gen.commands.length, failed: 0, message: `Building ${gen.commands.length} commands live…` });
         }
         if (!mcController.isBedrockPaired()) {
           throw new Error(`Could not auto-pair yet — make sure Minecraft is in a world with Cheats ON, or run ${connectCmd} in game chat.`);
         }
       } else {
-        mcController.emitProgress({ phase: 'pairing', sent: 18, total: 100, failed: 0, message: 'Scanning Minecraft clients & worlds…' });
-        const extraDirs = settingsStore.get().customMinecraftDirs || [];
-        const worlds = await findJavaWorlds(extraDirs).catch(() => []);
-        const filteredWorlds = requestedLauncher
-          ? worlds.filter((w) => inferLauncherId(w.mcRoot || w.launcher) === requestedLauncher)
-          : worlds;
-        const jIntent = extractWorldIntent(cleanPrompt, filteredWorlds.length ? filteredWorlds : worlds, worldPath);
-        targetWorld = jIntent.matchedWorld;
+        // Java Edition: write datapack in background if world already exists, launch/enter world cleanly with Vision if needed
+        const existingWin = await findGameWindow(automation, 'java').catch(() => null);
+        if (!existingWin || (jIntent && jIntent.createNew)) {
+          await minimizeSelfForVision();
+        }
         await setNativeBlackCursor(true).catch(() => {});
         const launchRes = await visionNavigateMinecraft({
           router: gemini,
@@ -2761,8 +2752,8 @@ function setupIpc() {
           edition: 'java',
           launcher: requestedLauncher || (targetWorld ? inferLauncherId(targetWorld.mcRoot || targetWorld.launcher) : 'official'),
           world: targetWorld,
-          createNew: jIntent.createNew,
-          newWorldName: jIntent.newWorldName,
+          createNew: jIntent ? jIntent.createNew : false,
+          newWorldName: jIntent ? jIntent.newWorldName : 'Brief Builder World',
           prompt: cleanPrompt,
           extraDirs,
           automation,
@@ -2787,34 +2778,8 @@ function setupIpc() {
         if (!targetWorld) {
           throw new Error('Could not find or create an active Minecraft Java world yet. Enter your world and try again.');
         }
+        showMcBanner({ phase: 'building', sent: 0, total: gen.commands.length, failed: 0, message: `Building ${gen.commands.length} commands in "${targetWorld.name}"…` });
       }
-
-      showMcBanner({ phase: 'generating', sent: 0, total: 100, failed: 0, message: `Thinking (${chosenEffort}) & designing ${ed.toUpperCase()} 3D architecture…` });
-      mcController.emitProgress({
-        phase: 'generating',
-        sent: 0,
-        total: 0,
-        failed: 0,
-        message: research && research.images && research.images.length
-          ? `Studying reference photo & designing 3D build with ${chosenModel}…`
-          : `Designing 3D blueprint with ${chosenModel}…`
-      });
-
-      const gen = await generateMinecraftCommands({
-        router: gemini,
-        provider: prov,
-        model: chosenModel,
-        edition: ed,
-        mcVersion: targetWorld ? targetWorld.mcVersion : '',
-        effort: chosenEffort,
-        prompt: cleanPrompt,
-        research,
-        signal: ac.signal
-      });
-      if (!gen.commands.length) {
-        throw new Error('Model returned zero valid build commands. Try describing the structure clearly.');
-      }
-      if (stopCheck()) return { ok: false, error: 'Stopped by user.' };
 
       if (ed === 'bedrock' || ed === 'pocket') {
         mcController.emitProgress({
@@ -2946,6 +2911,7 @@ function setupIpc() {
     } finally {
       mcController.running = false;
       mcController.abortController = null;
+      hideMcBanner();
       await setNativeBlackCursor(false).catch(() => {});
     }
   });

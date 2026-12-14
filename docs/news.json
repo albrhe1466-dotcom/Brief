@@ -1,24 +1,24 @@
 {
-  "version": "2.3.8",
-  "build": 269,
+  "version": "2.3.9",
+  "build": 270,
   "releasedAt": "2026-12-14",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.8/Brief-Android-v2.3.8.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.8/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.8/Brief-Linux-x64.deb",
-  "headline": "Brief v2.3.8 · Autonomous Vision Minecraft Builder & Photo Replication",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.9/Brief-Android-v2.3.9.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.9/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.3.9/Brief-Linux-x64.deb",
+  "headline": "Brief v2.3.9 · Clean Canvas, How-To Search & Background Building",
   "bullets": [
-    "Autonomous Vision Eyes & Zero-Bar UI: Removed the manual pairing bar and moving 3-dot pill — Brief automatically searches, launches any requested client, enters or creates your world without menu looping, and pairs automatically.",
-    "Live Web Search & Photo Replication: For real landmarks, towers, stadiums, and buildings, Brief searches architectural details and reference photos so Brief 3D Architect replicates exact shapes and colors in voxels.",
-    "Resilient Brief 3D Compiler & Clean Build Steps UI: Fixes zero-command errors across tilde args, aliases, and retries, alongside a sleek minimal 3–7 step Build Steps card with live-word voice dictation."
+    "Zero-Clutter Builder UI: Removed all green top control bars, manual pairing rows, and header boxes — leaving a clean borderless workspace with live-word Voice Spectrum.",
+    "Real How-To-Build Search + Reference Photos: Queries Wikipedia architecture facts, Minecraft tutorial block palettes, Wikimedia Commons & Bing photos so Brief knows exactly how to shape and build every request.",
+    "True Background Creation & Bedrock Block Fixes: Researches and designs 3D blueprints in the background, executes silently without focus steal when already paired, and fixes Bedrock block mapping + Java custom launcher log paths."
   ],
   "photos": [
     {
       "src": "assets/news-v237-mc-autopair.svg",
-      "tag": "v2.3.8",
-      "title": "Autonomous Vision & 3–7 Build Steps",
-      "caption": "Launches clients, enters or creates worlds with Vision Eyes, and displays clean live Build Steps."
+      "tag": "v2.3.9",
+      "title": "Clean Canvas & Background Building",
+      "caption": "Zero top clutter — Brief researches, designs, connects, and builds in the background."
     },
     {
       "src": "assets/news-v236-mc-builder.svg",
@@ -28,9 +28,9 @@
     },
     {
       "src": "assets/news-v236-mc-spectrum.svg",
-      "tag": "Replication",
-      "title": "Web Search & Reference Photo Study",
-      "caption": "Researches real-world structures and feeds photos into Brief 3D Architect for faithful 3D builds."
+      "tag": "Tutorial + Photo",
+      "title": "How-To-Build Tutorials & Photo Study",
+      "caption": "Searches Minecraft build guides & reference photos directly into Brief 3D Architect."
     }
   ]
 }

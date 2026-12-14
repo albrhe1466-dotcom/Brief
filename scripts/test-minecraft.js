@@ -106,6 +106,16 @@ const resilientBp = compileBlueprintOrCommands([
   'nonExistentTrailingCall();',
   '```'
 ].join('\n'), 'java', '26.4');
+const bedrockMapBp = compileBlueprintOrCommands([
+  '```briefmc',
+  'box(4, 0, 4, 8, 4, 8, "bricks");',
+  'box(4, 5, 4, 8, 5, 8, "smooth_quartz");',
+  'set(5, 1, 5, "oak_stairs[facing=north]");',
+  '```'
+].join('\n'), 'bedrock', '1.21');
+assert(bedrockMapBp.valid.some((c) => c.includes('brick_block')), 'Bedrock must map bricks -> brick_block');
+assert(bedrockMapBp.valid.some((c) => c.includes('quartz_block')), 'Bedrock must map smooth_quartz -> quartz_block');
+assert(bedrockMapBp.valid.every((c) => !c.includes('[facing=north]')), 'Bedrock must strip Java blockstate brackets');
 assert(resilientBp.valid.length >= 2, 'Resilient briefmc compiler must preserve emitted commands on partial trailing error & support snake_case/tilde args');
 assert.strictEqual(extractBuildSubject('Open Lunar Client and build the Burj Khalifa in a new world'), 'Burj Khalifa');
 assert.strictEqual(extractBuildSubject('/connect 127.0.0.1:19131'), '');
@@ -220,6 +230,7 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert(!appHtml.includes('id="mc-pair-panel"'), 'Manual top pairing bar #mc-pair-panel must be removed');
   assert(!appHtml.includes('id="mc-spectrum-stage"') && !appHtml.includes('id="mc-spectrum-canvas"'), 'Moving 3-dot #mc-spectrum-stage pill must be removed');
   assert(!appHtml.includes('id="mc-progress-card"'), 'Clunky top #mc-progress-card banner must be removed');
+  assert(!appHtml.includes('class="mc-ws-head"') && appHtml.includes('class="mc-top-minimal"'), 'Green boxed .mc-ws-head must be removed in favor of clean .mc-top-minimal');
   assert(appHtml.includes('id="mc-model-effort-btn"'), 'app.html missing #mc-model-effort-btn');
   assert(appHtml.includes('mc-steps-card') && appHtml.includes('mc-step-dots4'), 'app.html missing sleek Build Steps card CSS');
   assert(appHtml.includes('news-v236-mc-builder.svg'), 'app.html static News modal must feature Minecraft Builder Mode artwork');
@@ -239,5 +250,5 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
     assert(!legacyBrandRe.test(body), `Legacy third-party brand reference found in ${rel}`);
   }
 
-  console.log('Minecraft Builder tests passed: v2.3.8 autonomous vision, web+photo study, zero legacy brand, zero-bar UI, resilient compiler & live-word Voice Spectrum verified.');
+  console.log('Minecraft Builder tests passed: v2.3.9 clean header, how-to+photo search, background build, Bedrock block mapping & Voice Spectrum verified.');
 })();

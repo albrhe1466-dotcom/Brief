@@ -3,8 +3,8 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.3.8
-Build Number: 269
+Latest Version: 2.3.9
+Build Number: 270
 Release Date: 2026-12-14
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
@@ -13,7 +13,11 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.3.8 (Build 269)
+## Latest Release Highlights — v2.3.9 (Build 270)
+- Zero-Clutter Minecraft Builder Canvas & True Background Execution: Removes all top green header boxes and pairing bars; performs web/tutorial/photo research and 3D blueprint generation first in the background, streams silently when Bedrock is already paired, auto-minimizes Brief only when Vision Eyes need to launch or open a world, and fixes Bedrock block ID normalization (`bricks`->`brick_block`, `smooth_quartz`->`quartz_block`, `terracotta`->`hardened_clay`) plus Java active `--gameDir` log tracking.
+- Real How-To-Build Search + Photo Study: Searches Wikipedia extracts, Minecraft building tutorials/palettes, Wikimedia Commons, and Bing reference images so Brief knows how to construct iconic landmarks and builds.
+
+## Previous Release — v2.3.8 (Build 269)
 - Autonomous Vision Minecraft Builder (Java 1.0–26.4, Bedrock & Pocket): Removes all manual top pairing/launch bars and the moving 3-dot pill; uses Vision Eyes (`screenSvc` + multimodal LLM) to open requested launchers (Dawn, CurseForge, Lunar, Modrinth, Prism, Official), navigate menus without looping, create or enter Creative + Cheats ON worlds, and recover Bedrock WebSocket Settings automatically.
 - Live Web Search & Photo Replication: Searches real-world landmarks and buildings via Bing/Wikipedia/Wikimedia Commons and passes reference photos into Brief 3D Architect for accurate proportions, silhouettes, and block materials.
 - Zero-Command Compiler Hardening & Clean Build Steps UI: Expands resilient `briefmc` helper aliases, handles pasted `/connect` commands cleanly, and presents minimal 3–7 step Build Steps checklists alongside live-word voice dictation.

@@ -2,6 +2,11 @@
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
 
+## v2.3.9 (Build 270) — 2026-12-14
+- **Zero-Clutter Clean Top Header & Canvas:** Replaced the green boxed `.mc-ws-head` header bar with a clean borderless `.mc-top-minimal` corner control strip (`← Editions` / `STOP` / `✕`), keeping only the minimal Build Steps card, live ticker, and expanding live-word Voice Spectrum.
+- **Real How-To-Build Tutorial Search & Reliable Photo Fetch:** Fixed `researchBuildSubject()` so it queries Wikipedia extracts + thumbnails directly alongside `minecraft build tutorial block palette` searches, Wikimedia Commons, and Bing Images fallback (`murl`) — returning tutorial guidance + 2 reference photos reliably for landmarks and structures.
+- **True Background Creation, Bedrock Block Fixes & Updater Fix:** Made `mc:pair` 100% passive in the background (no focus steal or pairing progress spam), moved web research and 3D blueprint generation to run completely in the background before touching Minecraft, executed Bedrock builds silently when already paired, minimized Brief cleanly before Vision Eyes run, fixed Bedrock block ID mapping (`bricks`->`brick_block`, `smooth_quartz`->`quartz_block`, `terracotta`->`hardened_clay`, stripped Java state brackets), fixed active Java `--gameDir` log tracking, and updated `app:check-update` to check `/releases/latest` first.
+
 ## v2.3.8 (Build 269) — 2026-12-14
 - **100% Autonomous Vision Navigation & Zero-Bar Builder UI:** Removed the manual top pairing bar (`#mc-pair-panel`), the moving 3-dot pill (`#mc-spectrum-stage`), and clunky banner, plus scrubbed all remaining third-party branding in favor of **Brief 3D Architect**. Vision Eyes (`visionNavigateMinecraft`, `visionEnableBedrockWebsockets`) inspect Minecraft and custom launchers visually to launch requested clients, enter or create worlds cleanly without menu looping, and pair automatically.
 - **Live Web Search + Multimodal Reference Photo Replication:** Brief automatically searches real-world landmarks and architecture via Bing, Wikipedia, and Wikimedia Commons, downloads up to 2 reference photos, and feeds them directly into `generateMinecraftCommands()` (and Android Pocket Edition `mcBuildAsync`) so the AI studies the real silhouette and proportions.
