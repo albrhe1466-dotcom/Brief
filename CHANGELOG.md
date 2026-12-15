@@ -2,6 +2,10 @@
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
 
+## v2.4.4 (Build 275) — 2026-12-15
+- **Dark 3D Studio Turntable & Exact 80-Tile Block Fidelity (`assets/mc-workspace-3d.js`, `.css`):** Switched Workspace to a sleek dark grid studio with smooth Left-Drag orbit, Scroll Forward closer / Backward farther zoom, Right-Drag pan, auto-framing camera (`frameBuildBounds`), bottom generation progress bar (`.mcws-gen-bar`), non-stalling Build Steps, plain-English build summary (`.mcws-build-summary`), and an expanded 80-tile block atlas fixing brown terracotta, coppers, concretes, and iron bars for 1:1 Studio-to-Minecraft parity.
+- **Full 3D Workspace History Persistence, Typo Search & Eiffel Grounding (`app.html`, `src/main/minecraft.js`, `src/main/main.js`):** Saved `chat.mcSurface` + `chat.mcWorkspace` snapshots into Sidebar `Recents` & `Projects` (`loadSnapshot`), added `summarizeMinecraftBuild` and Levenshtein `fuzzyTokenMatch` (`EIFFLE` -> `Eiffel`), and updated `parabolicLatticeTower` to wrought-iron tones anchored at `y=0`.
+
 ## v2.4.3 (Build 274) — 2026-12-15
 - **First-Person Endless Grass 3D Workspace, Moving Hand & Footsteps (`assets/mc-workspace-3d.js`):** Switched 3D Workspace to strict first-person view (`drawFirstPersonHand` + centered `#mcws-crosshair`), added camera-snapped infinite grass flatland (`renderInfiniteGrass`) with sky gradient + horizon fog + volumetric blocky clouds (`yShift` grounding), and synthesized Web Audio grass footstep sounds (`playGrassStepSound`) with a topbar mute toggle.
 - **Expressive Builder Robot & Rectangle-Trace Build Steps Panel:** Added Robot ground shadow, voxel pickaxe, idle/post-export button transition (`Give feedback as you wait ›` -> `Request tweaks ›`), expressive moods (`dance`, `sit`, `sleep`, plus `excited` reunion greeting via `brief.mc.ws.lastVisit`), and fast outline-tracing Build Steps + Web Research panel (`#mcws-steps-panel` + `.mcws-rect-trace`).

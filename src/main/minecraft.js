@@ -1319,8 +1319,8 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
         emitted.push(`setblock ~${ox + dx} ~${oy + dy} ~${oz + dz} ${sb}`);
       }
     },
-    parabolicLatticeTower(cx = 16, yb = 0, cz = 0, baseHalf = 14, height = 56, block = 'iron_block', accentBlock = 'deepslate_tiles', lightBlock = 'glowstone') {
-      const ox = ri(cx), oy = ri(yb), oz = ri(cz);
+    parabolicLatticeTower(cx = 16, yb = 0, cz = 0, baseHalf = 14, height = 56, block = 'gray_concrete', accentBlock = 'deepslate_tiles', lightBlock = 'glowstone') {
+      const ox = ri(cx), oy = Math.max(0, ri(yb)), oz = ri(cz);
       const bh = Math.max(8, Math.min(26, ri(baseHalf)));
       const ht = Math.max(24, Math.min(92, ri(height)));
       const b = nb(block);
@@ -1328,8 +1328,8 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       const lb = nb(lightBlock);
       const fence = nb('iron_bars');
 
-      // Solid paved Champ-de-Mars foundation plinth anchored firmly at y=-1..0
-      emitted.push(...makeFillChunks(ox - bh - 4, oy - 1, oz - bh - 4, ox + bh + 4, oy - 1, oz + bh + 4, nb('smooth_stone')));
+      // Solid paved Champ-de-Mars foundation plinth flush at y=0
+      emitted.push(...makeFillChunks(ox - bh - 4, oy, oz - bh - 4, ox + bh + 4, oy, oz + bh + 4, nb('smooth_stone')));
       emitted.push(...makeFillChunks(ox - bh - 2, oy, oz - bh - 2, ox + bh + 2, oy, oz + bh + 2, nb('stone_bricks')));
 
       const d1 = Math.round(ht * 0.27);
@@ -1799,6 +1799,48 @@ const GENERIC_ARCH_WORDS = new Set(['tower', 'building', 'house', 'home', 'castl
 const DOC_SCAN_IMG_RE = /\b(?:archive|document|historic|pdf|page|scan|letter|report|memorandum|diagram|chart|coat_of_arms|flag|seal|signature|icon|stub|placeholder|sprite)\b|\.(?:svg|tiff?|gif)(?:$|\?)/i;
 const BAD_WEB_RESULT_RE = /\b(?:coffee\s*machine|espresso|cappuccino|latte|x-?ray|radiograph|mri\s*scan|ct\s*scan|skeleton|skull|anatomy|dentist|film|movie|novel|trailer|lyrics|recipe|amazon\.com|ebay\.com|walmart\.com|aliexpress|etsy\.com|pinterest\.com)\b/i;
 
+function fuzzyTokenMatch(haystackStr, kw) {
+  const low = String(haystackStr || '').toLowerCase();
+  const k = String(kw || '').toLowerCase();
+  if (!low || !k) return false;
+  if (low.includes(k)) return true;
+  if (k.length < 5) return false;
+  const maxD = k.length >= 6 ? 2 : 1;
+  const tokens = low.split(/[^a-z0-9]+/).filter((t) => Math.abs(t.length - k.length) <= maxD);
+  for (const t of tokens) {
+    const dp = Array.from({ length: t.length + 1 }, (_, i) => i);
+    for (let j = 1; j <= k.length; j++) {
+      let prev = dp[0];
+      dp[0] = j;
+      for (let i = 1; i <= t.length; i++) {
+        const cur = dp[i];
+        dp[i] = t[i - 1] === k[j - 1] ? prev : 1 + Math.min(prev, dp[i], dp[i - 1]);
+        prev = cur;
+      }
+    }
+    if (dp[t.length] <= maxD) return true;
+  }
+  return false;
+}
+
+function summarizeMinecraftBuild(prompt, voxels, commands, research) {
+  const subj = extractBuildSubject(prompt) || '3D Structure';
+  const list = Array.isArray(commands) ? commands : [];
+  const data = (voxels && Array.isArray(voxels.data)) ? voxels.data : [];
+  const palette = (voxels && Array.isArray(voxels.palette)) ? voxels.palette : [];
+  const spanX = data.length ? Math.max(1, (voxels.maxX - voxels.minX + 1)) : 0;
+  const spanY = data.length ? Math.max(1, (voxels.maxY - voxels.minY + 1)) : 0;
+  const spanZ = data.length ? Math.max(1, (voxels.maxZ - voxels.minZ + 1)) : 0;
+  const topBlocks = palette.slice(0, 5).map((b) => String(b).replace(/^minecraft:/, '').replace(/_/g, ' '));
+  const srcCount = (research && Array.isArray(research.sources)) ? research.sources.length : 0;
+  const imgCount = (research && Array.isArray(research.images)) ? research.images.length : 0;
+  const parts = [`Built ${subj} (${data.length.toLocaleString()} blocks across ${list.length} commands${spanX ? `, ${spanX}×${spanY}×${spanZ} size` : ''})`];
+  if (topBlocks.length) parts[0] += ` using ${topBlocks.join(', ')}`;
+  parts[0] += '.';
+  if (srcCount || imgCount) parts.push(`Studied ${srcCount} web source(s) and ${imgCount} reference photo(s).`);
+  return parts.join(' ');
+}
+
 async function researchBuildSubject(prompt, signal, effort = 'medium', opts = {}) {
   const subject = extractBuildSubject(prompt);
   if (!subject) return null;
@@ -1819,11 +1861,11 @@ async function researchBuildSubject(prompt, signal, effort = 'medium', opts = {}
     if (badHit && !promptLower.includes(badHit[0].toLowerCase())) return false;
     if (distinctiveKeywords.length > 0) {
       const need = distinctiveKeywords.length >= 3 ? Math.ceil(distinctiveKeywords.length * 0.75) : distinctiveKeywords.length;
-      const hits = distinctiveKeywords.filter((k) => low.includes(k)).length;
+      const hits = distinctiveKeywords.filter((k) => fuzzyTokenMatch(low, k)).length;
       return hits >= need;
     }
     if (!keywords.length) return true;
-    return keywords.some((k) => low.includes(k));
+    return keywords.some((k) => fuzzyTokenMatch(low, k));
   };
 
   const sources = [];
@@ -4288,6 +4330,8 @@ module.exports = {
   visionNavigateMinecraft,
   BAD_WEB_RESULT_RE,
   extractBuildSubject,
+  fuzzyTokenMatch,
+  summarizeMinecraftBuild,
   researchBuildSubject,
   autoConnectBedrockChat,
   ensureGameRunningAndFocused,

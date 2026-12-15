@@ -2,28 +2,34 @@
   <img src="assets/brief-wordmark.png" alt="Brief AI Logo" width="320">
 </p>
 
-<h1 align="center">Brief AI · v2.4.3 (Official Release) · #TEAMBRIEF</h1>
+<h1 align="center">Brief AI · v2.4.4 (Official Release) · #TEAMBRIEF</h1>
 
 <p align="center">
   <strong>Brief AI by ALBRHE1466 — Free, open, subscription-free multi-platform AI assistant &amp; autonomous screen agent for Windows, Linux, and Android using your own Gemini, OpenAI, Claude, or OpenRouter API keys.</strong><br>
   Real-time Live Voice &amp; Vision, autonomous desktop/phone control, Artifacts Studio (Live HTML + Console Log, Docs, Projector Slides, Infinite Canvas Design, 3D Modeling Studio), real MCP Bridge (stdio/HTTP/SSE), Ghost Incognito mode, and hardware-encrypted local API keys.
 </p>
 
-> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.4.3`, Build `274`).
+> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.4.4`, Build `275`).
 
 ---
 
-## Latest Release — Brief v2.4.3 (Build 274, December 2026)
+## Latest Release — Brief v2.4.4 (Build 275, December 2026)
 
 - **Official Website (GitHub Pages):** https://albrhe1466-dotcom.github.io/Brief/
 - **Latest GitHub Release (Always Current):** https://github.com/albrhe1466-dotcom/Brief/releases/latest
-- **Direct v2.4.3 Downloads:**
-  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.3/Brief-Setup.exe)
-  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.3/brief-package.zip)
-  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.4.3.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.3/Brief-Android-v2.4.3.apk)
+- **Direct v2.4.4 Downloads:**
+  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.4/Brief-Setup.exe)
+  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.4/brief-package.zip)
+  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.4.4.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.4/Brief-Android-v2.4.4.apk)
   - **Linux Desktop Packages (x64 &amp; ARM64):**
-    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.3/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.3/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.3/Brief-Linux-x64.tar.gz)
-    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.3/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.3/Brief-Linux-arm64.tar.gz)
+    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.4/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.4/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.4/Brief-Linux-x64.tar.gz)
+    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.4/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.4/Brief-Linux-arm64.tar.gz)
+
+### What's New in `v2.4.4` (Build 275 — 2026-12-15)
+
+- **Dark 3D Studio Turntable &amp; Pure Mouse Controls:** Replaces controllable mode with a sleek dark grid studio — Left-Drag orbits smoothly, Scroll Forward zooms closer / Scroll Backward zooms farther, and Right-Drag pans around auto-framed builds.
+- **Exact 80-Tile Block Colors, Summary &amp; History Persistence:** Fixes brown terracotta &amp; wrought-iron colors for 1:1 Studio-to-Minecraft fidelity, displays a real plain-English summary with non-stalling steps, and saves/restores 3D Workspace builds into Sidebar `Recents` &amp; `Projects`.
+- **Typo-Tolerant Web Search &amp; Landmark Fidelity:** Fuzzy keyword matching allows typos like `EIFFLE TOWER` to find real Eiffel Tower web guides &amp; photos while strictly blocking unrelated noise or unrequested elevators.
 
 ### What's New in `v2.4.3` (Build 274 — 2026-12-15)
 

@@ -55,6 +55,7 @@ const {
   validateCommands,
   anchorCommandsToOrigin,
   commandsToVoxels,
+  summarizeMinecraftBuild,
   generateMinecraftCommands,
   findJavaWorlds,
   writeJavaDatapack,
@@ -1239,7 +1240,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 274,
+      buildNumber: 275,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1413,7 +1414,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.3'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.4'
     ]) {
       try {
         const gr = await fetch(apiUrl, {
@@ -3083,6 +3084,7 @@ function setupIpc() {
         throw new Error('Model returned zero valid build commands. Try describing the structure clearly.');
       }
       const voxels = commandsToVoxels(gen.commands, 36000);
+      const summary = summarizeMinecraftBuild(cleanPrompt, voxels, gen.commands, research);
       const wordCount = cleanPrompt.split(/\s+/).filter(Boolean).length;
       const question = (!feedback && wordCount <= 2 && userImgCount === 0)
         ? {
@@ -3090,7 +3092,7 @@ function setupIpc() {
             options: ['Yes', 'No', 'Change of plans']
           }
         : null;
-      mcController.emitProgress({ phase: 'done', sent: 100, total: 100, failed: 0, message: `Prepared ${voxels.data.length} blocks in 3D Workspace.` });
+      mcController.emitProgress({ phase: 'done', sent: 100, total: 100, failed: 0, message: summary });
       return {
         ok: true,
         model: gen.model || chosenModel,
@@ -3098,6 +3100,7 @@ function setupIpc() {
         mcVersion: String(mcVersion || ''),
         commands: gen.commands,
         voxels,
+        summary,
         research: research ? { query: research.query, sources: research.sources || [], photoPreviews: research.photoPreviews || [] } : null,
         usage: gen.usage || null,
         passes: gen.passes || 1,

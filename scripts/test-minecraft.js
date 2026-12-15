@@ -26,6 +26,8 @@ const {
   extractBuildSubject,
   BAD_WEB_RESULT_RE,
   commandsToVoxels,
+  fuzzyTokenMatch,
+  summarizeMinecraftBuild,
   researchBuildSubject,
   visionNavigateMinecraft
 } = require('../src/main/minecraft');
@@ -163,6 +165,9 @@ assert(!blockedElevBp.valid.some((c) => /soul_sand|magma_block/i.test(c)), 'Unre
 const voxSample = commandsToVoxels(['setblock ~0 ~4 ~0 stone', 'setblock ~0 ~0 ~0 stone', 'fill ~0 ~0 ~0 ~2 ~2 ~2 stone_bricks', 'setblock ~1 ~1 ~1 air']);
 assert.strictEqual(voxSample.data.length, 27, 'commandsToVoxels must carve air blocks cleanly and merge overlapping coords (27 - 1 + 1 = 27 voxels)');
 assert(voxSample.data.every((v, idx, arr) => idx === 0 || v[1] >= arr[idx - 1][1]), 'commandsToVoxels must return voxels sorted ascending by y');
+assert.strictEqual(fuzzyTokenMatch('Eiffel Tower in Paris', 'eiffle'), true, 'fuzzyTokenMatch must match EIFFLE typo to Eiffel cleanly');
+const sumTxt = summarizeMinecraftBuild('Build the Eiffel Tower', voxSample, ['fill ~0 ~0 ~0 ~2 ~2 ~2 stone_bricks'], { sources: [1, 2], images: [1] });
+assert(/27 blocks/.test(sumTxt) && /Eiffel Tower/i.test(sumTxt) && /2 web source/.test(sumTxt), 'summarizeMinecraftBuild must describe size, blocks & sources in plain English');
 assert.strictEqual(extractBuildSubject('/connect 127.0.0.1:19131'), '');
 assert.strictEqual(typeof visionNavigateMinecraft, 'function');
 assert.strictEqual(typeof researchBuildSubject, 'function');
@@ -293,10 +298,9 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   const wsJs = fs.readFileSync(path.join(ROOT, 'assets/mc-workspace-3d.js'), 'utf8');
   const wsCss = fs.readFileSync(path.join(ROOT, 'assets/mc-workspace-3d.css'), 'utf8');
   const agentJs = fs.readFileSync(path.join(ROOT, 'src/main/agent.js'), 'utf8');
-  assert(wsJs.includes('walkPhase') && wsJs.includes('Ask Robot') && wsJs.includes('Give feedback as you wait') && !/Freeze Game/i.test(wsJs), 'mc-workspace-3d.js missing player/Robot controls or contains Freeze Game');
-  assert(wsJs.includes('playGrassStepSound') && wsJs.includes('drawFirstPersonHand') && wsJs.includes('mcws-crosshair') && wsJs.includes('mcws-steps-panel') && wsJs.includes('mcws-rect-trace'), 'mc-workspace-3d.js missing v2.4.2 first-person hand, crosshair, footsteps, or animated steps panel');
-  assert(['dance', 'sit', 'sleep', 'excited'].every((m) => wsJs.includes(`'${m}'`)), 'mc-workspace-3d.js missing expressive robot moods');
-  assert(wsCss.includes('mcSlideOutFade') && wsCss.includes('user-link-pill') && wsCss.includes('mcws-rect-trace'), 'mc-workspace-3d.css missing slide-out fade, user-link-pill, or rect trace');
+  assert(wsJs.includes('Ask Robot') && wsJs.includes('Give feedback as you wait') && !/Freeze Game/i.test(wsJs), 'mc-workspace-3d.js missing feedback controls or contains Freeze Game');
+  assert(wsJs.includes('renderStudioGrid') && wsJs.includes('commandsToVoxelsLocal') && wsJs.includes('mcws-gen-bar') && wsJs.includes('mcws-build-summary') && wsJs.includes('brown_terracotta') && wsJs.includes('loadSnapshot') && wsJs.includes('onSaveHistory') && wsJs.includes('mcws-steps-panel') && wsJs.includes('mcws-rect-trace'), 'mc-workspace-3d.js missing v2.4.4 Dark 3D Studio Turntable, 80-tile palette, summary, or history restore');
+  assert(wsCss.includes('mcSlideOutFade') && wsCss.includes('user-link-pill') && wsCss.includes('mcws-rect-trace') && wsCss.includes('mcws-gen-bar') && wsCss.includes('mcws-build-summary'), 'mc-workspace-3d.css missing v2.4.4 studio styles');
   assert(agentJs.includes('fetchUserSharedLinks') && agentJs.includes('fetchWebPageText'), 'agent.js missing auto-read user shared links in regular Chat & Work');
   const overlayHtml = fs.readFileSync(path.join(ROOT, 'src/renderer/cursor-overlay.html'), 'utf8');
   assert(overlayHtml.includes('data-provider="minecraft"') && overlayHtml.includes('mc-edge-particles-canvas'), 'cursor-overlay.html missing v2.4.0 green & white particle desktop aura');

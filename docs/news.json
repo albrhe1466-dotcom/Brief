@@ -1,36 +1,36 @@
 {
-  "version": "2.4.3",
-  "build": 274,
+  "version": "2.4.4",
+  "build": 275,
   "releasedAt": "2026-12-15",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.3/Brief-Android-v2.4.3.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.3/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.3/Brief-Linux-x64.deb",
-  "headline": "Brief v2.4.3 · First-Person Grass 3D Workspace, Expressive Robot, Fixed Copy & Landmark Guards",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.4/Brief-Android-v2.4.4.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.4/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.4/Brief-Linux-x64.deb",
+  "headline": "Brief v2.4.4 · Dark 3D Studio Turntable, 80-Tile Block Colors, Summary & History Save",
   "bullets": [
-    "First-Person Endless Grass 3D Workspace & Footsteps: Walk and jump across seamless endless grass with horizon fog (zero void glitch), animated pixel-art right hand, centered crosshair, and synthesized grass footstep audio.",
-    "Expressive Builder Robot & Rectangle-Trace Build Steps: Builder Robot celebrates with dances, sitting, napping, and excited reunion greetings; sleek dark Build Steps & Web Research panel traces rapidly above the arrow with live sources & photos.",
-    "Kingdom Tower & Landmark Guards + Reliable Copy + Brief Rename: Blocks unrequested elevators and last-second walls over towers, fixes Kingdom Tower skybridge silhouette, guarantees 3-layer Bedrock/Pocket copy, and renames the app cleanly to Brief."
+    "Dark 3D Studio Turntable & Pure Mouse Controls: Sleek dark grid studio where Left-Drag orbits smoothly, Scroll Forward zooms closer / Backward zooms farther, and Right-Drag pans across auto-framed 3D Minecraft builds.",
+    "Exact 80-Tile Minecraft Block Colors, Build Summary & History Save: Fixes brown terracotta & wrought-iron colors for 1:1 Studio-to-Minecraft parity, shows a real plain-English summary with non-stalling steps, and saves/restores 3D Workspace builds in Sidebar Recents & Projects.",
+    "Typo-Tolerant Search & Landmark Guards: Fuzzy token matching ensures typos like EIFFLE TOWER still find real reference photos & sites while blocking unrequested elevators and last-second walls."
   ],
   "photos": [
     {
       "src": "assets/news-v237-mc-autopair.svg",
-      "tag": "v2.4.3",
-      "title": "First-Person 3D Workspace & Expressive Robot",
-      "caption": "Seamless endless grass terrain, moving pixel-art hand, grass footsteps, dancing/sitting/sleeping Robot & 1:1 Export."
+      "tag": "v2.4.4",
+      "title": "Dark 3D Studio Turntable & 1:1 Block Colors",
+      "caption": "Mouse-only orbit/pan & forward/backward scroll zoom with exact 80-tile block fidelity."
     },
     {
       "src": "assets/news-v236-mc-builder.svg",
-      "tag": "Minecraft",
-      "title": "Guided Bedrock, Pocket & Java Setup",
-      "caption": "Version selector (Beta 1.0–26.4), reliable 3-layer command copy & slide-out transition."
+      "tag": "History",
+      "title": "Sidebar History Persistence & Build Summary",
+      "caption": "Saves 3D Workspace sessions cleanly into Recents & Projects with full build explanations."
     },
     {
       "src": "assets/news-v236-mc-spectrum.svg",
       "tag": "Accuracy",
-      "title": "Landmark Guards & Title-Verified Photos",
-      "caption": "Prevents unrequested elevators or slabs over landmarks and verifies Kingdom Tower & Eiffel Tower silhouettes."
+      "title": "Typo-Tolerant Search & Landmark Fidelity",
+      "caption": "Matches typo queries cleanly to real landmarks while blocking unrequested elevators."
     }
   ]
 }

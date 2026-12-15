@@ -209,7 +209,7 @@
 }
 .mc-done-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(101, 163, 13, 0.42); }
 
-/* Step 3: Full 3D Minecraft Workspace */
+/* Step 3: Sleek Dark 3D Studio Turntable Workspace */
 #mc-3d-workspace-host {
   position: relative;
   flex: 1;
@@ -218,30 +218,11 @@
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid rgba(148, 163, 184, 0.2);
-  background: #87b5ff;
+  background: radial-gradient(circle at 50% 42%, #292c34 0%, #16181d 55%, #0c0d11 100%);
 }
 .mcws-root { position: relative; width: 100%; height: 100%; overflow: hidden; user-select: none; }
-.mcws-canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+.mcws-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .mcws-canvas:active { cursor: grabbing; }
-.mcws-crosshair {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 18px;
-  height: 18px;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 22;
-  mix-blend-mode: difference;
-}
-.mcws-crosshair::before,
-.mcws-crosshair::after {
-  content: '';
-  position: absolute;
-  background: rgba(255, 255, 255, 0.92);
-}
-.mcws-crosshair::before { left: 8px; top: 1px; width: 2px; height: 16px; }
-.mcws-crosshair::after { top: 8px; left: 1px; width: 16px; height: 2px; }
 
 /* Top-Right Bar (Usage Ring + Minecraft Export + Chat Switch + Close) */
 .mcws-topbar {
@@ -290,17 +271,21 @@
 }
 .mcws-usage-text { position: relative; font-size: 8.5px; font-weight: 700; color: #f8fafc; font-family: var(--font-mono); }
 
-/* Top-Left Hint Pill */
+/* Top-Left Hint Pill (never overlaps top-right bar) */
 .mcws-hint-pill {
   position: absolute;
   top: 12px;
   left: 12px;
+  max-width: calc(100% - 290px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   z-index: 25;
   padding: 6px 11px;
   border-radius: 12px;
-  background: rgba(15, 19, 26, 0.72);
+  background: rgba(15, 19, 26, 0.78);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   color: #cbd5e1;
   font-size: 11px;
   pointer-events: none;
@@ -497,15 +482,15 @@
   flex-direction: column;
   gap: 8px;
   width: 100%;
-  max-height: 250px;
+  max-height: 280px;
   overflow-y: auto;
-  padding: 11px 13px;
+  padding: 12px 14px;
   border-radius: 14px;
-  background: rgba(7, 9, 13, 0.95);
+  background: rgba(9, 11, 16, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: #e2e8f0;
   font-size: 11.5px;
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.68);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.74);
   transform-origin: bottom center;
 }
 .mcws-steps-panel.open {
@@ -524,12 +509,56 @@
   fill: none;
   stroke: #38bdf8;
   stroke-width: 2;
-  stroke-dasharray: 1800;
+  stroke-dasharray: 2200;
   stroke-dashoffset: 0;
-  opacity: 0.28;
+  opacity: 0.32;
 }
 .mcws-steps-panel.is-tracing .mcws-rect-trace {
-  animation: mcRectDraw 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: mcRectDraw 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.mcws-build-summary {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(132, 204, 22, 0.1);
+  border: 1px solid rgba(132, 204, 22, 0.32);
+  color: #ecfccb;
+  font-size: 12px;
+  line-height: 1.48;
+}
+.mcws-gen-bar {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 13px;
+  background: rgba(12, 14, 20, 0.94);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.56);
+}
+.mcws-gen-bar.active { display: flex; }
+.mcws-gen-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #f8fafc;
+}
+.mcws-gen-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.mcws-gen-fill {
+  height: 100%;
+  width: 12%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #6366f1, #a855f7, #38bdf8, #84cc16);
+  transition: width 0.25s ease;
 }
 .mcws-panel-head {
   display: flex;

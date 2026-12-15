@@ -1,14 +1,13 @@
 'use strict';
 /**
- * Brief Builder v2.4.2 — Mode Picker, Guided Setup & First-Person WebGL 3D Workspace
+ * Brief Builder v2.4.4 — Mode Picker, Guided Setup & Dark 3D Studio Turntable Workspace
  * Features:
- *  - Mode Picker: Regular Builder Chat vs 3D Minecraft Workspace
- *  - Guided Setup with Version Selector (Beta 1.0 - 26.4), 3-Layer Clipboard Copy & Slide-Out Fade Animation
- *  - First-Person Camera Only + Procedural Pixel-Art Moving Right Hand + Center Crosshair
- *  - Infinite Seamless Lush Grass Terrain + Sky Gradient + Horizon Fog + Volumetric Blocky White Clouds
- *  - Synthesized Web Audio Grass Footstep Sounds + Top-Bar Mute Toggle
- *  - Animated Builder Robot with Welding Laser, Pickaxe & Expressive Moods (dance, sit, sleep, excited)
- *  - Fast Rectangle-Outline Animated Build Steps & Web Research Panel (#mcws-steps-panel + .mcws-rect-trace)
+ *  - Mode Picker: Regular Builder Chat vs Dark 3D Studio Workspace
+ *  - Guided Setup with Version Selector (Beta 1.0 - 26.4), 3-Layer Clipboard Copy & Slide-Out Fade
+ *  - Sleek Dark 3D Studio Turntable: Left-Drag Orbit, Scroll Forward = Zoom Closer / Backward = Zoom Farther, Right-Drag Pan
+ *  - Exact 80-Tile 16x16 Minecraft Texture Atlas & Color Fidelity (brown_terracotta, coppers, concretes, iron_bars, glass, lights)
+ *  - Client-Side commandsToVoxelsLocal & Sidebar Recents/Projects Snapshot Restore (loadSnapshot)
+ *  - Bottom Studio Generation Bar (.mcws-gen-bar) + Plain-English Build Summary (.mcws-build-summary) + Rect-Trace Steps Panel
  */
 (function () {
   const VERSIONS = [
@@ -36,9 +35,9 @@
     return `<svg viewBox="0 0 32 32" width="${size || 15}" height="${size || 15}" aria-hidden="true"><polygon points="16,2 29,9 16,16 3,9" fill="#7cbd3b"/><polygon points="3,9 16,16 16,30 3,23" fill="#8b5a2b"/><polygon points="16,16 29,9 29,23 16,30" fill="#6b4423"/></svg>`;
   }
 
-  function robotHeadSvg(size) {
-    const s = size || 16;
-    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="3" fill="#2c3e50" stroke="#60a5fa" stroke-width="1.5"/><rect x="6" y="9" width="12" height="5" rx="1.5" fill="#dc2626"/><rect x="8.5" y="10.5" width="7" height="2" rx="1" fill="#fde047"/><path d="M12 2v4M8 4h8" stroke="#93c5fd" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  function studioCubeSvg(size) {
+    const s = size || 18;
+    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="#60a5fa" stroke-width="1.6" aria-hidden="true"><polygon points="12,3 21,8 12,13 3,8" fill="rgba(56,189,248,0.22)"/><polygon points="3,8 12,13 12,21 3,16" fill="rgba(56,189,248,0.12)"/><polygon points="12,13 21,8 21,16 12,21" fill="rgba(99,102,241,0.22)"/></svg>`;
   }
 
   function photoSvg() {
@@ -49,13 +48,6 @@
     return `<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="7.5" y="3" width="5" height="9" rx="2.5"/><path d="M4.5 10a5.5 5.5 0 0 0 11 0M10 15.5v2.5M7 18h6" stroke-linecap="round"/></svg>`;
   }
 
-  function soundSvg(muted) {
-    if (muted) {
-      return `<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h3l4-3.5v11L6 12H3z" stroke-linejoin="round"/><path d="M13.5 7.5l4 5M17.5 7.5l-4 5" stroke-linecap="round"/></svg>`;
-    }
-    return `<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h3l4-3.5v11L6 12H3z" stroke-linejoin="round"/><path d="M13 7a4.5 4.5 0 0 1 0 6M15.6 4.8a7.8 7.8 0 0 1 0 10.4" stroke-linecap="round"/></svg>`;
-  }
-
   function copySvg() {
     return `<svg viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="6" y="6" width="9" height="9" rx="1.6"/><path d="M12 3H4.6A1.6 1.6 0 0 0 3 4.6V12" stroke-linecap="round"/></svg>`;
   }
@@ -64,85 +56,79 @@
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  // Synthesized Minecraft-style grass footstep sound (Web Audio API)
-  let stepAudioCtx = null;
-  let stepNoiseBuf = null;
-  function playGrassStepSound() {
-    try {
-      if (localStorage.getItem('brief.mc.tallyMuted') === '1') return;
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!stepAudioCtx) stepAudioCtx = new AC();
-      if (stepAudioCtx.state === 'suspended') stepAudioCtx.resume().catch(() => {});
-      if (!stepNoiseBuf) {
-        const sr = stepAudioCtx.sampleRate;
-        const len = Math.floor(sr * 0.09);
-        stepNoiseBuf = stepAudioCtx.createBuffer(1, len, sr);
-        const data = stepNoiseBuf.getChannelData(0);
-        for (let i = 0; i < len; i++) {
-          const env = Math.pow(1 - i / len, 1.8);
-          data[i] = (Math.random() * 2 - 1) * env;
-        }
-      }
-      const now = stepAudioCtx.currentTime;
-      const src = stepAudioCtx.createBufferSource();
-      src.buffer = stepNoiseBuf;
-      src.playbackRate.value = 0.88 + Math.random() * 0.24;
-
-      const bp = stepAudioCtx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = 1550 + Math.random() * 850;
-      bp.Q.value = 1.15;
-
-      const ng = stepAudioCtx.createGain();
-      ng.gain.setValueAtTime(0.11, now);
-      ng.gain.exponentialRampToValueAtTime(0.004, now + 0.085);
-
-      src.connect(bp); bp.connect(ng); ng.connect(stepAudioCtx.destination);
-      src.start(now);
-
-      const osc = stepAudioCtx.createOscillator();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(125 + Math.random() * 22, now);
-      osc.frequency.exponentialRampToValueAtTime(52, now + 0.06);
-      const tg = stepAudioCtx.createGain();
-      tg.gain.setValueAtTime(0.065, now);
-      tg.gain.exponentialRampToValueAtTime(0.002, now + 0.065);
-      osc.connect(tg); tg.connect(stepAudioCtx.destination);
-      osc.start(now); osc.stop(now + 0.07);
-    } catch (_) {}
-  }
-
-  // Procedural 16x16 Minecraft texture atlas (16 tiles per row -> 256x256 canvas)
+  // Expanded 80-tile 16x16 Minecraft block texture atlas (16 tiles/row -> 256x256 canvas)
   const TILES = [
-    'stone', 'smooth_stone', 'cobblestone', 'stone_bricks', 'deepslate',
-    'grass_top', 'grass_side', 'dirt', 'oak_planks', 'dark_oak_planks',
-    'spruce_planks', 'oak_log', 'quartz', 'iron', 'gold', 'diamond',
-    'white_concrete', 'light_gray', 'gray_concrete', 'black_concrete',
-    'blue_concrete', 'cyan_concrete', 'red_concrete', 'yellow_concrete',
-    'glass', 'blue_glass', 'water', 'soul_sand', 'magma',
-    'redstone_block', 'redstone_lamp', 'glowstone', 'sea_lantern',
-    'bricks', 'sandstone', 'bookshelf', 'chest', 'crafting',
-    'furnace', 'oak_leaves', 'wool_red', 'rail', 'bedrock', 'iron_bars'
+    'stone', 'smooth_stone', 'andesite', 'polished_andesite', 'cobblestone', 'stone_bricks', 'deepslate', 'deepslate_bricks',
+    'grass_top', 'grass_side', 'dirt', 'oak_planks', 'spruce_planks', 'birch_planks', 'dark_oak_planks', 'oak_log',
+    'spruce_log', 'oak_leaves', 'quartz', 'iron', 'gold', 'diamond', 'emerald', 'copper_block',
+    'oxidized_copper', 'nether_bricks', 'prismarine', 'dark_prismarine', 'bricks', 'sandstone', 'red_sandstone', 'obsidian',
+    'white_concrete', 'light_gray', 'gray_concrete', 'black_concrete', 'brown_concrete', 'red_concrete', 'orange_concrete', 'yellow_concrete',
+    'lime_concrete', 'green_concrete', 'cyan_concrete', 'light_blue_concrete', 'blue_concrete', 'purple_concrete', 'magenta_concrete', 'pink_concrete',
+    'terracotta', 'brown_terracotta', 'orange_terracotta', 'red_terracotta', 'yellow_terracotta', 'white_terracotta', 'light_gray_terracotta', 'gray_terracotta',
+    'black_terracotta', 'cyan_terracotta', 'glass', 'light_blue_glass', 'blue_glass', 'white_glass', 'gray_glass', 'black_glass',
+    'iron_bars', 'water', 'soul_sand', 'magma', 'redstone_block', 'redstone_lamp', 'glowstone', 'sea_lantern',
+    'lantern', 'bookshelf', 'chest', 'crafting', 'furnace', 'wool_red', 'wool_white', 'bedrock', 'rail'
   ];
   const TILE_INDEX = Object.fromEntries(TILES.map((n, i) => [n, i]));
 
   function resolveBlockStyle(rawBlk) {
-    const b = String(rawBlk || 'stone').toLowerCase().replace(/^minecraft:/, '');
+    const b = String(rawBlk || 'stone').toLowerCase().replace(/^minecraft:/, '').replace(/\[.*$/, '');
     if (b === 'grass_block' || b === 'grass') return { top: 'grass_top', side: 'grass_side', bottom: 'dirt', alpha: 1 };
     if (b.includes('stained_glass') || b === 'tinted_glass' || b === 'glass_pane') {
-      const blue = b.includes('blue') || b.includes('cyan') ? 'blue_glass' : 'glass';
-      return { top: blue, side: blue, bottom: blue, alpha: 0.48 };
+      if (b.includes('light_blue')) return { all: 'light_blue_glass', alpha: 0.50 };
+      if (b.includes('blue') || b.includes('cyan')) return { all: 'blue_glass', alpha: 0.52 };
+      if (b.includes('black')) return { all: 'black_glass', alpha: 0.56 };
+      if (b.includes('gray')) return { all: 'gray_glass', alpha: 0.52 };
+      if (b.includes('white')) return { all: 'white_glass', alpha: 0.48 };
+      return { all: 'glass', alpha: 0.45 };
     }
-    if (b === 'glass') return { top: 'glass', side: 'glass', bottom: 'glass', alpha: 0.42 };
-    if (b.includes('water')) return { top: 'water', side: 'water', bottom: 'water', alpha: 0.62 };
+    if (b === 'glass') return { all: 'glass', alpha: 0.42 };
+    if (b.includes('water')) return { all: 'water', alpha: 0.64 };
+    if (b.includes('iron_bars') || b.includes('chain')) return { all: 'iron_bars', alpha: 0.85 };
+    if (b.includes('terracotta') || b === 'hardened_clay' || b.includes('stained_hardened_clay')) {
+      if (b.includes('brown')) return { all: 'brown_terracotta', alpha: 1 };
+      if (b.includes('orange')) return { all: 'orange_terracotta', alpha: 1 };
+      if (b.includes('red')) return { all: 'red_terracotta', alpha: 1 };
+      if (b.includes('yellow')) return { all: 'yellow_terracotta', alpha: 1 };
+      if (b.includes('light_gray')) return { all: 'light_gray_terracotta', alpha: 1 };
+      if (b.includes('gray')) return { all: 'gray_terracotta', alpha: 1 };
+      if (b.includes('black')) return { all: 'black_terracotta', alpha: 1 };
+      if (b.includes('cyan')) return { all: 'cyan_terracotta', alpha: 1 };
+      if (b.includes('white')) return { all: 'white_terracotta', alpha: 1 };
+      return { all: 'terracotta', alpha: 1 };
+    }
+    if (b.includes('concrete') || b.includes('wool') || b.includes('carpet')) {
+      if (b.includes('brown')) return { all: 'brown_concrete', alpha: 1 };
+      if (b.includes('orange')) return { all: 'orange_concrete', alpha: 1 };
+      if (b.includes('lime')) return { all: 'lime_concrete', alpha: 1 };
+      if (b.includes('green')) return { all: 'green_concrete', alpha: 1 };
+      if (b.includes('purple')) return { all: 'purple_concrete', alpha: 1 };
+      if (b.includes('magenta')) return { all: 'magenta_concrete', alpha: 1 };
+      if (b.includes('pink')) return { all: 'pink_concrete', alpha: 1 };
+      if (b.includes('light_blue')) return { all: 'light_blue_concrete', alpha: 1 };
+      if (b.includes('light_gray')) return { all: 'light_gray', alpha: 1 };
+      if (b.includes('gray')) return { all: 'gray_concrete', alpha: 1 };
+      if (b.includes('black')) return { all: 'black_concrete', alpha: 1 };
+      if (b.includes('cyan')) return { all: 'cyan_concrete', alpha: 1 };
+      if (b.includes('blue')) return { all: 'blue_concrete', alpha: 1 };
+      if (b.includes('yellow')) return { all: 'yellow_concrete', alpha: 1 };
+      if (b.includes('red')) return { all: b.includes('wool') || b.includes('carpet') ? 'wool_red' : 'red_concrete', alpha: 1 };
+      if (b.includes('white')) return { all: b.includes('wool') ? 'wool_white' : 'white_concrete', alpha: 1 };
+    }
+    if (b.includes('oxidized_copper') || b.includes('weathered_copper')) return { all: 'oxidized_copper', alpha: 1 };
+    if (b.includes('copper')) return { all: 'copper_block', alpha: 1 };
+    if (b.includes('dark_prismarine')) return { all: 'dark_prismarine', alpha: 1 };
+    if (b.includes('prismarine')) return { all: 'prismarine', alpha: 1 };
+    if (b.includes('nether_brick')) return { all: 'nether_bricks', alpha: 1 };
     if (b.includes('quartz')) return { all: 'quartz', alpha: 1 };
-    if (b.includes('iron_bars')) return { all: 'iron_bars', alpha: 0.78 };
     if (b.includes('iron')) return { all: 'iron', alpha: 1 };
     if (b.includes('gold') && !b.includes('rail')) return { all: 'gold', alpha: 1 };
-    if (b.includes('diamond') || b.includes('emerald')) return { all: 'diamond', alpha: 1 };
+    if (b.includes('emerald')) return { all: 'emerald', alpha: 1 };
+    if (b.includes('diamond')) return { all: 'diamond', alpha: 1 };
+    if (b.includes('obsidian')) return { all: 'obsidian', alpha: 1 };
     if (b.includes('sea_lantern')) return { all: 'sea_lantern', alpha: 1 };
-    if (b.includes('glowstone') || b.includes('shroomlight') || b === 'lantern') return { all: 'glowstone', alpha: 1 };
+    if (b === 'lantern' || b.includes('soul_lantern')) return { all: 'lantern', alpha: 1 };
+    if (b.includes('glowstone') || b.includes('shroomlight')) return { all: 'glowstone', alpha: 1 };
     if (b.includes('redstone_lamp')) return { all: 'redstone_lamp', alpha: 1 };
     if (b.includes('redstone')) return { all: 'redstone_block', alpha: 1 };
     if (b.includes('soul_sand') || b.includes('soul_soil')) return { all: 'soul_sand', alpha: 1 };
@@ -151,25 +137,22 @@
     if (b.includes('chest')) return { all: 'chest', alpha: 1 };
     if (b.includes('crafting')) return { all: 'crafting', alpha: 1 };
     if (b.includes('furnace')) return { all: 'furnace', alpha: 1 };
-    if (b.includes('leaves')) return { all: 'oak_leaves', alpha: 0.92 };
+    if (b.includes('leaves')) return { all: 'oak_leaves', alpha: 0.94 };
     if (b.includes('dark_oak')) return { all: 'dark_oak_planks', alpha: 1 };
+    if (b.includes('birch')) return { all: 'birch_planks', alpha: 1 };
+    if (b.includes('spruce') && (b.includes('log') || b.includes('wood'))) return { all: 'spruce_log', alpha: 1 };
     if (b.includes('spruce') || b.includes('oak_fence') || b.includes('fence_gate')) return { all: 'spruce_planks', alpha: 1 };
     if (b.includes('log') || b.includes('wood')) return { all: 'oak_log', alpha: 1 };
     if (b.includes('planks') || b.includes('stairs') || b.includes('sign')) return { all: 'oak_planks', alpha: 1 };
-    if (b.includes('carpet') || b.includes('red_wool') || b.includes('bed')) return { all: 'wool_red', alpha: 1 };
-    if (b.includes('light_gray')) return { all: 'light_gray', alpha: 1 };
-    if (b.includes('gray')) return { all: 'gray_concrete', alpha: 1 };
-    if (b.includes('white')) return { all: 'white_concrete', alpha: 1 };
-    if (b.includes('black') || b.includes('obsidian')) return { all: 'black_concrete', alpha: 1 };
-    if (b.includes('cyan') || b.includes('terracotta')) return { all: 'cyan_concrete', alpha: 1 };
-    if (b.includes('blue')) return { all: 'blue_concrete', alpha: 1 };
-    if (b.includes('yellow')) return { all: 'yellow_concrete', alpha: 1 };
-    if (b.includes('red')) return { all: 'red_concrete', alpha: 1 };
-    if (b.includes('brick') && !b.includes('stone')) return { all: 'bricks', alpha: 1 };
-    if (b.includes('stone_brick') || b.includes('stonebrick')) return { all: 'stone_bricks', alpha: 1 };
+    if (b.includes('brick') && !b.includes('stone') && !b.includes('deepslate')) return { all: 'bricks', alpha: 1 };
+    if (b.includes('deepslate_brick') || b.includes('deepslate_tile')) return { all: 'deepslate_bricks', alpha: 1 };
     if (b.includes('deepslate')) return { all: 'deepslate', alpha: 1 };
+    if (b.includes('stone_brick') || b.includes('stonebrick')) return { all: 'stone_bricks', alpha: 1 };
+    if (b.includes('polished_andesite')) return { all: 'polished_andesite', alpha: 1 };
+    if (b.includes('andesite')) return { all: 'andesite', alpha: 1 };
     if (b.includes('cobble')) return { all: 'cobblestone', alpha: 1 };
-    if (b.includes('smooth_stone') || b.includes('andesite') || b.includes('slab')) return { all: 'smooth_stone', alpha: 1 };
+    if (b.includes('smooth_stone') || b.includes('slab')) return { all: 'smooth_stone', alpha: 1 };
+    if (b.includes('red_sand')) return { all: 'red_sandstone', alpha: 1 };
     if (b.includes('sand')) return { all: 'sandstone', alpha: 1 };
     if (b.includes('dirt')) return { all: 'dirt', alpha: 1 };
     if (b.includes('rail')) return { all: 'rail', alpha: 1 };
@@ -181,46 +164,13 @@
     return (((Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453) % 1) + 1) % 1;
   }
 
-  function createGrassTileCanvas() {
-    const cvs = document.createElement('canvas');
-    cvs.width = 16; cvs.height = 16;
-    const ctx = cvs.getContext('2d');
-    const shades = [[82, 146, 44], [94, 162, 52], [74, 132, 38], [104, 172, 60]];
-    for (let y = 0; y < 16; y++) {
-      for (let x = 0; x < 16; x++) {
-        const pick = shades[Math.floor(hash2(x, y, 7) * shades.length) % shades.length];
-        ctx.fillStyle = `rgb(${pick[0]},${pick[1]},${pick[2]})`;
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
-    return cvs;
-  }
-
-  function createHandSkinCanvas() {
-    const cvs = document.createElement('canvas');
-    cvs.width = 16; cvs.height = 16;
-    const ctx = cvs.getContext('2d');
-    for (let y = 0; y < 16; y++) {
-      for (let x = 0; x < 16; x++) {
-        const n = (hash2(x, y, 19) - 0.5) * 20;
-        const r = Math.max(0, Math.min(255, Math.round(196 + n)));
-        const g = Math.max(0, Math.min(255, Math.round(138 + n * 0.85)));
-        const b = Math.max(0, Math.min(255, Math.round(104 + n * 0.7)));
-        ctx.fillStyle = `rgb(${r},${g},${b})`;
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
-    ctx.fillStyle = 'rgba(138,88,60,0.45)';
-    ctx.fillRect(2, 11, 12, 5);
-    return cvs;
-  }
-
   function createBlockAtlasCanvas() {
     const cvs = document.createElement('canvas');
     cvs.width = 256; cvs.height = 256;
     const ctx = cvs.getContext('2d');
-    const fillNoiseTile = (name, baseRgb, amp, cb) => {
+    const fillTile = (name, baseRgb, amp, cb) => {
       const idx = TILE_INDEX[name];
+      if (idx === undefined) return;
       const ox = (idx % 16) * 16;
       const oy = Math.floor(idx / 16) * 16;
       for (let py = 0; py < 16; py++) {
@@ -240,51 +190,146 @@
       }
     };
 
-    fillNoiseTile('stone', [132, 134, 138], 26);
-    fillNoiseTile('smooth_stone', [156, 158, 162], 14, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? [120, 122, 126] : null);
-    fillNoiseTile('cobblestone', [118, 120, 122], 36, (x, y) => (y % 5 === 0 || x % 6 === 0) ? [84, 86, 88] : null);
-    fillNoiseTile('stone_bricks', [124, 126, 130], 18, (x, y) => (y % 4 === 0 || (Math.floor(y / 4) % 2 ? x === 8 : x === 0)) ? [82, 84, 88] : null);
-    fillNoiseTile('deepslate', [72, 74, 82], 20, (x, y) => (y % 4 === 0) ? [52, 54, 60] : null);
-    fillNoiseTile('grass_top', [90, 156, 50], 24);
-    fillNoiseTile('grass_side', [134, 96, 67], 22, (x, y) => y < (4 + (x % 3 === 0 ? 1 : 0)) ? [90, 156, 50] : null);
-    fillNoiseTile('dirt', [134, 96, 67], 26);
-    fillNoiseTile('oak_planks', [162, 130, 78], 18, (x, y) => (y % 4 === 0) ? [122, 92, 52] : null);
-    fillNoiseTile('dark_oak_planks', [68, 44, 24], 14, (x, y) => (y % 4 === 0) ? [46, 28, 14] : null);
-    fillNoiseTile('spruce_planks', [112, 82, 48], 16, (x, y) => (y % 4 === 0) ? [84, 58, 34] : null);
-    fillNoiseTile('oak_log', [104, 82, 48], 20, (x) => (x % 3 === 0) ? [78, 60, 34] : null);
-    fillNoiseTile('quartz', [236, 232, 224], 10);
-    fillNoiseTile('iron', [218, 222, 228], 10, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? [178, 184, 192] : null);
-    fillNoiseTile('gold', [246, 206, 62], 22, (x, y) => (x === 0 || y === 0) ? [200, 152, 24] : null);
-    fillNoiseTile('diamond', [96, 228, 220], 24);
-    fillNoiseTile('white_concrete', [224, 228, 234], 8);
-    fillNoiseTile('light_gray', [168, 174, 182], 12);
-    fillNoiseTile('gray_concrete', [76, 80, 88], 12);
-    fillNoiseTile('black_concrete', [28, 30, 36], 10);
-    fillNoiseTile('blue_concrete', [54, 102, 196], 14);
-    fillNoiseTile('cyan_concrete', [42, 142, 168], 14);
-    fillNoiseTile('red_concrete', [176, 46, 42], 14);
-    fillNoiseTile('yellow_concrete', [234, 196, 48], 14);
-    fillNoiseTile('glass', [208, 236, 250, 105], 8, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15 || (x + y === 6)) ? [242, 250, 255, 210] : null);
-    fillNoiseTile('blue_glass', [92, 176, 244, 145], 12, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15 || (x + y === 7)) ? [190, 232, 255, 220] : null);
-    fillNoiseTile('water', [48, 118, 224, 165], 24);
-    fillNoiseTile('soul_sand', [86, 66, 52], 22);
-    fillNoiseTile('magma', [118, 36, 18], 26, (x, y) => ((x + y) % 5 === 0) ? [248, 148, 32] : null);
-    fillNoiseTile('redstone_block', [182, 26, 22], 24);
-    fillNoiseTile('redstone_lamp', [238, 188, 96], 18, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? [126, 78, 36] : null);
-    fillNoiseTile('glowstone', [248, 214, 108], 28);
-    fillNoiseTile('sea_lantern', [182, 236, 228], 18, (x, y) => (x < 2 || y < 2 || x > 13 || y > 13) ? [128, 198, 192] : null);
-    fillNoiseTile('bricks', [156, 74, 60], 22, (x, y) => (y % 4 === 0 || (Math.floor(y / 4) % 2 ? x === 8 : x === 0)) ? [198, 192, 182] : null);
-    fillNoiseTile('sandstone', [224, 210, 158], 16);
-    fillNoiseTile('bookshelf', [156, 122, 74], 12, (x, y) => (y >= 2 && y <= 6 || y >= 9 && y <= 13) ? (x % 3 === 0 ? [184, 54, 48] : (x % 3 === 1 ? [54, 124, 178] : [76, 152, 82])) : null);
-    fillNoiseTile('chest', [168, 118, 52], 14, (x, y) => (y === 6 || (y >= 5 && y <= 8 && x >= 6 && x <= 9)) ? [44, 34, 24] : null);
-    fillNoiseTile('crafting', [154, 114, 68], 14, (x, y) => (x % 4 === 0 || y % 4 === 0) ? [88, 62, 34] : null);
-    fillNoiseTile('furnace', [122, 124, 128], 18, (x, y) => (x >= 4 && x <= 11 && y >= 8 && y <= 13) ? [42, 36, 36] : null);
-    fillNoiseTile('oak_leaves', [76, 148, 54], 32);
-    fillNoiseTile('wool_red', [176, 44, 42], 16);
-    fillNoiseTile('rail', [122, 92, 52], 12, (x) => (x === 3 || x === 12) ? [220, 178, 48] : null);
-    fillNoiseTile('bedrock', [64, 64, 68], 42);
-    fillNoiseTile('iron_bars', [120, 128, 138, 190], 10, (x) => (x % 4 !== 0 && x % 4 !== 3) ? [0, 0, 0, 0] : null);
+    fillTile('stone', [126, 128, 132], 24);
+    fillTile('smooth_stone', [158, 160, 164], 12, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? [120, 122, 126] : null);
+    fillTile('andesite', [136, 138, 140], 26);
+    fillTile('polished_andesite', [144, 146, 148], 14, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? [108, 110, 114] : null);
+    fillTile('cobblestone', [118, 120, 122], 36, (x, y) => (y % 5 === 0 || x % 6 === 0) ? [82, 84, 86] : null);
+    fillTile('stone_bricks', [124, 126, 130], 18, (x, y) => (y % 4 === 0 || (Math.floor(y / 4) % 2 ? x === 8 : x === 0)) ? [82, 84, 88] : null);
+    fillTile('deepslate', [72, 74, 82], 20, (x, y) => (y % 4 === 0) ? [50, 52, 58] : null);
+    fillTile('deepslate_bricks', [64, 66, 72], 16, (x, y) => (y % 4 === 0 || (Math.floor(y / 4) % 2 ? x === 8 : x === 0)) ? [44, 46, 52] : null);
+    fillTile('grass_top', [94, 158, 54], 22);
+    fillTile('grass_side', [134, 96, 67], 22, (x, y) => y < (4 + (x % 3 === 0 ? 1 : 0)) ? [94, 158, 54] : null);
+    fillTile('dirt', [134, 96, 67], 24);
+    fillTile('oak_planks', [162, 130, 78], 18, (x, y) => (y % 4 === 0) ? [122, 92, 52] : null);
+    fillTile('spruce_planks', [114, 84, 48], 16, (x, y) => (y % 4 === 0) ? [84, 58, 34] : null);
+    fillTile('birch_planks', [196, 179, 123], 14, (x, y) => (y % 4 === 0) ? [164, 146, 98] : null);
+    fillTile('dark_oak_planks', [66, 43, 24], 14, (x, y) => (y % 4 === 0) ? [44, 27, 14] : null);
+    fillTile('oak_log', [108, 84, 50], 20, (x) => (x % 3 === 0) ? [78, 60, 34] : null);
+    fillTile('spruce_log', [58, 38, 22], 18, (x) => (x % 3 === 0) ? [40, 26, 14] : null);
+    fillTile('oak_leaves', [74, 146, 52], 30);
+    fillTile('quartz', [236, 232, 224], 10);
+    fillTile('iron', [218, 222, 228], 10, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? [178, 184, 192] : null);
+    fillTile('gold', [246, 206, 62], 22, (x, y) => (x === 0 || y === 0) ? [200, 152, 24] : null);
+    fillTile('diamond', [96, 228, 220], 24);
+    fillTile('emerald', [64, 214, 108], 22);
+    fillTile('copper_block', [194, 108, 78], 18, (x, y) => (x % 8 === 0 || y % 8 === 0) ? [146, 78, 56] : null);
+    fillTile('oxidized_copper', [82, 162, 134], 20, (x, y) => (x % 8 === 0 || y % 8 === 0) ? [60, 124, 104] : null);
+    fillTile('nether_bricks', [48, 26, 30], 12, (x, y) => (y % 4 === 0) ? [30, 16, 18] : null);
+    fillTile('prismarine', [98, 162, 152], 22);
+    fillTile('dark_prismarine', [52, 92, 78], 18);
+    fillTile('bricks', [156, 74, 60], 22, (x, y) => (y % 4 === 0 || (Math.floor(y / 4) % 2 ? x === 8 : x === 0)) ? [198, 192, 182] : null);
+    fillTile('sandstone', [224, 210, 158], 16);
+    fillTile('red_sandstone', [186, 98, 36], 16);
+    fillTile('obsidian', [24, 18, 38], 14, (x, y) => ((x + y) % 7 === 0) ? [56, 34, 88] : null);
+    fillTile('white_concrete', [216, 220, 224], 8);
+    fillTile('light_gray', [140, 144, 148], 12);
+    fillTile('gray_concrete', [74, 78, 84], 12);
+    fillTile('black_concrete', [26, 28, 34], 10);
+    fillTile('brown_concrete', [96, 60, 32], 12);
+    fillTile('red_concrete', [168, 42, 38], 14);
+    fillTile('orange_concrete', [224, 98, 24], 14);
+    fillTile('yellow_concrete', [236, 192, 42], 14);
+    fillTile('lime_concrete', [106, 178, 38], 14);
+    fillTile('green_concrete', [74, 108, 42], 14);
+    fillTile('cyan_concrete', [36, 126, 146], 14);
+    fillTile('light_blue_concrete', [54, 146, 210], 14);
+    fillTile('blue_concrete', [48, 66, 166], 14);
+    fillTile('purple_concrete', [118, 44, 168], 14);
+    fillTile('magenta_concrete', [176, 54, 166], 14);
+    fillTile('pink_concrete', [218, 118, 152], 14);
+    fillTile('terracotta', [154, 94, 68], 14);
+    fillTile('brown_terracotta', [84, 52, 36], 14, (x, y) => (y % 5 === 0) ? [72, 44, 30] : null);
+    fillTile('orange_terracotta', [162, 84, 38], 14);
+    fillTile('red_terracotta', [142, 62, 46], 14);
+    fillTile('yellow_terracotta', [186, 134, 36], 14);
+    fillTile('white_terracotta', [209, 178, 161], 12);
+    fillTile('light_gray_terracotta', [135, 106, 97], 12);
+    fillTile('gray_terracotta', [68, 50, 44], 12);
+    fillTile('black_terracotta', [37, 22, 16], 10);
+    fillTile('cyan_terracotta', [86, 91, 91], 12);
+    fillTile('glass', [208, 236, 250, 105], 8, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15 || (x + y === 6)) ? [242, 250, 255, 210] : null);
+    fillTile('light_blue_glass', [112, 188, 248, 145], 10, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? [196, 234, 255, 220] : null);
+    fillTile('blue_glass', [68, 118, 218, 150], 10, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? [154, 192, 248, 220] : null);
+    fillTile('white_glass', [236, 240, 244, 130], 8, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? [252, 254, 255, 220] : null);
+    fillTile('gray_glass', [92, 96, 104, 150], 8, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? [142, 148, 156, 220] : null);
+    fillTile('black_glass', [38, 40, 48, 165], 8, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? [78, 82, 92, 220] : null);
+    fillTile('iron_bars', [64, 68, 76, 220], 14, (x, y) => (x % 4 !== 0 && x % 4 !== 3 && y % 6 !== 0) ? [0, 0, 0, 0] : null);
+    fillTile('water', [48, 118, 224, 165], 24);
+    fillTile('soul_sand', [86, 66, 52], 22);
+    fillTile('magma', [118, 36, 18], 26, (x, y) => ((x + y) % 5 === 0) ? [248, 148, 32] : null);
+    fillTile('redstone_block', [182, 26, 22], 24);
+    fillTile('redstone_lamp', [238, 188, 96], 18, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? [126, 78, 36] : null);
+    fillTile('glowstone', [248, 214, 108], 28);
+    fillTile('sea_lantern', [182, 236, 228], 18, (x, y) => (x < 2 || y < 2 || x > 13 || y > 13) ? [128, 198, 192] : null);
+    fillTile('lantern', [64, 68, 76], 10, (x, y) => (x >= 4 && x <= 11 && y >= 5 && y <= 13) ? [250, 206, 98] : null);
+    fillTile('bookshelf', [156, 122, 74], 12, (x, y) => (y >= 2 && y <= 6 || y >= 9 && y <= 13) ? (x % 3 === 0 ? [184, 54, 48] : (x % 3 === 1 ? [54, 124, 178] : [76, 152, 82])) : null);
+    fillTile('chest', [168, 118, 52], 14, (x, y) => (y === 6 || (y >= 5 && y <= 8 && x >= 6 && x <= 9)) ? [44, 34, 24] : null);
+    fillTile('crafting', [154, 114, 68], 14, (x, y) => (x % 4 === 0 || y % 4 === 0) ? [88, 62, 34] : null);
+    fillTile('furnace', [122, 124, 128], 18, (x, y) => (x >= 4 && x <= 11 && y >= 8 && y <= 13) ? [42, 36, 36] : null);
+    fillTile('wool_red', [176, 44, 42], 16);
+    fillTile('wool_white', [228, 230, 234], 12);
+    fillTile('bedrock', [64, 64, 68], 42);
+    fillTile('rail', [122, 92, 52], 12, (x) => (x === 3 || x === 12) ? [220, 178, 48] : null);
     return cvs;
+  }
+
+  function commandsToVoxelsLocal(commands, maxVoxels = 36000) {
+    const list = Array.isArray(commands) ? commands : [];
+    const grid = new Map();
+    const parseCoord = (tok) => Math.round(Number(String(tok || '0').trim().replace(/^~/, '')) || 0);
+    const cleanBlock = (raw) => String(raw || 'stone').trim().replace(/^minecraft:/i, '').replace(/\[[^\]]*\]/g, '').replace(/\{[^}]*\}/g, '').split(/\s+/)[0].toLowerCase() || 'stone';
+    const isAir = (b) => b === 'air' || b === 'cave_air' || b === 'void_air';
+    for (const rawLine of list) {
+      const line = String(rawLine || '').trim().replace(/^\//, '');
+      if (!line) continue;
+      const parts = line.split(/\s+/);
+      const cmd = parts[0].toLowerCase();
+      if (cmd === 'setblock' && parts.length >= 5) {
+        const x = parseCoord(parts[1]), y = parseCoord(parts[2]), z = parseCoord(parts[3]);
+        const blk = cleanBlock(parts.slice(4).join(' '));
+        const key = `${x},${y},${z}`;
+        if (isAir(blk)) grid.delete(key);
+        else if (grid.size < maxVoxels * 2) grid.set(key, blk);
+      } else if (cmd === 'fill' && parts.length >= 8) {
+        const x1 = parseCoord(parts[1]), y1 = parseCoord(parts[2]), z1 = parseCoord(parts[3]);
+        const x2 = parseCoord(parts[4]), y2 = parseCoord(parts[5]), z2 = parseCoord(parts[6]);
+        const lx = Math.min(x1, x2), hx = Math.max(x1, x2);
+        const ly = Math.min(y1, y2), hy = Math.max(y1, y2);
+        const lz = Math.min(z1, z2), hz = Math.max(z1, z2);
+        if ((hx - lx + 1) * (hy - ly + 1) * (hz - lz + 1) > 26000) continue;
+        const blk = cleanBlock(parts.slice(7).join(' '));
+        const airFlag = isAir(blk);
+        for (let y = ly; y <= hy; y++) {
+          for (let z = lz; z <= hz; z++) {
+            for (let x = lx; x <= hx; x++) {
+              const key = `${x},${y},${z}`;
+              if (airFlag) grid.delete(key);
+              else if (grid.size < maxVoxels * 2) grid.set(key, blk);
+            }
+          }
+        }
+      }
+    }
+    const palette = [], palMap = new Map(), data = [];
+    let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    const stride = grid.size > maxVoxels ? Math.ceil(grid.size / maxVoxels) : 1;
+    let idx = 0;
+    for (const [k, blk] of grid.entries()) {
+      if (stride > 1 && (idx++ % stride) !== 0 && data.length >= maxVoxels - 1) continue;
+      if (data.length >= maxVoxels) break;
+      const sp = k.split(',');
+      const x = Number(sp[0]), y = Number(sp[1]), z = Number(sp[2]);
+      let pIdx = palMap.get(blk);
+      if (pIdx === undefined) { pIdx = palette.length; palette.push(blk); palMap.set(blk, pIdx); }
+      data.push([x, y, z, pIdx]);
+      if (x < minX) minX = x; if (y < minY) minY = y; if (z < minZ) minZ = z;
+      if (x > maxX) maxX = x; if (y > maxY) maxY = y; if (z > maxZ) maxZ = z;
+    }
+    if (!data.length) return { minX: 0, minY: 0, minZ: 0, maxX: 0, maxY: 0, maxZ: 0, palette: [], data: [] };
+    const mx = (minX + maxX) * 0.5, mz = (minZ + maxZ) * 0.5;
+    data.sort((a, b) => (a[1] - b[1]) || ((a[0] - mx) * (a[0] - mx) + (a[2] - mz) * (a[2] - mz)) - ((b[0] - mx) * (b[0] - mx) + (b[2] - mz) * (b[2] - mz)));
+    return { minX, minY, minZ, maxX, maxY, maxZ, palette, data };
   }
 
   function mat4Perspective(fovRad, aspect, near, far) {
@@ -324,7 +369,7 @@
     const opaquePos = [], opaqueUv = [], opaqueCol = [];
     const transPos = [], transUv = [], transCol = [];
     if (!voxelPayload || !Array.isArray(voxelPayload.data) || !voxelPayload.data.length) {
-      return { opaque: null, trans: null, latestTarget: [8, 2, 0] };
+      return { opaque: null, trans: null };
     }
     const dyShift = Number(yShift) || 0;
     const palette = voxelPayload.palette || [];
@@ -377,30 +422,10 @@
       const cb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(col), gl.STATIC_DRAW);
       return { pb, ub, cb, count: pos.length / 3 };
     };
-    const latest = voxelPayload.data[Math.max(0, limit - 1)];
     return {
       opaque: mkBuf(opaquePos, opaqueUv, opaqueCol),
-      trans: mkBuf(transPos, transUv, transCol),
-      latestTarget: latest ? [latest[0] + 0.5, Math.max(0.5, latest[1] + dyShift + 0.5), latest[2] + 0.5] : [8, 2, 0]
+      trans: mkBuf(transPos, transUv, transCol)
     };
-  }
-
-  function createColoredBoxGeom() {
-    const pos = [], nrm = [], uv = [];
-    const faces = [
-      [[0, 1, 0], [[-0.5, 0.5, 0.5], [0.5, 0.5, 0.5], [0.5, 0.5, -0.5], [-0.5, 0.5, -0.5]]],
-      [[0, -1, 0], [[-0.5, -0.5, -0.5], [0.5, -0.5, -0.5], [0.5, -0.5, 0.5], [-0.5, -0.5, 0.5]]],
-      [[0, 0, 1], [[-0.5, -0.5, 0.5], [0.5, -0.5, 0.5], [0.5, 0.5, 0.5], [-0.5, 0.5, 0.5]]],
-      [[0, 0, -1], [[0.5, -0.5, -0.5], [-0.5, -0.5, -0.5], [-0.5, 0.5, -0.5], [0.5, 0.5, -0.5]]],
-      [[1, 0, 0], [[0.5, -0.5, 0.5], [0.5, -0.5, -0.5], [0.5, 0.5, -0.5], [0.5, 0.5, 0.5]]],
-      [[-1, 0, 0], [[-0.5, -0.5, -0.5], [-0.5, -0.5, 0.5], [-0.5, 0.5, 0.5], [-0.5, 0.5, -0.5]]]
-    ];
-    for (const [n, q] of faces) {
-      pos.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]);
-      uv.push(0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0);
-      for (let i = 0; i < 6; i++) nrm.push(...n);
-    }
-    return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: new Float32Array(uv) };
   }
 
   function createWorkspaceEngine(hostEl, deps) {
@@ -408,57 +433,38 @@
       mcApi, api, getProvider, getModel, getEffort, getModelLabel, getUsagePct,
       onClose, onSwitchChat, openModelsPopover, syncUsageRing, showToast, openLightbox,
       getAttachmentImageSrc, fileLogoForPath, techLogoSvg, pickFiles,
-      startMic, getEdition, getVersion
+      startMic, getEdition, getVersion, onSaveHistory
     } = deps;
-
-    const initialMuted = (() => { try { return localStorage.getItem('brief.mc.tallyMuted') === '1'; } catch (_) { return false; } })();
 
     hostEl.innerHTML = `
       <div class="mcws-root">
         <canvas class="mcws-canvas" id="mcws-gl-canvas"></canvas>
-        <div class="mcws-crosshair" id="mcws-crosshair" aria-hidden="true"></div>
-        <div class="mcws-hint-pill">WASD Move · Space Jump · E/Q Fly · Drag Look · Wheel Zoom</div>
+        <div class="mcws-hint-pill">Left-Drag Orbit · Scroll Forward Closer / Backward Farther · Right-Drag Pan</div>
         <div class="mcws-topbar">
           <button class="mcws-usage-pill" id="mcws-usage-btn" type="button" title="Usage limit">
             <svg viewBox="0 0 36 36" width="28" height="28"><circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3"></circle><circle id="mcws-usage-fill" cx="18" cy="18" r="14" fill="none" stroke="#22c55e" stroke-width="3" stroke-dasharray="87.96" stroke-dashoffset="87.96" transform="rotate(-90 18 18)"></circle></svg>
             <span class="mcws-usage-text" id="mcws-usage-text">0%</span>
           </button>
-          <button class="mcws-top-btn" id="mcws-sound-btn" type="button" title="Toggle grass footsteps sound">${soundSvg(initialMuted)}</button>
-          <button class="mcws-top-btn is-export" id="mcws-export-btn" type="button" title="Export exact 3D Workspace build into Minecraft">${mcGrassSvg(15)}<span>Export</span></button>
+          <button class="mcws-top-btn" id="mcws-feedback-open-btn" type="button" title="Ask Robot or Give Live Feedback">Feedback</button>
+          <button class="mcws-top-btn is-export" id="mcws-export-btn" type="button" title="Export exact 3D Studio blocks into Minecraft">${mcGrassSvg(15)}<span>Export</span></button>
           <button class="mcws-top-btn" id="mcws-chat-mode-btn" type="button" title="Switch to Regular Builder Chat">Chat</button>
           <button class="mcws-top-btn" id="mcws-close-btn" type="button" aria-label="Close Workspace">✕</button>
         </div>
 
-        <div class="mcws-robot-pill" id="mcws-robot-pill" style="display:none;">
-          <div class="mcws-robot-pill-row">${robotHeadSvg(15)}<span id="mcws-robot-pill-label">Ready</span></div>
-          <div class="mcws-robot-bar"><div class="mcws-robot-bar-fill" id="mcws-robot-pill-fill"></div></div>
-        </div>
-
-        <div class="mcws-robot-card" id="mcws-robot-card">
+        <div class="mcws-robot-card" id="mcws-robot-card" style="top:58px;right:14px;left:auto;transform:none;">
           <div class="mcws-robot-card-head">
-            <span id="mcws-robot-card-title" style="display:inline-flex;align-items:center;gap:6px;">${robotHeadSvg(16)}<span>Brief Builder Robot</span></span>
-            <button class="mcws-robot-close" id="mcws-robot-close-btn" type="button" aria-label="Close Robot Card">✕</button>
+            <span style="display:inline-flex;align-items:center;gap:6px;">${studioCubeSvg(16)}<span>Brief 3D Architect</span></span>
+            <button class="mcws-robot-close" id="mcws-robot-close-btn" type="button" aria-label="Close Feedback Card">✕</button>
           </div>
-          <div class="mcws-robot-card-desc" id="mcws-robot-card-desc">Standing by in your first-person grass world. Tell Brief what to build and watch me construct it live!</div>
-          <div class="mcws-robot-bar" style="width:100%;"><div class="mcws-robot-bar-fill" id="mcws-robot-card-fill"></div></div>
+          <div class="mcws-robot-card-desc" id="mcws-robot-card-desc">Inspect your 3D Minecraft build from any angle by dragging with the mouse and scrolling to zoom in or out.</div>
           <div class="mcws-robot-actions">
             <button class="mcws-robot-btn" id="mcws-ask-robot-btn" type="button">Ask Robot…</button>
             <button class="mcws-robot-btn" id="mcws-feedback-toggle-btn" type="button">Give feedback as you wait ›</button>
           </div>
           <div class="mcws-feedback-row" id="mcws-feedback-row">
-            <input class="mcws-feedback-input" id="mcws-feedback-input" type="text" placeholder="Tell robot what to adjust or replace…"/>
+            <input class="mcws-feedback-input" id="mcws-feedback-input" type="text" placeholder="Tell Brief what to tweak or add…"/>
             <button class="mcws-q-btn is-yes" id="mcws-feedback-send-btn" type="button">Apply</button>
           </div>
-        </div>
-
-        <div class="mcws-touch-pad" id="mcws-touch-pad">
-          <button class="mcws-touch-btn" data-key="q" type="button">↓</button>
-          <button class="mcws-touch-btn" data-key="w" type="button">▲</button>
-          <button class="mcws-touch-btn" data-key="e" type="button">↑</button>
-          <button class="mcws-touch-btn" data-key="a" type="button">◀</button>
-          <button class="mcws-touch-btn" data-key="s" type="button">▼</button>
-          <button class="mcws-touch-btn" data-key="d" type="button">▶</button>
-          <button class="mcws-touch-btn" data-key=" " type="button" style="grid-column:span 3;">Jump</button>
         </div>
 
         <div class="mcws-loader-overlay" id="mcws-loader-overlay">
@@ -466,7 +472,7 @@
             <div class="mcws-orbit-ring"><span class="mcws-orbit-dot d1"></span><span class="mcws-orbit-dot d2"></span><span class="mcws-orbit-dot d3"></span></div>
             <img class="mcws-orbit-logo" id="mcws-loader-logo" src="assets/gemini-logo.png" alt="AI"/>
           </div>
-          <div style="font-size:13px;font-weight:600;" id="mcws-loader-text">Loading 3D Minecraft Workspace…</div>
+          <div style="font-size:13px;font-weight:600;" id="mcws-loader-text">Initializing Dark 3D Studio Workspace…</div>
         </div>
 
         <div class="mcws-composer-wrap">
@@ -486,10 +492,11 @@
             <div class="mcws-panel-head">
               <span style="display:inline-flex;align-items:center;gap:7px;">
                 <span class="mcws-panel-dots"><span></span><span></span><span></span></span>
-                <span id="mcws-panel-title">Build Steps &amp; Web Research</span>
+                <span id="mcws-panel-title">Build Summary &amp; Steps</span>
               </span>
-              <span id="mcws-panel-sub" style="font-size:10.5px;color:#94a3b8;font-weight:500;">Workspace</span>
+              <span id="mcws-panel-sub" style="font-size:10.5px;color:#94a3b8;font-weight:500;">3D Studio</span>
             </div>
+            <div class="mcws-build-summary" id="mcws-build-summary" style="display:none;"></div>
             <div class="mcws-step-list" id="mcws-step-list"></div>
             <div class="mc-research-proof" id="mcws-research-proof" style="display:none;"></div>
             <div id="mcws-history-list" style="display:flex;flex-direction:column;gap:5px;"></div>
@@ -500,13 +507,21 @@
               <img id="mcws-q-logo" src="assets/gemini-logo.png" alt="AI"/>
               <span>1 question to answer</span>
             </button>
-            <button class="mcws-provider-badge" id="mcws-history-btn" type="button" title="View Build Steps, Research & Log">
+            <button class="mcws-provider-badge" id="mcws-history-btn" type="button" title="View Build Summary, Steps & Web Research">
               <img id="mcws-brand-logo" src="assets/gemini-logo.png" alt="Brief"/>
               <span id="mcws-brand-name">Brief</span>
               <span id="mcws-history-arrow">▲</span>
             </button>
           </div>
-          <div class="mcws-load-bar" id="mcws-load-bar"><div class="mcws-load-bar-fill" id="mcws-load-bar-fill"></div></div>
+
+          <div class="mcws-gen-bar" id="mcws-gen-bar">
+            <div class="mcws-gen-head">
+              <span id="mcws-gen-label">Generating 3D Minecraft blocks… 0%</span>
+              <span id="mcws-gen-secs" style="opacity:0.75;font-family:var(--font-mono);">0s</span>
+            </div>
+            <div class="mcws-gen-track"><div class="mcws-gen-fill" id="mcws-gen-fill"></div></div>
+          </div>
+
           <div class="mcws-export-bar" id="mcws-export-bar">
             <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;">
               <span id="mcws-export-label">Exporting exact blocks into Minecraft…</span>
@@ -514,9 +529,10 @@
             </div>
             <div class="mcws-robot-bar" style="width:100%;height:7px;"><div class="mcws-robot-bar-fill" id="mcws-export-fill"></div></div>
           </div>
+
           <div class="mcws-composer-card" id="mcws-composer-card">
             <div class="mc-attachments-strip" id="mcws-attachments-strip" style="display:none;"></div>
-            <textarea class="mcws-composer-input" id="mcws-prompt-input" rows="1" placeholder="Ask or change anything in your 3D Workspace…"></textarea>
+            <textarea class="mcws-composer-input" id="mcws-prompt-input" rows="1" placeholder="Describe any 3D Minecraft structure to build on the studio grid…"></textarea>
             <div class="mcws-composer-row">
               <div class="mcws-composer-left">
                 <button class="mcws-icon-btn" id="mcws-photo-btn" type="button" title="Attach Photo or File">${photoSvg()}</button>
@@ -525,7 +541,7 @@
               <div class="mcws-composer-right">
                 <button class="mc-model-pill" id="mcws-model-btn" type="button" style="padding:4px 10px;font-size:11.5px;">${mcGrassSvg(13)}<span id="mcws-model-label">Gemini 3.5 Flash-Lite · Light</span></button>
                 <button class="mcws-icon-btn" id="mcws-mic-btn" type="button" title="Voice Mic">${micSvg()}</button>
-                <button class="mcws-send-btn" id="mcws-send-btn" type="button" title="Build in 3D Workspace">↑</button>
+                <button class="mcws-send-btn" id="mcws-send-btn" type="button" title="Build in 3D Studio">↑</button>
               </div>
             </div>
           </div>
@@ -545,24 +561,17 @@
       revealed: 0,
       history: [],
       steps: [],
+      summary: '',
       research: null,
       building: false,
       generating: false,
-      robotCardPinned: false,
+      genStartedAt: 0,
+      genTimerId: null,
+      genPct: 0,
       pendingQuestion: null,
-      player: { x: 0, y: 0.0, z: 12, vy: 0, camYaw: 0, pitch: 0.04, fov: 62, walkPhase: 0, lastStepIdx: 0, handSwing: 0, onGround: true, speed: 0 },
-      robot: { x: -4.2, y: 0.0, z: 4.5, yaw: 0.4, phase: 0, mood: 'idle', moodUntil: 0, cycleStartedAt: 0, target: [8, 2, 0] },
-      keys: Object.create(null),
-      voxelBuffers: null,
-      solidSet: new Set()
+      cam: { yaw: 0.72, targetYaw: 0.72, pitch: 0.36, targetPitch: 0.36, dist: 52, targetDist: 52, cx: 14, cy: 14, cz: 0, targetCx: 14, targetCy: 14, targetCz: 0 },
+      voxelBuffers: null
     };
-
-    const CLOUD_LAYOUT = [
-      [-45, 45, -28, 14, 1.5, 8], [-39, 45, -24, 9, 1.5, 6],
-      [-12, 46, -42, 16, 1.6, 9], [14, 44, -22, 12, 1.5, 7],
-      [28, 47, -46, 18, 1.6, 10], [4, 45, 16, 13, 1.5, 7],
-      [-28, 46, 22, 15, 1.5, 8], [38, 45, 10, 11, 1.5, 6]
-    ];
 
     function refreshBrand() {
       const info = providerBadgeInfo(getProvider());
@@ -573,8 +582,6 @@
       const pct = Math.max(0, Math.min(100, Number(getUsagePct ? getUsagePct() : 0) || 0));
       qs('mcws-usage-text').textContent = pct + '%';
       qs('mcws-usage-fill').setAttribute('stroke-dashoffset', String(87.96 * (1 - pct / 100)));
-      const muted = localStorage.getItem('brief.mc.tallyMuted') === '1';
-      qs('mcws-sound-btn').innerHTML = soundSvg(muted);
       qs('mcws-feedback-toggle-btn').textContent = (state.building || state.generating) ? 'Give feedback as you wait ›' : 'Request tweaks ›';
     }
     refreshBrand();
@@ -623,24 +630,30 @@
     }
 
     function renderStepsPanel() {
+      const sumEl = qs('mcws-build-summary');
+      if (state.summary) {
+        sumEl.style.display = 'block';
+        sumEl.textContent = state.summary;
+      } else {
+        sumEl.style.display = 'none';
+      }
+
       const list = qs('mcws-step-list');
       list.innerHTML = '';
-      if (state.steps.length) {
-        state.steps.forEach((st) => {
-          const row = document.createElement('div');
-          row.className = 'mcws-step-row ' + (st.status || 'pending');
-          const badge = document.createElement('span');
-          badge.className = 'mcws-step-badge';
-          if (st.status === 'done') badge.textContent = '✓';
-          else if (st.status === 'failed') badge.textContent = '✕';
-          else if (st.status === 'running') badge.innerHTML = '<span class="mc-step-dots4"><span></span><span></span><span></span><span></span></span>';
-          const txt = document.createElement('span');
-          txt.textContent = st.title;
-          row.appendChild(badge);
-          row.appendChild(txt);
-          list.appendChild(row);
-        });
-      }
+      state.steps.forEach((st) => {
+        const row = document.createElement('div');
+        row.className = 'mcws-step-row ' + (st.status || 'pending');
+        const badge = document.createElement('span');
+        badge.className = 'mcws-step-badge';
+        if (st.status === 'done') badge.textContent = '✓';
+        else if (st.status === 'failed') badge.textContent = '✕';
+        else if (st.status === 'running') badge.innerHTML = '<span class="mc-step-dots4"><span></span><span></span><span></span><span></span></span>';
+        const txt = document.createElement('span');
+        txt.textContent = st.title;
+        row.appendChild(badge);
+        row.appendChild(txt);
+        list.appendChild(row);
+      });
 
       const proof = qs('mcws-research-proof');
       proof.innerHTML = '';
@@ -686,7 +699,7 @@
       const hl = qs('mcws-history-list');
       hl.innerHTML = '';
       if (!state.history.length && !state.steps.length) {
-        hl.innerHTML = '<div style="opacity:0.7;">No Workspace builds yet. Ask Brief to generate any 3D build!</div>';
+        hl.innerHTML = '<div style="opacity:0.7;">No Studio builds yet. Describe any structure below to generate it in 3D!</div>';
       } else {
         state.history.slice().reverse().slice(0, 5).forEach((item) => {
           const row = document.createElement('div');
@@ -702,16 +715,16 @@
     }
     renderStepsPanel();
 
-    // Initialize WebGL shaders, textures & buffers
-    let progTex, progBox, progSky, atlasTex, grassTex, handTex, boxVbo, skyVbo, groundPosBuf, groundUvBuf, groundColBuf;
+    // Initialize WebGL Dark Studio Shaders & Wireframe Grid
+    let progBg, progGrid, progTex, atlasTex, bgVbo, gridVbo;
     function initGl() {
       if (!gl) return;
-      const vsTex = `attribute vec3 aPos; attribute vec2 aUv; attribute vec4 aCol; uniform mat4 uMvp; uniform vec3 uCamPos; varying vec2 vUv; varying vec4 vCol; varying float vDist; void main(){ gl_Position = uMvp * vec4(aPos,1.0); vUv = aUv; vCol = aCol; vDist = distance(aPos, uCamPos); }`;
-      const fsTex = `precision mediump float; uniform sampler2D uTex; varying vec2 vUv; varying vec4 vCol; varying float vDist; void main(){ vec4 t = texture2D(uTex, vUv); if (t.a * vCol.a < 0.08) discard; vec3 lit = t.rgb * vCol.rgb; vec3 fogCol = vec3(0.76, 0.87, 1.0); float fog = smoothstep(72.0, 198.0, vDist); gl_FragColor = vec4(mix(lit, fogCol, fog), t.a * vCol.a); }`;
-      const vsBox = `attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUv; uniform mat4 uMvp; uniform mat4 uModel; uniform vec3 uCamPos; varying vec3 vNrm; varying vec2 vUv; varying float vDist; void main(){ vec4 wp = uModel * vec4(aPos,1.0); gl_Position = uMvp * vec4(aPos,1.0); vNrm = (uModel * vec4(aNrm, 0.0)).xyz; vUv = aUv; vDist = distance(wp.xyz, uCamPos); }`;
-      const fsBox = `precision mediump float; uniform vec4 uTint; uniform sampler2D uBoxTex; uniform float uUseTex; varying vec3 vNrm; varying vec2 vUv; varying float vDist; void main(){ float l = 0.68 + 0.32 * clamp(dot(normalize(vNrm), normalize(vec3(0.4,0.85,0.3))), 0.0, 1.0); vec3 base = uUseTex > 0.5 ? texture2D(uBoxTex, vUv).rgb : uTint.rgb; vec3 lit = base * l; vec3 fogCol = vec3(0.76, 0.87, 1.0); float fog = smoothstep(82.0, 210.0, vDist); gl_FragColor = vec4(mix(lit, fogCol, fog), uTint.a); }`;
-      const vsSky = `attribute vec2 aPos; varying float vY; void main(){ gl_Position = vec4(aPos, 0.999, 1.0); vY = aPos.y * 0.5 + 0.5; }`;
-      const fsSky = `precision mediump float; varying float vY; void main(){ vec3 hor = vec3(0.76, 0.87, 1.0); vec3 zen = vec3(0.42, 0.64, 0.99); float t = clamp((vY - 0.35) / 0.65, 0.0, 1.0); gl_FragColor = vec4(mix(hor, zen, pow(t, 0.72)), 1.0); }`;
+      const vsBg = `attribute vec2 aPos; varying vec2 vUv; void main(){ gl_Position = vec4(aPos, 0.999, 1.0); vUv = aPos * 0.5 + 0.5; }`;
+      const fsBg = `precision mediump float; varying vec2 vUv; void main(){ float d = distance(vUv, vec2(0.5, 0.44)); vec3 center = vec3(0.165, 0.176, 0.212); vec3 edge = vec3(0.047, 0.052, 0.072); gl_FragColor = vec4(mix(center, edge, smoothstep(0.05, 0.85, d)), 1.0); }`;
+      const vsGrid = `attribute vec3 aPos; uniform mat4 uMvp; varying vec3 vW; void main(){ gl_Position = uMvp * vec4(aPos, 1.0); vW = aPos; }`;
+      const fsGrid = `precision mediump float; uniform vec3 uCenter; varying vec3 vW; void main(){ float d = length(vW.xz - uCenter.xz); float a = (1.0 - smoothstep(14.0, 56.0, d)) * 0.34; gl_FragColor = vec4(0.62, 0.68, 0.78, max(0.0, a)); }`;
+      const vsTex = `attribute vec3 aPos; attribute vec2 aUv; attribute vec4 aCol; uniform mat4 uMvp; varying vec2 vUv; varying vec4 vCol; void main(){ gl_Position = uMvp * vec4(aPos,1.0); vUv = aUv; vCol = aCol; }`;
+      const fsTex = `precision mediump float; uniform sampler2D uTex; varying vec2 vUv; varying vec4 vCol; void main(){ vec4 t = texture2D(uTex, vUv); if (t.a * vCol.a < 0.08) discard; gl_FragColor = vec4(t.rgb * vCol.rgb, t.a * vCol.a); }`;
 
       const compile = (vs, fs) => {
         const s1 = gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(s1, vs); gl.compileShader(s1);
@@ -719,285 +732,83 @@
         const p = gl.createProgram(); gl.attachShader(p, s1); gl.attachShader(p, s2); gl.linkProgram(p);
         return p;
       };
+      progBg = compile(vsBg, fsBg);
+      progGrid = compile(vsGrid, fsGrid);
       progTex = compile(vsTex, fsTex);
-      progBox = compile(vsBox, fsBox);
-      progSky = compile(vsSky, fsSky);
 
-      const mkTex = (cvs, repeat) => {
-        const tx = gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, tx);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cvs);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
-        return tx;
-      };
-      atlasTex = mkTex(createBlockAtlasCanvas(), false);
-      grassTex = mkTex(createGrassTileCanvas(), true);
-      handTex = mkTex(createHandSkinCanvas(), false);
+      atlasTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, createBlockAtlasCanvas());
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-      const boxGeom = createColoredBoxGeom();
-      boxVbo = { pb: gl.createBuffer(), nb: gl.createBuffer(), ub: gl.createBuffer() };
-      gl.bindBuffer(gl.ARRAY_BUFFER, boxVbo.pb); gl.bufferData(gl.ARRAY_BUFFER, boxGeom.pos, gl.STATIC_DRAW);
-      gl.bindBuffer(gl.ARRAY_BUFFER, boxVbo.nb); gl.bufferData(gl.ARRAY_BUFFER, boxGeom.nrm, gl.STATIC_DRAW);
-      gl.bindBuffer(gl.ARRAY_BUFFER, boxVbo.ub); gl.bufferData(gl.ARRAY_BUFFER, boxGeom.uv, gl.STATIC_DRAW);
-
-      skyVbo = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, skyVbo);
+      bgVbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, bgVbo);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW);
 
-      groundPosBuf = gl.createBuffer();
-      groundUvBuf = gl.createBuffer();
-      groundColBuf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, groundColBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]), gl.STATIC_DRAW);
+      gridVbo = gl.createBuffer();
     }
 
-    function modelMat(tx, ty, tz, rx, ry, sx, sy, sz) {
-      const cy = Math.cos(ry), syaw = Math.sin(ry);
-      const cx = Math.cos(rx), sxp = Math.sin(rx);
-      return new Float32Array([
-        cy * sx, 0, -syaw * sx, 0,
-        syaw * sxp * sy, cx * sy, cy * sxp * sy, 0,
-        syaw * cx * sz, -sxp * sz, cy * cx * sz, 0,
-        tx, ty, tz, 1
-      ]);
-    }
-
-    function drawBoxPart(vp, eye, tx, ty, tz, rx, ry, sx, sy, sz, rgba, useHandTex) {
-      const mm = modelMat(tx, ty, tz, rx, ry, sx, sy, sz);
-      const mvp = mat4Mul(vp, mm);
-      gl.uniformMatrix4fv(gl.getUniformLocation(progBox, 'uMvp'), false, mvp);
-      gl.uniformMatrix4fv(gl.getUniformLocation(progBox, 'uModel'), false, mm);
-      gl.uniform3fv(gl.getUniformLocation(progBox, 'uCamPos'), eye);
-      gl.uniform4fv(gl.getUniformLocation(progBox, 'uTint'), rgba);
-      gl.uniform1f(gl.getUniformLocation(progBox, 'uUseTex'), useHandTex ? 1.0 : 0.0);
-      if (useHandTex) {
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, handTex);
-        gl.uniform1i(gl.getUniformLocation(progBox, 'uBoxTex'), 0);
+    function renderStudioGrid(vp, cx, cz) {
+      const gx = Math.round(cx), gz = Math.round(cz);
+      const R = 56, step = 4;
+      const verts = [];
+      for (let i = -R; i <= R; i += step) {
+        verts.push(gx + i, 0, gz - R, gx + i, 0, gz + R);
+        verts.push(gx - R, 0, gz + i, gx + R, 0, gz + i);
       }
-      gl.drawArrays(gl.TRIANGLES, 0, 36);
-    }
-
-    function renderInfiniteGrass(vp, eye, px, pz) {
-      const cx = Math.floor(px), cz = Math.floor(pz);
-      const R = 220;
-      const x0 = cx - R, x1 = cx + R, z0 = cz - R, z1 = cz + R;
-      gl.useProgram(progTex);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, grassTex);
-      gl.uniform1i(gl.getUniformLocation(progTex, 'uTex'), 0);
-      gl.uniformMatrix4fv(gl.getUniformLocation(progTex, 'uMvp'), false, vp);
-      gl.uniform3fv(gl.getUniformLocation(progTex, 'uCamPos'), eye);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, groundPosBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x0, 0, z1, x1, 0, z1, x1, 0, z0, x0, 0, z1, x1, 0, z0, x0, 0, z0]), gl.DYNAMIC_DRAW);
-      const ap = gl.getAttribLocation(progTex, 'aPos');
+      gl.useProgram(progGrid);
+      gl.uniformMatrix4fv(gl.getUniformLocation(progGrid, 'uMvp'), false, vp);
+      gl.uniform3fv(gl.getUniformLocation(progGrid, 'uCenter'), [cx, 0, cz]);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gridVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.DYNAMIC_DRAW);
+      const ap = gl.getAttribLocation(progGrid, 'aPos');
       gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, 0, 0);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, groundUvBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x0, z1, x1, z1, x1, z0, x0, z1, x1, z0, x0, z0]), gl.DYNAMIC_DRAW);
-      const au = gl.getAttribLocation(progTex, 'aUv');
-      gl.enableVertexAttribArray(au); gl.vertexAttribPointer(au, 2, gl.FLOAT, false, 0, 0);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, groundColBuf);
-      const ac = gl.getAttribLocation(progTex, 'aCol');
-      gl.enableVertexAttribArray(ac); gl.vertexAttribPointer(ac, 4, gl.FLOAT, false, 0, 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.drawArrays(gl.LINES, 0, verts.length / 3);
     }
 
-    function renderRobotAndClouds(vp, eye, nowSec) {
-      gl.useProgram(progBox);
-      const ap = gl.getAttribLocation(progBox, 'aPos');
-      const an = gl.getAttribLocation(progBox, 'aNrm');
-      const au = gl.getAttribLocation(progBox, 'aUv');
-      gl.bindBuffer(gl.ARRAY_BUFFER, boxVbo.pb); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, boxVbo.nb); gl.enableVertexAttribArray(an); gl.vertexAttribPointer(an, 3, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, boxVbo.ub); gl.enableVertexAttribArray(au); gl.vertexAttribPointer(au, 2, gl.FLOAT, false, 0, 0);
-
-      // Builder Robot (standing grounded on grass at y=0, expressive moods)
-      const rb = state.robot;
-      const mood = rb.mood;
-      let hopY = 0;
-      let bodyY = rb.y;
-      let legL = 0, legR = 0, armL = 0, armR = 0, headPitch = 0;
-      if (state.building) {
-        armR = -0.98 + Math.sin(rb.phase * 1.4) * 0.16;
-        armL = Math.sin(rb.phase) * 0.25;
-        legL = Math.sin(rb.phase) * 0.34;
-        legR = -legL;
-        hopY = Math.abs(Math.sin(nowSec * 3.2)) * 0.06;
-      } else if (mood === 'excited') {
-        hopY = Math.abs(Math.sin(nowSec * 9.5)) * 0.52;
-        armL = -2.35 + Math.sin(nowSec * 12) * 0.35;
-        armR = -2.35 - Math.sin(nowSec * 12) * 0.35;
-        legL = Math.sin(nowSec * 9.5) * 0.35;
-        legR = -legL;
-      } else if (mood === 'dance') {
-        hopY = Math.abs(Math.sin(nowSec * 6.5)) * 0.26;
-        armL = -1.6 + Math.sin(nowSec * 6.5) * 0.7;
-        armR = -1.6 - Math.sin(nowSec * 6.5) * 0.7;
-        legL = Math.sin(nowSec * 6.5) * 0.42;
-        legR = -legL;
-      } else if (mood === 'sit') {
-        bodyY = 0.0;
-        hopY = -0.46;
-        legL = -1.42 + Math.sin(nowSec * 2.2) * 0.08;
-        legR = -1.42 - Math.sin(nowSec * 2.2) * 0.08;
-        armL = 0.18; armR = 0.18;
-      } else if (mood === 'sleep') {
-        bodyY = 0.0;
-        hopY = -0.52 + Math.sin(nowSec * 1.5) * 0.03;
-        legL = -1.48; legR = -1.48;
-        armL = -0.45; armR = -0.45;
-        headPitch = 0.48 + Math.sin(nowSec * 1.5) * 0.05;
-      } else {
-        hopY = Math.sin(nowSec * 2.1) * 0.03;
-      }
-
-      // Soft dark ground contact shadow under robot on grass
-      drawBoxPart(vp, eye, rb.x, 0.015, rb.z, 0, rb.yaw, 1.05, 0.02, 0.85, [0.06, 0.11, 0.05, 0.36], false);
-
-      const ry = Math.max(0, bodyY + hopY);
-      const sitDrop = mood === 'sit' || mood === 'sleep';
-      const hipY = sitDrop ? 0.22 : ry + 0.38;
-      // Legs + lighter boot trim (Image 1 silhouette)
-      drawBoxPart(vp, eye, rb.x - Math.cos(rb.yaw) * 0.16, hipY, rb.z + Math.sin(rb.yaw) * 0.16, legL, rb.yaw, 0.28, 0.76, 0.28, [0.23, 0.28, 0.36, 1], false);
-      drawBoxPart(vp, eye, rb.x + Math.cos(rb.yaw) * 0.16, hipY, rb.z - Math.sin(rb.yaw) * 0.16, legR, rb.yaw, 0.28, 0.76, 0.28, [0.23, 0.28, 0.36, 1], false);
-      // Yellow torso + black backpack straps
-      drawBoxPart(vp, eye, rb.x, ry + 1.15, rb.z, 0, rb.yaw, 0.58, 0.76, 0.32, [0.92, 0.78, 0.22, 1], false);
-      drawBoxPart(vp, eye, rb.x - Math.cos(rb.yaw) * 0.19, ry + 1.16, rb.z + Math.sin(rb.yaw) * 0.19, 0, rb.yaw, 0.08, 0.78, 0.36, [0.10, 0.12, 0.15, 1], false);
-      drawBoxPart(vp, eye, rb.x + Math.cos(rb.yaw) * 0.19, ry + 1.16, rb.z - Math.sin(rb.yaw) * 0.19, 0, rb.yaw, 0.08, 0.78, 0.36, [0.10, 0.12, 0.15, 1], false);
-      // Charcoal arms
-      drawBoxPart(vp, eye, rb.x - Math.cos(rb.yaw) * 0.42, ry + 1.16, rb.z + Math.sin(rb.yaw) * 0.42, armL, rb.yaw, 0.24, 0.70, 0.24, [0.18, 0.21, 0.27, 1], false);
-      drawBoxPart(vp, eye, rb.x + Math.cos(rb.yaw) * 0.42, ry + 1.18, rb.z - Math.sin(rb.yaw) * 0.42, armR, rb.yaw, 0.24, 0.70, 0.24, [0.18, 0.21, 0.27, 1], false);
-      // Silver head + black visor strap + red welding face-shield + glowing yellow eye slit
-      drawBoxPart(vp, eye, rb.x, ry + 1.78, rb.z, headPitch, rb.yaw, 0.54, 0.50, 0.50, [0.78, 0.81, 0.86, 1], false);
-      drawBoxPart(vp, eye, rb.x, ry + 1.94, rb.z, headPitch, rb.yaw, 0.56, 0.10, 0.54, [0.10, 0.12, 0.16, 1], false);
-      drawBoxPart(vp, eye, rb.x + Math.sin(rb.yaw) * 0.26, ry + 1.76, rb.z + Math.cos(rb.yaw) * 0.26, headPitch, rb.yaw, 0.56, 0.28, 0.10, [0.82, 0.16, 0.16, 1], false);
-      drawBoxPart(vp, eye, rb.x + Math.sin(rb.yaw) * 0.31, ry + 1.76, rb.z + Math.cos(rb.yaw) * 0.31, headPitch, rb.yaw, 0.30, 0.08, 0.04, [0.98, 0.90, 0.25, 1], false);
-
-      // Blocky pickaxe / welding tool in right hand + cyan welding laser while actively building
-      const gx = rb.x + Math.cos(rb.yaw) * 0.42 + Math.sin(rb.yaw) * 0.44;
-      const gy = ry + 1.24;
-      const gz = rb.z - Math.sin(rb.yaw) * 0.42 + Math.cos(rb.yaw) * 0.44;
-      drawBoxPart(vp, eye, gx, gy, gz, -0.35, rb.yaw, 0.09, 0.09, 0.56, [0.46, 0.30, 0.16, 1], false);
-      drawBoxPart(vp, eye, gx + Math.sin(rb.yaw) * 0.24, gy + 0.08, gz + Math.cos(rb.yaw) * 0.24, -0.35, rb.yaw, 0.44, 0.11, 0.11, [0.76, 0.80, 0.86, 1], false);
-      if (state.building && rb.target) {
-        const dx = rb.target[0] - gx, dy = rb.target[1] - gy, dz = rb.target[2] - gz;
-        const dist = Math.hypot(dx, dy, dz);
-        if (dist > 0.2) {
-          const lyaw = Math.atan2(dx, dz);
-          const lpitch = -Math.atan2(dy, Math.hypot(dx, dz));
-          drawBoxPart(vp, eye, gx + dx * 0.5, gy + dy * 0.5, gz + dz * 0.5, lpitch, lyaw, 0.08, 0.08, dist, [0.42, 0.92, 1.0, 0.88], false);
-        }
-      }
-
-      // Volumetric blocky white clouds drifting gently overhead
-      const baseGridX = Math.floor(state.player.x / 120) * 120;
-      for (let c = 0; c < CLOUD_LAYOUT.length; c++) {
-        const [cx0, cy0, cz0, cw, ch, cd] = CLOUD_LAYOUT[c];
-        const cx = baseGridX + (((cx0 + nowSec * 0.55 + 60) % 120 + 120) % 120) - 60;
-        drawBoxPart(vp, eye, cx, cy0, state.player.z + cz0, 0, 0, cw, ch, cd, [0.98, 0.99, 1.0, 0.96], false);
-      }
+    function frameBuildBounds(vox, yShift) {
+      if (!vox || !vox.data || !vox.data.length) return;
+      const cx = (vox.minX + vox.maxX) * 0.5;
+      const cz = (vox.minZ + vox.maxZ) * 0.5;
+      const h = Math.max(4, (vox.maxY - vox.minY) + 1);
+      const span = Math.max(h, vox.maxX - vox.minX + 1, vox.maxZ - vox.minZ + 1);
+      state.cam.targetCx = cx;
+      state.cam.targetCz = cz;
+      state.cam.targetCy = Math.max(2, (vox.minY + yShift + h * 0.44));
+      state.cam.targetDist = Math.max(18, Math.min(185, span * 1.48));
+      state.cam.targetYaw = 0.68;
+      state.cam.targetPitch = 0.28;
     }
 
-    // First-person animated 3D pixel-art right hand matching both mockups cleanly
-    function drawFirstPersonHand(cssW, cssH, nowSec) {
-      gl.clear(gl.DEPTH_BUFFER_BIT);
-      gl.useProgram(progBox);
-      const ap = gl.getAttribLocation(progBox, 'aPos');
-      const an = gl.getAttribLocation(progBox, 'aNrm');
-      const au = gl.getAttribLocation(progBox, 'aUv');
-      gl.bindBuffer(gl.ARRAY_BUFFER, boxVbo.pb); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, boxVbo.nb); gl.enableVertexAttribArray(an); gl.vertexAttribPointer(an, 3, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, boxVbo.ub); gl.enableVertexAttribArray(au); gl.vertexAttribPointer(au, 2, gl.FLOAT, false, 0, 0);
-
-      const pl = state.player;
-      const swayX = Math.sin(pl.walkPhase) * 0.065 * pl.speed;
-      const swayY = Math.abs(Math.cos(pl.walkPhase)) * 0.055 * pl.speed + Math.sin(nowSec * 2.0) * 0.008;
-      const swingDip = pl.handSwing > 0 ? Math.sin(pl.handSwing * Math.PI) * 0.24 : 0;
-      const proj = mat4Perspective(Math.PI / 3.0, cssW / cssH, 0.05, 10);
-      const eyeOrigin = [0, 0, 0];
-      drawBoxPart(
-        proj, eyeOrigin,
-        0.58 + swayX - swingDip * 0.25,
-        -0.50 - swayY - swingDip * 0.18,
-        -0.86 - swingDip * 0.12,
-        0.72 + swingDip * 0.9,
-        -0.55 - swayX * 1.4,
-        0.24, 0.68, 0.24,
-        [1, 1, 1, 1],
-        true
-      );
+    function stopGenTimer(finalPct) {
+      if (state.genTimerId) { clearInterval(state.genTimerId); state.genTimerId = null; }
+      if (typeof finalPct === 'number') {
+        state.genPct = finalPct;
+        qs('mcws-gen-fill').style.width = finalPct + '%';
+        qs('mcws-gen-label').textContent = `3D Studio Ready · ${finalPct}% complete`;
+      }
+      setTimeout(() => { if (!state.generating && !state.building) qs('mcws-gen-bar').classList.remove('active'); }, 1500);
     }
 
-    function projectRobotUi(vp, cssW, cssH) {
-      const rb = state.robot;
-      const headH = (rb.mood === 'sit' || rb.mood === 'sleep') ? 1.85 : 2.45;
-      const p = [rb.x, rb.y + headH, rb.z, 1.0];
-      const cx = vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12];
-      const cy = vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13];
-      const cw = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15];
-      const pill = qs('mcws-robot-pill');
-      const card = qs('mcws-robot-card');
-      if (cw <= 0.1) { pill.style.display = 'none'; return; }
-      const sx = Math.max(84, Math.min(cssW - 84, ((cx / cw) * 0.5 + 0.5) * cssW));
-      const sy = Math.max(66, Math.min(cssH - 140, (0.5 - (cy / cw) * 0.5) * cssH));
-      pill.style.display = state.robotCardPinned ? 'none' : 'inline-flex';
-      pill.style.left = sx + 'px';
-      pill.style.top = sy + 'px';
-      card.style.left = Math.max(150, Math.min(cssW - 150, sx)) + 'px';
-      card.style.top = Math.max(195, sy) + 'px';
+    function startGenTimer() {
+      if (state.genTimerId) clearInterval(state.genTimerId);
+      state.genStartedAt = Date.now();
+      state.genPct = 10;
+      qs('mcws-gen-bar').classList.add('active');
+      qs('mcws-gen-fill').style.width = '10%';
+      qs('mcws-gen-secs').textContent = '0s';
+      qs('mcws-gen-label').textContent = 'Generating 3D Minecraft blocks… 10%';
+      state.genTimerId = setInterval(() => {
+        const s = Math.max(0, Math.floor((Date.now() - state.genStartedAt) / 1000));
+        qs('mcws-gen-secs').textContent = s + 's';
+      }, 500);
     }
 
-    function updateRobotBehavior(nowSec) {
-      const rb = state.robot;
-      if (state.building || state.generating) return;
-      const label = qs('mcws-robot-pill-label');
-      if (rb.mood === 'excited') {
-        const dx = state.player.x - rb.x, dz = state.player.z - rb.z;
-        const dist = Math.hypot(dx, dz);
-        if (dist > 5.0) {
-          rb.x += (dx / dist) * 0.08;
-          rb.z += (dz / dist) * 0.08;
-        }
-        rb.yaw = Math.atan2(dx, dz);
-        label.textContent = 'Welcome back! Missed you!';
-        if (nowSec > rb.moodUntil) {
-          rb.mood = state.history.length ? 'dance' : 'idle';
-          rb.cycleStartedAt = nowSec;
-        }
-        return;
-      }
-      if (!state.history.length) {
-        rb.mood = 'idle';
-        rb.yaw = Math.atan2(state.player.x - rb.x, state.player.z - rb.z);
-        label.textContent = 'Ready';
-        return;
-      }
-      const elapsed = nowSec - (rb.cycleStartedAt || nowSec);
-      if (elapsed < 10) {
-        rb.mood = 'dance';
-        label.textContent = 'Celebrating!';
-        rb.yaw = Math.atan2(state.player.x - rb.x, state.player.z - rb.z);
-      } else if (elapsed < 22) {
-        rb.mood = 'sit';
-        label.textContent = 'Chilling';
-        rb.yaw = Math.atan2(state.player.x - rb.x, state.player.z - rb.z);
-      } else if (elapsed < 38) {
-        rb.mood = 'sleep';
-        label.textContent = 'Napping zZz';
-      } else {
-        rb.cycleStartedAt = nowSec;
-      }
-    }
-
-    function stepFrame(ts) {
+    function stepFrame() {
       if (!state.running) return;
-      const nowSec = ts * 0.001;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const cssW = Math.max(320, canvas.clientWidth || 960);
       const cssH = Math.max(240, canvas.clientHeight || 560);
@@ -1006,113 +817,60 @@
         canvas.height = cssH * dpr;
       }
 
-      // First-Person WASD + Jump + Fly + Grass Footstep Audio
-      const pl = state.player;
-      let mx = 0, mz = 0;
-      if (state.keys.w) { mx -= Math.sin(pl.camYaw); mz -= Math.cos(pl.camYaw); }
-      if (state.keys.s) { mx += Math.sin(pl.camYaw); mz += Math.cos(pl.camYaw); }
-      if (state.keys.a) { mx -= Math.cos(pl.camYaw); mz += Math.sin(pl.camYaw); }
-      if (state.keys.d) { mx += Math.cos(pl.camYaw); mz -= Math.sin(pl.camYaw); }
-      const mLen = Math.hypot(mx, mz);
-      if (mLen > 0.01) {
-        mx /= mLen; mz /= mLen;
-        const speedPerFrame = 0.16;
-        const nx = pl.x + mx * speedPerFrame;
-        const nz = pl.z + mz * speedPerFrame;
-        if (!state.solidSet.has(`${Math.floor(nx)},${Math.floor(pl.y + 0.5)},${Math.floor(pl.z)}`)) pl.x = nx;
-        if (!state.solidSet.has(`${Math.floor(pl.x)},${Math.floor(pl.y + 0.5)},${Math.floor(nz)}`)) pl.z = nz;
-        pl.walkPhase += 0.25;
-        pl.speed = Math.min(1, pl.speed + 0.22);
-        const stepIdx = Math.floor(pl.walkPhase / Math.PI);
-        if (pl.onGround && pl.y <= 0.08 && stepIdx !== pl.lastStepIdx) {
-          pl.lastStepIdx = stepIdx;
-          playGrassStepSound();
-        }
-      } else {
-        pl.speed *= 0.72;
-        if (pl.speed < 0.02) pl.speed = 0;
-      }
-      if (pl.handSwing > 0) pl.handSwing = Math.max(0, pl.handSwing - 0.08);
+      // Smooth turntable camera interpolation
+      const c = state.cam;
+      c.yaw += (c.targetYaw - c.yaw) * 0.2;
+      c.pitch += (c.targetPitch - c.pitch) * 0.2;
+      c.dist += (c.targetDist - c.dist) * 0.2;
+      c.cx += (c.targetCx - c.cx) * 0.2;
+      c.cy += (c.targetCy - c.cy) * 0.2;
+      c.cz += (c.targetCz - c.cz) * 0.2;
 
-      if (state.keys.e) { pl.y += 0.18; pl.vy = 0; pl.onGround = false; }
-      else if (state.keys.q) { pl.y = Math.max(0.0, pl.y - 0.18); pl.vy = 0; if (pl.y <= 0.01) pl.onGround = true; }
-      else {
-        if (state.keys[' '] && pl.onGround) { pl.vy = 0.24; pl.onGround = false; }
-        pl.vy -= 0.014;
-        pl.y += pl.vy;
-        const standing = state.solidSet.has(`${Math.floor(pl.x)},${Math.floor(pl.y - 0.05)},${Math.floor(pl.z)}`);
-        if (standing && pl.vy <= 0) {
-          pl.y = Math.floor(pl.y - 0.05) + 1.0;
-          pl.vy = 0;
-          pl.onGround = true;
-        } else if (pl.y <= 0.0) {
-          pl.y = 0.0;
-          pl.vy = 0;
-          pl.onGround = true;
-        }
-      }
-
-      // Robot construction reveal & idle mood transitions
-      const rb = state.robot;
+      // Animate voxel placement bottom-up inside studio when a new build arrives
       if (state.voxels && state.revealed < state.voxels.data.length) {
         state.building = true;
-        const batch = Math.max(18, Math.ceil(state.voxels.data.length / 65));
+        const batch = Math.max(24, Math.ceil(state.voxels.data.length / 55));
         state.revealed = Math.min(state.voxels.data.length, state.revealed + batch);
         state.voxelBuffers = buildFaceCulledBuffers(gl, state.voxels, state.revealed, state.yShift);
-        if (state.voxelBuffers && state.voxelBuffers.latestTarget) rb.target = state.voxelBuffers.latestTarget;
-        const pct = Math.round((state.revealed / Math.max(1, state.voxels.data.length)) * 100);
-        qs('mcws-robot-pill-label').textContent = 'Building ' + pct + '%';
-        qs('mcws-robot-pill-fill').style.width = pct + '%';
-        qs('mcws-robot-card-fill').style.width = pct + '%';
-        rb.phase += 0.18;
-        const bx = state.voxels.minX - 4;
-        const bz = (state.voxels.minZ + state.voxels.maxZ) * 0.5;
-        rb.x += (bx - rb.x) * 0.04;
-        rb.z += (bz - rb.z) * 0.04;
-        rb.y = 0.0;
-        rb.yaw = Math.atan2(rb.target[0] - rb.x, rb.target[2] - rb.z);
+        const buildPct = Math.min(99, 65 + Math.round((state.revealed / Math.max(1, state.voxels.data.length)) * 34));
+        qs('mcws-gen-fill').style.width = buildPct + '%';
+        qs('mcws-gen-label').textContent = `Placing ${state.revealed.toLocaleString()} / ${state.voxels.data.length.toLocaleString()} Minecraft blocks… ${buildPct}%`;
         if (state.revealed >= state.voxels.data.length) {
           state.building = false;
-          rb.mood = 'dance';
-          rb.cycleStartedAt = nowSec;
           state.steps.forEach((s) => { s.status = 'done'; });
           renderStepsPanel();
           refreshBrand();
+          stopGenTimer(100);
         }
-      } else {
-        rb.phase += 0.03;
-        updateRobotBehavior(nowSec);
       }
 
-      // Render 3D First-Person World
+      // Render Dark 3D Studio Scene
       if (gl) {
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-        // 1. Sky Vertical Gradient Pass
         gl.disable(gl.DEPTH_TEST);
         gl.depthMask(false);
-        gl.useProgram(progSky);
-        gl.bindBuffer(gl.ARRAY_BUFFER, skyVbo);
-        const sp = gl.getAttribLocation(progSky, 'aPos');
-        gl.enableVertexAttribArray(sp); gl.vertexAttribPointer(sp, 2, gl.FLOAT, false, 0, 0);
+        gl.useProgram(progBg);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bgVbo);
+        const bp = gl.getAttribLocation(progBg, 'aPos');
+        gl.enableVertexAttribArray(bp); gl.vertexAttribPointer(bp, 2, gl.FLOAT, false, 0, 0);
         gl.drawArrays(gl.TRIANGLES, 0, 6);
         gl.depthMask(true);
         gl.enable(gl.DEPTH_TEST);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-        // 2. First-Person View Matrix strictly at eye level
-        const bobY = pl.onGround ? Math.sin(pl.walkPhase * 2) * 0.035 * pl.speed : 0;
-        const eye = [pl.x, pl.y + 1.62 + bobY, pl.z];
-        const target = [
-          eye[0] - Math.sin(pl.camYaw) * Math.cos(pl.pitch),
-          eye[1] + Math.sin(pl.pitch),
-          eye[2] - Math.cos(pl.camYaw) * Math.cos(pl.pitch)
+        const eye = [
+          c.cx + Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist,
+          Math.max(1.2, c.cy + Math.sin(c.pitch) * c.dist),
+          c.cz + Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist
         ];
-        const proj = mat4Perspective((pl.fov * Math.PI) / 180, cssW / cssH, 0.12, 260);
-        const view = mat4LookAt(eye, target, [0, 1, 0]);
+        const proj = mat4Perspective((48 * Math.PI) / 180, cssW / cssH, 0.25, 420);
+        const view = mat4LookAt(eye, [c.cx, c.cy, c.cz], [0, 1, 0]);
         const vp = mat4Mul(proj, view);
+
+        renderStudioGrid(vp, c.cx, c.cz);
 
         const drawTexChunk = (buf) => {
           if (!buf || !buf.count) return;
@@ -1121,7 +879,6 @@
           gl.bindTexture(gl.TEXTURE_2D, atlasTex);
           gl.uniform1i(gl.getUniformLocation(progTex, 'uTex'), 0);
           gl.uniformMatrix4fv(gl.getUniformLocation(progTex, 'uMvp'), false, vp);
-          gl.uniform3fv(gl.getUniformLocation(progTex, 'uCamPos'), eye);
           const ap = gl.getAttribLocation(progTex, 'aPos');
           const au = gl.getAttribLocation(progTex, 'aUv');
           const ac = gl.getAttribLocation(progTex, 'aCol');
@@ -1131,19 +888,31 @@
           gl.drawArrays(gl.TRIANGLES, 0, buf.count);
         };
 
-        renderInfiniteGrass(vp, eye, pl.x, pl.z);
-        if (state.voxelBuffers) drawTexChunk(state.voxelBuffers.opaque);
-        renderRobotAndClouds(vp, eye, nowSec);
-        if (state.voxelBuffers && state.voxelBuffers.trans) {
-          gl.depthMask(false);
-          drawTexChunk(state.voxelBuffers.trans);
-          gl.depthMask(true);
+        if (state.voxelBuffers) {
+          drawTexChunk(state.voxelBuffers.opaque);
+          if (state.voxelBuffers.trans) {
+            gl.depthMask(false);
+            drawTexChunk(state.voxelBuffers.trans);
+            gl.depthMask(true);
+          }
         }
-        drawFirstPersonHand(cssW, cssH, nowSec);
-        projectRobotUi(vp, cssW, cssH);
       }
 
       state.rafId = requestAnimationFrame(stepFrame);
+    }
+
+    function exportSnapshot() {
+      return {
+        commands: state.commands.slice(0, 6000),
+        summary: state.summary || '',
+        steps: state.steps.map((s) => ({ phase: s.phase, title: s.title, status: s.status })),
+        research: state.research ? {
+          query: state.research.query || '',
+          sources: (state.research.sources || []).slice(0, 6),
+          photoPreviews: (state.research.photoPreviews || []).slice(0, 4)
+        } : null,
+        history: state.history.slice(-10)
+      };
     }
 
     async function runPreview(customPrompt, feedbackText) {
@@ -1156,21 +925,19 @@
       renderWsAttachments();
 
       state.generating = true;
+      state.summary = '';
       state.research = null;
       state.steps = [
         { phase: 'researching', title: 'Search web, tutorials & reference photos', status: 'running' },
-        { phase: 'generating', title: 'Design 3D blueprint & structure', status: 'pending' },
-        { phase: 'building', title: 'Build blocks in 3D Workspace', status: 'pending' },
-        { phase: 'done', title: 'Verify build & ready to Export', status: 'pending' }
+        { phase: 'generating', title: 'Design 3D blueprint & block palette', status: 'pending' },
+        { phase: 'building', title: 'Build blocks on 3D Studio grid', status: 'pending' },
+        { phase: 'done', title: 'Summarize build & ready to Export', status: 'pending' }
       ];
       renderStepsPanel();
       triggerPanelTraceOpen(true);
+      startGenTimer();
 
-      qs('mcws-load-bar').classList.add('active');
-      qs('mcws-load-bar-fill').style.width = '24%';
       qs('mcws-send-btn').disabled = true;
-      qs('mcws-robot-pill-label').textContent = 'Thinking…';
-      qs('mcws-robot-pill-fill').style.width = '24%';
       qs('mcws-robot-card-desc').textContent = 'Researching reference guides & photos for "' + prompt.slice(0, 68) + '"…';
       qs('mcws-question-chip').style.display = 'none';
       qs('mcws-question-pop').classList.remove('open');
@@ -1189,58 +956,42 @@
         });
         if (!res || !res.ok) throw new Error((res && res.error) || 'Preview generation failed.');
         state.commands = Array.isArray(res.commands) ? res.commands : [];
-        state.voxels = res.voxels || { data: [], palette: [] };
+        state.voxels = res.voxels || commandsToVoxelsLocal(state.commands, 36000);
         state.yShift = (state.voxels && typeof state.voxels.minY === 'number' && state.voxels.minY < 0) ? -state.voxels.minY : 0;
         if (res.research) state.research = res.research;
+        state.summary = res.summary || `Built ${state.voxels.data.length.toLocaleString()} blocks (${state.commands.length} commands) in 3D Studio.`;
         state.revealed = 0;
-        state.solidSet = new Set();
-        (state.voxels.data || []).forEach(([x, y, z]) => state.solidSet.add(`${x},${y + state.yShift},${z}`));
+        frameBuildBounds(state.voxels, state.yShift);
         state.history.push({ prompt, model: res.model || getModel(), count: state.commands.length });
         state.steps.forEach((s, i) => { s.status = i < 2 ? 'done' : (i === 2 ? 'running' : 'pending'); });
         renderStepsPanel();
-
-        // Face the new structure cleanly from ground level
-        if (state.voxels && state.voxels.data && state.voxels.data.length) {
-          const cx = (state.voxels.minX + state.voxels.maxX) * 0.5;
-          const cz = (state.voxels.minZ + state.voxels.maxZ) * 0.5;
-          state.player.x = cx;
-          state.player.z = Math.min(state.voxels.minZ - 14, cz - 22);
-          state.player.y = 0.0;
-          state.player.camYaw = Math.PI;
-          state.player.pitch = 0.22;
-        }
-
         qs('mcws-regen-btn').style.display = 'inline-flex';
-        qs('mcws-load-bar-fill').style.width = '100%';
-        qs('mcws-robot-card-desc').textContent = `Building ${state.voxels.data.length} blocks (${state.commands.length} cmds) in 3D Workspace. Walk with WASD + Space, then click Export!`;
+        qs('mcws-robot-card-desc').textContent = state.summary;
         if (res.question && res.question.text) {
           state.pendingQuestion = { prompt, question: res.question };
           qs('mcws-question-text').textContent = res.question.text;
           qs('mcws-question-chip').style.display = 'inline-flex';
         }
         if (syncUsageRing && res.usage) syncUsageRing(res.model, res.passes || 1);
+        if (typeof onSaveHistory === 'function') {
+          onSaveHistory(prompt, exportSnapshot());
+        }
       } catch (err) {
         showToast((err && err.message) || 'Workspace build failed', 'error');
-        qs('mcws-robot-pill-label').textContent = 'Error';
         qs('mcws-robot-card-desc').textContent = (err && err.message) || 'Could not generate build.';
         state.steps.forEach((s) => { if (s.status === 'running') s.status = 'failed'; });
         renderStepsPanel();
+        stopGenTimer(0);
       } finally {
         state.generating = false;
         qs('mcws-send-btn').disabled = false;
         refreshBrand();
-        setTimeout(() => { qs('mcws-load-bar').classList.remove('active'); }, 450);
       }
     }
 
     qs('mcws-close-btn').addEventListener('click', () => { state.running = false; cancelAnimationFrame(state.rafId); onClose(); });
     qs('mcws-chat-mode-btn').addEventListener('click', () => { state.running = false; cancelAnimationFrame(state.rafId); onSwitchChat(); });
     qs('mcws-model-btn').addEventListener('click', (e) => { e.stopPropagation(); openModelsPopover(e); });
-    qs('mcws-sound-btn').addEventListener('click', () => {
-      const next = localStorage.getItem('brief.mc.tallyMuted') !== '1';
-      try { localStorage.setItem('brief.mc.tallyMuted', next ? '1' : '0'); } catch (_) {}
-      refreshBrand();
-    });
     qs('mcws-photo-btn').addEventListener('click', async () => {
       const files = await pickFiles().catch(() => []);
       if (Array.isArray(files) && files.length) {
@@ -1283,22 +1034,21 @@
       });
     });
 
-    const showRobotCard = () => { state.robotCardPinned = true; qs('mcws-robot-card').classList.add('open'); };
-    qs('mcws-robot-pill').addEventListener('click', showRobotCard);
-    qs('mcws-robot-pill').addEventListener('mouseenter', showRobotCard);
-    qs('mcws-robot-close-btn').addEventListener('click', () => { state.robotCardPinned = false; qs('mcws-robot-card').classList.remove('open'); });
-    qs('mcws-ask-robot-btn').addEventListener('click', () => { qs('mcws-prompt-input').focus(); });
+    qs('mcws-feedback-open-btn').addEventListener('click', () => qs('mcws-robot-card').classList.toggle('open'));
+    qs('mcws-robot-close-btn').addEventListener('click', () => qs('mcws-robot-card').classList.remove('open'));
+    qs('mcws-ask-robot-btn').addEventListener('click', () => { qs('mcws-robot-card').classList.remove('open'); qs('mcws-prompt-input').focus(); });
     qs('mcws-feedback-toggle-btn').addEventListener('click', () => { qs('mcws-feedback-row').classList.toggle('open'); qs('mcws-feedback-input').focus(); });
     qs('mcws-feedback-send-btn').addEventListener('click', () => {
       const fb = qs('mcws-feedback-input').value.trim();
       if (!fb) return;
       qs('mcws-feedback-input').value = '';
+      qs('mcws-robot-card').classList.remove('open');
       const last = state.history[state.history.length - 1];
       runPreview(last ? last.prompt : fb, fb);
     });
 
     qs('mcws-export-btn').addEventListener('click', async () => {
-      if (!state.commands.length) { showToast('Build something in Workspace first before exporting!', 'warn'); return; }
+      if (!state.commands.length) { showToast('Build something in 3D Studio first before exporting!', 'warn'); return; }
       if (!mcApi || !mcApi.exportBuild) return;
       qs('mcws-composer-card').style.display = 'none';
       const eb = qs('mcws-export-bar');
@@ -1312,8 +1062,7 @@
         qs('mcws-export-pct').textContent = '100%';
         qs('mcws-export-fill').style.width = '100%';
         qs('mcws-export-label').textContent = `Exported all ${res.executed} blocks into Minecraft!`;
-        qs('mcws-robot-card-desc').textContent = `Exported all ${res.executed} blocks cleanly into Minecraft!`;
-        qs('mcws-robot-pill-label').textContent = 'Exported!';
+        qs('mcws-robot-card-desc').textContent = `Exported all ${res.executed} blocks identically into Minecraft!`;
         showToast(`Successfully added all ${res.executed} blocks into Minecraft!`, 'ok');
       } catch (err) {
         showToast((err && err.message) || 'Export failed', 'error');
@@ -1323,64 +1072,45 @@
       }
     });
 
-    // First-person Drag Look + Hand Swing + Wheel Zoom + WASD
-    let looking = false, moved = false, lx = 0, ly = 0;
+    // Mouse-only Turntable Controls: Left-Drag Orbit | Right-Drag (or Shift) Pan | Scroll Forward Closer / Backward Farther
+    let dragMode = '', lx = 0, ly = 0;
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('pointerdown', (e) => {
-      looking = true; moved = false; lx = e.clientX; ly = e.clientY;
+      dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+      lx = e.clientX; ly = e.clientY;
       canvas.setPointerCapture(e.pointerId);
     });
     canvas.addEventListener('pointermove', (e) => {
-      if (!looking) return;
+      if (!dragMode) return;
       const dx = e.clientX - lx, dy = e.clientY - ly;
-      if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
-      state.player.camYaw -= dx * 0.0055;
-      state.player.pitch = Math.max(-1.42, Math.min(1.42, state.player.pitch - dy * 0.0055));
       lx = e.clientX; ly = e.clientY;
+      if (dragMode === 'orbit') {
+        state.cam.targetYaw -= dx * 0.0075;
+        state.cam.targetPitch = Math.max(0.05, Math.min(1.42, state.cam.targetPitch + dy * 0.0065));
+      } else {
+        const scale = Math.max(0.04, state.cam.targetDist * 0.0022);
+        state.cam.targetCy = Math.max(1, Math.min(120, state.cam.targetCy + dy * scale));
+        state.cam.targetCx -= Math.cos(state.cam.targetYaw) * dx * scale;
+        state.cam.targetCz += Math.sin(state.cam.targetYaw) * dx * scale;
+      }
     });
-    canvas.addEventListener('pointerup', () => {
-      if (!moved) state.player.handSwing = 1.0;
-      looking = false;
-    });
+    canvas.addEventListener('pointerup', () => { dragMode = ''; });
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
-      state.player.fov = Math.max(42, Math.min(84, state.player.fov + e.deltaY * 0.025));
+      // Scroll FORWARD (deltaY < 0) gets CLOSER; Scroll BACKWARD (deltaY > 0) gets FARTHER!
+      const factor = e.deltaY > 0 ? 1.12 : 0.89;
+      state.cam.targetDist = Math.max(5, Math.min(220, state.cam.targetDist * factor));
     }, { passive: false });
-
-    const onKey = (down) => (e) => {
-      if (!state.running || document.activeElement === qs('mcws-prompt-input') || document.activeElement === qs('mcws-feedback-input')) return;
-      const k = e.key.toLowerCase();
-      if (['w', 'a', 's', 'd', ' ', 'e', 'q'].includes(k)) {
-        state.keys[k] = down;
-        if (k === ' ') e.preventDefault();
-      }
-    };
-    window.addEventListener('keydown', onKey(true));
-    window.addEventListener('keyup', onKey(false));
-    hostEl.querySelectorAll('[data-key]').forEach((b) => {
-      const k = b.getAttribute('data-key');
-      b.addEventListener('pointerdown', () => { state.keys[k] = true; });
-      b.addEventListener('pointerup', () => { state.keys[k] = false; });
-      b.addEventListener('pointerleave', () => { state.keys[k] = false; });
-    });
 
     initGl();
 
     return {
       start() {
         refreshBrand();
-        const now = Date.now();
-        let lastVisit = 0;
-        try { lastVisit = Number(localStorage.getItem('brief.mc.ws.lastVisit') || 0) || 0; } catch (_) {}
-        try { localStorage.setItem('brief.mc.ws.lastVisit', String(now)); } catch (_) {}
-        if (state.history.length > 0 && lastVisit > 0 && (now - lastVisit) > 120000) {
-          state.robot.mood = 'excited';
-          state.robot.moodUntil = (performance.now() * 0.001) + 6.5;
-        }
         const ov = qs('mcws-loader-overlay');
         ov.classList.add('open');
-        qs('mcws-loader-text').textContent = 'Initializing First-Person 3D Workspace…';
-        setTimeout(() => { ov.classList.remove('open'); }, 480);
+        qs('mcws-loader-text').textContent = 'Initializing Dark 3D Studio Workspace…';
+        setTimeout(() => { ov.classList.remove('open'); }, 380);
         if (!state.running) {
           state.running = true;
           state.rafId = requestAnimationFrame(stepFrame);
@@ -1388,21 +1118,58 @@
       },
       stop() { state.running = false; cancelAnimationFrame(state.rafId); },
       refreshBrand,
+      reset() {
+        state.commands = [];
+        state.voxels = null;
+        state.voxelBuffers = null;
+        state.revealed = 0;
+        state.steps = [];
+        state.summary = '';
+        state.research = null;
+        state.history = [];
+        state.cam = { yaw: 0.72, targetYaw: 0.72, pitch: 0.36, targetPitch: 0.36, dist: 52, targetDist: 52, cx: 14, cy: 14, cz: 0, targetCx: 14, targetCy: 14, targetCz: 0 };
+        qs('mcws-regen-btn').style.display = 'none';
+        qs('mcws-steps-panel').classList.remove('open');
+        qs('mcws-history-arrow').textContent = '▲';
+        renderStepsPanel();
+      },
+      loadSnapshot(snap) {
+        if (!snap || typeof snap !== 'object') return;
+        state.commands = Array.isArray(snap.commands) ? snap.commands : [];
+        state.summary = snap.summary || '';
+        state.steps = Array.isArray(snap.steps) ? snap.steps.map((s) => Object.assign({}, s, { status: 'done' })) : [];
+        state.research = snap.research || null;
+        state.history = Array.isArray(snap.history) ? snap.history : [];
+        if (state.commands.length) {
+          state.voxels = commandsToVoxelsLocal(state.commands, 36000);
+          state.yShift = (state.voxels && typeof state.voxels.minY === 'number' && state.voxels.minY < 0) ? -state.voxels.minY : 0;
+          state.revealed = state.voxels.data.length;
+          state.voxelBuffers = gl ? buildFaceCulledBuffers(gl, state.voxels, state.revealed, state.yShift) : null;
+          frameBuildBounds(state.voxels, state.yShift);
+          qs('mcws-regen-btn').style.display = 'inline-flex';
+        }
+        renderStepsPanel();
+        if (state.summary || state.steps.length) triggerPanelTraceOpen(true);
+      },
       onProgress(p) {
         if (!p || !state.running) return;
         if (p.message) qs('mcws-robot-card-desc').textContent = p.message;
         if (p.research) state.research = p.research;
         if (p.phase === 'researching') {
-          qs('mcws-robot-pill-label').textContent = 'Searching';
-          qs('mcws-robot-pill-fill').style.width = (p.sent || 20) + '%';
-          qs('mcws-load-bar-fill').style.width = (p.sent || 20) + '%';
+          const pct = Math.max(12, Math.min(34, Number(p.sent) || 20));
+          qs('mcws-gen-fill').style.width = pct + '%';
+          qs('mcws-gen-label').textContent = `Searching web guides & photos… ${pct}%`;
           if (state.steps[0]) state.steps[0].status = 'running';
         } else if (p.phase === 'generating') {
-          qs('mcws-robot-pill-label').textContent = 'Thinking';
-          qs('mcws-robot-pill-fill').style.width = (p.sent || 55) + '%';
-          qs('mcws-load-bar-fill').style.width = (p.sent || 55) + '%';
+          const pct = Math.max(35, Math.min(68, Number(p.sent) || 48));
+          qs('mcws-gen-fill').style.width = pct + '%';
+          qs('mcws-gen-label').textContent = (p.message || 'Designing 3D Minecraft blueprint…') + ` ${pct}%`;
           if (state.steps[0]) state.steps[0].status = 'done';
           if (state.steps[1]) state.steps[1].status = 'running';
+        } else if (p.phase === 'done') {
+          if (p.message && !state.summary) state.summary = p.message;
+          state.steps.forEach((s) => { s.status = 'done'; });
+          stopGenTimer(100);
         }
         renderStepsPanel();
       }
@@ -1419,9 +1186,9 @@
           <div style="font-size:12.5px;line-height:1.5;color:#cbd5e1;">Chat normally or dictate by voice while Brief researches guides &amp; photos and streams builds straight into Java, Bedrock, or Pocket Edition.</div>
         </button>
         <button class="mc-mode-card is-workspace" id="mc-choose-ws-mode" type="button">
-          <span class="mc-mode-badge">New · Interactive 3D</span>
-          <div style="display:flex;align-items:center;gap:10px;">${robotHeadSvg(24)}<strong style="font-size:16px;">3D Minecraft Workspace</strong></div>
-          <div style="font-size:12.5px;line-height:1.5;color:#cbd5e1;">Walk in first-person across endless grass while Brief's Builder Robot constructs in 3D, inspect from every angle, and Export 1:1 to Minecraft!</div>
+          <span class="mc-mode-badge">New · Dark 3D Studio</span>
+          <div style="display:flex;align-items:center;gap:10px;">${studioCubeSvg(26)}<strong style="font-size:16px;">3D Minecraft Workspace</strong></div>
+          <div style="font-size:12.5px;line-height:1.5;color:#cbd5e1;">Generate 3D Minecraft models on a sleek dark studio turntable. Drag with your mouse, scroll closer/farther, read the full build summary, and Export 1:1!</div>
         </button>
       </div>`;
     el.querySelector('#mc-choose-chat-mode').addEventListener('click', () => onChoose('chat'));

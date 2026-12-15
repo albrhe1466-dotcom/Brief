@@ -1,7 +1,7 @@
 {
   "name": "brief",
   "productName": "Brief",
-  "version": "2.4.3",
+  "version": "2.4.4",
   "description": "Brief — Private local desktop AI agent. Runs exclusively on your computer.",
   "main": "src/main/main.js",
   "private": true,

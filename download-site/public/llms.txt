@@ -3,19 +3,22 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.4.3
-Build Number: 274
+Latest Version: 2.4.4
+Build Number: 275
 Release Date: 2026-12-15
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
-Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI, Anthropic Claude, or OpenRouter)
+Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI, Claude, or OpenRouter)
 
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.4.3 (Build 274)
-- First-Person Infinite-Grass 3D Workspace & Expressive Builder Robot: Replaces third-person view with strict first-person camera + animated pixel-art right hand + centered crosshair over seamless endless grass terrain with horizon fog and synthesized grass footsteps; adds expressive Robot moods (`dance`, `sit`, `sleep`, plus `excited` reunion greeting) and fast rectangle-trace Build Steps & Web Research panel (`#mcws-steps-panel`).
-- Landmark Guards, Reliable Copy & Brief Rename: Suppresses unrequested `redstoneElevator`/`railTransit` and last-second multi-pass walls over towers, fixes `skybridgeTower`, guarantees 3-layer Bedrock/Pocket command copy (`writeClipboard`), and renames `locally` to `Brief` with automatic userData migration.
+## Latest Release Highlights — v2.4.4 (Build 275)
+- Dark 3D Studio Turntable & Exact 80-Tile Block Colors (`assets/mc-workspace-3d.js`): Replaces controllable WASD mode with a sleek dark grid turntable (Left-Drag orbit, Scroll Forward closer / Backward farther, Right-Drag pan), expands the block atlas to 80 tiles fixing terracotta/iron/copper palettes, shows a bottom generation bar (`.mcws-gen-bar`), non-stalling Build Steps, and plain-English build summaries (`.mcws-build-summary`).
+- Full 3D Workspace History Persistence, Typo-Tolerant Search & Eiffel Grounding: Saves & restores 3D Workspace builds (`chat.mcSurface` + `chat.mcWorkspace` -> `loadSnapshot`) in Sidebar Recents & Projects, adds Levenshtein fuzzy search matching (`fuzzyTokenMatch`), and grounds `parabolicLatticeTower` in wrought-iron colors.
+
+## Previous Release — v2.4.3 (Build 274)
+- First-Person Infinite-Grass 3D Workspace, Copy Fix & Landmark Guards: Included first-person grass flatland, synthesized grass footsteps, animated Build Steps tracing, Kingdom Tower (`skybridgeTower`) & unrequested-elevator guards, 3-layer `writeClipboard`, and safe `locally` -> `Brief` rename.
 
 ## Previous Release — v2.4.2 (Build 273)
 - Interactive 3D Minecraft Workspace & Guided Setup: Adds 2-Mode Picker (Regular Builder Chat vs 3D Minecraft Workspace), playable Steve (WASD/Jump/Fly + Orbit), Laser Builder Robot with overhead progress pill & hover/click feedback card (`Ask Robot…` / `Give feedback as you wait`), 1:1 Export (`mc:export`) placing identical voxels, and Guided Setup supporting Beta 1.0–26.4 with iOS slide-out fade animations.
