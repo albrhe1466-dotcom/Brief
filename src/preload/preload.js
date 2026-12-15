@@ -112,6 +112,8 @@ contextBridge.exposeInMainWorld('locallyAPI', {
     fixBedrock: () => ipcRenderer.invoke('mc:fix-bedrock'),
     launch: (payload) => ipcRenderer.invoke('mc:launch', payload),
     pair: (payload) => ipcRenderer.invoke('mc:pair', payload),
+    preview: (payload) => ipcRenderer.invoke('mc:preview', payload),
+    exportBuild: (payload) => ipcRenderer.invoke('mc:export', payload),
     build: (payload) => ipcRenderer.invoke('mc:build', payload),
     stop: () => ipcRenderer.invoke('mc:stop'),
     onProgress: (fn) => subscribe('mc:progress', fn)

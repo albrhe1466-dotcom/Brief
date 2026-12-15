@@ -41,6 +41,7 @@ const jsFiles = [
   'src/main/tools.js',
   'src/preload/preload.js',
   'src/preload/overlay-preload.js',
+  'assets/mc-workspace-3d.js',
   'scripts/launch.js',
   'scripts/build-win.js',
   'scripts/build-linux.js',

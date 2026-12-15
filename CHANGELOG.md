@@ -2,6 +2,11 @@
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
 
+## v2.4.2 (Build 273) — 2026-12-15
+- **Interactive 3D Minecraft Workspace & 1:1 Export (`assets/mc-workspace-3d.js`):** Added Mode Picker (Regular Builder Chat vs 3D Minecraft Workspace), procedural 16x16 Minecraft texture atlas + WebGL voxel engine (`commandsToVoxels`), playable 3D Steve (`WASD` / `Space` / `E` / `Q` + orbit camera + natural walk animation), Laser Builder Robot with overhead progress pill & hover/click feedback card, `"1 question to answer"` (`Yes`/`No`/`Change of plans`), Usage Limit Ring & 1:1 Minecraft Export (`mc:export`).
+- **Guided Setup Wizard, Search & Redstone Fixes:** Added Beta `1.0`–`26.4` version selector & multi-command Bedrock/Pocket auto-pair setup with iOS slide-out fade animation; fixed `extractBuildSubject` (`this`/`that`/`for me`/`now`), strict `BAD_WEB_RESULT_RE` + Bing metadata verification, solid-wall `redstoneElevator` buttons/lamps, `skybridgeTower`, and steady `patchActiveMcStepsDom` updates.
+- **Auto-Read Clickable Blue Links in Regular Chat & Work:** Automatically fetches & reads URLs pasted by users (`fetchUserSharedLinks` + `fetchWebPageText`) and renders clickable `.user-link-pill` blue web-globe chips.
+
 ## v2.4.1 (Build 272) — 2026-12-14
 - **Bedrock & Pocket Chat Auto-Connect Fix + Multi-Site Research:** Fixes `"opens chat and leaves repeatedly"` via longer OreUI open wait, input-bar clicking & `KEYEVENTF_UNICODE` direct typing fallback; fixes conversational filler subject extraction; prioritizes non-Wikipedia guides + exterior photos (filtering archive doc scans) with brand-icon pills & lightbox thumbnails.
 - **Morphing Analog Effort Slider, Flagship Builder Models & 120+ File Logos:** Upgrades Minecraft Builder to the morphing `Light`–`Ultra` Analog Effort Slider and adds `Gemini 4 Neon`, `Claude Opus 5.5`, and `GPT-6.2 Sol` (including OpenRouter variants), while restoring photo thumbnail cards & 120+ file-type SVG chips with pop-in animations.

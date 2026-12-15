@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap">
+  <link rel="stylesheet" href="assets/mc-workspace-3d.css">
+  <script src="assets/mc-workspace-3d.js"></script>
   <style>
     /* =====================================================================
        Brief — BLUE DESKTOP THEME & FORCED TYPOGRAPHY DESIGN SYSTEM
@@ -12122,159 +12124,36 @@
       width: fit-content;
     }
     .mc-steps-toggle:hover { color: #e2e8f0; }
-    .mc-steps-card {
-      align-self: stretch;
-      background: rgba(17, 22, 19, 0.92);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      border-radius: 13px;
-      padding: 12px 15px;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
-    }
+    .mc-steps-card { align-self: stretch; background: rgba(17, 22, 19, 0.92); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 13px; padding: 12px 15px; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4); }
     .mc-steps-card.collapsed { display: none; }
     .mc-steps-list { display: flex; flex-direction: column; gap: 9px; }
-    .mc-step-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 13px;
-      color: #6b7280;
-      transition: color 0.18s ease;
-    }
+    .mc-step-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #6b7280; transition: color 0.18s ease; }
     .mc-step-row.done { color: #71717a; }
     .mc-step-row.pending { color: #a1a1aa; }
     .mc-step-row.running { color: #f8fafc; font-weight: 600; }
     .mc-step-row.failed { color: #fca5a5; }
-    .mc-step-icon {
-      width: 16px;
-      height: 16px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      position: relative;
-    }
-    .mc-step-icon.done {
-      border-radius: 50%;
-      border: 1.4px solid rgba(132, 204, 22, 0.55);
-      color: #a3e635;
-      font-size: 9.5px;
-      line-height: 1;
-    }
-    .mc-step-icon.pending {
-      border-radius: 50%;
-      border: 1.4px solid rgba(161, 161, 170, 0.45);
-    }
-    .mc-step-icon.failed {
-      border-radius: 50%;
-      border: 1.4px solid rgba(248, 113, 113, 0.7);
-      color: #fca5a5;
-      font-size: 9.5px;
-      line-height: 1;
-    }
-    .mc-step-dots4 {
-      width: 11px;
-      height: 11px;
-      display: grid;
-      grid-template-columns: repeat(2, 4px);
-      grid-template-rows: repeat(2, 4px);
-      gap: 2.5px;
-    }
-    .mc-step-dots4 span {
-      width: 4px;
-      height: 4px;
-      border-radius: 50%;
-      background: #e2e8f0;
-      animation: mcMiniGridPulse 1.1s ease-in-out infinite;
-    }
+    .mc-step-icon { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; }
+    .mc-step-icon.done { border-radius: 50%; border: 1.4px solid rgba(132, 204, 22, 0.55); color: #a3e635; font-size: 9.5px; line-height: 1; }
+    .mc-step-icon.pending { border-radius: 50%; border: 1.4px solid rgba(161, 161, 170, 0.45); }
+    .mc-step-icon.failed { border-radius: 50%; border: 1.4px solid rgba(248, 113, 113, 0.7); color: #fca5a5; font-size: 9.5px; line-height: 1; }
+    .mc-step-dots4 { width: 11px; height: 11px; display: grid; grid-template-columns: repeat(2, 4px); grid-template-rows: repeat(2, 4px); gap: 2.5px; }
+    .mc-step-dots4 span { width: 4px; height: 4px; border-radius: 50%; background: #e2e8f0; animation: mcMiniGridPulse 1.1s ease-in-out infinite; }
     .mc-step-dots4 span:nth-child(2) { animation-delay: 0.16s; }
     .mc-step-dots4 span:nth-child(3) { animation-delay: 0.32s; }
     .mc-step-dots4 span:nth-child(4) { animation-delay: 0.48s; }
-    @keyframes mcMiniGridPulse {
-      0%, 100% { opacity: 0.32; transform: scale(0.75); }
-      50% { opacity: 1; transform: scale(1.05); }
-    }
-    .mc-live-ticker {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 8px 14px;
-      border-radius: 10px;
-      background: rgba(17, 22, 19, 0.88);
-      border: 1px solid rgba(148, 163, 184, 0.14);
-      font-size: 12.5px;
-      color: #d4d4d8;
-    }
-    .mc-live-ticker-time {
-      color: #9ca3af;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .mc-xp-orb {
-      position: absolute;
-      width: 8px;
-      height: 8px;
-      border-radius: 2px;
-      background: radial-gradient(circle, #bef264, #22c55e);
-      box-shadow: 0 0 12px #84cc16;
-      opacity: 0.45;
-      pointer-events: none;
-      animation: mcXpDrift var(--xp-dur, 12s) ease-in-out infinite;
-    }
-    @keyframes mcXpDrift {
-      0%, 100% { transform: translate3d(0, 0, 0) scale(0.9); opacity: 0.25; }
-      50% { transform: translate3d(var(--xp-dx, 18px), var(--xp-dy, -44px), 0) scale(1.25); opacity: 0.72; }
-    }
-    #main-area:not(.mc-screen-open) .mc-xp-orb,
-    #main-area:not(.mc-screen-open) .mc-hero-bob { animation-play-state: paused !important; }
-    @keyframes mcHeroBob {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-5px); }
-    }
+    @keyframes mcMiniGridPulse { 0%, 100% { opacity: 0.32; transform: scale(0.75); } 50% { opacity: 1; transform: scale(1.05); } }
+    .mc-live-ticker { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; border-radius: 10px; background: rgba(17, 22, 19, 0.88); border: 1px solid rgba(148, 163, 184, 0.14); font-size: 12.5px; color: #d4d4d8; }
+    .mc-live-ticker-time { color: #9ca3af; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
+    .mc-xp-orb { position: absolute; width: 8px; height: 8px; border-radius: 2px; background: radial-gradient(circle, #bef264, #22c55e); box-shadow: 0 0 12px #84cc16; opacity: 0.45; pointer-events: none; animation: mcXpDrift var(--xp-dur, 12s) ease-in-out infinite; }
+    @keyframes mcXpDrift { 0%, 100% { transform: translate3d(0, 0, 0) scale(0.9); opacity: 0.25; } 50% { transform: translate3d(var(--xp-dx, 18px), var(--xp-dy, -44px), 0) scale(1.25); opacity: 0.72; } }
+    #main-area:not(.mc-screen-open) .mc-xp-orb, #main-area:not(.mc-screen-open) .mc-hero-bob { animation-play-state: paused !important; }
+    @keyframes mcHeroBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
     .mc-hero-bob { animation: mcHeroBob 3.2s ease-in-out infinite; }
-    .mc-capsule:focus-within {
-      border-color: #84cc16;
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 32px rgba(132, 204, 22, 0.25);
-    }
-    .mc-capsule textarea {
-      width: 100%;
-      resize: none;
-      border: none;
-      outline: none;
-      background: transparent;
-      color: #f8fafc;
-      font-size: 15px;
-      line-height: 1.45;
-      font-family: inherit;
-      min-height: 36px;
-      max-height: 130px;
-    }
-    .mc-capsule-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .mc-capsule-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      position: relative;
-    }
-    .mc-circle-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.06);
-      color: #e2e8f0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
-    }
+    .mc-capsule:focus-within { border-color: #84cc16; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 32px rgba(132, 204, 22, 0.25); }
+    .mc-capsule textarea { width: 100%; resize: none; border: none; outline: none; background: transparent; color: #f8fafc; font-size: 15px; line-height: 1.45; font-family: inherit; min-height: 36px; max-height: 130px; }
+    .mc-capsule-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .mc-capsule-right { display: flex; align-items: center; gap: 8px; position: relative; }
+    .mc-circle-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); color: #e2e8f0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease; }
     .mc-circle-btn:hover { background: rgba(132, 204, 22, 0.18); border-color: rgba(132, 204, 22, 0.5); }
     #mc-capsule { position: relative; }
     .mc-attach-popover { left: 0; right: auto; bottom: calc(100% + 10px); width: min(390px, calc(100vw - 44px)); display: none; z-index: 45; }
@@ -12308,61 +12187,13 @@
     .mc-proof-photos { display: flex; flex-wrap: wrap; gap: 6px; }
     .mc-proof-thumb { width: 62px; height: 44px; border-radius: 7px; object-fit: cover; border: 1px solid rgba(132,204,22,0.4); cursor: pointer; animation: mcPopIn 0.24s ease both; }
     .chat-item-mc-icon { width: 15px; height: 15px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
-    .mc-circle-btn.recording {
-      background: rgba(220, 38, 38, 0.28);
-      border-color: #f87171;
-      color: #fecaca;
-      animation: pulse 1s ease-in-out infinite;
-    }
-    .mc-model-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(132, 204, 22, 0.36);
-      background: rgba(24, 38, 28, 0.92);
-      color: #ecfccb;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
+    .mc-circle-btn.recording { background: rgba(220, 38, 38, 0.28); border-color: #f87171; color: #fecaca; animation: pulse 1s ease-in-out infinite; }
+    .mc-model-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(132, 204, 22, 0.36); background: rgba(24, 38, 28, 0.92); color: #ecfccb; font-size: 12.5px; font-weight: 600; cursor: pointer; }
     .mc-model-pill:hover { border-color: #84cc16; }
-    .mc-model-popover {
-      position: absolute;
-      bottom: 46px;
-      right: 0;
-      width: 290px;
-      padding: 12px;
-      border-radius: 16px;
-      background: rgba(12, 18, 14, 0.98);
-      border: 1.5px solid rgba(132, 204, 22, 0.45);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78);
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      z-index: 40;
-    }
+    .mc-model-popover { position: absolute; bottom: 46px; right: 0; width: 290px; padding: 12px; border-radius: 16px; background: rgba(12, 18, 14, 0.98); border: 1.5px solid rgba(132, 204, 22, 0.45); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78); display: none; flex-direction: column; gap: 8px; z-index: 40; }
     .mc-model-popover.open { display: flex; animation: mcSlideFade 0.18s ease both; }
-    .mc-pop-item {
-      width: 100%;
-      padding: 7px 10px;
-      border-radius: 9px;
-      border: 1px solid transparent;
-      background: rgba(255, 255, 255, 0.04);
-      color: #e2e8f0;
-      font-size: 12.5px;
-      text-align: left;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .mc-pop-item.active, .mc-pop-item:hover {
-      background: rgba(93, 161, 48, 0.25);
-      border-color: rgba(132, 204, 22, 0.55);
-      color: #f7fee7;
-    }
+    .mc-pop-item { width: 100%; padding: 7px 10px; border-radius: 9px; border: 1px solid transparent; background: rgba(255, 255, 255, 0.04); color: #e2e8f0; font-size: 12.5px; text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .mc-pop-item.active, .mc-pop-item:hover { background: rgba(93, 161, 48, 0.25); border-color: rgba(132, 204, 22, 0.55); color: #f7fee7; }
     .mc-effort-chip { padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: #cbd5e1; font-size: 11px; font-weight: 600; cursor: pointer; }
     .mc-send-circle {
       width: 34px;
@@ -13058,6 +12889,10 @@
               </button>
             </div>
           </div>
+
+          <div id="mc-mode-picker" style="display:none;"></div>
+          <div id="mc-setup-wizard" style="display:none;"></div>
+          <div id="mc-3d-workspace-host" style="display:none;"></div>
 
           <div id="mc-workspace" style="display:none;flex:1;min-height:0;flex-direction:column;gap:8px;">
             <div class="mc-chat-feed" id="mc-chat-feed"></div>
@@ -14778,7 +14613,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.4.1</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.4.2</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -14786,10 +14621,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief Builder · Fixed Auto-Pair, 120+ File Logos, Analog Effort &amp; Tally Counter
+              Brief v2.4.2 · Interactive 3D Minecraft Workspace, Accurate Search &amp; Auto-Read Links
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.4.1</strong>
+              <strong>v2.4.2</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -14828,12 +14663,12 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>✨</span>
-              <span id="news-col-ver-label">What’s New in v2.4.1</span>
+              <span id="news-col-ver-label">What’s New in v2.4.2</span>
             </div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Reliable Bedrock &amp; Pocket Auto-Connect + Multi-Site Web Search:</strong> Fixes OreUI chat focus timing &amp; Unicode typing fallback so `/connect` pastes reliably; queries diverse web sites &amp; clean exterior photos (no archive document scans).</li>
-              <li><strong>120+ Tech/File Logos, Animated Photo Previews &amp; Strongest Tier Models:</strong> Shows animated photo cards &amp; crisp file/ZIP/APK/code logos inside Minecraft Builder and feeds photos straight into <strong>Gemini 4 Neon</strong>, <strong>Claude Opus 5.5</strong> &amp; <strong>GPT-6.2 Sol</strong>.</li>
-              <li><strong>Regular-Chat Analog Effort Slider &amp; Sound Tally Counter:</strong> Brings Brief's morphing analog effort slider into Builder plus an animated mechanical slide-up tally counter with catch-up spin sound and Mute toggle.</li>
+              <li><strong>Interactive 3D Minecraft Workspace &amp; 1:1 Export:</strong> Preview &amp; walk around builds with Steve (WASD/Jump), watch Brief's Laser Robot construct in 3D, give live feedback, and Export the exact same blocks into Minecraft.</li>
+              <li><strong>Guided Bedrock/Pocket Setup &amp; Exact Landmark Search:</strong> Multi-command pairing with slide-out animation, solid-wall Redstone Elevators, Skybridge Tower architecture, and strict title-verified exterior photo filtering (zero X-rays or coffee machines).</li>
+              <li><strong>Zero-Glitch Build Steps &amp; Auto-Read Blue Links:</strong> In-place step patching keeps Build Steps steady while generating, and URLs pasted into Regular Chat &amp; Work render as blue web-globe chips that Brief reads automatically.</li>
             </ul>
           </div>
         </div>
@@ -15657,6 +15492,8 @@
             fixBedrock: async () => ({ ok: true }),
             launch: async () => window.BriefAndroidBridge.mcLaunchPocket ? JSON.parse(window.BriefAndroidBridge.mcLaunchPocket()) : { ok: false, message: 'Open Minecraft Pocket Edition on your device.' },
             pair: async (payload) => callAndroidAsync('mcPairAsync', payload || {}),
+            preview: async (payload) => callAndroidAsync('mcPreviewAsync', payload || {}),
+            exportBuild: async (payload) => callAndroidAsync('mcExportAsync', payload || {}),
             build: async (payload) => callAndroidAsync('mcBuildAsync', payload || {}),
             stop: async () => window.BriefAndroidBridge.mcStop ? JSON.parse(window.BriefAndroidBridge.mcStop()) : { ok: true },
             onProgress: (fn) => subAndroid('mc:progress', fn)
@@ -21505,6 +21342,18 @@
         return '';
       }
 
+      function linkifyUserHtml(raw, isEscapedHtml) {
+        const makePill = (rawUrl) => {
+          const href = /^https?:\/\//i.test(rawUrl) ? rawUrl : ('https://' + rawUrl);
+          const safeHref = escapeHtml(href);
+          const safeTxt = escapeHtml(rawUrl.length > 52 ? rawUrl.slice(0, 49) + '…' : rawUrl);
+          return '<a class="user-link-pill" href="' + safeHref + '" data-ext-url="' + safeHref + '" title="Open ' + safeHref + '"><span class="user-link-logo">' + techLogoSvg('browser', 13) + '</span><span class="user-link-label">' + safeTxt + '</span></a>';
+        };
+        const urlRe = /\b((?:https?:\/\/|www\.)[^\s<>"'`)]+[^\s<>"'`.,;!?)])/gi;
+        if (!isEscapedHtml) return escapeHtml(raw || '').replace(urlRe, (_, u) => makePill(u));
+        return String(raw || '').split(/(<[^>]+>)/g).map((seg) => (seg.startsWith('<') ? seg : seg.replace(urlRe, (_, u) => makePill(u)))).join('');
+      }
+
       function buildUserMessageEl(msg) {
         const row = createElement('div', { className: 'msg-row user' });
         const col = createElement('div', { className: 'msg-user-col' });
@@ -21535,13 +21384,13 @@
           if (hasText) {
             let mathHtml = null;
             try { mathHtml = renderUserMessageHtml(msg.text); } catch (_) { mathHtml = null; }
-            if (mathHtml) {
-              const mathSpan = document.createElement('span');
-              mathSpan.innerHTML = mathHtml;
-              bubble.appendChild(mathSpan);
-            } else {
-              bubble.appendChild(document.createTextNode(msg.text || ''));
-            }
+            const txtSpan = document.createElement('span');
+            txtSpan.innerHTML = mathHtml ? linkifyUserHtml(mathHtml, true) : linkifyUserHtml(msg.text || '', false);
+            txtSpan.addEventListener('click', (e) => {
+              const a = e.target && e.target.closest ? e.target.closest('a.user-link-pill') : null;
+              if (a) { e.preventDefault(); const u = a.getAttribute('data-ext-url'); if (u && api && api.openExternal) api.openExternal(u); }
+            });
+            bubble.appendChild(txtSpan);
           }
           if (otherAtts.length) {
             const list = createElement('div', { className: 'msg-user-attachments' });
@@ -25887,8 +25736,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.4.1';
-      const BRIEF_BUILD_NUMBER = 272;
+      const BRIEF_NEWS_VERSION = '2.4.2';
+      const BRIEF_BUILD_NUMBER = 273;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -26054,7 +25903,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.1', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.2', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -32665,25 +32514,12 @@
           'Build the Eiffel Tower with steel-iron lattice legs, arches, observation decks, and warm spire lighting.'
         ];
         const Mc = {
-          edition: '',
-          paired: false,
-          port: 19131,
-          lanIp: '127.0.0.1',
-          effort: 'low',
-          phase: 'idle',
-          voiceLevel: 0.08,
-          messages: [],
-          attachments: [],
-          activeChatId: null,
-          bgReady: false,
-          micActive: false,
-          awaitingAndroidVoice: false,
-          ideaIdx: 0,
-          buildTimerId: 0,
-          tallySpinId: 0,
-          tallySecs: 0,
-          tallyMuted: localStorage.getItem('brief.mc.tallyMuted') === '1',
-          tallyAudioCtx: null
+          edition: '', mode: 'chat', mcVersion: '26.4', wsEngine: null,
+          paired: false, port: 19131, lanIp: '127.0.0.1', effort: 'low', phase: 'idle',
+          voiceLevel: 0.08, messages: [], attachments: [], activeChatId: null,
+          bgReady: false, micActive: false, awaitingAndroidVoice: false, ideaIdx: 0,
+          buildTimerId: 0, tallySpinId: 0, tallySecs: 0,
+          tallyMuted: localStorage.getItem('brief.mc.tallyMuted') === '1', tallyAudioCtx: null
         };
         let mcAnalyser = null;
 
@@ -32696,12 +32532,12 @@
             .replace(/\b(?:i\s+)?(?:opened|created|made|started)\s+(?:a\s+)?new\s+(?:flat\s+|creative\s+|survival\s+)?world\b[^.!;?\n]*/gi, ' ')
             .replace(/\b(?:in|into|inside)\s+(?:a\s+|my\s+)?new\s+(?:flat\s+|creative\s+|survival\s+)?world(?:\s+(?:called|named)\s+["']?[A-Za-z0-9 _-]{2,28}["']?)?\b/gi, ' ')
             .replace(/\s+/g, ' ').trim();
-          const m = s.match(/\b(?:build|create|make(?!\s+(?:sure|it|them)\b)|generate|construct|design|replicate|spawn|erect)\s+(?:me\s+)?(?:a\s+|an\s+|the\s+)?(.+)/i);
+          const m = s.match(/\b(?:build|create|make(?!\s+(?:sure|it|them)\b)|generate|construct|design|replicate|spawn|erect)\s+(?:me\s+)?(?:(?:an?\s+)?(?:exact\s+)?(?:replica|model)\s+of\s+)?(?:this\s+|that\s+|a\s+|an\s+|the\s+)?(.+)/i);
           if (m && m[1]) s = m[1].trim();
-          const cut = s.search(/\b(?:with|featuring|including|that\s+has|which\s+has|and\s+(?:then|put|add|make|place)|right\s+(?:here|now)|in\s+minecraft)\b|[,.;!?]/i);
+          const cut = s.search(/\b(?:with|featuring|including|that\s+has|which\s+has|and\s+(?:then|put|add|make|place)|for\s+me|right\s+(?:here|now)|in\s+minecraft)\b|[,.;!?]/i);
           if (cut > 2) s = s.slice(0, cut).trim();
-          s = s.replace(/^[\s,.;:!?]*(?:(?:and|then|a|an|the|for\s+me)\s+)+/gi, '').replace(/^[\s,.;:!?]+|[\s,.;:!?]+$/g, '');
-          return s ? s.split(/\s+/).slice(0, 5).join(' ') : '3D build';
+          s = s.replace(/\b(?:now|please)\b/gi, '').replace(/\bfor\s+me\b/gi, '').replace(/^[\s,.;:!?]*(?:(?:and|then|this|that|a|an|the|for\s+me)\s+)+/gi, '').replace(/^[\s,.;:!?]+|[\s,.;:!?]+$/g, '');
+          return s ? s.split(/\s+/).slice(0, 6).join(' ') : '3D build';
         }
 
         function sanitizeMcMsgsForStore(msgs) {
@@ -33078,6 +32914,7 @@
           const mLabel = opt ? opt.textContent : 'Gemini 3.5 Flash-Lite';
           lbl.textContent = mLabel + ' · ' + (EFFORT_LABELS[Mc.effort] || 'Light');
           renderMcEffortAnalogUI();
+          if (Mc.wsEngine && Mc.wsEngine.refreshBrand) Mc.wsEngine.refreshBrand();
         }
 
         function refreshModelsDropdown(serverAllowed) {
@@ -33131,6 +32968,43 @@
           return steps.slice(0, 7);
         }
 
+        function patchActiveMcStepsDom(msg) {
+          const feed = $('mc-chat-feed');
+          const wrap = feed ? feed.querySelector('.mc-active-steps-wrap') : null;
+          if (!wrap) return false;
+          const rows = wrap.querySelectorAll('.mc-step-row');
+          if (rows.length !== msg.steps.length) return false;
+          msg.steps.forEach((st, i) => {
+            const row = rows[i];
+            const prev = row.getAttribute('data-status') || '';
+            const next = st.status || 'pending';
+            if (prev !== next) {
+              row.setAttribute('data-status', next);
+              row.className = 'mc-step-row ' + next;
+              const ic = row.querySelector('.mc-step-icon');
+              if (ic) {
+                ic.className = 'mc-step-icon ' + next;
+                if (next === 'running') ic.innerHTML = '<span class="mc-step-dots4"><span></span><span></span><span></span><span></span></span>';
+                else if (next === 'done') ic.textContent = '✓';
+                else if (next === 'failed') ic.textContent = '✕';
+                else ic.textContent = '';
+              }
+            }
+          });
+          const toggleBtn = wrap.querySelector('.mc-active-toggle');
+          if (toggleBtn) {
+            const hasFail = msg.steps.some((s) => s.status === 'failed');
+            toggleBtn.textContent = (msg.active ? 'Building' : (hasFail ? 'Stopped' : 'Built')) + ' ›';
+          }
+          const liveEl = wrap.querySelector('.mc-active-live-msg');
+          if (liveEl && msg.liveMsg) liveEl.textContent = msg.liveMsg;
+          const card = wrap.querySelector('.mc-steps-card');
+          if (card && msg.research && !card.querySelector('.mc-research-proof') && ((msg.research.sources && msg.research.sources.length) || (msg.research.photoPreviews && msg.research.photoPreviews.length))) {
+            return false;
+          }
+          return true;
+        }
+
         function advanceMcPlanByPhase(phase, messageText, researchPayload) {
           const msg = [...Mc.messages].reverse().find((m) => m.role === 'steps' && Array.isArray(m.steps));
           if (!msg) return;
@@ -33149,25 +33023,16 @@
             msg.steps.forEach((s) => { if (s.status === 'running') s.status = 'failed'; });
             stopMcBuildTimer();
             const endSec = Math.max(Mc.tallySecs, Math.round((msg.finishedAt - (msg.startedAt || msg.finishedAt)) / 1000));
-            renderMcMessages();
+            if (!patchActiveMcStepsDom(msg)) renderMcMessages();
             spinMcTallyTo(endSec);
             return;
           }
           if (idx >= 0) {
-            if (phase === 'done') {
-              msg.active = false;
-              msg.finishedAt = Date.now();
-              stopMcBuildTimer();
-            }
-            msg.steps.forEach((s, i) => {
-              if (phase === 'done') s.status = 'done';
-              else if (i < idx) s.status = 'done';
-              else if (i === idx) s.status = 'running';
-              else s.status = 'pending';
-            });
+            if (phase === 'done') { msg.active = false; msg.finishedAt = Date.now(); stopMcBuildTimer(); }
+            msg.steps.forEach((s, i) => { s.status = (phase === 'done' || i < idx) ? 'done' : (i === idx ? 'running' : 'pending'); });
           }
           const targetSec = Math.max(Mc.tallySecs, Math.round(((msg.finishedAt || Date.now()) - (msg.startedAt || Date.now())) / 1000));
-          renderMcMessages();
+          if (!patchActiveMcStepsDom(msg)) renderMcMessages();
           if (targetSec > Mc.tallySecs) spinMcTallyTo(targetSec);
         }
 
@@ -33206,7 +33071,7 @@
             const isLastSteps = m.role === 'steps' && mIdx === Mc.messages.length - 1;
             if (m.role === 'steps' && Array.isArray(m.steps)) {
               const wrap = document.createElement('div');
-              wrap.className = 'mc-steps-wrap';
+              wrap.className = 'mc-steps-wrap' + (isLastSteps ? ' mc-active-steps-wrap' : '');
 
               const endTs = m.active ? Date.now() : (m.finishedAt || m.startedAt || Date.now());
               const elapsedSec = Math.max(0, Math.round((endTs - (m.startedAt || Date.now())) / 1000));
@@ -33215,7 +33080,7 @@
               headRow.className = 'mc-steps-head-row';
               const toggleBtn = document.createElement('button');
               toggleBtn.type = 'button';
-              toggleBtn.className = 'mc-steps-toggle';
+              toggleBtn.className = 'mc-steps-toggle' + (isLastSteps ? ' mc-active-toggle' : '');
               toggleBtn.textContent = (m.active ? 'Building' : (hasFail ? 'Stopped' : 'Built')) + ' ›';
 
               const showSec = isLastSteps ? Math.min(elapsedSec, Mc.tallySecs || elapsedSec) : elapsedSec;
@@ -33264,6 +33129,7 @@
               m.steps.forEach((st) => {
                 const row = document.createElement('div');
                 row.className = 'mc-step-row ' + (st.status || 'pending');
+                row.setAttribute('data-status', st.status || 'pending');
                 const icon = document.createElement('span');
                 icon.className = 'mc-step-icon ' + (st.status || 'pending');
                 if (st.status === 'running') {
@@ -33333,6 +33199,7 @@
                 const ticker = document.createElement('div');
                 ticker.className = 'mc-live-ticker';
                 const leftSpan = document.createElement('span');
+                leftSpan.className = isLastSteps ? 'mc-active-live-msg' : '';
                 leftSpan.textContent = m.liveMsg;
                 const timeSpan = document.createElement('span');
                 timeSpan.className = 'mc-live-ticker-time' + ((m.active || isLastSteps) ? ' mc-active-ticker-time' : '');
@@ -33384,32 +33251,115 @@
 
         function showWelcomeOrPicker() {
           const welcomed = localStorage.getItem('brief.mc.welcomed') === '1';
+          if (Mc.wsEngine) Mc.wsEngine.stop();
           $('mc-welcome-card').style.display = welcomed ? 'none' : 'block';
-          $('mc-edition-picker').style.display = welcomed ? 'flex' : 'none';
+          $('mc-mode-picker').style.display = (welcomed && window.BriefMcWorkspace3D) ? 'flex' : 'none';
+          $('mc-edition-picker').style.display = (welcomed && !window.BriefMcWorkspace3D) ? 'flex' : 'none';
+          $('mc-setup-wizard').style.display = 'none';
+          $('mc-3d-workspace-host').style.display = 'none';
           $('mc-workspace').style.display = 'none';
           $('mc-back-btn').style.display = 'none';
-          $('mc-edition-badge').textContent = welcomed ? 'Select Minecraft Edition' : 'Welcome';
+          $('mc-edition-badge').textContent = welcomed ? 'Choose Mode' : 'Welcome';
+          if (welcomed && window.BriefMcWorkspace3D) {
+            window.BriefMcWorkspace3D.renderModePicker($('mc-mode-picker'), (mode) => {
+              Mc.mode = mode;
+              $('mc-mode-picker').style.display = 'none';
+              $('mc-edition-picker').style.display = 'flex';
+              $('mc-back-btn').style.display = 'inline-block';
+              $('mc-edition-badge').textContent = mode === 'workspace' ? '3D Workspace · Pick Edition' : 'Regular Chat · Pick Edition';
+            });
+          }
         }
 
-        async function selectEdition(ed) {
+        function enterActiveMcSurface() {
+          $('mc-welcome-card').style.display = 'none';
+          $('mc-mode-picker').style.display = 'none';
+          $('mc-edition-picker').style.display = 'none';
+          $('mc-setup-wizard').style.display = 'none';
+          $('mc-back-btn').style.display = 'inline-block';
+          const names = { java: 'Minecraft Java (' + Mc.mcVersion + ')', bedrock: 'Minecraft Bedrock', pocket: 'Minecraft Pocket' };
+          $('mc-edition-badge').textContent = (Mc.mode === 'workspace' ? '3D Workspace · ' : '') + (names[Mc.edition] || Mc.edition);
+          if (Mc.mode === 'workspace' && window.BriefMcWorkspace3D) {
+            $('mc-workspace').style.display = 'none';
+            $('mc-3d-workspace-host').style.display = 'block';
+            if (!Mc.wsEngine) {
+              Mc.wsEngine = window.BriefMcWorkspace3D.createWorkspaceEngine($('mc-3d-workspace-host'), {
+                mcApi, api,
+                getProvider: () => State.provider || 'gemini',
+                getModel: () => ($('mc-model-select') && $('mc-model-select').value) || '',
+                getModelLabel: () => { const s = $('mc-model-select'); return s && s.options[s.selectedIndex] ? s.options[s.selectedIndex].textContent : 'Gemini'; },
+                getEffort: () => EFFORT_LABELS[Mc.effort] || 'Light',
+                getUsagePct: () => { const u = $('mc-usage-ring-text'); return u ? parseInt(u.textContent, 10) || 0 : 0; },
+                getEdition: () => Mc.edition || 'java',
+                getVersion: () => Mc.mcVersion || '26.4',
+                onClose: closeBriefMinecraft,
+                onSwitchChat: () => { Mc.mode = 'chat'; enterActiveMcSurface(); },
+                openModelsPopover: () => {
+                  const pop = $('mc-model-popover');
+                  if (!pop) return;
+                  pop.classList.remove('is-models-view');
+                  renderMcEffortAnalogUI();
+                  pop.classList.toggle('open');
+                },
+                syncUsageRing: (m, p) => registerUsageAfterTask({ model: m, thinkingLevel: Mc.effort, costMultiplier: p }),
+                showToast, openLightbox, getAttachmentImageSrc, fileLogoForPath, techLogoSvg, formatBytes,
+                pickFiles: () => (api && api.pickFiles ? api.pickFiles() : Promise.resolve([])),
+                startMic: async (cb) => {
+                  Mc.wsMicCallback = cb;
+                  await startMcVoiceMemo();
+                  const wm = document.querySelector('#mcws-mic-btn');
+                  if (wm) wm.classList.toggle('recording', !!Mc.micActive);
+                }
+              });
+            }
+            const wsRight = $('mc-3d-workspace-host').querySelector('.mcws-composer-right');
+            if (wsRight && $('mc-model-popover')) {
+              wsRight.style.position = 'relative';
+              wsRight.appendChild($('mc-model-popover'));
+            }
+            Mc.wsEngine.start();
+            return;
+          }
+          if (Mc.wsEngine) Mc.wsEngine.stop();
+          const capRight = $('mc-capsule') ? $('mc-capsule').querySelector('.mc-capsule-right') : null;
+          if (capRight && $('mc-model-popover')) capRight.appendChild($('mc-model-popover'));
+          $('mc-3d-workspace-host').style.display = 'none';
+          $('mc-workspace').style.display = 'flex';
+          $('mc-edition-pills').querySelectorAll('.mc-ed-tab').forEach((t) => t.classList.toggle('active', t.getAttribute('data-ed-switch') === Mc.edition));
+          renderMcMessages();
+        }
+
+        async function openGuidedSetup(ed) {
           Mc.edition = ed;
           Mc.paired = false;
-          $('mc-welcome-card').style.display = 'none';
+          if (!window.BriefMcWorkspace3D) { enterActiveMcSurface(); return; }
           $('mc-edition-picker').style.display = 'none';
-          $('mc-workspace').style.display = 'flex';
+          $('mc-workspace').style.display = 'none';
+          $('mc-3d-workspace-host').style.display = 'none';
+          $('mc-setup-wizard').style.display = 'block';
           $('mc-back-btn').style.display = 'inline-block';
-          const names = { java: 'Minecraft Java Edition (1.0–26.4)', bedrock: 'Minecraft Bedrock Edition', pocket: 'Minecraft Pocket Edition' };
-          $('mc-edition-badge').textContent = names[ed] || ed;
-          $('mc-edition-pills').querySelectorAll('.mc-ed-tab').forEach((t) => t.classList.toggle('active', t.getAttribute('data-ed-switch') === ed));
-          renderMcMessages();
-          // Silently ensure the local bridge/server is listening in the background
-          if (mcApi && mcApi.pair) {
-            mcApi.pair({ edition: Mc.edition }).then((res) => {
+          const refreshSetup = async () => {
+            if (mcApi && mcApi.pair) {
+              const res = await mcApi.pair({ edition: Mc.edition }).catch(() => null);
               if (res && res.port) Mc.port = res.port;
               if (res && res.lanIp) Mc.lanIp = res.lanIp;
               if (res && res.paired) Mc.paired = true;
-            }).catch(() => {});
-          }
+            }
+            window.BriefMcWorkspace3D.renderGuidedSetup($('mc-setup-wizard'), {
+              edition: Mc.edition, version: Mc.mcVersion, port: Mc.port, lanIp: Mc.lanIp, paired: Mc.paired,
+              onVersionChange: (v) => { Mc.mcVersion = v; },
+              onLaunch: () => { if (mcApi && mcApi.launch) mcApi.launch({ edition: Mc.edition }).catch(() => {}); },
+              onRefreshPair: refreshSetup,
+              onCopyCmd: (cmd) => { try { navigator.clipboard.writeText(cmd); } catch (_) {} showToast('Copied ' + cmd + ' — paste in Minecraft chat!', 'ok'); },
+              onBack: showWelcomeOrPicker,
+              onDone: enterActiveMcSurface
+            });
+          };
+          await refreshSetup();
+        }
+
+        async function selectEdition(ed) {
+          await openGuidedSetup(ed);
         }
 
         let mcVoiceRec = null;
@@ -33514,9 +33464,11 @@
           if (mcVoiceWaveRaf) { cancelAnimationFrame(mcVoiceWaveRaf); mcVoiceWaveRaf = 0; }
           const cap = $('mc-capsule');
           const btn = $('mc-mic-btn');
+          const wsMic = document.querySelector('#mcws-mic-btn');
           const inp = $('mc-prompt-input');
           if (cap) cap.classList.remove('is-recording-memo');
           if (btn) btn.classList.remove('recording');
+          if (wsMic) wsMic.classList.remove('recording');
           try { if (mcVoiceRec) { mcVoiceRec.onend = null; mcVoiceRec.stop(); mcVoiceRec = null; } } catch (_) {}
           if (mcProc) { try { mcProc.disconnect(); } catch (_) {} mcProc = null; }
           if (mcAudioCtx) { try { mcAudioCtx.close(); } catch (_) {} mcAudioCtx = null; }
@@ -33542,7 +33494,10 @@
             }
           }
           mcAudioChunks = [];
-          if (finalTxt && inp) inp.value = (inp.value ? inp.value + ' ' : '') + finalTxt;
+          if (finalTxt) {
+            if (Mc.mode === 'workspace' && Mc.wsMicCallback) Mc.wsMicCallback(finalTxt);
+            else if (inp) inp.value = (inp.value ? inp.value + ' ' : '') + finalTxt;
+          }
           mcVoiceFinal = '';
           mcVoiceInterim = '';
           renderMcVoiceLiveWords();
@@ -33753,20 +33708,20 @@
             $('mc-back-btn').style.display = 'inline-block';
             const names = { java: 'Minecraft Java Edition (1.0–26.4)', bedrock: 'Minecraft Bedrock Edition', pocket: 'Minecraft Pocket Edition' };
             $('mc-edition-badge').textContent = names[Mc.edition] || Mc.edition;
-            $('mc-edition-pills').querySelectorAll('.mc-ed-tab').forEach((t) => t.classList.toggle('active', t.getAttribute('data-ed-switch') === Mc.edition));
-            renderMcMessages();
+            enterActiveMcSurface();
           } else {
             if (!$('mc-stop-btn') || $('mc-stop-btn').style.display === 'none') {
               Mc.activeChatId = null;
               Mc.messages = [];
             }
             if (!Mc.edition) showWelcomeOrPicker();
-            else renderMcMessages();
+            else enterActiveMcSurface();
           }
         };
 
         function closeBriefMinecraft() {
           stopMcBuildTimer();
+          if (Mc.wsEngine) Mc.wsEngine.stop();
           if (Mc.micActive) stopMcVoiceMemo({ discard: true });
           const stage = $('main-area');
           if (stage) stage.classList.remove('mc-screen-open');
@@ -33942,12 +33897,17 @@
             if (!p) return;
             if (p.phase === 'paired') {
               Mc.paired = true;
+              const sb = $('mc-setup-wizard') ? $('mc-setup-wizard').querySelector('#mc-setup-pair-badge') : null;
+              if (sb) { sb.classList.add('is-paired'); sb.innerHTML = '<span>● Connected & Paired</span>'; }
               return;
             }
             if (p.phase === 'disconnected') {
               Mc.paired = false;
+              const sb = $('mc-setup-wizard') ? $('mc-setup-wizard').querySelector('#mc-setup-pair-badge') : null;
+              if (sb) { sb.classList.remove('is-paired'); sb.innerHTML = '<span>● Waiting for /connect…</span>'; }
               return;
             }
+            if (Mc.mode === 'workspace' && Mc.wsEngine) Mc.wsEngine.onProgress(p);
             advanceMcPlanByPhase(p.phase, p.message || '', p.research || null);
           });
         }

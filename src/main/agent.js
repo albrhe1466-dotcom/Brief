@@ -15,7 +15,43 @@
 const { EventEmitter } = require('events');
 const { stripModelPrefix, buildThinkingConfig, abortError, sleep } = require('./gemini');
 const { sanitizeModelIdValue } = require('./store');
-const { TOOLS, CU_ACTIONS, declarations, getTool, pointsOf, isPermanentDeleteCommand, runLiveWebSearch, stopAllTerminalSessions, pickWatchEmoji, formatWatchElapsed, analyzeWatchText, getRunningTerminalSessions } = require('./tools');
+const { TOOLS, CU_ACTIONS, declarations, getTool, pointsOf, isPermanentDeleteCommand, runLiveWebSearch, fetchWebPageText, stopAllTerminalSessions, pickWatchEmoji, formatWatchElapsed, analyzeWatchText, getRunningTerminalSessions } = require('./tools');
+
+async function fetchUserSharedLinks(rawText, emitWebSources, meta = {}) {
+  const txt = String(rawText || '');
+  const matches = [];
+  const seen = new Set();
+  const urlRe = /\b((?:https?:\/\/|www\.)[^\s<>)"'`]+[^\s<>)"'`.,;!?])/gi;
+  let m;
+  while ((m = urlRe.exec(txt)) !== null && matches.length < 2) {
+    let u = m[1];
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    if (/^https?:\/\/(?:127\.0\.0\.1|localhost|0\.0\.0\.0)\b/i.test(u)) continue;
+    if (!seen.has(u)) { seen.add(u); matches.push(u); }
+  }
+  if (!matches.length) return '';
+  if (emitWebSources) {
+    try { emitWebSources(Object.assign({ phase: 'searching', query: matches[0], engine: 'brief-web-reader', sources: [] }, meta)); } catch (_) {}
+  }
+  const pages = await Promise.race([
+    Promise.all(matches.map((u) => fetchWebPageText(u, 6000).catch(() => null))),
+    sleep(5200).then(() => [])
+  ]).catch(() => []);
+  const valid = (Array.isArray(pages) ? pages : []).filter((p) => p && p.visited && p.content);
+  if (!valid.length) return '';
+  if (emitWebSources) {
+    try {
+      emitWebSources(Object.assign({
+        phase: 'done',
+        query: matches[0],
+        engine: 'brief-web-reader',
+        sources: valid.map((p) => ({ title: p.title || p.domain || p.url, url: p.url, domain: p.domain, snippet: p.content.slice(0, 220), visited: true }))
+      }, meta));
+    } catch (_) {}
+  }
+  return '\n\n[USER SHARED LINK(S) OPENED & READ BY BRIEF]:\n' +
+    valid.map((p, idx) => `${idx + 1}. ${p.title || p.url} (${p.url})\n${p.content.slice(0, 4500)}`).join('\n\n');
+}
 const { buildChatSystemPrompt, buildWorkSystemPrompt, classifyModelTier } = require('./systemPrompt');
 
 function extractDomainSafe(rawUrl) {
@@ -786,6 +822,8 @@ class AgentRunner extends EventEmitter {
       const collectedWebSearches = [];
       const redirectMemoryText = buildRedirectMemoryReminder(messages);
       const rawPrompt = String(lastMsg.text || '').trim();
+      const userLinkContext = await fetchUserSharedLinks(rawPrompt, (p) => this.emit('web-sources', p), { runId, chatId, mode: 'chat' }).catch(() => '');
+      if (userLinkContext) searchContextText += userLinkContext;
       const priorUserTexts = messages
         .slice(0, -1)
         .filter((m) => m && m.role === 'user' && m.text)
@@ -872,7 +910,7 @@ class AgentRunner extends EventEmitter {
           const header = isExtraLevel
             ? `[EXTRA Live Web Search Results for "${effectiveSearchQuery.slice(0, 90)}" — synthesize these real facts thoroughly]:`
             : `[Live Web Search Results for "${effectiveSearchQuery.slice(0, 90)}" — answer directly using these real facts]:`;
-          searchContextText = '\n\n' + header + '\n' +
+          searchContextText += '\n\n' + header + '\n' +
             hits.map((h, idx) => `${idx + 1}. ${h.title} (${h.url})\n   ${h.snippet}`).join('\n');
         }
       }
@@ -2088,10 +2126,12 @@ class AgentRunner extends EventEmitter {
 
       // Stay calm and unified on startup: no noisy multi-model banner spam.
 
+      const sharedLinkContext = await fetchUserSharedLinks(task, (p) => this.emit('web-sources', p), { runId, chatId, mode: 'work' }).catch(() => '');
       const webSearchBlock = (Array.isArray(initialWebHits) && initialWebHits.length)
         ? '\n\n[Live Web Search Results — use these facts accurately and stay strictly on the user\'s exact topic]:\n' +
-          initialWebHits.map((h, i) => `${i + 1}. ${h.title} (${h.url})\n   ${h.snippet}`).join('\n')
-        : '';
+          initialWebHits.map((h, i) => `${i + 1}. ${h.title} (${h.url})\n   ${h.snippet}`).join('\n') +
+          (sharedLinkContext || '')
+        : (sharedLinkContext || '');
 
       const wantsLongPress = /\b(?:lo+ng[\s-]*press|hold[\s-]*(?:down|click|mouse|key|it|button|for)|press and hold|keep holding)\b/i.test(String(task || ''));
       const longPressHint = wantsLongPress

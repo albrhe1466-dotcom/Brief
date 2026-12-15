@@ -3,9 +3,9 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.4.1
-Build Number: 272
-Release Date: 2026-12-14
+Latest Version: 2.4.2
+Build Number: 273
+Release Date: 2026-12-15
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
 Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI, Anthropic Claude, or OpenRouter)
@@ -13,7 +13,11 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.4.1 (Build 272)
+## Latest Release Highlights — v2.4.2 (Build 273)
+- Interactive 3D Minecraft Workspace & Guided Setup: Adds 2-Mode Picker (Regular Builder Chat vs 3D Minecraft Workspace), playable Steve (WASD/Jump/Fly + Orbit), Laser Builder Robot with overhead progress pill & hover/click feedback card (`Ask Robot…` / `Give feedback as you wait`), 1:1 Export (`mc:export`) placing identical voxels, and Guided Setup supporting Beta 1.0–26.4 with iOS slide-out fade animations.
+- Exact Search & Redstone Fixes + Auto-Read Regular Chat Links: Filters out medical/appliance web noise, validates exterior photos strictly by subject keywords, fixes solid-wall Redstone Elevator call buttons, adds `skybridgeTower` architecture, stops Build Steps UI flicker via `patchActiveMcStepsDom`, and makes Regular Chat/Work URLs clickable blue web-globe chips that Brief reads automatically.
+
+## Previous Release — v2.4.1 (Build 272)
 - Bedrock & Pocket Auto-Pair Fix, Real Multi-Site Search & Attachment Previews: Fixes Bedrock/Pocket chat auto-connect by clicking the OreUI chat input bar and adding a `KEYEVENTF_UNICODE` direct-typing fallback; fixes conversational filler subject extraction; prioritizes non-Wikipedia build tutorials & exterior Bing reference photos (filtering out archive document scans) with site brand-icon pills; and restores full image previews + 120+ file logos (`techLogoSvg` + `fileLogoForPath`) in Builder composer and user messages.
 - Morphing Analog Effort Slider, Flagship Builder Models & Mechanical Tally Counter: Upgrades `#mc-model-popover` to the morphing Analog Effort Slider (`Light` to `Ultra`) + model switcher including `Gemini 4 Neon`, `Claude Opus 5.5`, and `GPT-6.2 Sol`; and replaces static timers with a mechanical slide-up `MM:SS` tally reel featuring Web Audio click sounds, rapid catch-up spinning on step progress, and a mute toggle.
 

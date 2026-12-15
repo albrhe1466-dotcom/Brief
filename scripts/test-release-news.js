@@ -7,14 +7,14 @@ const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const appHtml = fs.readFileSync(path.join(root, 'app.html'), 'utf8');
-const version = '2.4.1';
+const version = '2.4.2';
 const feeds = [
   'news.json',
   'docs/news.json',
   'download-site/public/news.json'
 ].map((rel) => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8')));
 
-assert(feeds.every((feed) => feed.version === version && feed.build === 272), 'All public feeds must advertise v2.4.1 build 272');
+assert(feeds.every((feed) => feed.version === version && feed.build === 273), 'All public feeds must advertise v2.4.2 build 273');
 assert(feeds.every((feed) => feed.photos.some((p) => String(p.src).includes('news-v236-mc-builder.svg'))), 'All news feeds must highlight Minecraft Builder Mode');
 assert(feeds.every((feed) => feed.headline && feed.bullets.length && feed.photos.length), 'Every platform feed must contain the new release notes');
 assert.strictEqual(new Set(feeds.map((feed) => JSON.stringify(feed))).size, 1, 'Root, GitHub Pages, and download-site feeds must match');
@@ -30,22 +30,22 @@ assert(appHtml.includes("if (hdrBtn) hdrBtn.style.display = isAndroid ? 'none' :
 assert(appHtml.includes('const mandatoryLock = !!(isAndroid && feed.mandatoryAndroid !== false)'), 'Android update policy must remain separate from the cross-platform news popup');
 for (const rel of ['index.html', 'docs/index.html', 'download-site/public/index.html']) {
   const site = fs.readFileSync(path.join(root, rel), 'utf8');
-  assert(site.includes('/releases/tags/v2.4.1'), `${rel} must inspect the v2.4.1 release tag directly`);
+  assert(site.includes('/releases/tags/v2.4.2'), `${rel} must inspect the v2.4.2 release tag directly`);
 }
-assert(appHtml.includes('/releases/tags/v2.4.1'), 'The installed app must inspect the v2.4.1 tag directly');
+assert(appHtml.includes('/releases/tags/v2.4.2'), 'The installed app must inspect the v2.4.2 tag directly');
 const desktopUpdater = fs.readFileSync(path.join(root, 'src/main/main.js'), 'utf8');
 const androidUpdater = fs.readFileSync(path.join(root, 'android/app/src/main/java/com/brief/desktop/MainActivity.kt'), 'utf8');
 const releaseWorkflow = fs.readFileSync(path.join(root, '.github/workflows/release.yml'), 'utf8');
 const installerBuilder = fs.readFileSync(path.join(root, 'scripts/build-installer.js'), 'utf8');
 const androidGradle = fs.readFileSync(path.join(root, 'android/app/build.gradle.kts'), 'utf8');
-assert(androidUpdater.includes('app.html?v=272') && androidGradle.includes('versionCode = 272'), 'Android build and embedded UI cache versions must both be build 272');
+assert(androidUpdater.includes('app.html?v=273') && androidGradle.includes('versionCode = 273'), 'Android build and embedded UI cache versions must both be build 273');
 for (const [label, source] of [['Windows/Linux updater', desktopUpdater], ['Android updater', androidUpdater]]) {
-  assert(source.includes('/releases/tags/v2.4.1'), `${label} must inspect the v2.4.1 release tag directly`);
+  assert(source.includes('/releases/tags/v2.4.2'), `${label} must inspect the v2.4.2 release tag directly`);
 }
-assert(releaseWorkflow.includes('--prerelease=false') && releaseWorkflow.includes('--latest'), 'Release workflow must publish v2.4.1 as a full official Latest Release');
-assert(releaseWorkflow.includes('/releases/download/v2.4.1/brief-package.zip'), 'The Windows installer must fetch the package from the v2.4.1 release');
-assert(installerBuilder.includes('/releases/download/v2.4.1/brief-package.zip'), 'The Windows installer fallback must fetch the v2.4.1 package');
-assert(releaseWorkflow.includes('Brief-Android-v2.4.1.apk'), 'The Android artifact must carry the versioned APK name');
+assert(releaseWorkflow.includes('--prerelease=false') && releaseWorkflow.includes('--latest'), 'Release workflow must publish v2.4.2 as a full official Latest Release');
+assert(releaseWorkflow.includes('/releases/download/v2.4.2/brief-package.zip'), 'The Windows installer must fetch the package from the v2.4.2 release');
+assert(installerBuilder.includes('/releases/download/v2.4.2/brief-package.zip'), 'The Windows installer fallback must fetch the v2.4.2 package');
+assert(releaseWorkflow.includes('Brief-Android-v2.4.2.apk'), 'The Android artifact must carry the versioned APK name');
 assert(appHtml.includes('data-thinking="ultra"') && appHtml.includes('ultra-activate-btn'), 'The app must offer Ultra with an explicit proceed confirmation');
 assert(appHtml.includes('id="opt-power-saving"') && appHtml.includes('modal-power-saving-warning'), 'The app must expose a confirmed Power Saving / Endless Mode toggle');
 assert(appHtml.includes('Always allow this conversation') && appHtml.includes('Technical details'), 'Permission requests must use plain-language choices and tuck raw arguments away');

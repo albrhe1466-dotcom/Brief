@@ -549,6 +549,24 @@ function normalizeBlockForVersion(blockSpec, edition, verInfo) {
       dark_oak_sign: 'standing_sign',
       tinted_glass: 'glass',
       oak_fence_gate: 'fence_gate',
+      light_gray_concrete: 'concrete',
+      white_concrete: 'concrete',
+      gray_concrete: 'concrete',
+      black_concrete: 'concrete',
+      blue_concrete: 'concrete',
+      light_blue_stained_glass: 'stained_glass',
+      cyan_stained_glass: 'stained_glass',
+      blue_stained_glass: 'stained_glass',
+      glass_pane: 'glass_pane',
+      stone_brick_stairs: 'stone_brick_stairs',
+      smooth_stone_slab: 'stone_slab',
+      lantern: 'lantern',
+      red_carpet: 'carpet',
+      blue_carpet: 'carpet',
+      yellow_carpet: 'carpet',
+      light_gray_carpet: 'carpet',
+      white_wool: 'wool',
+      red_wool: 'wool',
       red_bed: 'bed',
       blue_bed: 'bed',
       white_bed: 'bed'
@@ -601,6 +619,14 @@ function normalizeBlockForVersion(blockSpec, edition, verInfo) {
       lantern: 'glowstone',
       shroomlight: 'glowstone',
       tinted_glass: 'glass',
+      light_blue_stained_glass: 'glass',
+      cyan_stained_glass: 'glass',
+      light_gray_concrete: 'quartz_block',
+      white_concrete: 'quartz_block',
+      gray_concrete: 'stone',
+      cyan_terracotta: 'hardened_clay',
+      stone_brick_stairs: 'stone_brick_stairs',
+      smooth_stone_slab: 'stone_slab',
       amethyst_block: 'purpur_block',
       copper_block: 'hardened_clay',
       iron_bars: 'iron_bars',
@@ -688,6 +714,79 @@ function anchorCommandsToOrigin(commands, origin) {
   });
 }
 
+function commandsToVoxels(commands, maxVoxels = 28000) {
+  const list = Array.isArray(commands) ? commands : [];
+  const grid = new Map();
+  const parseCoord = (tok) => Math.round(Number(String(tok || '0').trim().replace(/^~/, '')) || 0);
+  const cleanBlock = (raw) => String(raw || 'stone').trim().replace(/^minecraft:/i, '').replace(/\[[^\]]*\]/g, '').replace(/\{[^}]*\}/g, '').split(/\s+/)[0].toLowerCase() || 'stone';
+  const isAir = (b) => b === 'air' || b === 'cave_air' || b === 'void_air';
+
+  for (const rawLine of list) {
+    const line = String(rawLine || '').trim().replace(/^\//, '');
+    if (!line) continue;
+    const parts = line.split(/\s+/);
+    const cmd = parts[0].toLowerCase();
+    if (cmd === 'setblock' && parts.length >= 5) {
+      const x = parseCoord(parts[1]), y = parseCoord(parts[2]), z = parseCoord(parts[3]);
+      const blk = cleanBlock(parts.slice(4).join(' '));
+      const key = `${x},${y},${z}`;
+      if (isAir(blk)) grid.delete(key);
+      else if (grid.size < maxVoxels * 2) grid.set(key, blk);
+    } else if (cmd === 'fill' && parts.length >= 8) {
+      const x1 = parseCoord(parts[1]), y1 = parseCoord(parts[2]), z1 = parseCoord(parts[3]);
+      const x2 = parseCoord(parts[4]), y2 = parseCoord(parts[5]), z2 = parseCoord(parts[6]);
+      const lx = Math.min(x1, x2), hx = Math.max(x1, x2);
+      const ly = Math.min(y1, y2), hy = Math.max(y1, y2);
+      const lz = Math.min(z1, z2), hz = Math.max(z1, z2);
+      const vol = (hx - lx + 1) * (hy - ly + 1) * (hz - lz + 1);
+      if (vol > 26000) continue;
+      const blk = cleanBlock(parts.slice(7).join(' '));
+      const airFlag = isAir(blk);
+      for (let y = ly; y <= hy; y++) {
+        for (let z = lz; z <= hz; z++) {
+          for (let x = lx; x <= hx; x++) {
+            const key = `${x},${y},${z}`;
+            if (airFlag) grid.delete(key);
+            else if (grid.size < maxVoxels * 2) grid.set(key, blk);
+          }
+        }
+      }
+    }
+  }
+
+  const palette = [];
+  const palMap = new Map();
+  const data = [];
+  let minX = Infinity, minY = Infinity, minZ = Infinity;
+  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  const totalCount = grid.size;
+  const stride = totalCount > maxVoxels ? Math.ceil(totalCount / maxVoxels) : 1;
+  let idx = 0;
+
+  for (const [k, blk] of grid.entries()) {
+    if (stride > 1 && (idx++ % stride) !== 0 && data.length >= maxVoxels - 1) continue;
+    if (data.length >= maxVoxels) break;
+    const sp = k.split(',');
+    const x = Number(sp[0]), y = Number(sp[1]), z = Number(sp[2]);
+    let pIdx = palMap.get(blk);
+    if (pIdx === undefined) {
+      pIdx = palette.length;
+      palette.push(blk);
+      palMap.set(blk, pIdx);
+    }
+    data.push([x, y, z, pIdx]);
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (z < minZ) minZ = z;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
+    if (z > maxZ) maxZ = z;
+  }
+
+  if (!data.length) return { minX: 0, minY: 0, minZ: 0, maxX: 0, maxY: 0, maxZ: 0, palette: [], data: [] };
+  return { minX, minY, minZ, maxX, maxY, maxZ, palette, data };
+}
+
 /**
  * Emits span-optimized `/fill` runs for arbitrary 3D voxel masks so curved shapes
  * (domes, spheres, cylinders, cones, ellipsoids, arches, tori) build ~10x faster.
@@ -714,7 +813,7 @@ function emitVoxelMask(emitted, lx, ly, lz, hx, hy, hz, block, testFn) {
   }
 }
 
-const BLUEPRINT_HELPER_CALL_RE = /\b(?:clear|clearArea|box|cube|rect|hollowBox|hollow_box|wall|floor|platform|fill|setblock|setBlock|set|block|line|pillars|pillar|column|dome|sphere|cylinder|cone|ellipsoid|torus|circle|ring|pyramid|roofGable|roof_gable|roofHip|roof_hip|arch|stairs|tower|turret|windows|window|door|fountain|pool|tree|bridge|road|fence|lantern|light|torch|sign|say|railTransit|rail_transit|redstoneElevator|redstone_elevator|elevator|furnishRoom|furnish_room|spiralStairs|spiral_stairs|parabolicLatticeTower|parabolic_lattice_tower|taperedSkyscraper|tapered_skyscraper|facadeWindows|facade_windows|balcony|chandelier|gabledHouse|gabled_house|cmd)\s*\(/;
+const BLUEPRINT_HELPER_CALL_RE = /\b(?:clear|clearArea|box|cube|rect|hollowBox|hollow_box|wall|floor|platform|fill|setblock|setBlock|set|block|line|pillars|pillar|column|dome|sphere|cylinder|cone|ellipsoid|torus|circle|ring|pyramid|roofGable|roof_gable|roofHip|roof_hip|arch|stairs|tower|turret|windows|window|door|fountain|pool|tree|bridge|road|fence|lantern|light|torch|sign|say|railTransit|rail_transit|redstoneElevator|redstone_elevator|elevator|furnishRoom|furnish_room|spiralStairs|spiral_stairs|parabolicLatticeTower|parabolic_lattice_tower|taperedSkyscraper|tapered_skyscraper|skybridgeTower|skybridge_tower|facadeWindows|facade_windows|balcony|chandelier|gabledHouse|gabled_house|cmd)\s*\(/;
 
 /**
  * Sandboxed Brief 3D Voxel Blueprint Compiler (`briefmc`).
@@ -1072,9 +1171,8 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       const soulBlk = nb('soul_sand');
       const magmaBlk = nb('magma_block');
       const gateBlk = isJava ? 'minecraft:oak_fence_gate[open=true]' : 'minecraft:fence_gate ["open_bit"=true]';
-      const btnBlk = isJava ? 'minecraft:stone_button[facing=north]' : nb('stone_button');
+      const btnBlk = isJava ? 'minecraft:stone_button[face=wall,facing=north]' : 'minecraft:stone_button ["facing_direction"=2]';
       const lampBlk = nb('redstone_lamp');
-      const wireBlk = nb('redstone_wire');
       const noteBlk = nb('note_block');
       const lightBlk = nb('sea_lantern');
       const slabBlk = nb('smooth_stone_slab');
@@ -1084,11 +1182,11 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       emitted.push(...makeFillChunks(ox - 1, oy, oz - 4, ox + 5, topY + 2, oz + 4, air));
       emitted.push(...makeFillChunks(ox, oy - 1, oz - 3, ox + 4, oy - 1, oz + 3, wb));
 
-      // Outer structural shaft (corner columns + solid back wall + divider between UP & DOWN shafts)
-      emitted.push(...makeFillChunks(ox, oy, oz, ox, topY, oz + 3, wb));
-      emitted.push(...makeFillChunks(ox + 4, oy, oz, ox + 4, topY, oz + 3, wb));
+      // Outer structural shaft + solid central call-panel column at x+2 so buttons attach & power adjacent lamps!
+      emitted.push(...makeFillChunks(ox, oy, oz, ox, topY, oz + 2, wb));
+      emitted.push(...makeFillChunks(ox + 4, oy, oz, ox + 4, topY, oz + 2, wb));
       emitted.push(...makeFillChunks(ox, oy, oz + 2, ox + 4, topY, oz + 2, wb));
-      emitted.push(...makeFillChunks(ox + 2, oy, oz, ox + 2, topY, oz + 1, gb));
+      emitted.push(...makeFillChunks(ox + 2, oy, oz, ox + 2, topY, oz + 1, wb));
       emitted.push(...makeFillChunks(ox + 1, oy, oz, ox + 1, topY - 1, oz, gb));
       emitted.push(...makeFillChunks(ox + 3, oy, oz, ox + 3, topY - 1, oz, gb));
 
@@ -1098,7 +1196,7 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       emitted.push(...makeFillChunks(ox + 1, oy, oz + 1, ox + 1, topY - 2, oz + 1, waterBlk));
       emitted.push(...makeFillChunks(ox + 3, oy, oz + 1, ox + 3, topY - 2, oz + 1, waterBlk));
 
-      // Per-floor landings, open fence-gate waterlocks, call buttons, redstone lamps & note block chimes
+      // Per-floor landings, open fence-gate waterlocks, properly attached north-facing buttons, powered lamps & chimes
       for (let f = 0; f < nFloors; f++) {
         const fy = oy + f * fh;
         emitted.push(...makeFillChunks(ox, fy - 1, oz - 3, ox + 4, fy - 1, oz, wb));
@@ -1109,12 +1207,10 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
         emitted.push(`setblock ~${ox + 3} ~${fy} ~${oz} ${gateBlk}`);
         emitted.push(`setblock ~${ox + 3} ~${fy + 1} ~${oz} ${gateBlk}`);
 
-        // Real Redstone call circuit behind shaft wall: button -> redstone dust -> redstone lamp & note block
+        emitted.push(`setblock ~${ox + 2} ~${fy + 1} ~${oz} ${wb}`);
         emitted.push(`setblock ~${ox + 2} ~${fy + 1} ~${oz - 1} ${btnBlk}`);
         emitted.push(`setblock ~${ox + 2} ~${fy + 2} ~${oz} ${lampBlk}`);
-        emitted.push(`setblock ~${ox + 2} ~${fy} ~${oz + 3} ${wb}`);
-        emitted.push(`setblock ~${ox + 2} ~${fy + 1} ~${oz + 3} ${wireBlk}`);
-        emitted.push(`setblock ~${ox + 1} ~${fy + 1} ~${oz + 3} ${noteBlk}`);
+        emitted.push(`setblock ~${ox + 2} ~${fy + 1} ~${oz + 1} ${noteBlk}`);
         emitted.push(`setblock ~${ox + 3} ~${fy + 2} ~${oz - 3} ${lightBlk}`);
         helpers.sign(ox, fy, oz - 2, `Floor ${f + 1}`, 'Left: UP', 'Right: DOWN', 'Call ->');
       }
@@ -1325,10 +1421,10 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
 
         // Central hexagonal elevator core
         helpers.cylinder(ox, y0, oz, Math.max(3, wingHalf + 2), Math.max(1, y1 - y0 + 1), wb, false);
-        // 3 radial Y-wings stepping in a spiral
+        // 3 radial Y-wings connected seamlessly to central core
         for (let a = 0; a < 3; a++) {
-          const ang = ((a * 120 + (t % 2) * 0) * Math.PI) / 180;
-          for (let d = 2; d <= wingLen; d++) {
+          const ang = (a * 120 * Math.PI) / 180;
+          for (let d = 0; d <= wingLen; d += 2) {
             const wx = Math.round(ox + Math.cos(ang) * d);
             const wz = Math.round(oz + Math.sin(ang) * d);
             const isRim = d >= wingLen - 1;
@@ -1356,6 +1452,64 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       emitted.push(...makeFillChunks(ox - 1, spireBase, oz - 1, ox + 1, oy + Math.round(ht * 0.9), oz + 1, trim));
       emitted.push(...makeFillChunks(ox, oy + Math.round(ht * 0.9), oz, ox, oy + ht, oz, nb('iron_bars')));
       emitted.push(`setblock ~${ox} ~${oy + ht + 1} ~${oz} ${light}`);
+    },
+    skybridgeTower(cx = 16, yb = 0, cz = 0, halfW = 14, halfD = 8, height = 72, wallBlock = 'light_gray_concrete', glassBlock = 'light_blue_stained_glass') {
+      const ox = ri(cx), oy = ri(yb), oz = ri(cz);
+      const hw = Math.max(8, Math.min(20, ri(halfW)));
+      const hd = Math.max(5, Math.min(12, ri(halfD)));
+      const ht = Math.max(36, Math.min(96, ri(height)));
+      const wb = nb(wallBlock);
+      const gb = nb(glassBlock);
+      const silver = nb('quartz_block');
+      const light = nb('sea_lantern');
+      const archStart = Math.round(ht * 0.66);
+      const archPeak = Math.round(ht * 0.87);
+
+      // Solid plaza podium at y = -1..0
+      emitted.push(...makeFillChunks(ox - hw - 4, oy - 1, oz - hd - 4, ox + hw + 4, oy - 1, oz + hd + 4, nb('smooth_stone')));
+      emitted.push(...makeFillChunks(ox - hw - 2, oy, oz - hd - 2, ox + hw + 2, oy, oz + hd + 2, nb('stone_bricks')));
+
+      // Elliptical tapering curtain-wall silhouette with upper parabolic inverted-arch cutout ("bottle opener" crown)
+      emitVoxelMask(emitted, ox - hw, oy, oz - hd, ox + hw, oy + ht, oz + hd, wb, (x, y, z) => {
+        const dy = y - oy;
+        const frac = dy / ht;
+        const curRx = Math.max(2.5, hw * (1 - 0.56 * Math.pow(frac, 1.15)));
+        const curRz = Math.max(2.5, hd * (1 - 0.25 * frac));
+        const dx = Math.abs(x - ox);
+        const dz = Math.abs(z - oz);
+        const ell = (dx / curRx) * (dx / curRx) + (dz / curRz) * (dz / curRz);
+        if (ell > 1.0) return false;
+        // Upper parabolic cutout opening cleanly in the upper neck
+        if (dy >= archStart && dy <= archPeak) {
+          const u = (dy - archStart) / Math.max(1, archPeak - archStart);
+          const archHalf = Math.max(1.5, curRx * 0.58 * Math.sin(u * Math.PI));
+          if (dx <= archHalf) return false;
+        }
+        return ell >= 0.72 || dy <= 1 || dy >= ht - 2;
+      });
+
+      // Reflective blue curtain-glass core & silver edge highlights on front/back faces + glowing crown skybridge
+      for (let dy = 2; dy < archStart; dy += 4) {
+        const frac = dy / ht;
+        const curRx = Math.max(3, Math.round(hw * (1 - 0.56 * Math.pow(frac, 1.15))) - 2);
+        const curRz = Math.max(2, Math.round(hd * (1 - 0.25 * frac)));
+        emitted.push(...makeFillChunks(ox - curRx, oy + dy, oz - curRz + 1, ox + curRx, oy + Math.min(dy + 2, archStart - 1), oz + curRz - 1, gb));
+        emitted.push(...makeFillChunks(ox - curRx + 1, oy + dy, oz - curRz + 2, ox + curRx - 1, oy + dy, oz + curRz - 2, silver));
+      }
+
+      // Walkable illuminated skybridge spanning over the parabolic cutout
+      const bridgeY = oy + archPeak;
+      const bRx = Math.max(4, Math.round(hw * 0.52));
+      emitted.push(...makeFillChunks(ox - bRx, bridgeY, oz - 2, ox + bRx, bridgeY, oz + 2, silver));
+      emitted.push(...makeFillChunks(ox - bRx, bridgeY + 1, oz - 2, ox + bRx, bridgeY + 2, oz - 2, gb));
+      emitted.push(...makeFillChunks(ox - bRx, bridgeY + 1, oz + 2, ox + bRx, bridgeY + 2, oz + 2, gb));
+      emitted.push(`setblock ~${ox} ~${bridgeY + 1} ~${oz} ${light}`);
+      emitted.push(`setblock ~${ox - 3} ~${bridgeY + 1} ~${oz} ${light}`);
+      emitted.push(`setblock ~${ox + 3} ~${bridgeY + 1} ~${oz} ${light}`);
+
+      // Double-height entrance & furnished lobby inside base
+      emitted.push(...makeFillChunks(ox - 3, oy + 1, oz - hd, ox + 3, oy + 4, oz - hd + 3, air));
+      helpers.furnishRoom(ox - 5, oy + 1, oz - Math.max(2, hd - 3), ox + 5, oz + Math.max(2, hd - 3), 'lobby');
     },
     facadeWindows(x1, y1, z1, x2, y2, z2, step = 3, glassBlock = 'glass', frameBlock = 'stone_bricks') {
       const lx = Math.min(ri(x1), ri(x2)), hx = Math.max(ri(x1), ri(x2));
@@ -1421,6 +1575,7 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
   helpers.spiral_stairs = helpers.spiralStairs;
   helpers.parabolic_lattice_tower = helpers.parabolicLatticeTower;
   helpers.tapered_skyscraper = helpers.taperedSkyscraper;
+  helpers.skybridge_tower = helpers.skybridgeTower;
   helpers.facade_windows = helpers.facadeWindows;
   helpers.gabled_house = helpers.gabledHouse;
   helpers.fill = helpers.box;
@@ -1562,48 +1717,66 @@ function extractBuildSubject(prompt) {
     .replace(/\b(?:i\s+)?(?:opened|created|made|started)\s+(?:a\s+)?new\s+(?:flat\s+|creative\s+|survival\s+)?world\b[^.!;?\n]*/gi, ' ')
     .replace(/\b(?:in|into|inside)\s+(?:a\s+|my\s+)?new\s+(?:flat\s+|creative\s+|survival\s+)?world(?:\s+(?:called|named)\s+["']?[A-Za-z0-9 _-]{2,28}["']?)?\b/gi, ' ')
     .replace(/\bworld\s+(?:called|named)\s+["']?[A-Za-z0-9 _-]{2,28}["']?/gi, ' ')
-    .replace(/\b(?:if\s+you\s+want(?:\s+to\s+put)?|make\s+sure(?:\s+that)?|you\s+know\s+what|i\s+told\s+you|please|can\s+you|could\s+you|right\s+now)\b/gi, ' ')
+    .replace(/\b(?:if\s+you\s+want(?:\s+to\s+put)?|make\s+sure(?:\s+that)?|you\s+know\s+what|i\s+told\s+you|please|can\s+you|could\s+you|right\s+now|asap)\b/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
   // Locate the primary build-verb clause (avoiding false matches like "make sure" / "make it")
-  const buildClause = s.match(/\b(?:build|create|construct|design|replicate|generate|spawn|erect|make(?!\s+(?:sure|it|them|this|that\s+it)))\s+(?:me\s+)?(?:a\s+|an\s+|the\s+)?(.+)/i);
+  const buildClause = s.match(/\b(?:build|create|construct|design|replicate|generate|spawn|erect|make(?!\s+(?:sure|it|them|this|that\s+it)))\s+(?:me\s+)?(?:(?:an?\s+)?(?:exact\s+)?(?:replica|model|version|copy)\s+of\s+)?(?:this\s+|that\s+|these\s+|those\s+|a\s+|an\s+|the\s+)?(.+)/i);
   if (buildClause && buildClause[1]) {
     s = buildClause[1].trim();
   } else {
     s = s.replace(/^(?:(?:or\s+)?you\s+know\s+what|hey\s+brief|ok(?:ay)?|alright|well|so|and|then|it'?s?\s+better(?:\s+as\s+well)?)[,.;:!\s]*/gi, '');
   }
 
-  // Stop before trailing detail/launcher modifiers so we get a crisp subject ("Riyadh Metro" / "Eiffel Tower")
-  const splitIdx = s.search(/\b(?:with|featuring|including|only|using|that\s+has|which\s+has|and\s+(?:then|put|add|make|place)|right\s+here|in\s+minecraft|on\s+(?:curs(?:e|er|or)\s*forge|lunar|modrinth|prism|dawn))\b|[,.;!?]/i);
+  // Stop before trailing detail/launcher modifiers so we get a crisp subject ("kingdom tower" / "Burj Khalifa in Dubai")
+  const splitIdx = s.search(/\b(?:with|featuring|including|only|using|that\s+has|which\s+has|and\s+(?:then|put|add|make|place)|for\s+me|right\s+(?:here|now)|in\s+minecraft|on\s+(?:curs(?:e|er|or)\s*forge|lunar|modrinth|prism|dawn))\b|[,.;!?]/i);
   if (splitIdx > 2) {
     s = s.slice(0, splitIdx).trim();
   }
 
   s = s
-    .replace(/\bgame\b/gi, '')
+    .replace(/\b(?:game|now|please)\b/gi, '')
+    .replace(/\bfor\s+me\b/gi, '')
+    .replace(/^(?:this|that|these|those|the|an|a|me)\s+/gi, '')
     .replace(/^[\s,.;:!?]*(?:(?:and|then|a|an|the|for\s+me|to|put)\s+)+/gi, '')
+    .replace(/[\s,.;:!?]+(?:now|please|for\s+me|right\s+now)$/gi, '')
     .replace(/^[\s,.;:!?]+|[\s,.;:!?]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
   if (!s || s.length < 2) return '';
-  return s.split(' ').slice(0, 5).join(' ');
+  return s.split(' ').slice(0, 6).join(' ');
 }
 
-const MC_SEARCH_STOP = new Set(['with', 'from', 'that', 'this', 'build', 'minecraft', 'game', 'city', 'world', 'structure', 'model', 'create', 'make']);
+const MC_SEARCH_STOP = new Set(['with', 'from', 'that', 'this', 'build', 'minecraft', 'game', 'city', 'world', 'structure', 'model', 'create', 'make', 'for', 'now', 'the', 'and', 'replica']);
+const GENERIC_ARCH_WORDS = new Set(['tower', 'building', 'house', 'home', 'castle', 'bridge', 'station', 'center', 'centre', 'palace', 'hotel', 'mall', 'city', 'street', 'park', 'museum', 'stadium', 'school', 'mosque', 'church', 'temple', 'modern', 'large', 'giant', 'tall', 'mini', 'real', 'replica', 'metro', 'train', 'rail', 'elevator']);
 const DOC_SCAN_IMG_RE = /\b(?:archive|document|historic|pdf|page|scan|letter|report|memorandum|diagram|chart|coat_of_arms|flag|seal|signature|icon|stub|placeholder|sprite)\b|\.(?:svg|tiff?|gif)(?:$|\?)/i;
+const BAD_WEB_RESULT_RE = /\b(?:coffee\s*machine|espresso|cappuccino|latte|x-?ray|radiograph|mri\s*scan|ct\s*scan|skeleton|skull|anatomy|dentist|film|movie|novel|trailer|lyrics|recipe|amazon\.com|ebay\.com|walmart\.com|aliexpress|etsy\.com|pinterest\.com)\b/i;
 
-async function researchBuildSubject(prompt, signal, effort = 'medium') {
+async function researchBuildSubject(prompt, signal, effort = 'medium', opts = {}) {
   const subject = extractBuildSubject(prompt);
   if (!subject) return null;
 
   const ef = String(effort || 'medium').toLowerCase();
-  const maxPhotos = ef === 'low' ? 2 : (ef === 'medium' ? 2 : (ef === 'high' ? 3 : 4));
+  const hasUserPhotos = Number(opts && opts.userImageCount) > 0;
+  const maxPhotos = hasUserPhotos ? (ef === 'low' ? 1 : 2) : (ef === 'low' ? 2 : (ef === 'medium' ? 2 : (ef === 'high' ? 3 : 4)));
   const runDeepInteriorQuery = (ef === 'high' || ef === 'extra' || ef === 'ultra');
   const keywords = subject.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !MC_SEARCH_STOP.has(w));
+  const distinctiveKeywords = keywords.filter((w) => !GENERIC_ARCH_WORDS.has(w));
+  const promptLower = String(prompt || '').toLowerCase();
+
   const isRelevantText = (txt) => {
-    if (!keywords.length) return true;
     const low = String(txt || '').toLowerCase();
+    if (!low) return false;
+    // Block medical scans, appliances, movies, shops unless the user's own prompt asked for them
+    const badHit = low.match(BAD_WEB_RESULT_RE);
+    if (badHit && !promptLower.includes(badHit[0].toLowerCase())) return false;
+    if (distinctiveKeywords.length > 0) {
+      const need = distinctiveKeywords.length >= 3 ? Math.ceil(distinctiveKeywords.length * 0.75) : distinctiveKeywords.length;
+      const hits = distinctiveKeywords.filter((k) => low.includes(k)).length;
+      return hits >= need;
+    }
+    if (!keywords.length) return true;
     return keywords.some((k) => low.includes(k));
   };
 
@@ -1617,11 +1790,10 @@ async function researchBuildSubject(prompt, signal, effort = 'medium') {
       try { dom = new URL(src.url).hostname.replace(/^www\./, '').toLowerCase(); } catch (_) {}
     }
     if (!dom) return;
-    // Allow at most 1 Wikipedia source and at most 2 from any single site so results are truly multi-site!
     const cap = dom.includes('wikipedia.org') ? 1 : 2;
     const cnt = domainCounts.get(dom) || 0;
     if (cnt >= cap) return;
-    if (relevanceCheckText && !isRelevantText(relevanceCheckText)) return;
+    if (!isRelevantText(relevanceCheckText || `${src.title || ''} ${src.url}`)) return;
     seenUrls.add(src.url);
     domainCounts.set(dom, cnt + 1);
     sources.push({
@@ -1634,9 +1806,11 @@ async function researchBuildSubject(prompt, signal, effort = 'medium') {
   const howToSnippets = [];
   const imgUrls = [];
   const seenImgs = new Set();
-  const pushImg = (u) => {
+  const pushImg = (u, metaText = '') => {
     const s = String(u || '').trim();
     if (!/^https?:\/\//i.test(s) || seenImgs.has(s) || DOC_SCAN_IMG_RE.test(s)) return;
+    const combinedMeta = `${metaText} ${s}`;
+    if (!isRelevantText(combinedMeta)) return;
     seenImgs.add(s);
     imgUrls.push(s);
   };
@@ -1649,7 +1823,7 @@ async function researchBuildSubject(prompt, signal, effort = 'medium') {
     try {
       const res = await fetch(url, {
         signal: ac.signal,
-        headers: { 'User-Agent': 'BriefBuilder/2.4.1 (https://github.com/albrhe1466-dotcom/Brief)' }
+        headers: { 'User-Agent': 'BriefBuilder/2.4.2 (https://github.com/albrhe1466-dotcom/Brief)' }
       });
       if (!res.ok) return null;
       return await res.json();
@@ -1662,81 +1836,91 @@ async function researchBuildSubject(prompt, signal, effort = 'medium') {
   };
 
   try {
-    // Task A: Non-Wikipedia multi-site web search FIRST (real architecture sites, photos & official pages)
+    // Task A: Non-Wikipedia multi-site web search FIRST (strictly title+snippet relevant, NO unfiltered extraImages!)
     const archWebTask = (async () => {
-      const results = await runLiveWebSearch(`${subject} architecture real photos design`, 6, { includeImages: true }).catch(() => []);
+      const results = await runLiveWebSearch(`"${subject}" architecture building design`, 6, { includeImages: false }).catch(() => []);
       for (const item of (Array.isArray(results) ? results : [])) {
         if (!item) continue;
         const txt = `${item.title || ''} ${item.snippet || ''} ${item.url || ''}`;
+        if (!isRelevantText(txt)) continue;
         if (item.title || item.snippet) {
-          if (isRelevantText(txt)) summarySnippets.push(`${item.title || subject}: ${String(item.snippet || '').slice(0, 300)}`);
+          summarySnippets.push(`${item.title || subject}: ${String(item.snippet || '').slice(0, 300)}`);
         }
         if (item.url) pushSource({ title: item.title || subject, url: item.url, domain: item.domain || '' }, txt);
-        if (item.image) pushImg(item.image);
-        if (Array.isArray(item.extraImages)) item.extraImages.forEach(pushImg);
+        if (item.image) pushImg(item.image, txt);
       }
     })();
 
-    // Task B: Minecraft how-to-build tutorial & block palette live search
+    // Task B: Minecraft how-to-build tutorial & block palette live search (strictly relevant, NO unfiltered extraImages!)
     const tutorialTask = (async () => {
-      const results = await runLiveWebSearch(`${subject} minecraft build tutorial`, 5, { includeImages: true }).catch(() => []);
+      const results = await runLiveWebSearch(`"${subject}" minecraft build tutorial`, 5, { includeImages: false }).catch(() => []);
       for (const item of (Array.isArray(results) ? results : [])) {
         if (!item) continue;
         const txt = `${item.title || ''} ${item.snippet || ''} ${item.url || ''}`;
+        if (!isRelevantText(txt)) continue;
         if (item.title || item.snippet) {
           const line = `${item.title || subject}: ${String(item.snippet || '').slice(0, 280)}`;
-          if (isRelevantText(txt) || /minecraft/i.test(line)) {
-            if (/minecraft|tutorial|build|block|palette|guide/i.test(line)) howToSnippets.push(line);
-            else summarySnippets.push(line);
-          }
+          if (/minecraft|tutorial|build|block|palette|guide/i.test(line)) howToSnippets.push(line);
+          else summarySnippets.push(line);
         }
         if (item.url) pushSource({ title: item.title || subject, url: item.url, domain: item.domain || '' }, txt);
-        if (item.image) pushImg(item.image);
-        if (Array.isArray(item.extraImages)) item.extraImages.forEach(pushImg);
+        if (item.image) pushImg(item.image, txt);
       }
     })();
 
-    // Task C: Bing Images real exterior/building photos FIRST (avoids document scans)
-    const bingImgTask = (async () => {
+    // Task C: Bing Images strict metadata verification (`t` title + `purl` + `murl`) for exterior + side facade angles
+    const fetchBingImgAngle = async (qStr) => {
       try {
         const ac = new AbortController();
         const timer = setTimeout(() => ac.abort(), 4500);
         const onAbort = () => ac.abort();
         if (signal) signal.addEventListener('abort', onAbort, { once: true });
         try {
-          const bRes = await fetch('https://www.bing.com/images/search?q=' + encodeURIComponent(subject + ' building exterior photo') + '&first=1', {
+          const bRes = await fetch('https://www.bing.com/images/search?q=' + encodeURIComponent(qStr) + '&first=1', {
             signal: ac.signal,
             headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36' }
           });
-          if (bRes && bRes.ok) {
-            const html = await bRes.text();
-            const murlRe = /murl&quot;:&quot;(https:\/\/[^&"]+\.(?:jpg|jpeg|png))(?:\?[^&"]*)?&quot;/gi;
-            let mm;
-            while ((mm = murlRe.exec(html)) !== null && imgUrls.length < 7) {
-              pushImg(mm[1]);
-            }
+          if (!bRes || !bRes.ok) return;
+          const html = await bRes.text();
+          const mAttrRe = /\bm="(\{[^"]*?murl[^"]*?\})"/gi;
+          let mm;
+          while ((mm = mAttrRe.exec(html)) !== null && imgUrls.length < 8) {
+            try {
+              const rawJson = mm[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'");
+              const meta = JSON.parse(rawJson);
+              if (meta && meta.murl) {
+                pushImg(meta.murl, `${meta.t || ''} ${meta.purl || ''}`);
+              }
+            } catch (_) {}
           }
         } finally {
           clearTimeout(timer);
           if (signal) signal.removeEventListener('abort', onAbort);
         }
       } catch (_) {}
+    };
+    const bingImgTask = (async () => {
+      await fetchBingImgAngle(`"${subject}" architecture building exterior photo`);
+      if (ef !== 'low' && imgUrls.length < maxPhotos + 2) {
+        await fetchBingImgAngle(`"${subject}" side view facade building`);
+      }
     })();
 
     // Task D (High/Extra/Ultra): Deeper interior / transit / redstone web query
     const deepTask = runDeepInteriorQuery
       ? (async () => {
           const isRed = /\b(elevator|redstone|piston|rail|metro|train|farm|door|gate)\b/i.test(prompt);
-          const q2 = isRed ? `${subject} stations map minecraft redstone` : `${subject} interior design floorplan`;
-          const res2 = await runLiveWebSearch(q2, 4, { includeImages: true }).catch(() => []);
+          const q2 = isRed ? `"${subject}" stations map minecraft redstone` : `"${subject}" interior design floorplan`;
+          const res2 = await runLiveWebSearch(q2, 4, { includeImages: false }).catch(() => []);
           for (const item of (Array.isArray(res2) ? res2 : [])) {
             if (!item) continue;
             const txt = `${item.title || ''} ${item.snippet || ''} ${item.url || ''}`;
-            if (isRelevantText(txt) && (item.title || item.snippet)) {
+            if (!isRelevantText(txt)) continue;
+            if (item.title || item.snippet) {
               howToSnippets.push(`${item.title || subject}: ${String(item.snippet || '').slice(0, 260)}`);
             }
             if (item.url) pushSource({ title: item.title || subject, url: item.url, domain: item.domain || '' }, txt);
-            if (item.image) pushImg(item.image);
+            if (item.image) pushImg(item.image, txt);
           }
         })()
       : Promise.resolve();
@@ -1745,7 +1929,7 @@ async function researchBuildSubject(prompt, signal, effort = 'medium') {
     const wikiTask = (async () => {
       const wUrl = 'https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
         encodeURIComponent(subject) +
-        '&gsrlimit=2&prop=extracts|pageimages|info&exintro=1&explaintext=1&exchars=460&piprop=thumbnail&pithumbsize=640&inprop=url&format=json';
+        '&gsrlimit=3&prop=extracts|pageimages|info&exintro=1&explaintext=1&exchars=460&piprop=thumbnail&pithumbsize=640&inprop=url&format=json';
       const wJson = await fetchJsonQuick(wUrl);
       const pages = Object.values((wJson && wJson.query && wJson.query.pages) || {});
       pages.sort((a, b) => (a.index || 99) - (b.index || 99));
@@ -1758,24 +1942,25 @@ async function researchBuildSubject(prompt, signal, effort = 'medium') {
         if (p.fullurl) {
           pushSource({ title: p.title || subject, url: p.fullurl, domain: 'en.wikipedia.org' }, txt);
         }
-        if (p.thumbnail && p.thumbnail.source) pushImg(p.thumbnail.source);
+        if (p.thumbnail && p.thumbnail.source) pushImg(p.thumbnail.source, txt);
         break;
       }
     })();
 
     await Promise.all([archWebTask, tutorialTask, bingImgTask, deepTask, wikiTask]);
 
-    // Task F: Filtered Wikimedia Commons fallback only if Bing/web found too few clean photos
+    // Task F: Strictly title-verified Wikimedia Commons fallback only if Bing/web found too few clean photos
     if (imgUrls.length < maxPhotos && !(signal && signal.aborted)) {
       const cUrl = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=' +
         encodeURIComponent(subject) + '&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json';
       const cJson = await fetchJsonQuick(cUrl);
       const pages = Object.values((cJson && cJson.query && cJson.query.pages) || {});
       for (const p of pages) {
-        if (DOC_SCAN_IMG_RE.test(String(p.title || ''))) continue;
+        const title = String(p.title || '');
+        if (DOC_SCAN_IMG_RE.test(title)) continue;
         const info = Array.isArray(p.imageinfo) ? p.imageinfo[0] : null;
         const thumb = info && (info.thumburl || info.url);
-        if (thumb && /\.(?:jpe?g|png|webp)/i.test(thumb)) pushImg(thumb);
+        if (thumb && /\.(?:jpe?g|png|webp)/i.test(thumb)) pushImg(thumb, title);
       }
     }
 
@@ -1791,7 +1976,7 @@ async function researchBuildSubject(prompt, signal, effort = 'medium') {
         try {
           resp = await fetch(imgUrl, {
             signal: ac.signal,
-            headers: { 'User-Agent': 'BriefBuilder/2.4.1 (https://github.com/albrhe1466-dotcom/Brief)' }
+            headers: { 'User-Agent': 'BriefBuilder/2.4.2 (https://github.com/albrhe1466-dotcom/Brief)' }
           });
         } finally {
           clearTimeout(timer);
@@ -1861,6 +2046,7 @@ function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
     '- redstoneElevator(x,yBot,z, floors, floorH, wallBlock, glassBlock) // REAL functional Soul Sand UP + Magma DOWN bubble-column elevator + call buttons + redstone lamps + open fence gates + floor landings',
     '- parabolicLatticeTower(cx,yBot,cz, baseHalf, height, block, accentBlock, lightBlock) // Authentic Eiffel Tower curved 4-leg arches, observation decks & spire',
     '- taperedSkyscraper(cx,yBot,cz, baseR, height, wallBlock, glassBlock, floors) // Authentic Burj Khalifa Y-wing spiraling setback tower + furnished lobby + spire',
+    '- skybridgeTower(cx,yBot,cz, halfW, halfD, height, wallBlock, glassBlock) // Authentic Kingdom Centre / parabolic skybridge arch tower + reflective blue/silver facade + skybridge + lobby',
     '- gabledHouse(x1,yBot,z1, x2,z2, wallH, wallBlock, roofBlock, trimBlock) // Complete furnished house with log trim & gable roof',
     '- fountain(cx,yBot,cz, r) | tree(x,yBot,z, h) | bridge(x1,y,z1, x2,z2, deck, rail) | road(x1,y,z1, x2,z2, block) | sign(x,y,z, l1,l2,l3,l4)',
     '- railTransit({ startX, y, z, length, stations, tunnelGlass, bedBlock, wallBlock, glassBlock, lampBlock }) // ONLY use when user explicitly asks for a railway/train/metro/minecart track!',
@@ -2014,7 +2200,7 @@ async function generateMinecraftCommands({
 
   let refContext = '';
   if (parsedAtt.images.length) {
-    refContext += `\n\nUSER ATTACHED REFERENCE PHOTO(S) (${parsedAtt.images.length}): Examine the user's attached image(s) FIRST and faithfully replicate the exact structure, silhouette, colors, trains/vehicles/arches, and architectural signage shown!`;
+    refContext += `\n\nGROUND TRUTH USER PHOTO(S) ATTACHED (${parsedAtt.images.length}): Examine the user's attached image(s) FIRST and faithfully replicate the EXACT landmark/structure silhouette, parabolic arches/cutouts, skybridges, glass curtain colors, heights, trains/vehicles, and signage shown! Ignore any unrelated text.`;
   }
   if (parsedAtt.notesText) {
     refContext += `\n\nUser Attached File Context:\n${parsedAtt.notesText}`;
@@ -2026,13 +2212,13 @@ async function generateMinecraftCommands({
     refContext += `\n\nWeb & Photo Reference for "${research.query || extractBuildSubject(trimmedPrompt)}":\n${partsTxt.join('\n\n') || 'Reference photos attached.'}`;
   }
 
-  // Repair pass mode (when fixing failed commands)
+  // Repair pass mode (when fixing failed commands) — strictly capped so failed block retries never explode!
   if (Array.isArray(failedCommands) && failedCommands.length) {
-    const sample = failedCommands.slice(0, 60).map((f) => `${f.command}  # ERROR: ${f.statusMessage || f.error || 'failed'}`).join('\n');
-    const fixText = `Fix ONLY the failed Minecraft commands below for ${edition} ${mcVersion || ''} (original goal: "${trimmedPrompt}").\nReturn ONLY corrected raw command lines (no prose, no slashes):\n${sample}`;
-    const rawText = await invokeModel(sysPrompt, fixText, [], 0.2, 8192, tCfg);
-    const compiled = compileBlueprintOrCommands(rawText, edition, mcVersion);
-    return { model: chosenModel, rawText, commands: compiled.valid, rejected: compiled.rejected, usage: usageTotals, passes: 1 };
+    const sample = failedCommands.slice(0, 40).map((f) => `${f.command}  # ERROR: ${f.statusMessage || f.error || 'failed'}`).join('\n');
+    const fixText = `Fix ONLY the failed Minecraft commands below for ${edition} ${mcVersion || ''} (original goal: "${trimmedPrompt}").\nReturn ONLY corrected raw fill/setblock command lines (ZERO briefmc wrappers, ZERO prose, MAX 60 lines):\n${sample}`;
+    const rawText = await invokeModel('Output ONLY raw valid Minecraft fill/setblock commands, one per line. Never output explanations or loops.', fixText, [], 0.15, 4096, tCfg);
+    const compiled = validateCommands(rawText, edition);
+    return { model: chosenModel, rawText, commands: compiled.valid.slice(0, Math.min(80, failedCommands.length * 2)), rejected: compiled.rejected, usage: usageTotals, passes: 1 };
   }
 
   // Light & Medium: Single focused pass
@@ -3992,6 +4178,7 @@ module.exports = {
   autoEnableBedrockWebsocketsInGame,
   visionEnableBedrockWebsockets,
   visionNavigateMinecraft,
+  BAD_WEB_RESULT_RE,
   extractBuildSubject,
   researchBuildSubject,
   autoConnectBedrockChat,
@@ -4002,6 +4189,7 @@ module.exports = {
   createWsDecoderState,
   validateCommands,
   anchorCommandsToOrigin,
+  commandsToVoxels,
   compileBlueprintOrCommands,
   buildMinecraftSystemPrompt,
   generateMinecraftCommands,

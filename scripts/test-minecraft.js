@@ -24,6 +24,8 @@ const {
   writeJavaDatapack,
   anchorCommandsToOrigin,
   extractBuildSubject,
+  BAD_WEB_RESULT_RE,
+  commandsToVoxels,
   researchBuildSubject,
   visionNavigateMinecraft
 } = require('../src/main/minecraft');
@@ -126,6 +128,10 @@ assert.strictEqual(
 );
 const riyadhSubj = extractBuildSubject('If you want to put... make sure create me a Riyadh Metro Beast game with only minecarts');
 assert(!/if you want to put|make sure/i.test(riyadhSubj) && /riyadh metro/i.test(riyadhSubj), 'extractBuildSubject must strip filler and capture Riyadh Metro');
+assert.strictEqual(extractBuildSubject('create me this kingdom tower for me now').toLowerCase(), 'kingdom tower', 'extractBuildSubject must strip this/for me/now cleanly');
+const burjSubj = extractBuildSubject('create me a replica of the Burj Khalifa in Dubai');
+assert(/burj khalifa/i.test(burjSubj) && !/replica/i.test(burjSubj), 'extractBuildSubject must strip replica and capture Burj Khalifa');
+assert(BAD_WEB_RESULT_RE.test('espresso coffee machine') && BAD_WEB_RESULT_RE.test('facial x-ray scan'), 'BAD_WEB_RESULT_RE must block coffee machines & medical scans');
 assert.strictEqual(extractRequestedLauncher('open curser forge and build a castle'), 'curseforge', 'Voice typo curser forge must map to curseforge');
 const anchored = anchorCommandsToOrigin(['fill ~1 ~0 ~-2 ~5 ~3 ~2 stone', 'setblock ~ ~1 ~ glass'], { x: 100, y: 64, z: -50 });
 assert.deepStrictEqual(anchored, ['fill 101 64 -52 105 67 -48 stone', 'setblock 100 65 -50 glass'], 'anchorCommandsToOrigin must convert tilde coords cleanly to locked integer world coords');
@@ -142,10 +148,16 @@ const archBpJava = compileBlueprintOrCommands([
 ].join('\n'), 'java', '26.4');
 assert(archBpJava.valid.length > 200, 'Master architect helpers must compile into rich voxel/redstone commands on Java');
 assert(archBpJava.valid.some((c) => c.includes('soul_sand')) && archBpJava.valid.some((c) => c.includes('magma_block')), 'redstoneElevator must emit real Soul Sand UP + Magma DOWN shafts on Java');
+assert(archBpJava.valid.some((c) => c.includes('face=wall,facing=north')), 'Java redstoneElevator buttons must attach cleanly to solid wall');
 assert(archBpJava.valid.some((c) => c.includes('redstone_lamp')) && archBpJava.valid.some((c) => c.includes('water')), 'redstoneElevator must include water columns & redstone_lamp indicators');
 assert(archBpJava.valid.some((c) => c.includes('bookshelf')) && archBpJava.valid.some((c) => c.includes('chest')), 'furnishRoom / gabledHouse must populate interior furniture');
 const archBpBed = compileBlueprintOrCommands('redstoneElevator(6, 0, 0, 3, 5); furnishRoom(14, 1, 2, 22, 10, "living");', 'bedrock', '1.21');
 assert(archBpBed.valid.some((c) => c.includes('magma')) && archBpBed.valid.some((c) => c.includes('open_bit')), 'Bedrock redstoneElevator must normalize magma & open_bit fence gate');
+assert(archBpBed.valid.some((c) => c.includes('"facing_direction"=2')), 'Bedrock redstoneElevator buttons must specify wall facing_direction');
+const skyBp = compileBlueprintOrCommands('skybridgeTower(14, 0, 0, 12, 8, 56);', 'java', '26.4');
+assert(skyBp.valid.length > 100 && skyBp.valid.some((c) => c.includes('sea_lantern')), 'skybridgeTower must compile into >100 architectural commands');
+const voxSample = commandsToVoxels(['fill ~0 ~0 ~0 ~2 ~2 ~2 stone_bricks', 'setblock ~1 ~1 ~1 air']);
+assert.strictEqual(voxSample.data.length, 26, 'commandsToVoxels must carve air blocks cleanly (27 - 1 = 26 voxels)');
 assert.strictEqual(extractBuildSubject('/connect 127.0.0.1:19131'), '');
 assert.strictEqual(typeof visionNavigateMinecraft, 'function');
 assert.strictEqual(typeof researchBuildSubject, 'function');
@@ -267,6 +279,13 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert(appHtml.includes('id="mc-model-effort-btn"'), 'app.html missing #mc-model-effort-btn');
   assert(appHtml.includes('id="mc-usage-ring-btn"') && appHtml.includes('id="mc-attach-popover"') && appHtml.includes('id="mc-attachments-strip"') && appHtml.includes('chat-item-mc-icon'), 'app.html missing v2.4.0 top-right usage ring, + attachments menu & sidebar Minecraft history icon');
   assert(appHtml.includes('id="mc-effort-analog-track"') && appHtml.includes('mc-tally-counter') && appHtml.includes('playMcTallyClick') && appHtml.includes('getAttachmentImageSrc'), 'app.html missing v2.4.1 morphing analog effort slider, mechanical tally counter & attachment preview helpers');
+  assert(appHtml.includes('patchActiveMcStepsDom') && appHtml.includes('user-link-pill') && appHtml.includes('assets/mc-workspace-3d.js'), 'app.html missing v2.4.2 glitch-free steps patch, clickable user link pills & 3D Workspace asset');
+  const wsJs = fs.readFileSync(path.join(ROOT, 'assets/mc-workspace-3d.js'), 'utf8');
+  const wsCss = fs.readFileSync(path.join(ROOT, 'assets/mc-workspace-3d.css'), 'utf8');
+  const agentJs = fs.readFileSync(path.join(ROOT, 'src/main/agent.js'), 'utf8');
+  assert(wsJs.includes('walkPhase') && wsJs.includes('Ask Robot') && wsJs.includes('Give feedback as you wait') && !/Freeze Game/i.test(wsJs), 'mc-workspace-3d.js missing Steve/Robot controls or contains Freeze Game');
+  assert(wsCss.includes('mcSlideOutFade') && wsCss.includes('user-link-pill'), 'mc-workspace-3d.css missing slide-out fade or user-link-pill');
+  assert(agentJs.includes('fetchUserSharedLinks') && agentJs.includes('fetchWebPageText'), 'agent.js missing auto-read user shared links in regular Chat & Work');
   const overlayHtml = fs.readFileSync(path.join(ROOT, 'src/renderer/cursor-overlay.html'), 'utf8');
   assert(overlayHtml.includes('data-provider="minecraft"') && overlayHtml.includes('mc-edge-particles-canvas'), 'cursor-overlay.html missing v2.4.0 green & white particle desktop aura');
   assert(appHtml.includes('mc-steps-card') && appHtml.includes('mc-step-dots4'), 'app.html missing sleek Build Steps card CSS');
@@ -287,5 +306,5 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
     assert(!legacyBrandRe.test(body), `Legacy third-party brand reference found in ${rel}`);
   }
 
-  console.log('Minecraft Builder tests passed: v2.4.1 tally counter, analog effort, flagship models, 120+ file logos & multi-site search verified.');
+  console.log('Minecraft Builder tests passed: v2.4.2 3D Workspace, strict search, elevator buttons, skybridgeTower & auto-read links verified.');
 })();

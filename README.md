@@ -2,28 +2,34 @@
   <img src="assets/brief-wordmark.png" alt="Brief AI Logo" width="320">
 </p>
 
-<h1 align="center">Brief AI · v2.4.1 (Official Release) · #TEAMBRIEF</h1>
+<h1 align="center">Brief AI · v2.4.2 (Official Release) · #TEAMBRIEF</h1>
 
 <p align="center">
   <strong>Brief AI by ALBRHE1466 — Free, open, subscription-free multi-platform AI assistant &amp; autonomous screen agent for Windows, Linux, and Android using your own Gemini, OpenAI, Claude, or OpenRouter API keys.</strong><br>
   Real-time Live Voice &amp; Vision, autonomous desktop/phone control, Artifacts Studio (Live HTML + Console Log, Docs, Projector Slides, Infinite Canvas Design, 3D Modeling Studio), real MCP Bridge (stdio/HTTP/SSE), Ghost Incognito mode, and hardware-encrypted local API keys.
 </p>
 
-> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.4.1`, Build `272`).
+> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.4.2`, Build `273`).
 
 ---
 
-## Latest Release — Brief v2.4.1 (Build 272, December 2026)
+## Latest Release — Brief v2.4.2 (Build 273, December 2026)
 
 - **Official Website (GitHub Pages):** https://albrhe1466-dotcom.github.io/Brief/
 - **Latest GitHub Release (Always Current):** https://github.com/albrhe1466-dotcom/Brief/releases/latest
-- **Direct v2.4.1 Downloads:**
-  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.1/Brief-Setup.exe)
-  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.1/brief-package.zip)
-  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.4.1.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.1/Brief-Android-v2.4.1.apk)
+- **Direct v2.4.2 Downloads:**
+  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.2/Brief-Setup.exe)
+  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.2/brief-package.zip)
+  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.4.2.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.2/Brief-Android-v2.4.2.apk)
   - **Linux Desktop Packages (x64 &amp; ARM64):**
-    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.1/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.1/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.1/Brief-Linux-x64.tar.gz)
-    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.1/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.1/Brief-Linux-arm64.tar.gz)
+    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.2/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.2/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.2/Brief-Linux-x64.tar.gz)
+    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.2/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.2/Brief-Linux-arm64.tar.gz)
+
+### What's New in `v2.4.2` (Build 273 — 2026-12-15)
+
+- **Interactive 3D Minecraft Workspace &amp; 1:1 Export:** Choose **3D Minecraft Workspace** to walk around with Steve (`WASD` / `Space` / Orbit), watch Brief's Laser Builder Robot construct structures first, give live feedback while waiting, and Export the exact same blocks into Minecraft.
+- **Guided Setup Wizard &amp; Exact Landmark Research:** Guided multi-command Bedrock/Pocket pairing with slide-out animations, Beta `1.0`–`26.4` version selector, solid-wall Redstone Elevators, `skybridgeTower`, and strict title-verified exterior photo filtering.
+- **Steady Build Steps &amp; Auto-Read Blue Links:** Eliminates Build Steps DOM re-render flicker during generation and turns pasted URLs in Regular Chat &amp; Work into clickable blue web-globe pills that Brief reads automatically.
 
 ### What's New in `v2.4.1` (Build 272 — 2026-12-14)
 

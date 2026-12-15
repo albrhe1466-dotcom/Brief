@@ -52,6 +52,9 @@ const {
   visionNavigateMinecraft,
   researchBuildSubject,
   ensureGameRunningAndFocused,
+  validateCommands,
+  anchorCommandsToOrigin,
+  commandsToVoxels,
   generateMinecraftCommands,
   findJavaWorlds,
   writeJavaDatapack,
@@ -1215,7 +1218,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 272,
+      buildNumber: 273,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1379,7 +1382,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.1'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.2'
     ]) {
       try {
         const gr = await fetch(apiUrl, {
@@ -2644,7 +2647,8 @@ function setupIpc() {
     try {
       // Phase 1: Background Research (how-to-build tutorials, architectural facts & reference photos)
       mcController.emitProgress({ phase: 'researching', sent: 10, total: 100, failed: 0, message: 'Searching web, Minecraft guides & reference photos…' });
-      const research = await researchBuildSubject(cleanPrompt, ac.signal, chosenEffort).catch(() => null);
+      const userImgCount = userAttachments.filter((a) => a && (a.kind === 'image' || /^image\//i.test(String(a.mime || a.mimeType || '')))).length;
+      const research = await researchBuildSubject(cleanPrompt, ac.signal, chosenEffort, { userImageCount: userImgCount }).catch(() => null);
       if (research && research.query) {
         const guideCount = research.sources ? research.sources.length : 0;
         const photoCount = research.images ? research.images.length : 0;
@@ -2729,8 +2733,10 @@ function setupIpc() {
         const connectCmd = `/connect ${host}:${started.port}`;
 
         if (mcController.isBedrockPaired()) {
-          // ALREADY PAIRED: 100% Silent Background Build — no focus steal, no minimize, no cursor lock!
-          showMcBanner({ phase: 'building', sent: 0, total: gen.commands.length, failed: 0, message: `Building ${gen.commands.length} commands silently in background…` });
+          // Already paired: restore/focus shrunken game window if open so build executes freely
+          const gw = await findGameWindow(automation, ed).catch(() => null);
+          if (gw && gw.title) await automation.focusWindow(gw.title).catch(() => {});
+          showMcBanner({ phase: 'building', sent: 0, total: gen.commands.length, failed: 0, message: `Building ${gen.commands.length} commands live…` });
         } else if (ed === 'pocket') {
           try { if (clipboard && clipboard.writeText) clipboard.writeText(connectCmd); } catch (_) {}
           for (let waitIdx = 0; waitIdx < 13 && !mcController.isBedrockPaired(); waitIdx++) {
@@ -2873,7 +2879,7 @@ function setupIpc() {
             signal: ac.signal
           });
           if (fixGen.commands.length && !stopCheck()) {
-            const fixRes = await mcController.runBedrockCommands(fixGen.commands, { shouldStop: stopCheck });
+            const fixRes = await mcController.runBedrockCommands(fixGen.commands.slice(0, Math.min(80, execRes.failures.length * 2)), { shouldStop: stopCheck });
             repaired = fixRes.completed - fixRes.failedCount;
           }
         }
@@ -2983,6 +2989,174 @@ function setupIpc() {
       hideMcBanner();
       hideMcEdgeAura();
       await setNativeBlackCursor(false).catch(() => {});
+    }
+  });
+
+  ipcMain.handle('mc:preview', async (_e, { edition, mcVersion, prompt, model, effort, attachments, history, feedback } = {}) => {
+    const ed = String(edition || 'java').toLowerCase();
+    const prov = getConfirmedProvider();
+    const key = keyStore.get();
+    if (!key) return { ok: false, error: 'Add an API key in Settings before generating a 3D Workspace preview.' };
+    if (mcController.running) return { ok: false, error: 'A build is already running. Stop it first.' };
+
+    const cleanPrompt = String(prompt || '').trim();
+    if (!cleanPrompt) return { ok: false, error: 'Describe what you want Brief to build in 3D.' };
+    const chosenModel = resolveMcModel(prov, model);
+    const chosenEffort = String(effort || 'low').toLowerCase();
+    const userAttachments = Array.isArray(attachments) ? attachments : [];
+    const userImgCount = userAttachments.filter((a) => a && (a.kind === 'image' || /^image\//i.test(String(a.mime || a.mimeType || '')))).length;
+    const ac = new AbortController();
+    mcController.abortController = ac;
+    mcController.running = true;
+    const stopCheck = () => !mcController.running || ac.signal.aborted;
+
+    try {
+      mcController.emitProgress({ phase: 'researching', sent: 12, total: 100, failed: 0, message: 'Searching web & studying architecture photos…' });
+      const research = await researchBuildSubject(cleanPrompt, ac.signal, chosenEffort, { userImageCount: userImgCount }).catch(() => null);
+      if (research && research.query) {
+        mcController.emitProgress({
+          phase: 'researching',
+          sent: 24,
+          total: 100,
+          failed: 0,
+          message: `Studied ${(research.images || []).length} photo(s) & ${(research.sources || []).length} site(s) for "${research.query}"`,
+          research: {
+            query: research.query,
+            sources: (research.sources || []).slice(0, 6),
+            photoPreviews: (research.photoPreviews || []).slice(0, 4)
+          }
+        });
+      }
+      if (stopCheck()) return { ok: false, error: 'Stopped by user.' };
+
+      const fbNote = feedback ? `\n\nUSER LIVE FEEDBACK TO APPLY IMMEDIATELY: ${String(feedback).slice(0, 400)}` : '';
+      const histNote = Array.isArray(history) && history.length
+        ? `\n\nRecent Workspace build history:\n${history.slice(-4).map((h) => '- ' + String(h).slice(0, 140)).join('\n')}`
+        : '';
+
+      mcController.emitProgress({ phase: 'generating', sent: 35, total: 100, failed: 0, message: `Designing 3D Workspace voxels with ${chosenModel}…` });
+      const gen = await generateMinecraftCommands({
+        router: gemini,
+        provider: prov,
+        model: chosenModel,
+        edition: ed,
+        mcVersion: String(mcVersion || ''),
+        effort: chosenEffort,
+        prompt: cleanPrompt + fbNote + histNote,
+        research,
+        userAttachments,
+        onProgress: (p) => mcController.emitProgress(p),
+        signal: ac.signal
+      });
+      if (!gen.commands.length) {
+        throw new Error('Model returned zero valid build commands. Try describing the structure clearly.');
+      }
+      const voxels = commandsToVoxels(gen.commands, 28000);
+      const wordCount = cleanPrompt.split(/\s+/).filter(Boolean).length;
+      const question = (!feedback && wordCount <= 2 && userImgCount === 0)
+        ? {
+            text: `Would you like Brief to furnish interiors and lighting inside "${cleanPrompt}" as well?`,
+            options: ['Yes', 'No', 'Change of plans']
+          }
+        : null;
+      mcController.emitProgress({ phase: 'done', sent: 100, total: 100, failed: 0, message: `Prepared ${voxels.data.length} blocks in 3D Workspace.` });
+      return {
+        ok: true,
+        model: gen.model || chosenModel,
+        edition: ed,
+        mcVersion: String(mcVersion || ''),
+        commands: gen.commands,
+        voxels,
+        research: research ? { query: research.query, sources: research.sources || [], photoPreviews: research.photoPreviews || [] } : null,
+        usage: gen.usage || null,
+        passes: gen.passes || 1,
+        question
+      };
+    } catch (err) {
+      return { ok: false, error: (err && err.message) || 'Workspace preview failed.' };
+    } finally {
+      mcController.running = false;
+      mcController.abortController = null;
+    }
+  });
+
+  ipcMain.handle('mc:export', async (_e, { edition, commands, worldPath, launcher, prompt } = {}) => {
+    const ed = String(edition || 'java').toLowerCase();
+    const list = Array.isArray(commands) ? commands.filter(Boolean) : [];
+    if (!list.length) return { ok: false, error: 'Nothing built in Workspace yet to export.' };
+    if (mcController.running) return { ok: false, error: 'Wait for current operation or press Stop first.' };
+
+    const ac = new AbortController();
+    mcController.abortController = ac;
+    mcController.running = true;
+    const stopCheck = () => !mcController.running || ac.signal.aborted;
+    showMcEdgeAura('Brief Builder · Exporting Exact 3D Workspace Build');
+
+    try {
+      const cleanPrompt = String(prompt || '3D Workspace Export');
+      const requestedLauncher = extractRequestedLauncher(cleanPrompt) || String(launcher || '').toLowerCase();
+      const extraDirs = settingsStore.get().customMinecraftDirs || [];
+      if (ed === 'bedrock' || ed === 'pocket') {
+        const started = await mcController.startBedrockServer(19131, '0.0.0.0');
+        const host = ed === 'pocket' ? getLocalLanIp() : '127.0.0.1';
+        const connectCmd = `/connect ${host}:${started.port}`;
+        if (!mcController.isBedrockPaired() && ed === 'bedrock' && process.platform === 'win32') {
+          await prepareWindowsBedrockSetup({ runUacLoopbackFix: true }).catch(() => {});
+          await autoConnectBedrockChat({
+            automation,
+            screenSvc,
+            clipboard,
+            connectCmd,
+            altCmds: [`/wsserver 127.0.0.1:${started.port}`],
+            router: gemini,
+            provider: getConfirmedProvider(),
+            model: resolveMcModel(getConfirmedProvider(), ''),
+            onProgress: (p) => mcController.emitProgress(p),
+            isPaired: () => mcController.isBedrockPaired(),
+            shouldStop: stopCheck,
+            signal: ac.signal
+          }).catch(() => {});
+        }
+        if (!mcController.isBedrockPaired()) {
+          throw new Error(`Not connected to Minecraft yet — run ${connectCmd} in world chat with Cheats ON.`);
+        }
+        const gw = await findGameWindow(automation, ed).catch(() => null);
+        if (gw && gw.title) await automation.focusWindow(gw.title).catch(() => {});
+        const execRes = await mcController.runBedrockCommands(list, { shouldStop: stopCheck });
+        const okCount = Math.max(0, execRes.completed - execRes.failedCount);
+        mcController.emitProgress({ phase: 'done', sent: list.length, total: list.length, failed: execRes.failedCount, message: `Exported ${okCount}/${list.length} commands!` });
+        return { ok: true, edition: ed, executed: okCount, totalCommands: list.length, failed: execRes.failedCount };
+      }
+
+      const liveGame = await detectRunningJavaMinecraft().catch(() => null);
+      const scanDirs = liveGame && liveGame.gameDir ? [liveGame.gameDir, ...extraDirs] : extraDirs;
+      const worlds = await findJavaWorlds(scanDirs).catch(() => []);
+      const targetWorld = (worldPath && worlds.find((w) => w.path === worldPath))
+        || (requestedLauncher && worlds.find((w) => inferLauncherId(w.mcRoot || w.launcher) === requestedLauncher))
+        || worlds.find((w) => w.isOpen)
+        || worlds[0];
+      if (!targetWorld) {
+        throw new Error('No Minecraft Java world found. Open your Java world first, then click Export.');
+      }
+      const javaRes = await runJavaBuild({
+        world: targetWorld,
+        commands: list,
+        automation,
+        screenSvc,
+        clipboard,
+        onProgress: (p) => mcController.emitProgress(p),
+        shouldStop: stopCheck
+      });
+      if (!javaRes.ok || !javaRes.seenDone) {
+        throw new Error((javaRes.errors && javaRes.errors[0] && javaRes.errors[0].statusMessage) || 'Could not confirm Java export in latest.log.');
+      }
+      return { ok: true, edition: 'java', world: targetWorld.name, executed: list.length, totalCommands: list.length };
+    } catch (err) {
+      return { ok: false, error: (err && err.message) || 'Export failed.' };
+    } finally {
+      mcController.running = false;
+      mcController.abortController = null;
+      hideMcEdgeAura();
     }
   });
 

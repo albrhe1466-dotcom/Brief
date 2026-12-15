@@ -124,12 +124,14 @@ class MinecraftBridge {
             .replace(Regex("\\b(?:i\\s+)?(?:opened|created|made|started)\\s+(?:a\\s+)?new\\s+(?:flat\\s+|creative\\s+|survival\\s+)?world\\b[^.!;?\\n]*", RegexOption.IGNORE_CASE), " ")
             .replace(Regex("\\b(?:in|into|inside)\\s+(?:a\\s+|my\\s+)?new\\s+(?:flat\\s+|creative\\s+|survival\\s+)?world\\b", RegexOption.IGNORE_CASE), " ")
             .replace(Regex("\\s+"), " ").trim()
-        val m = Regex("\\b(?:build|create|make(?!\\s+(?:sure|it|them)\\b)|generate|construct|design|replicate|spawn|erect)\\s+(?:me\\s+)?(?:a\\s+|an\\s+|the\\s+)?(.+)", RegexOption.IGNORE_CASE).find(s)
+        val m = Regex("\\b(?:build|create|make(?!\\s+(?:sure|it|them)\\b)|generate|construct|design|replicate|spawn|erect)\\s+(?:me\\s+)?(?:(?:an?\\s+)?(?:exact\\s+)?(?:replica|model)\\s+of\\s+)?(?:this\\s+|that\\s+|a\\s+|an\\s+|the\\s+)?(.+)", RegexOption.IGNORE_CASE).find(s)
         if (m != null) s = m.groupValues[1].trim()
-        val cutRe = Regex("\\b(?:with|featuring|including|that\\s+has|which\\s+has|and\\s+(?:then|put|add|make|place)|right\\s+here|in\\s+minecraft)\\b|[,.;!?]", RegexOption.IGNORE_CASE)
+        val cutRe = Regex("\\b(?:with|featuring|including|that\\s+has|which\\s+has|and\\s+(?:then|put|add|make|place)|for\\s+me|right\\s+(?:here|now)|in\\s+minecraft)\\b|[,.;!?]", RegexOption.IGNORE_CASE)
         val cutMatch = cutRe.find(s)
         if (cutMatch != null && cutMatch.range.first > 2) s = s.substring(0, cutMatch.range.first).trim()
-        return s.replace(Regex("^[\\s,.;:!?]*(?:(?:and|then|a|an|the)\\s+)+", RegexOption.IGNORE_CASE), "")
+        return s.replace(Regex("\\b(?:now|please)\\b", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("\\bfor\\s+me\\b", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("^[\\s,.;:!?]*(?:(?:and|then|this|that|a|an|the)\\s+)+", RegexOption.IGNORE_CASE), "")
             .trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(6).joinToString(" ")
     }
 
@@ -528,6 +530,50 @@ class MinecraftBridge {
     fun stop() {
         running.set(false)
         phase = "stopped"
+    }
+
+    fun commandsToVoxelsJson(commands: List<String>, maxVoxels: Int = 20000): JSONObject {
+        val grid = LinkedHashMap<String, String>()
+        fun parseCoord(tok: String): Int = tok.trim().removePrefix("~").toDoubleOrNull()?.toInt() ?: 0
+        fun cleanBlock(raw: String): String = raw.trim().removePrefix("minecraft:")
+            .replace(Regex("\\[[^\\]]*\\]"), "").replace(Regex("\\{[^}]*\\}"), "")
+            .split(Regex("\\s+")).firstOrNull()?.lowercase().orEmpty().ifBlank { "stone" }
+        for (raw in commands) {
+            val parts = raw.trim().removePrefix("/").split(Regex("\\s+"))
+            if (parts.isEmpty()) continue
+            val cmd = parts[0].lowercase()
+            if (cmd == "setblock" && parts.size >= 5) {
+                val x = parseCoord(parts[1]); val y = parseCoord(parts[2]); val z = parseCoord(parts[3])
+                val blk = cleanBlock(parts.drop(4).joinToString(" "))
+                val k = "$x,$y,$z"
+                if (blk == "air" || blk == "cave_air") grid.remove(k)
+                else if (grid.size < maxVoxels * 2) grid[k] = blk
+            } else if (cmd == "fill" && parts.size >= 8) {
+                val x1 = parseCoord(parts[1]); val y1 = parseCoord(parts[2]); val z1 = parseCoord(parts[3])
+                val x2 = parseCoord(parts[4]); val y2 = parseCoord(parts[5]); val z2 = parseCoord(parts[6])
+                val lx = minOf(x1, x2); val hx = maxOf(x1, x2)
+                val ly = minOf(y1, y2); val hy = maxOf(y1, y2)
+                val lz = minOf(z1, z2); val hz = maxOf(z1, z2)
+                if ((hx - lx + 1) * (hy - ly + 1) * (hz - lz + 1) > 18000) continue
+                val blk = cleanBlock(parts.drop(7).joinToString(" "))
+                val isAir = blk == "air" || blk == "cave_air"
+                for (y in ly..hy) for (z in lz..hz) for (x in lx..hx) {
+                    val k = "$x,$y,$z"
+                    if (isAir) grid.remove(k)
+                    else if (grid.size < maxVoxels * 2) grid[k] = blk
+                }
+            }
+        }
+        val palette = JSONArray()
+        val palMap = HashMap<String, Int>()
+        val data = JSONArray()
+        for ((k, blk) in grid) {
+            if (data.length() >= maxVoxels) break
+            val sp = k.split(',')
+            val pIdx = palMap[blk] ?: palette.length().also { palMap[blk] = it; palette.put(blk) }
+            data.put(JSONArray().put(sp[0].toInt()).put(sp[1].toInt()).put(sp[2].toInt()).put(pIdx))
+        }
+        return JSONObject().put("palette", palette).put("data", data)
     }
 
     fun dispose() {
