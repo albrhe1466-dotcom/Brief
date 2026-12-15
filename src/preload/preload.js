@@ -1,7 +1,7 @@
 'use strict';
 /**
- * Locally — Preload bridge (contextIsolation = true).
- * Exposes only explicit local desktop & Gemini IPC actions to the UI. No remote eval or node globals.
+ * Brief — Preload bridge (contextIsolation = true).
+ * Exposes only explicit local desktop & AI IPC actions to the UI. No remote eval or node globals.
  */
 const { contextBridge, ipcRenderer } = require('electron');
 
@@ -11,7 +11,7 @@ function subscribe(channel, handler) {
   return () => ipcRenderer.removeListener(channel, fn);
 }
 
-contextBridge.exposeInMainWorld('locallyAPI', {
+const bridgeApi = {
   // App & state
   bootstrap: () => ipcRenderer.invoke('app:bootstrap'),
   showMain: () => ipcRenderer.invoke('app:show-main'),
@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   pickFolderAttachment: (opts) => ipcRenderer.invoke('app:pick-folder-attachment', opts),
   captureScreenAttachment: () => ipcRenderer.invoke('app:capture-screenshot-attachment'),
   readClipboard: () => ipcRenderer.invoke('app:read-clipboard'),
+  writeClipboard: (text) => ipcRenderer.invoke('app:write-clipboard', text),
   listDrives: () => ipcRenderer.invoke('app:list-drives'),
 
   // API key & validation
@@ -141,4 +142,7 @@ contextBridge.exposeInMainWorld('locallyAPI', {
   onVoicePartial: (fn) => subscribe('voice:partial', fn),
   onLiveResearch: (fn) => subscribe('live:research', fn),
   onLiveOrbAction: (fn) => subscribe('live:orb-action', fn)
-});
+};
+
+contextBridge.exposeInMainWorld('locallyAPI', bridgeApi);
+contextBridge.exposeInMainWorld('briefAPI', bridgeApi);

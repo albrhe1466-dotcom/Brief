@@ -330,7 +330,7 @@ namespace BriefSetupWizard
             };
             string defDir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Programs", "LOCALLY"
+                "Programs", "Brief"
             );
             txtInstallDir = new TextBox
             {

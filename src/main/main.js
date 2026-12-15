@@ -67,13 +67,34 @@ const IS_SELFTEST = process.argv.includes('--selftest');
 const IS_FUNCTEST = process.argv.includes('--test-functional');
 let firstRunPending = process.argv.includes('--first-run');
 
-app.setName('LOCALLY');
+function migrateLegacyLocallyUserData() {
+  try {
+    const baseAppData = app.getPath('appData');
+    const oldDir = path.join(baseAppData, 'LOCALLY');
+    const newDir = path.join(baseAppData, 'Brief');
+    if (!fs.existsSync(oldDir) || path.resolve(oldDir) === path.resolve(newDir)) return;
+    const hasNew = fs.existsSync(path.join(newDir, 'settings.json')) || fs.existsSync(path.join(newDir, 'key.enc'));
+    if (hasNew) return;
+    fs.mkdirSync(newDir, { recursive: true });
+    for (const entry of fs.readdirSync(oldDir, { withFileTypes: true })) {
+      const src = path.join(oldDir, entry.name);
+      const dst = path.join(newDir, entry.name);
+      if (fs.existsSync(dst)) continue;
+      if (entry.isFile() && (/^(?:settings|chats|auth|mcp|usage|automations).*\.(?:json|enc)$/i.test(entry.name) || /^key.*\.enc$/i.test(entry.name))) {
+        try { fs.copyFileSync(src, dst); } catch (_) {}
+      }
+    }
+  } catch (_) {}
+}
+migrateLegacyLocallyUserData();
+
+app.setName('Brief');
 try { app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); } catch (_) { /* ignore */ }
 if (process.platform === 'linux') {
   try { app.commandLine.appendSwitch('enable-transparent-visuals'); } catch (_) { /* ignore */ }
 }
 if (process.platform === 'win32') {
-  try { app.setAppUserModelId('com.locally.desktop'); } catch (_) { /* ignore */ }
+  try { app.setAppUserModelId('com.brief.desktop'); } catch (_) { /* ignore */ }
 }
 
 let mainWindow = null;
@@ -569,7 +590,7 @@ function ensureWindowsToastRegistration() {
   winToastRegStarted = true;
   try {
     const { execFile } = require('child_process');
-    const regKey = 'HKCU\\Software\\Classes\\AppUserModelId\\com.locally.desktop';
+    const regKey = 'HKCU\\Software\\Classes\\AppUserModelId\\com.brief.desktop';
     const iconFile = process.platform === 'win32'
       ? path.join(ROOT, 'assets', 'icon.ico')
       : path.join(ROOT, 'assets', 'icon.png');
@@ -1101,7 +1122,7 @@ function registerStopHotkey(accelerator) {
 function buildAppMenu() {
   const isMac = process.platform === 'darwin';
   const template = [
-    ...(isMac ? [{ label: 'Locally', submenu: [{ role: 'about' }, { type: 'separator' }, { role: 'quit' }] }] : []),
+    ...(isMac ? [{ label: 'Brief', submenu: [{ role: 'about' }, { type: 'separator' }, { role: 'quit' }] }] : []),
     {
       label: 'File',
       submenu: [
@@ -1324,6 +1345,16 @@ function setupIpc() {
       return { hasImage: false, text: clipboard.readText() || '' };
     } catch (_) {
       return { hasImage: false, text: '' };
+    }
+  });
+
+  ipcMain.handle('app:write-clipboard', async (_e, text) => {
+    try {
+      const { clipboard } = require('electron');
+      clipboard.writeText(String(text || ''));
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: (err && err.message) || 'Clipboard write failed' };
     }
   });
 
@@ -2342,7 +2373,7 @@ function setupIpc() {
               headers: {
                 'Content-Type': 'application/json',
                 'Authorization': 'Bearer ' + apiKey,
-                'HTTP-Referer': 'https://locally.app',
+                'HTTP-Referer': 'https://brief.app',
                 'X-Title': 'Brief'
               },
               body: JSON.stringify({
@@ -3051,7 +3082,7 @@ function setupIpc() {
       if (!gen.commands.length) {
         throw new Error('Model returned zero valid build commands. Try describing the structure clearly.');
       }
-      const voxels = commandsToVoxels(gen.commands, 28000);
+      const voxels = commandsToVoxels(gen.commands, 36000);
       const wordCount = cleanPrompt.split(/\s+/).filter(Boolean).length;
       const question = (!feedback && wordCount <= 2 && userImgCount === 0)
         ? {
@@ -3583,7 +3614,7 @@ function setupIpc() {
             headers: {
               'Content-Type': 'application/json',
               'Authorization': 'Bearer ' + openrouterKey,
-              'HTTP-Referer': 'https://locally.app',
+              'HTTP-Referer': 'https://brief.app',
               'X-Title': 'Brief'
             },
             signal: ttsAc.signal,

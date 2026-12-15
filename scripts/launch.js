@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Locally — Cross-platform launcher.
+ * Brief — Cross-platform launcher.
  * Clears ELECTRON_RUN_AS_NODE (which Electron-based editors like VS Code sometimes inherit)
  * so `npm start` always launches Electron cleanly as a real desktop application.
  */
@@ -20,7 +20,7 @@ const child = spawn(electronPath, [root, ...process.argv.slice(2)], {
 
 child.on('exit', (code, signal) => {
   if (code === null) {
-    console.error('Locally exited with signal', signal);
+    console.error('Brief exited with signal', signal);
     process.exit(1);
   }
   process.exit(code);

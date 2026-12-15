@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Locally — Static & structural verification script.
+ * Brief — Static & structural verification script.
  * Verifies:
  *  - index.html line count is between 7,000 and 25,000 lines
  *  - Every JS file in src/ and scripts/ parses cleanly with vm.Script

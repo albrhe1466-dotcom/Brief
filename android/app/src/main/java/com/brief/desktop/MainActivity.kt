@@ -3061,6 +3061,15 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun writeClipboard(text: String): Boolean {
+            return runCatching {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return false
+                cm.setPrimaryClip(ClipData.newPlainText("Brief", text))
+                true
+            }.getOrDefault(false)
+        }
+
+        @JavascriptInterface
         fun runLiveTurnAsync(callId: String, payloadJson: String) {
             val payload = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
             val transcript = payload.optString("transcript").trim()

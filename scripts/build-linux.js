@@ -195,7 +195,7 @@ Exec=/opt/brief/brief %U
 Icon=brief
 Terminal=false
 Categories=Utility;Development;
-StartupWMClass=LOCALLY
+StartupWMClass=Brief
 StartupNotify=true
 `;
   fs.writeFileSync(path.join(debRoot, 'usr', 'share', 'applications', 'brief.desktop'), desktopEntry, 'utf8');
@@ -207,7 +207,7 @@ Version: ${debVersion}
 Section: utils
 Priority: optional
 Architecture: ${debArch}
-Maintainer: Brief Desktop <noreply@locally.app>
+Maintainer: Brief Desktop <noreply@brief.app>
 Depends: xdotool, xdg-utils, libgtk-3-0 | libgtk-3-0t64, libnss3, libxss1, libxtst6, libasound2 | libasound2t64${extraDeps}
 Description: Brief — Private Linux Desktop AI Agent (Ubuntu, Kali, Debian, Raspberry Pi)
  Controls your Linux desktop cleanly with xdotool, screen capture,

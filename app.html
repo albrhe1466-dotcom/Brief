@@ -15485,6 +15485,9 @@
             localStorage.setItem('brief_android_mcp_servers', JSON.stringify(list));
             return list;
           },
+          writeClipboard: async (txt) => {
+            try { return { ok: !!(window.BriefAndroidBridge && window.BriefAndroidBridge.writeClipboard && window.BriefAndroidBridge.writeClipboard(String(txt || ''))) }; } catch (_) { return { ok: false }; }
+          },
           minecraft: {
             status: async () => window.BriefAndroidBridge.mcStatusJson ? JSON.parse(window.BriefAndroidBridge.mcStatusJson()) : { platform: 'android', allowedModels: [] },
             listWorlds: async () => [],
@@ -33350,7 +33353,35 @@
               onVersionChange: (v) => { Mc.mcVersion = v; },
               onLaunch: () => { if (mcApi && mcApi.launch) mcApi.launch({ edition: Mc.edition }).catch(() => {}); },
               onRefreshPair: refreshSetup,
-              onCopyCmd: (cmd) => { try { navigator.clipboard.writeText(cmd); } catch (_) {} showToast('Copied ' + cmd + ' — paste in Minecraft chat!', 'ok'); },
+              onCopyCmd: async (cmd, btnEl) => {
+                let copied = false;
+                if (api && api.writeClipboard) {
+                  const r = await api.writeClipboard(cmd).catch(() => null);
+                  if (r && r.ok) copied = true;
+                }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  await navigator.clipboard.writeText(cmd).then(() => { copied = true; }).catch(() => {});
+                }
+                if (!copied) {
+                  try {
+                    const ta = document.createElement('textarea');
+                    ta.value = cmd;
+                    ta.setAttribute('readonly', '');
+                    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+                    document.body.appendChild(ta);
+                    ta.focus(); ta.select();
+                    copied = !!document.execCommand('copy');
+                    ta.remove();
+                  } catch (_) {}
+                }
+                if (btnEl) {
+                  const orig = btnEl.innerHTML;
+                  btnEl.classList.add('is-copied');
+                  btnEl.textContent = '✓ Copied ' + cmd;
+                  setTimeout(() => { btnEl.classList.remove('is-copied'); btnEl.innerHTML = orig; }, 1800);
+                }
+                showToast('Copied ' + cmd + ' — paste in Minecraft chat!', 'ok');
+              },
               onBack: showWelcomeOrPicker,
               onDone: enterActiveMcSurface
             });

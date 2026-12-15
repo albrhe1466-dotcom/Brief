@@ -1,8 +1,8 @@
 'use strict';
 /**
- * Locally — Packages a standalone Windows 11 desktop application (`LOCALLY.exe`)
- * into %LOCALAPPDATA%\Programs\LOCALLY, embeds the icon + Windows metadata with rcedit,
- * and creates Start Menu + Desktop shortcuts so typing `LOCALLY` in Windows Search opens it directly.
+ * Brief — Packages a standalone Windows 11 desktop application (`Brief.exe`)
+ * into %LOCALAPPDATA%\Programs\Brief, embeds the icon + Windows metadata with rcedit,
+ * and creates Start Menu + Desktop shortcuts so typing `Brief` in Windows Search opens it directly.
  */
 const path = require('path');
 const fs = require('fs');
@@ -13,8 +13,9 @@ const { rcedit } = require('rcedit');
 const ROOT = path.resolve(__dirname, '..');
 const ELECTRON_DIST = path.join(ROOT, 'node_modules', 'electron', 'dist');
 const LOCAL_PROGRAMS = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'Programs');
-const STAGE_DIR = path.join(LOCAL_PROGRAMS, '_LOCALLY_STAGE');
-const TARGET_DIR = path.join(LOCAL_PROGRAMS, 'LOCALLY');
+const STAGE_DIR = path.join(LOCAL_PROGRAMS, '_BRIEF_STAGE');
+const TARGET_DIR = path.join(LOCAL_PROGRAMS, 'Brief');
+const LEGACY_DIR = path.join(LOCAL_PROGRAMS, 'LOCALLY');
 
 async function main() {
   if (!fs.existsSync(path.join(ELECTRON_DIST, 'electron.exe'))) {
@@ -92,6 +93,15 @@ async function main() {
       execFileSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps], { windowsHide: true });
     } catch (_) { /* ignore shortcut errors */ }
     console.log('SUCCESS: Updated installed Brief app bundle in-place at:', existingAppDir);
+    if (fs.existsSync(path.join(LEGACY_DIR, 'resources', 'app'))) {
+      try {
+        const legApp = path.join(LEGACY_DIR, 'resources', 'app');
+        fs.copyFileSync(path.join(ROOT, 'package.json'), path.join(legApp, 'package.json'));
+        fs.copyFileSync(path.join(ROOT, 'app.html'), path.join(legApp, 'app.html'));
+        fs.cpSync(path.join(ROOT, 'src'), path.join(legApp, 'src'), { recursive: true, force: true });
+        fs.cpSync(path.join(ROOT, 'assets'), path.join(legApp, 'assets'), { recursive: true, force: true });
+      } catch (_) {}
+    }
     return;
   }
 
@@ -123,18 +133,19 @@ async function main() {
   try { fs.copyFileSync(icoPath, path.join(STAGE_DIR, 'icon.ico')); } catch (_) {}
   await rcedit(finalStageExe, {
     icon: icoPath,
-    'file-version': '2.3.9.0',
-    'product-version': '2.3.9.0',
+    'file-version': '2.4.2.0',
+    'product-version': '2.4.2.0',
     'version-string': {
-      ProductName: 'Brief',
-      FileDescription: 'Brief — Private Desktop AI Agent',
+      ProductName: 'Brief AI Assistant',
+      FileDescription: 'Brief AI Assistant — Official Local AI Client for Google Gemini, OpenAI, Anthropic Claude & OpenRouter',
       InternalName: 'Brief',
       OriginalFilename: 'Brief.exe',
-      CompanyName: 'Local Machine'
+      CompanyName: 'Brief Open Source AI',
+      LegalCopyright: 'Copyright (c) 2026 Brief Open Source AI'
     }
   });
 
-  // 4. Move staged build into final %LOCALAPPDATA%\Programs\LOCALLY folder
+  // 4. Move staged build into final %LOCALAPPDATA%\Programs\Brief folder
   fs.rmSync(TARGET_DIR, { recursive: true, force: true });
   fs.renameSync(STAGE_DIR, TARGET_DIR);
 
