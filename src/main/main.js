@@ -1239,7 +1239,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 273,
+      buildNumber: 274,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1413,7 +1413,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.2'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.3'
     ]) {
       try {
         const gr = await fetch(apiUrl, {

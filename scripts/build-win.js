@@ -17,6 +17,17 @@ const STAGE_DIR = path.join(LOCAL_PROGRAMS, '_BRIEF_STAGE');
 const TARGET_DIR = path.join(LOCAL_PROGRAMS, 'Brief');
 const LEGACY_DIR = path.join(LOCAL_PROGRAMS, 'LOCALLY');
 
+function syncLegacyLocallyDir() {
+  const legApp = path.join(LEGACY_DIR, 'resources', 'app');
+  if (!fs.existsSync(legApp)) return;
+  try {
+    fs.copyFileSync(path.join(ROOT, 'package.json'), path.join(legApp, 'package.json'));
+    fs.copyFileSync(path.join(ROOT, 'app.html'), path.join(legApp, 'app.html'));
+    fs.cpSync(path.join(ROOT, 'src'), path.join(legApp, 'src'), { recursive: true, force: true });
+    fs.cpSync(path.join(ROOT, 'assets'), path.join(legApp, 'assets'), { recursive: true, force: true });
+  } catch (_) {}
+}
+
 async function main() {
   if (!fs.existsSync(path.join(ELECTRON_DIST, 'electron.exe'))) {
     throw new Error('Electron dist binary not found. Run: node node_modules/electron/install.js');
@@ -50,8 +61,8 @@ async function main() {
       try {
         await rcedit(exeTarget, {
           icon: installedIco,
-          'file-version': '2.4.2.0',
-          'product-version': '2.4.2.0',
+          'file-version': '2.4.3.0',
+          'product-version': '2.4.3.0',
           'version-string': {
             ProductName: 'Brief AI Assistant',
             FileDescription: 'Brief AI Assistant — Official Local AI Client for Google Gemini, OpenAI, Anthropic Claude & OpenRouter',
@@ -93,15 +104,7 @@ async function main() {
       execFileSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps], { windowsHide: true });
     } catch (_) { /* ignore shortcut errors */ }
     console.log('SUCCESS: Updated installed Brief app bundle in-place at:', existingAppDir);
-    if (fs.existsSync(path.join(LEGACY_DIR, 'resources', 'app'))) {
-      try {
-        const legApp = path.join(LEGACY_DIR, 'resources', 'app');
-        fs.copyFileSync(path.join(ROOT, 'package.json'), path.join(legApp, 'package.json'));
-        fs.copyFileSync(path.join(ROOT, 'app.html'), path.join(legApp, 'app.html'));
-        fs.cpSync(path.join(ROOT, 'src'), path.join(legApp, 'src'), { recursive: true, force: true });
-        fs.cpSync(path.join(ROOT, 'assets'), path.join(legApp, 'assets'), { recursive: true, force: true });
-      } catch (_) {}
-    }
+    syncLegacyLocallyDir();
     return;
   }
 
@@ -133,8 +136,8 @@ async function main() {
   try { fs.copyFileSync(icoPath, path.join(STAGE_DIR, 'icon.ico')); } catch (_) {}
   await rcedit(finalStageExe, {
     icon: icoPath,
-    'file-version': '2.4.2.0',
-    'product-version': '2.4.2.0',
+    'file-version': '2.4.3.0',
+    'product-version': '2.4.3.0',
     'version-string': {
       ProductName: 'Brief AI Assistant',
       FileDescription: 'Brief AI Assistant — Official Local AI Client for Google Gemini, OpenAI, Anthropic Claude & OpenRouter',
@@ -185,6 +188,7 @@ async function main() {
   console.log('Executable:', exePath);
   console.log('Start Menu Shortcut:', startMenuLink);
   console.log('Desktop Shortcut:', desktopLink);
+  syncLegacyLocallyDir();
 }
 
 main().catch((err) => {
