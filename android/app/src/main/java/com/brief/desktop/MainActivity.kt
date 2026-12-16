@@ -1326,7 +1326,7 @@ class MainActivity : AppCompatActivity() {
             emitJsEvent("agent:status", JSONObject().put("running", true).put("mode", "chat").put("stepText", "Thinking…"))
             lifecycleScope.launch {
                 val reply = withContext(Dispatchers.IO) {
-                    val linkUrls = Regex("(?:^|[\\s(\\[{\\"'])((?:https?://|www\\.)[^\\s<>)\"'`]+)").findAll(lastPrompt).map {
+                    val linkUrls = Regex("""(?:^|[\s(\[{"'])((?:https?://|www\.)[^\s<>)"'`]+)""").findAll(lastPrompt).map {
                         val raw = it.groupValues[1].trimEnd('.', ',', ';', '!', '?')
                         if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "https://$raw"
                     }.distinct().take(2).toList()
