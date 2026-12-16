@@ -50,6 +50,8 @@ const {
   prepareWindowsBedrockSetup,
   autoConnectBedrockChat,
   visionNavigateMinecraft,
+  extractBuildSubject,
+  identifySubjectFromPhotos,
   researchBuildSubject,
   ensureGameRunningAndFocused,
   validateCommands,
@@ -254,14 +256,8 @@ function ensureMcBannerWindow() {
   return mcBannerWindow;
 }
 
-function showMcBanner(progress) {
-  if (IS_SELFTEST || IS_FUNCTEST) return;
-  try {
-    const win = ensureMcBannerWindow();
-    if (!win.isVisible()) win.showInactive();
-    win.setAlwaysOnTop(true, 'screen-saver');
-    if (progress) win.webContents.send('mc:banner-state', progress);
-  } catch (_) {}
+function showMcBanner() {
+  // Intentionally disabled in v2.4.6 so users can move, fly, and use Minecraft freely while Brief builds.
 }
 
 function hideMcBanner() {
@@ -304,13 +300,8 @@ function hideMcEdgeAura() {
 
 mcController.onProgress((p) => {
   broadcast('mc:progress', p);
-  if (p && (p.phase === 'pairing' || p.phase === 'launching' || p.phase === 'world' || p.phase === 'generating' || p.phase === 'building' || p.phase === 'repairing')) {
-    if (mcController.running) showMcBanner(p);
-  } else if (p && (p.phase === 'done' || p.phase === 'error' || p.phase === 'stopped' || p.phase === 'paired')) {
-    if (mcBannerWindow && !mcBannerWindow.isDestroyed()) {
-      try { mcBannerWindow.webContents.send('mc:banner-state', p); } catch (_) {}
-      setTimeout(() => hideMcBanner(), 1400);
-    }
+  if (p && (p.phase === 'done' || p.phase === 'error' || p.phase === 'stopped')) {
+    hideMcBanner();
   }
 });
 
@@ -1240,7 +1231,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 276,
+      buildNumber: 277,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1414,7 +1405,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.5'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.6'
     ]) {
       try {
         const gr = await fetch(apiUrl, {
@@ -2644,6 +2635,47 @@ function setupIpc() {
     return { ok: true };
   });
 
+  const resolvePhotoAwareResearch = async ({ cleanPrompt, userAttachments, userImgCount, chosenModel, prov, chosenEffort, signal }) => {
+    if (userImgCount > 0) {
+      mcController.emitProgress({ phase: 'researching', sent: 12, total: 100, failed: 0, message: `Studying your ${userImgCount} attached photo(s)…` });
+      const sampled = await identifySubjectFromPhotos({
+        router: gemini,
+        provider: prov,
+        model: chosenModel,
+        userAttachments,
+        prompt: cleanPrompt,
+        signal
+      }).catch(() => '');
+      const textSubj = extractBuildSubject(cleanPrompt);
+      const effectiveQuery = sampled || textSubj;
+      if (effectiveQuery) {
+        mcController.emitProgress({ phase: 'researching', sent: 18, total: 100, failed: 0, message: `Identified "${effectiveQuery}" from photo — searching web guides & angles…` });
+        const r = await researchBuildSubject(effectiveQuery, signal, chosenEffort, {
+          userImageCount: userImgCount,
+          directQuery: effectiveQuery,
+          fromPhotoSample: !!sampled
+        }).catch(() => null);
+        return {
+          research: r || { query: effectiveQuery, fromPhotoSample: !!sampled, fromUserPhotosOnly: true, photoCount: userImgCount, sources: [], photoPreviews: [] },
+          identifiedSubject: effectiveQuery
+        };
+      }
+      const directInfo = { query: '', fromUserPhotosOnly: true, photoCount: userImgCount, sources: [], photoPreviews: [] };
+      mcController.emitProgress({
+        phase: 'researching',
+        sent: 22,
+        total: 100,
+        failed: 0,
+        message: `Studying your ${userImgCount} attached photo(s) directly…`,
+        research: directInfo
+      });
+      return { research: directInfo, identifiedSubject: '' };
+    }
+    mcController.emitProgress({ phase: 'researching', sent: 12, total: 100, failed: 0, message: 'Searching web, Minecraft guides & reference photos…' });
+    const r = await researchBuildSubject(cleanPrompt, signal, chosenEffort, { userImageCount: 0 }).catch(() => null);
+    return { research: r, identifiedSubject: (r && r.query) || extractBuildSubject(cleanPrompt) || '' };
+  };
+
   ipcMain.handle('mc:build', async (_e, { edition, prompt, model, effort, worldPath, launcher, attachments } = {}) => {
     const ed = String(edition || 'java').toLowerCase();
     const prov = getConfirmedProvider();
@@ -2677,24 +2709,34 @@ function setupIpc() {
 
     showMcEdgeAura('Brief Builder · Researching & Designing');
     try {
-      // Phase 1: Background Research (how-to-build tutorials, architectural facts & reference photos)
-      mcController.emitProgress({ phase: 'researching', sent: 10, total: 100, failed: 0, message: 'Searching web, Minecraft guides & reference photos…' });
+      // Phase 1: Photo-Aware Background Research (samples user photo first if attached; never searches generic "photo"!)
       const userImgCount = userAttachments.filter((a) => a && (a.kind === 'image' || /^image\//i.test(String(a.mime || a.mimeType || '')))).length;
-      const research = await researchBuildSubject(cleanPrompt, ac.signal, chosenEffort, { userImageCount: userImgCount }).catch(() => null);
+      const { research } = await resolvePhotoAwareResearch({
+        cleanPrompt,
+        userAttachments,
+        userImgCount,
+        chosenModel,
+        prov,
+        chosenEffort,
+        signal: ac.signal
+      });
       if (research && research.query) {
         const guideCount = research.sources ? research.sources.length : 0;
         const photoCount = research.images ? research.images.length : 0;
-        const photoNote = photoCount
-          ? `Studied ${photoCount} photo(s) & ${guideCount} guide(s) for "${research.query}"`
-          : `Researched ${guideCount} guide(s) for "${research.query}"`;
+        const photoNote = research.fromPhotoSample
+          ? `Sampled "${research.query}" from photo · studied ${photoCount} ref(s) & ${guideCount} guide(s)`
+          : (photoCount ? `Studied ${photoCount} photo(s) & ${guideCount} guide(s) for "${research.query}"` : `Researched ${guideCount} guide(s) for "${research.query}"`);
         mcController.emitProgress({
           phase: 'researching',
-          sent: 18,
+          sent: 20,
           total: 100,
           failed: 0,
           message: photoNote,
           research: {
             query: research.query,
+            fromPhotoSample: !!research.fromPhotoSample,
+            fromUserPhotosOnly: !!research.fromUserPhotosOnly,
+            photoCount: userImgCount,
             sources: (research.sources || []).slice(0, 6),
             photoPreviews: (research.photoPreviews || []).slice(0, 4)
           }
@@ -2768,7 +2810,6 @@ function setupIpc() {
           // Already paired: restore/focus shrunken game window if open so build executes freely
           const gw = await findGameWindow(automation, ed).catch(() => null);
           if (gw && gw.title) await automation.focusWindow(gw.title).catch(() => {});
-          showMcBanner({ phase: 'building', sent: 0, total: gen.commands.length, failed: 0, message: `Building ${gen.commands.length} commands live…` });
         } else if (ed === 'pocket') {
           try { if (clipboard && clipboard.writeText) clipboard.writeText(connectCmd); } catch (_) {}
           for (let waitIdx = 0; waitIdx < 13 && !mcController.isBedrockPaired(); waitIdx++) {
@@ -2825,7 +2866,6 @@ function setupIpc() {
           }).catch(() => {});
           await setNativeBlackCursor(false).catch(() => {});
           showMcEdgeAura('Brief Builder · Placing Structure in Bedrock');
-          showMcBanner({ phase: 'building', sent: 0, total: gen.commands.length, failed: 0, message: `Building ${gen.commands.length} commands live…` });
         }
         if (!mcController.isBedrockPaired()) {
           throw new Error(`Could not auto-pair yet — make sure Minecraft is in a world with Cheats ON, or run ${connectCmd} in game chat.`);
@@ -2879,7 +2919,6 @@ function setupIpc() {
           throw new Error('Could not find or create an active Minecraft Java world yet. Enter your world and try again.');
         }
         showMcEdgeAura(`Brief Builder · Building in ${targetWorld.name}`);
-        showMcBanner({ phase: 'building', sent: 0, total: gen.commands.length, failed: 0, message: `Building ${gen.commands.length} commands in "${targetWorld.name}"…` });
       }
 
       if (ed === 'bedrock' || ed === 'pocket') {
@@ -3043,17 +3082,29 @@ function setupIpc() {
     const stopCheck = () => !mcController.running || ac.signal.aborted;
 
     try {
-      mcController.emitProgress({ phase: 'researching', sent: 12, total: 100, failed: 0, message: 'Searching web & studying architecture photos…' });
-      const research = await researchBuildSubject(cleanPrompt, ac.signal, chosenEffort, { userImageCount: userImgCount }).catch(() => null);
+      const { research, identifiedSubject } = await resolvePhotoAwareResearch({
+        cleanPrompt,
+        userAttachments,
+        userImgCount,
+        chosenModel,
+        prov,
+        chosenEffort,
+        signal: ac.signal
+      });
       if (research && research.query) {
         mcController.emitProgress({
           phase: 'researching',
           sent: 24,
           total: 100,
           failed: 0,
-          message: `Studied ${(research.images || []).length} photo(s) & ${(research.sources || []).length} site(s) for "${research.query}"`,
+          message: research.fromPhotoSample
+            ? `Sampled "${research.query}" from photo · studied ${(research.images || []).length} ref(s) & ${(research.sources || []).length} site(s)`
+            : `Studied ${(research.images || []).length} photo(s) & ${(research.sources || []).length} site(s) for "${research.query}"`,
           research: {
             query: research.query,
+            fromPhotoSample: !!research.fromPhotoSample,
+            fromUserPhotosOnly: !!research.fromUserPhotosOnly,
+            photoCount: userImgCount,
             sources: (research.sources || []).slice(0, 6),
             photoPreviews: (research.photoPreviews || []).slice(0, 4)
           }
@@ -3085,7 +3136,7 @@ function setupIpc() {
         throw new Error('Model returned zero valid build commands. Try describing the structure clearly.');
       }
       const voxels = commandsToVoxels(gen.commands, 36000);
-      const summary = summarizeMinecraftBuild(cleanPrompt, voxels, gen.commands, research);
+      const summary = summarizeMinecraftBuild(identifiedSubject || cleanPrompt, voxels, gen.commands, research);
       const wordCount = cleanPrompt.split(/\s+/).filter(Boolean).length;
       const question = (!feedback && wordCount <= 2 && userImgCount === 0)
         ? {
@@ -3102,7 +3153,15 @@ function setupIpc() {
         commands: gen.commands,
         voxels,
         summary,
-        research: research ? { query: research.query, sources: research.sources || [], photoPreviews: research.photoPreviews || [] } : null,
+        identifiedSubject: identifiedSubject || '',
+        research: research ? {
+          query: research.query || '',
+          fromPhotoSample: !!research.fromPhotoSample,
+          fromUserPhotosOnly: !!research.fromUserPhotosOnly,
+          photoCount: userImgCount,
+          sources: research.sources || [],
+          photoPreviews: research.photoPreviews || []
+        } : null,
         usage: gen.usage || null,
         passes: gen.passes || 1,
         question

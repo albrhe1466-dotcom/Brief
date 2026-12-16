@@ -1908,12 +1908,16 @@ function normalizeBuildTypos(txt) {
 function extractBuildSubject(prompt) {
   let s = String(prompt || '').replace(/\s+/g, ' ').trim();
   if (!s || /^\/?(?:connect|wsserver|fill|setblock|summon|clone|execute|function)\b/i.test(s)) return '';
-  // First remove launcher, new-world & conversational filler clauses anywhere in the prompt
+  // First remove launcher, new-world, photo-meta & conversational filler clauses anywhere in the prompt
   s = s
     .replace(/\b(?:open|launch|start|use|pair|with|via|on)\s+(?:the\s+)?(?:official|vanilla|curs(?:e|er|or)\s*forge|lunar(?:\s+client)?|modrinth(?:\s+app)?|prism(?:\s*launcher)?|dawn|feather(?:\s+launcher)?|badlion(?:\s+client)?|multi\s*mc|at\s*launcher|tlauncher|minecraft(?:\s+(?:java|bedrock|pocket))?)\s*(?:launcher|client|edition|profile|library|called|named)?(?:\s+["']?[A-Za-z0-9 _-]{2,20}["']?)?\b/gi, ' ')
     .replace(/\b(?:i\s+)?(?:opened|created|made|started)\s+(?:a\s+)?new\s+(?:flat\s+|creative\s+|survival\s+)?world\b[^.!;?\n]*/gi, ' ')
     .replace(/\b(?:in|into|inside)\s+(?:a\s+|my\s+)?new\s+(?:flat\s+|creative\s+|survival\s+)?world(?:\s+(?:called|named)\s+["']?[A-Za-z0-9 _-]{2,28}["']?)?\b/gi, ' ')
     .replace(/\bworld\s+(?:called|named)\s+["']?[A-Za-z0-9 _-]{2,28}["']?/gi, ' ')
+    .replace(/\bhere(?:'s|\s+is|\s+are)\s+(?:what\s+)?(?:a\s+|an\s+|the\s+|my\s+|some\s+)?(?:attached\s+|reference\s+)?(?:photo|photos|picture|pictures|image|images|pic|pics|screenshot|screenshots)(?:\s+of)?\b/gi, ' ')
+    .replace(/\b(?:from|of|in|like|based\s+on|matching)\s+(?:this|that|the|my|these|those)?\s*(?:attached\s+|reference\s+)?(?:photo|photos|picture|pictures|image|images|pic|pics|screenshot|screenshots)\b/gi, ' ')
+    .replace(/\b(?:attached|uploaded|reference)\s+(?:reference\s+)?(?:photo|photos|picture|pictures|image|images|pic|pics|screenshot|screenshots)\b/gi, ' ')
+    .replace(/\b(?:faithfully|accurately|exactly)(?:\s+in\s+minecraft)?\b/gi, ' ')
     .replace(/\b(?:if\s+you\s+want(?:\s+to\s+put)?|make\s+sure(?:\s+that)?|you\s+know\s+what|i\s+told\s+you|please|can\s+you|could\s+you|right\s+now|asap)\b/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -1926,23 +1930,23 @@ function extractBuildSubject(prompt) {
     s = s.replace(/^(?:(?:or\s+)?you\s+know\s+what|hey\s+brief|ok(?:ay)?|alright|well|so|and|then|it'?s?\s+better(?:\s+as\s+well)?)[,.;:!\s]*/gi, '');
   }
 
-  // Stop before trailing purpose/detail/launcher clauses so we get a crisp subject ("Eiffel Tower" / "human heart")
-  const splitIdx = s.search(/\b(?:with|featuring|including|only|using|that\s+has|which\s+has|to\s+(?:see|test|check|show|try|learn|teach|help|compare|preview|make)|so\s+(?:that|i|we|kids|they)|because|just\s+to|in\s+order\s+to|and\s+(?:then|put|add|make|place|see|check|test|show)|for\s+(?:(?:a|an|the|my)\s+)?(?:me|kids|students|learning|school)|right\s+(?:here|now)|in\s+minecraft|on\s+(?:curs(?:e|er|or)\s*forge|lunar|modrinth|prism|dawn))\b|[,.;!?]/i);
+  // Stop before trailing purpose/for/photo-meta clauses so we get ONLY the crisp build subject
+  const splitIdx = s.search(/\b(?:with|featuring|including|only|using|that\s+has|which\s+has|here\s+(?:is|are|'s)|to\s+(?:see|test|check|show|try|learn|teach|help|compare|preview|make)|so\s+(?:that|i|we|kids|they)|because|just\s+to|in\s+order\s+to|and\s+(?:then|put|add|make|place|see|check|test|show)|for\s+(?!ever\b)[a-z0-9]+|right\s+(?:here|now)|in\s+minecraft|on\s+(?:curs(?:e|er|or)\s*forge|lunar|modrinth|prism|dawn))\b|[,.;!?]/i);
   if (splitIdx > 2) {
     s = s.slice(0, splitIdx).trim();
   }
 
   s = s
-    .replace(/\b(?:game|model|shape|shaped|now|please)\b/gi, '')
+    .replace(/\b(?:game|model|shape|shaped|photo|photos|picture|pictures|image|images|pic|pics|screenshot|screenshots|attachment|attached|now|please)\b/gi, '')
     .replace(/\bfor\s+me\b/gi, '')
-    .replace(/^(?:this|that|these|those|the|an|a|me)\s+/gi, '')
-    .replace(/^[\s,.;:!?]*(?:(?:and|then|a|an|the|for\s+me|to|put)\s+)+/gi, '')
-    .replace(/[\s,.;:!?]+(?:now|please|for\s+me|right\s+now)$/gi, '')
+    .replace(/^(?:this|that|these|those|the|an|a|me|it|in|minecraft)(?:\s+|$)/gi, '')
+    .replace(/^[\s,.;:!?]*(?:(?:and|then|a|an|the|for\s+me|to|put|this|that|in|minecraft)\s+)+/gi, '')
+    .replace(/[\s,.;:!?]+(?:now|please|for\s+me|right\s+now|in\s+minecraft)$/gi, '')
     .replace(/^[\s,.;:!?]+|[\s,.;:!?]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
   s = normalizeBuildTypos(s);
-  if (!s || s.length < 2) return '';
+  if (!s || s.length < 2 || /^(?:photo|photos|picture|pictures|image|images|pic|pics|screenshot|screenshots|file|attachment|this|that|it|one|something|anything|stuff|thing|model|replica|build|structure|object|shape|design|minecraft)$/i.test(s)) return '';
   return s.split(' ').slice(0, 6).join(' ');
 }
 
@@ -1976,7 +1980,7 @@ function fuzzyTokenMatch(haystackStr, kw) {
 }
 
 function summarizeMinecraftBuild(prompt, voxels, commands, research) {
-  const subj = extractBuildSubject(prompt) || '3D Structure';
+  const subj = extractBuildSubject(prompt) || (research && research.query) || 'Custom Structure';
   const list = Array.isArray(commands) ? commands : [];
   const data = (voxels && Array.isArray(voxels.data)) ? voxels.data : [];
   const palette = (voxels && Array.isArray(voxels.palette)) ? voxels.palette : [];
@@ -1994,7 +1998,7 @@ function summarizeMinecraftBuild(prompt, voxels, commands, research) {
 }
 
 async function researchBuildSubject(prompt, signal, effort = 'medium', opts = {}) {
-  const subject = extractBuildSubject(prompt);
+  const subject = (opts && opts.directQuery) ? String(opts.directQuery).trim() : extractBuildSubject(prompt);
   if (!subject) return null;
 
   const ef = String(effort || 'medium').toLowerCase();
@@ -2258,6 +2262,7 @@ async function researchBuildSubject(prompt, signal, effort = 'medium', opts = {}
 
     return {
       query: subject,
+      fromPhotoSample: !!(opts && opts.fromPhotoSample),
       summary: summarySnippets.join('\n').slice(0, 1600),
       howToBuild: howToSnippets.join('\n').slice(0, 1400),
       sources: sources.slice(0, 6),
@@ -2404,6 +2409,44 @@ function normalizeUserAttachments(userAttachments) {
     }
   }
   return { images: images.slice(0, 3), notesText: notes.join('\n\n') };
+}
+
+async function identifySubjectFromPhotos({ router, provider, model, userAttachments, prompt, signal } = {}) {
+  try {
+    if (!router || typeof router.generate !== 'function') return '';
+    const parsed = normalizeUserAttachments(userAttachments);
+    if (!parsed.images.length) return '';
+    const chosenModel = resolveBuilderModel(provider, model);
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 6500);
+    const onAbort = () => ac.abort();
+    if (signal) signal.addEventListener('abort', onAbort, { once: true });
+    try {
+      const parts = [{
+        text: `Look at the attached image(s) carefully. Identify the exact real-world building, landmark, bridge, vehicle, structure, or educational model shown in 2 to 5 clean search words (e.g., "Golden Gate Bridge", "Eiffel Tower", "Boeing 747 Airplane", "Anatomical Human Heart"). User note: "${String(prompt || '').slice(0, 120)}". Output ONLY the short subject name (NO sentences, NO punctuation, NO words like photo/picture/image/screenshot/minecraft). If it is a private custom sketch or unrecognizable object, reply ONLY: DIRECT_PHOTO`
+      }];
+      for (const img of parsed.images.slice(0, 2)) {
+        if (img && img.data && img.mimeType) parts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
+      }
+      const res = await router.generate(chosenModel, {
+        systemInstruction: { parts: [{ text: 'Return ONLY a concise 2-5 word subject name for web search, or DIRECT_PHOTO.' }] },
+        contents: [{ role: 'user', parts }],
+        generationConfig: { temperature: 0.1, maxOutputTokens: 48 }
+      }, { signal: ac.signal });
+      const raw = extractTextFromRouterResponse(res)
+        .replace(/[`"'\r\n*#]+/g, ' ')
+        .replace(/\b(?:photo|photos|picture|pictures|image|images|screenshot|minecraft|search)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!raw || /DIRECT_PHOTO/i.test(raw) || raw.length < 2 || raw.length > 72) return '';
+      return normalizeBuildTypos(raw).split(' ').slice(0, 6).join(' ');
+    } finally {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', onAbort);
+    }
+  } catch (_) {
+    return '';
+  }
 }
 
 async function generateMinecraftCommands({
@@ -4502,6 +4545,7 @@ module.exports = {
   visionNavigateMinecraft,
   BAD_WEB_RESULT_RE,
   extractBuildSubject,
+  identifySubjectFromPhotos,
   fuzzyTokenMatch,
   summarizeMinecraftBuild,
   researchBuildSubject,

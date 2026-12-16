@@ -24,6 +24,7 @@ const {
   writeJavaDatapack,
   anchorCommandsToOrigin,
   extractBuildSubject,
+  identifySubjectFromPhotos,
   BAD_WEB_RESULT_RE,
   commandsToVoxels,
   fuzzyTokenMatch,
@@ -326,6 +327,14 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
 
   assert.strictEqual(extractBuildSubject('build effile tower to see and check how it looks'), 'Eiffel Tower');
   assert.strictEqual(extractBuildSubject('create a human heart model for a kids anatomy game'), 'human heart');
+  assert.strictEqual(extractBuildSubject('replicate this photo'), '');
+  assert.strictEqual(extractBuildSubject('Replicate the attached reference photo faithfully in Minecraft'), '');
+  assert.strictEqual(extractBuildSubject('build golden gate bridge for my friend city here is what a photo'), 'golden gate bridge');
+  assert.strictEqual(typeof identifySubjectFromPhotos, 'function', 'minecraft.js must export identifySubjectFromPhotos');
+  const mcBannerHtml = fs.readFileSync(path.join(ROOT, 'src/renderer/mc-banner.html'), 'utf8');
+  assert(!/please don't move the mouse/i.test(mcBannerHtml), 'mc-banner.html must allow free movement while building');
+  assert(wsJs.includes('openStepsPanelAnimated') && wsJs.includes('closeStepsPanelAnimated') && wsJs.includes('mcws-provider-badge is-hidden'), 'mc-workspace-3d.js missing v2.4.6 open/close arrow animations and empty-state hiding');
+  assert(wsCss.includes('is-gliding-left') && wsCss.includes('is-closing') && wsCss.includes('mcRectUndraw') && wsCss.includes('mcPanelCollapse'), 'mc-workspace-3d.css missing v2.4.6 arrow glide & close trace animations');
   assert(appHtml.includes('has-draft-link') && appHtml.includes('composer-link-row') && appHtml.includes('user-link-arrow'), 'app.html missing live before-send blue composer link pills & open arrow');
   assert(appHtml.split('\n').length <= 34000, `app.html line count (${appHtml.split('\n').length}) must stay <= 34000`);
   const overlayHtml = fs.readFileSync(path.join(ROOT, 'src/renderer/cursor-overlay.html'), 'utf8');

@@ -3,8 +3,8 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.4.5
-Build Number: 276
+Latest Version: 2.4.6
+Build Number: 277
 Release Date: 2026-12-16
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
@@ -13,7 +13,12 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.4.5 (Build 276)
+## Latest Release Highlights — v2.4.6 (Build 277)
+- Vision Photo Sampling & Zero Generic `"photo"` / `"for ..."` Search Junk (`src/main/minecraft.js`, `src/main/main.js`, `app.html`): When the user attaches photo(s), Brief samples the attached image(s) via Vision (`identifySubjectFromPhotos`) first and searches that clean structure name (or studies the photo directly when private) instead of searching literal `"photo"`, while stripping `"here is what a photo"` and `"for ..."` clauses in `extractBuildSubject` and `extractMcSubjectForUi`.
+- Free Player Movement While Building in Minecraft (`src/renderer/mc-banner.html`, `src/main/main.js`): Disables the intrusive `"please don't move the mouse"` overlay banner (`showMcBanner`) across 3D Workspace exports and Regular Builder Chat builds so players can move and fly freely while Brief builds.
+- Choreographed 3D Workspace Arrow & Open/Close Draw Animations (`assets/mc-workspace-3d.css`, `assets/mc-workspace-3d.js`): Hides `#mcws-history-btn` (`is-hidden`) when Workspace history is empty, glides the arrow badge left while tracing and filling the black Build Summary rectangle on open (`openStepsPanelAnimated`), and reverses the border trace & collapse animation cleanly on close (`closeStepsPanelAnimated`).
+
+## Previous Release — v2.4.5 (Build 276)
 - Faithful Photo, Bridge & Educational Anatomy Builds (`src/main/minecraft.js`, `assets/mc-workspace-3d.js`): Adds dedicated 3D helpers (`suspensionBridge`, `archBridge`, `heartSculpture`, `voxelSculpt`), relaxes biology/anatomy search filters for educational models, auto-compresses large attached user photos for reliable vision study, and enforces strict Rule 8–10 subject & photo fidelity so Brief never falls back to a generic wooden house.
 - Zero Last-Second Deletions or Floods & Clean Titles (`src/main/minecraft.js`, `app.html`): Disables `clear()` / `air` wipes and unrequested water during additive passes, replaces bogus `Station:` chat messages on non-transit builds with crisp `Added:`, isolates unrelated preview history, and trims trailing purpose clauses & spelling typos in `extractBuildSubject` and `extractMcSubjectForUi`.
 - Live Blue Composer Links Before & After Send (`app.html`, `assets/mc-workspace-3d.css`, `src/main/agent.js`, `src/main/tools.js`): Pasting or typing URLs turns links blue right inside the Regular Chat & Work composer bar with Brief's SVG web globe and `↗` arrow before sending, and uses YouTube oEmbed + HTML meta fallbacks so Brief reliably reads shared links.

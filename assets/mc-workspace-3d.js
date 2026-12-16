@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Brief Builder v2.4.5 — Mode Picker, Guided Setup & Dark 3D Studio Turntable Workspace
+ * Brief Builder v2.4.6 — Mode Picker, Guided Setup & Dark 3D Studio Turntable Workspace
  * Features:
  *  - Mode Picker: Regular Builder Chat vs Dark 3D Studio Workspace
  *  - Guided Setup with Version Selector (Beta 1.0 - 26.4), 3-Layer Clipboard Copy & Slide-Out Fade
@@ -507,7 +507,7 @@
               <img id="mcws-q-logo" src="assets/gemini-logo.png" alt="AI"/>
               <span>1 question to answer</span>
             </button>
-            <button class="mcws-provider-badge" id="mcws-history-btn" type="button" title="View Build Summary, Steps & Web Research">
+            <button class="mcws-provider-badge is-hidden" id="mcws-history-btn" type="button" title="View Build Summary, Steps & Web Research">
               <img id="mcws-brand-logo" src="assets/gemini-logo.png" alt="Brief"/>
               <span id="mcws-brand-name">Brief</span>
               <span id="mcws-history-arrow">▲</span>
@@ -616,16 +616,62 @@
       });
     }
 
-    function triggerPanelTraceOpen(autoOpen) {
-      const panel = qs('mcws-steps-panel');
-      if (autoOpen && !panel.classList.contains('open')) {
-        panel.classList.add('open');
-        qs('mcws-history-arrow').textContent = '▼';
+    let panelCloseTimer = 0;
+    function updateHistoryBtnVisibility() {
+      const btn = qs('mcws-history-btn');
+      if (!btn) return;
+      const hasWork = state.history.length > 0 || state.steps.length > 0 || state.generating || !!state.summary;
+      if (hasWork) {
+        if (btn.classList.contains('is-hidden')) {
+          btn.classList.remove('is-hidden');
+          btn.classList.remove('is-appearing');
+          void btn.offsetWidth;
+          btn.classList.add('is-appearing');
+        }
+      } else {
+        btn.classList.add('is-hidden');
+        btn.classList.remove('is-appearing', 'is-gliding-left', 'is-open');
       }
-      if (panel.classList.contains('open')) {
+    }
+
+    function openStepsPanelAnimated() {
+      const panel = qs('mcws-steps-panel');
+      const btn = qs('mcws-history-btn');
+      updateHistoryBtnVisibility();
+      if (panelCloseTimer) { clearTimeout(panelCloseTimer); panelCloseTimer = 0; }
+      panel.classList.remove('is-closing');
+      if (btn) btn.classList.add('is-open', 'is-gliding-left');
+      setTimeout(() => {
+        panel.classList.add('open');
         panel.classList.remove('is-tracing');
         void panel.offsetWidth;
         panel.classList.add('is-tracing');
+        setTimeout(() => { if (btn) btn.classList.remove('is-gliding-left'); }, 220);
+      }, 90);
+    }
+
+    function closeStepsPanelAnimated() {
+      const panel = qs('mcws-steps-panel');
+      const btn = qs('mcws-history-btn');
+      if (!panel.classList.contains('open') || panel.classList.contains('is-closing')) return;
+      if (panelCloseTimer) { clearTimeout(panelCloseTimer); panelCloseTimer = 0; }
+      if (btn) btn.classList.add('is-gliding-left');
+      if (btn) btn.classList.remove('is-open');
+      panel.classList.remove('is-tracing');
+      panel.classList.add('is-closing');
+      panelCloseTimer = setTimeout(() => {
+        panelCloseTimer = 0;
+        panel.classList.remove('open', 'is-tracing', 'is-closing');
+        if (btn) btn.classList.remove('is-gliding-left');
+      }, 290);
+    }
+
+    function triggerPanelTraceOpen(autoOpen) {
+      updateHistoryBtnVisibility();
+      if (autoOpen) openStepsPanelAnimated();
+      else {
+        const panel = qs('mcws-steps-panel');
+        if (panel.classList.contains('open')) openStepsPanelAnimated();
       }
     }
 
@@ -657,9 +703,19 @@
 
       const proof = qs('mcws-research-proof');
       proof.innerHTML = '';
-      if (state.research && (state.research.query || (state.research.sources && state.research.sources.length) || (state.research.photoPreviews && state.research.photoPreviews.length))) {
+      if (state.research && (state.research.query || state.research.fromUserPhotosOnly || (state.research.sources && state.research.sources.length) || (state.research.photoPreviews && state.research.photoPreviews.length))) {
         proof.style.display = 'flex';
-        if (state.research.query) {
+        if (state.research.fromPhotoSample && state.research.query) {
+          const q = document.createElement('div');
+          q.className = 'mc-proof-query';
+          q.textContent = 'Identified from photo & searched: "' + state.research.query + '"';
+          proof.appendChild(q);
+        } else if (state.research.fromUserPhotosOnly && !state.research.query) {
+          const q = document.createElement('div');
+          q.className = 'mc-proof-query';
+          q.textContent = 'Studied ' + (state.research.photoCount || 1) + ' attached photo(s) directly';
+          proof.appendChild(q);
+        } else if (state.research.query) {
           const q = document.createElement('div');
           q.className = 'mc-proof-query';
           q.textContent = 'Searched web for: "' + state.research.query + '"';
@@ -714,6 +770,7 @@
       }
     }
     renderStepsPanel();
+    updateHistoryBtnVisibility();
 
     // Initialize WebGL Dark Studio Shaders & Wireframe Grid
     let progBg, progGrid, progTex, atlasTex, bgVbo, gridVbo;
@@ -977,7 +1034,7 @@
         }
         if (syncUsageRing && res.usage) syncUsageRing(res.model, res.passes || 1);
         if (typeof onSaveHistory === 'function') {
-          onSaveHistory(prompt, exportSnapshot());
+          onSaveHistory(res.identifiedSubject || prompt, exportSnapshot());
         }
       } catch (err) {
         showToast((err && err.message) || 'Workspace build failed', 'error');
@@ -1036,9 +1093,8 @@
     });
     qs('mcws-history-btn').addEventListener('click', () => {
       const panel = qs('mcws-steps-panel');
-      const open = panel.classList.toggle('open');
-      qs('mcws-history-arrow').textContent = open ? '▼' : '▲';
-      if (open) triggerPanelTraceOpen(false);
+      if (panel.classList.contains('open') && !panel.classList.contains('is-closing')) closeStepsPanelAnimated();
+      else openStepsPanelAnimated();
     });
     qs('mcws-question-chip').addEventListener('click', () => qs('mcws-question-pop').classList.toggle('open'));
     hostEl.querySelectorAll('[data-q-ans]').forEach((btn) => {
@@ -1152,8 +1208,9 @@
         state.history = [];
         state.cam = { yaw: 0.72, targetYaw: 0.72, pitch: 0.36, targetPitch: 0.36, dist: 52, targetDist: 52, cx: 14, cy: 14, cz: 0, targetCx: 14, targetCy: 14, targetCz: 0 };
         qs('mcws-regen-btn').style.display = 'none';
-        qs('mcws-steps-panel').classList.remove('open');
-        qs('mcws-history-arrow').textContent = '▲';
+        if (panelCloseTimer) { clearTimeout(panelCloseTimer); panelCloseTimer = 0; }
+        qs('mcws-steps-panel').classList.remove('open', 'is-tracing', 'is-closing');
+        updateHistoryBtnVisibility();
         renderStepsPanel();
       },
       loadSnapshot(snap) {
@@ -1172,7 +1229,8 @@
           qs('mcws-regen-btn').style.display = 'inline-flex';
         }
         renderStepsPanel();
-        if (state.summary || state.steps.length) triggerPanelTraceOpen(true);
+        updateHistoryBtnVisibility();
+        if (state.summary || state.steps.length) openStepsPanelAnimated();
       },
       onProgress(p) {
         if (!p || !state.running) return;

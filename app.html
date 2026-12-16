@@ -14613,7 +14613,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.4.5</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.4.6</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -14621,10 +14621,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.4.5 · Faithful 3D/Photo/Anatomy Builds, Live Blue Composer Links &amp; Clean Titles
+              Brief v2.4.6 · Vision Photo Sampling, Free Minecraft Movement &amp; Arrow Open/Close Animations
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.4.5</strong>
+              <strong>v2.4.6</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -14649,11 +14649,11 @@
         </div>
         <div class="news-columns" style="grid-template-columns: 1fr;">
           <div class="news-col-card">
-            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.4.5</span></div>
+            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.4.6</span></div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Faithful Photo, Bridge &amp; Educational Anatomy Builds:</strong> New 3D sculptural helpers (<code>suspensionBridge</code>, <code>archBridge</code>, <code>heartSculpture</code>, <code>voxelSculpt</code>) plus strict subject &amp; photo replication — never falls back to a basic wood house!</li>
-              <li><strong>Zero Last-Second Deletions or Floods:</strong> Additive passes can never erase builds or dump unrequested water, bogus <code>Station:</code> spam is gone, and titles stay crisp in both Studio &amp; Chat.</li>
-              <li><strong>Live Blue Composer Links (Before &amp; After Send):</strong> Pasting or typing a URL turns it blue right inside the chat bar with Brief&rsquo;s SVG globe &amp; ↗ open arrow while reading shared links reliably.</li>
+              <li><strong>Smart Vision Photo Sampling &amp; Clean Searches:</strong> When you attach a photo, Brief visually identifies the structure first and searches that clean name (or studies the photo directly) — never searching generic &ldquo;photo&rdquo; or trailing words like &ldquo;for ...&rdquo;.</li>
+              <li><strong>Free Movement While Building in Minecraft:</strong> Removes the blocking &ldquo;please don&rsquo;t move the mouse&rdquo; banner during Minecraft builds &amp; exports so you can move, fly, and explore freely.</li>
+              <li><strong>Choreographed 3D Workspace Arrow &amp; Open/Close Animations:</strong> Hides the arrow button on empty sessions, glides left while tracing the black rectangle open, and smoothly reverses the trace on close.</li>
             </ul>
           </div>
         </div>
@@ -25740,8 +25740,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.4.5';
-      const BRIEF_BUILD_NUMBER = 276;
+      const BRIEF_NEWS_VERSION = '2.4.6';
+      const BRIEF_BUILD_NUMBER = 277;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -25907,7 +25907,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.5', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.6', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -32530,19 +32530,21 @@
         function extractMcSubjectForUi(prompt) {
           let s = String(prompt || '').replace(/\s+/g, ' ').trim();
           if (!s) return '3D build';
-          s = s
-            .replace(/^(?:(?:please|can\s+you|could\s+you|i\s+want\s+(?:you\s+)?to|if\s+you\s+want\s+to\s+(?:put|make|build|do)|make\s+sure(?:\s+that)?(?:\s+he|\s+it)?|you\s+need\s+to|okay|alright|so|now|hey|brief)[,\s]+)+/gi, '')
+          s = s.replace(/^(?:(?:please|can\s+you|could\s+you|i\s+want\s+(?:you\s+)?to|if\s+you\s+want\s+to\s+(?:put|make|build|do)|make\s+sure(?:\s+that)?(?:\s+he|\s+it)?|you\s+need\s+to|okay|alright|so|now|hey|brief)[,\s]+)+/gi, '')
             .replace(/\b(?:open|launch|start|use|pair|with|via|on)\s+(?:the\s+)?(?:official|vanilla|curs(?:e|er|or)\s*forge|lunar(?:\s+client)?|modrinth(?:\s+app)?|prism(?:\s*launcher)?|dawn|feather(?:\s+launcher)?|badlion(?:\s+client)?|multi\s*mc|at\s*launcher|tlauncher|minecraft(?:\s+(?:java|bedrock|pocket))?)\s*(?:launcher|client|edition|profile|library|called|named)?(?:\s+["']?[A-Za-z0-9 _-]{2,20}["']?)?\b/gi, ' ')
             .replace(/\b(?:i\s+)?(?:opened|created|made|started)\s+(?:a\s+)?new\s+(?:flat\s+|creative\s+|survival\s+)?world\b[^.!;?\n]*/gi, ' ')
             .replace(/\b(?:in|into|inside)\s+(?:a\s+|my\s+)?new\s+(?:flat\s+|creative\s+|survival\s+)?world(?:\s+(?:called|named)\s+["']?[A-Za-z0-9 _-]{2,28}["']?)?\b/gi, ' ')
-            .replace(/\s+/g, ' ').trim();
+            .replace(/\bhere(?:'s|\s+is|\s+are)\s+(?:what\s+)?(?:a\s+|an\s+|the\s+|my\s+|some\s+)?(?:attached\s+|reference\s+)?(?:photo|photos|picture|pictures|image|images|pic|pics|screenshot|screenshots)(?:\s+of)?\b/gi, ' ')
+            .replace(/\b(?:from|of|in|like|based\s+on|matching)\s+(?:this|that|the|my|these|those)?\s*(?:attached\s+|reference\s+)?(?:photo|photos|picture|pictures|image|images|pic|pics|screenshot|screenshots)\b/gi, ' ')
+            .replace(/\b(?:attached|uploaded|reference)\s+(?:reference\s+)?(?:photo|photos|picture|pictures|image|images|pic|pics|screenshot|screenshots)\b/gi, ' ')
+            .replace(/\b(?:faithfully|accurately|exactly)(?:\s+in\s+minecraft)?\b/gi, ' ').replace(/\s+/g, ' ').trim();
           const m = s.match(/\b(?:build|create|make(?!\s+(?:sure|it|them)\b)|generate|construct|design|replicate|spawn|erect)\s+(?:me\s+)?(?:(?:an?\s+)?(?:exact\s+)?(?:replica|model)\s+of\s+)?(?:this\s+|that\s+|a\s+|an\s+|the\s+)?(.+)/i);
           if (m && m[1]) s = m[1].trim();
-          const cut = s.search(/\b(?:with|featuring|including|only|using|that\s+has|which\s+has|to\s+(?:see|test|check|show|try|learn|teach|help|compare|preview|make)|so\s+(?:that|i|we|kids|they)|because|just\s+to|in\s+order\s+to|and\s+(?:then|put|add|make|place|see|check|test|show)|for\s+(?:(?:a|an|the|my)\s+)?(?:me|kids|students|learning|school)|right\s+(?:here|now)|in\s+minecraft)\b|[,.;!?]/i);
+          const cut = s.search(/\b(?:with|featuring|including|only|using|that\s+has|which\s+has|here\s+(?:is|are|'s)|to\s+(?:see|test|check|show|try|learn|teach|help|compare|preview|make)|so\s+(?:that|i|we|kids|they)|because|just\s+to|in\s+order\s+to|and\s+(?:then|put|add|make|place|see|check|test|show)|for\s+(?!ever\b)[a-z0-9]+|right\s+(?:here|now)|in\s+minecraft)\b|[,.;!?]/i);
           if (cut > 2) s = s.slice(0, cut).trim();
-          s = s.replace(/\b(?:game|model|shape|shaped|now|please)\b/gi, '').replace(/\bfor\s+me\b/gi, '').replace(/^[\s,.;:!?]*(?:(?:and|then|this|that|a|an|the|for\s+me)\s+)+/gi, '').replace(/^[\s,.;:!?]+|[\s,.;:!?]+$/g, '');
+          s = s.replace(/\b(?:game|model|shape|shaped|photo|photos|picture|pictures|image|images|pic|pics|screenshot|screenshots|attachment|attached|now|please)\b/gi, '').replace(/\bfor\s+me\b/gi, '').replace(/^[\s,.;:!?]*(?:(?:and|then|this|that|a|an|the|for\s+me|to|put|in|minecraft)(?:\s+|$))+/gi, '').replace(/^[\s,.;:!?]+|[\s,.;:!?]+$/g, '');
           s = s.replace(/\b(?:effile|eiffle|effiel|efiel|eifel)\b/gi, 'Eiffel').replace(/\b(?:kalifa|khalefa|khaliffa)\b/gi, 'Khalifa').replace(/\b(?:kingdum|kindom|kingdome)\b/gi, 'Kingdom').replace(/\b(?:faisaliya|faisalia|faisaliyah)\b/gi, 'Faisaliah').replace(/\b(?:piramid|pyramyd)\b/gi, 'Pyramid').replace(/\b(?:castel|cassle)\b/gi, 'Castle').replace(/\b(?:brige|bridg)\b/gi, 'Bridge').replace(/\b(?:airplaine|airoplane|aeroplane)\b/gi, 'Airplane').replace(/\beiffel\s+tower\b/gi, 'Eiffel Tower').replace(/\bkingdom\s+tower\b/gi, 'Kingdom Tower');
-          return s ? s.split(/\s+/).slice(0, 6).join(' ') : '3D build';
+          return (s && !/^(?:photo|photos|picture|pictures|image|images|pic|pics|screenshot|screenshots|file|attachment|this|that|it|one|something|anything|stuff|thing|model|replica|build|structure|object|shape|design|minecraft)$/i.test(s)) ? s.split(/\s+/).slice(0, 6).join(' ') : '3D build';
         }
 
         function sanitizeMcMsgsForStore(msgs) {
@@ -33157,10 +33159,10 @@
               if (m.research && ((m.research.sources && m.research.sources.length) || (m.research.photoPreviews && m.research.photoPreviews.length))) {
                 const proof = document.createElement('div');
                 proof.className = 'mc-research-proof';
-                if (m.research.query) {
+                if (m.research.query || m.research.fromUserPhotosOnly) {
                   const qLine = document.createElement('div');
                   qLine.className = 'mc-proof-query';
-                  qLine.textContent = 'Searched web for: "' + m.research.query + '"';
+                  qLine.textContent = m.research.fromPhotoSample && m.research.query ? ('Identified from photo & searched: "' + m.research.query + '"') : (m.research.fromUserPhotosOnly && !m.research.query ? ('Studied ' + (m.research.photoCount || 1) + ' attached photo(s) directly') : ('Searched web for: "' + m.research.query + '"'));
                   proof.appendChild(qLine);
                 }
                 if (m.research.sources && m.research.sources.length) {

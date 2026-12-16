@@ -1,4 +1,4 @@
-/* Brief Builder v2.4.5 — Mode Picker, Guided Setup, 3D Minecraft Workspace & Regular Chat Blue Links */
+/* Brief Builder v2.4.6 — Mode Picker, Guided Setup, 3D Minecraft Workspace & Regular Chat Blue Links */
 
 /* Regular Chat & Work Clickable User Links (Brief SVG Globe + Arrow — zero emojis) */
 .user-link-pill {
@@ -435,7 +435,17 @@
   font-weight: 600;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.44);
   cursor: pointer;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease, opacity 0.2s ease;
 }
+.mcws-provider-badge.is-hidden { display: none !important; }
+.mcws-provider-badge.is-appearing { animation: mcPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.mcws-provider-badge.is-gliding-left {
+  transform: translateX(-115px) scale(0.96);
+  border-color: rgba(56, 189, 248, 0.72);
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.38);
+}
+#mcws-history-arrow { display: inline-block; transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+.mcws-provider-badge.is-open #mcws-history-arrow { transform: rotate(180deg); }
 .mcws-provider-badge img { width: 18px; height: 18px; border-radius: 5px; object-fit: contain; }
 .mcws-question-pop {
   display: none;
@@ -466,13 +476,39 @@
 .mcws-q-btn.is-no { background: rgba(239, 68, 68, 0.2); border-color: rgba(248, 113, 113, 0.45); color: #fecaca; }
 
 @keyframes mcRectDraw {
-  0% { stroke-dashoffset: 1800; opacity: 0.95; }
+  0% { stroke-dashoffset: 2200; opacity: 0.95; }
   85% { stroke-dashoffset: 0; opacity: 1; }
   100% { stroke-dashoffset: 0; opacity: 0.38; }
 }
+@keyframes mcRectUndraw {
+  0% { stroke-dashoffset: 0; opacity: 0.95; }
+  100% { stroke-dashoffset: 2200; opacity: 0; }
+}
+@keyframes mcBlackFillIn {
+  0% { background: rgba(9, 11, 16, 0); }
+  45% { background: rgba(9, 11, 16, 0.48); }
+  100% { background: rgba(9, 11, 16, 0.96); }
+}
 @keyframes mcPanelReveal {
-  0% { opacity: 0; transform: scaleX(0.28) scaleY(0.18); }
-  100% { opacity: 1; transform: scaleX(1) scaleY(1); }
+  0% { opacity: 0; transform: scaleX(0.24) scaleY(0.14) translateY(12px); }
+  100% { opacity: 1; transform: scaleX(1) scaleY(1) translateY(0); }
+}
+@keyframes mcPanelCollapse {
+  0% { opacity: 1; transform: scaleX(1) scaleY(1) translateY(0); }
+  100% { opacity: 0; transform: scaleX(0.24) scaleY(0.14) translateY(12px); }
+}
+@keyframes mcContentIn {
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes mcGenShimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+@keyframes mcCheckPop {
+  0% { transform: scale(0.4); opacity: 0; }
+  70% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
 }
 @keyframes mcStatusPulseDot {
   0%, 100% { opacity: 0.3; transform: scale(0.8); }
@@ -498,7 +534,25 @@
 }
 .mcws-steps-panel.open {
   display: flex;
-  animation: mcPanelReveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: mcPanelReveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) both, mcBlackFillIn 0.28s ease both;
+}
+.mcws-steps-panel.open > .mcws-panel-head,
+.mcws-steps-panel.open > .mcws-build-summary,
+.mcws-steps-panel.open > .mcws-step-list,
+.mcws-steps-panel.open > .mc-research-proof,
+.mcws-steps-panel.open > #mcws-history-list {
+  animation: mcContentIn 0.22s ease 0.08s both;
+}
+.mcws-steps-panel.is-closing {
+  display: flex;
+  pointer-events: none;
+  animation: mcPanelCollapse 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.mcws-steps-panel.is-closing .mcws-rect-trace {
+  animation: mcRectUndraw 0.26s ease-in forwards !important;
+}
+.mcws-step-row.done .mcws-step-badge {
+  animation: mcCheckPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .mcws-trace-svg {
   position: absolute;
@@ -560,7 +614,9 @@
   height: 100%;
   width: 12%;
   border-radius: 99px;
-  background: linear-gradient(90deg, #6366f1, #a855f7, #38bdf8, #84cc16);
+  background: linear-gradient(90deg, #6366f1, #a855f7, #38bdf8, #84cc16, #6366f1);
+  background-size: 200% 100%;
+  animation: mcGenShimmer 2.2s linear infinite;
   transition: width 0.25s ease;
 }
 .mcws-panel-head {
