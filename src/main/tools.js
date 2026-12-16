@@ -3348,15 +3348,40 @@ async function runLiveWebSearch(query, maxResults = 6, opts = {}) {
 async function fetchWebPageText(rawUrl, maxChars = 12000) {
   let u = String(rawUrl || '').trim();
   if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u;
-  const res = await fetch(u, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
-    }
-  });
-  const html = await res.text();
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 7000);
+  let html = '';
+  try {
+    const res = await fetch(u, {
+      signal: ac.signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+      }
+    });
+    html = await res.text();
+  } finally {
+    clearTimeout(timer);
+  }
   const titleMatch = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html);
-  const title = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : u;
-  const clean = html
+  const ogTitle = (/<meta[^>]+(?:property|name)=["'](?:og:title|twitter:title)["'][^>]+content=["']([^"']+)["']/i.exec(html) || [])[1] || '';
+  const metaDesc = (/<meta[^>]+(?:name|property)=["'](?:description|og:description|twitter:description)["'][^>]+content=["']([^"']+)["']/i.exec(html) || [])[1] || '';
+  let ytInfo = '';
+  if (/(?:youtube\.com\/(?:watch|shorts)|youtu\.be\/)/i.test(u)) {
+    try {
+      const yAc = new AbortController();
+      const yT = setTimeout(() => yAc.abort(), 3500);
+      try {
+        const yr = await fetch('https://www.youtube.com/oembed?url=' + encodeURIComponent(u) + '&format=json', { signal: yAc.signal });
+        if (yr.ok) {
+          const yj = await yr.json();
+          if (yj && yj.title) ytInfo = `YouTube Video: "${yj.title}"${yj.author_name ? ' by ' + yj.author_name : ''}. `;
+        }
+      } finally { clearTimeout(yT); }
+    } catch (_) {}
+  }
+  const title = (ytInfo ? ytInfo.trim() : '') || (titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : '') || ogTitle || u;
+  const cleanBody = html
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
     .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, ' ')
@@ -3367,6 +3392,7 @@ async function fetchWebPageText(rawUrl, maxChars = 12000) {
     .replace(/&#39;|&#x27;/g, "'")
     .replace(/\s+/g, ' ')
     .trim();
+  const clean = [ytInfo, ogTitle, metaDesc, cleanBody].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
   return { url: u, domain: extractDomainFromUrl(u), visited: true, title, length: clean.length, content: clean.slice(0, maxChars), truncated: clean.length > maxChars };
 }
 

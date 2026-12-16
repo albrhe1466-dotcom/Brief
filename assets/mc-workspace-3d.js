@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Brief Builder v2.4.4 — Mode Picker, Guided Setup & Dark 3D Studio Turntable Workspace
+ * Brief Builder v2.4.5 — Mode Picker, Guided Setup & Dark 3D Studio Turntable Workspace
  * Features:
  *  - Mode Picker: Regular Builder Chat vs Dark 3D Studio Workspace
  *  - Guided Setup with Version Selector (Beta 1.0 - 26.4), 3-Layer Clipboard Copy & Slide-Out Fade
@@ -917,7 +917,10 @@
 
     async function runPreview(customPrompt, feedbackText) {
       const inp = qs('mcws-prompt-input');
-      const prompt = String(customPrompt || (inp && inp.value) || '').trim();
+      let prompt = String(customPrompt || (inp && inp.value) || '').trim();
+      if (!prompt && state.attachments.length) {
+        prompt = 'Replicate the attached reference photo faithfully in Minecraft';
+      }
       if (!prompt || !mcApi || !mcApi.preview) return;
       if (!customPrompt && inp) inp.value = '';
       const sentAtts = state.attachments.slice();
@@ -1006,6 +1009,26 @@
     qs('mcws-send-btn').addEventListener('click', () => runPreview());
     qs('mcws-prompt-input').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); runPreview(); }
+    });
+    qs('mcws-prompt-input').addEventListener('paste', (e) => {
+      const items = (e.clipboardData && e.clipboardData.items) || [];
+      for (const it of items) {
+        if (it && /^image\//i.test(it.type)) {
+          const blob = it.getAsFile();
+          if (!blob) continue;
+          e.preventDefault();
+          const reader = new FileReader();
+          reader.onload = () => {
+            const dataUrl = String(reader.result || '');
+            if (dataUrl.startsWith('data:image/')) {
+              state.attachments = state.attachments.concat([{ name: 'Pasted photo.png', kind: 'image', mime: blob.type || 'image/png', dataUrl, size: blob.size || 0 }]).slice(0, 6);
+              renderWsAttachments();
+            }
+          };
+          reader.readAsDataURL(blob);
+          break;
+        }
+      }
     });
     qs('mcws-regen-btn').addEventListener('click', () => {
       const last = state.history[state.history.length - 1];

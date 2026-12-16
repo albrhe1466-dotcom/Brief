@@ -21,9 +21,11 @@ async function fetchUserSharedLinks(rawText, emitWebSources, meta = {}) {
   const txt = String(rawText || '');
   const matches = [];
   const seen = new Set();
-  const urlRe = /\b((?:https?:\/\/|www\.)[^\s<>)"'`]+[^\s<>)"'`.,;!?])/gi;
+  const urlRe = /(?:^|[\s([{"'])((?:https?:\/\/|www\.)[^\s<>)"'`]+[^\s<>)"'`.,;!?]|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(?:com|org|net|io|ai|dev|app|gg|tv|me|co|edu|gov|be|uk|sa)(?:\/[^\s<>)"'`]*[^\s<>)"'`.,;!?])?)/gi;
   let m;
   while ((m = urlRe.exec(txt)) !== null && matches.length < 2) {
+    const startIdx = m.index + (m[0].length - m[1].length);
+    if (startIdx > 0 && txt[startIdx - 1] === '@') continue;
     let u = m[1];
     if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
     if (/^https?:\/\/(?:127\.0\.0\.1|localhost|0\.0\.0\.0)\b/i.test(u)) continue;
@@ -33,9 +35,20 @@ async function fetchUserSharedLinks(rawText, emitWebSources, meta = {}) {
   if (emitWebSources) {
     try { emitWebSources(Object.assign({ phase: 'searching', query: matches[0], engine: 'brief-web-reader', sources: [] }, meta)); } catch (_) {}
   }
+  const readOne = async (u) => {
+    const direct = await fetchWebPageText(u, 6500).catch(() => null);
+    if (direct && direct.visited && direct.content && direct.content.length >= 40) return direct;
+    const hits = await runLiveWebSearch(u, 3, { includeImages: false }).catch(() => []);
+    const dom = extractDomainSafe(u) || u;
+    if (Array.isArray(hits) && hits.length) {
+      const joined = hits.map((h) => `${h.title || ''}: ${h.snippet || ''}`).join(' ').trim();
+      return { url: u, domain: dom, visited: true, title: (hits[0] && hits[0].title) || dom, content: joined || `Shared URL: ${u}` };
+    }
+    return direct && direct.title ? { url: u, domain: dom, visited: true, title: direct.title, content: `Shared URL (${u}) — title: ${direct.title}` } : null;
+  };
   const pages = await Promise.race([
-    Promise.all(matches.map((u) => fetchWebPageText(u, 6000).catch(() => null))),
-    sleep(5200).then(() => [])
+    Promise.all(matches.map(readOne)),
+    sleep(8000).then(() => [])
   ]).catch(() => []);
   const valid = (Array.isArray(pages) ? pages : []).filter((p) => p && p.visited && p.content);
   if (!valid.length) return '';

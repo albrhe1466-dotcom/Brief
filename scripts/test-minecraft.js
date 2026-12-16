@@ -299,9 +299,35 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   const wsCss = fs.readFileSync(path.join(ROOT, 'assets/mc-workspace-3d.css'), 'utf8');
   const agentJs = fs.readFileSync(path.join(ROOT, 'src/main/agent.js'), 'utf8');
   assert(wsJs.includes('Ask Robot') && wsJs.includes('Give feedback as you wait') && !/Freeze Game/i.test(wsJs), 'mc-workspace-3d.js missing feedback controls or contains Freeze Game');
-  assert(wsJs.includes('renderStudioGrid') && wsJs.includes('commandsToVoxelsLocal') && wsJs.includes('mcws-gen-bar') && wsJs.includes('mcws-build-summary') && wsJs.includes('brown_terracotta') && wsJs.includes('loadSnapshot') && wsJs.includes('onSaveHistory') && wsJs.includes('mcws-steps-panel') && wsJs.includes('mcws-rect-trace'), 'mc-workspace-3d.js missing v2.4.4 Dark 3D Studio Turntable, 80-tile palette, summary, or history restore');
-  assert(wsCss.includes('mcSlideOutFade') && wsCss.includes('user-link-pill') && wsCss.includes('mcws-rect-trace') && wsCss.includes('mcws-gen-bar') && wsCss.includes('mcws-build-summary'), 'mc-workspace-3d.css missing v2.4.4 studio styles');
+  assert(wsJs.includes('renderStudioGrid') && wsJs.includes('commandsToVoxelsLocal') && wsJs.includes('mcws-gen-bar') && wsJs.includes('mcws-build-summary') && wsJs.includes('brown_terracotta') && wsJs.includes('loadSnapshot') && wsJs.includes('onSaveHistory') && wsJs.includes('mcws-steps-panel') && wsJs.includes('mcws-rect-trace'), 'mc-workspace-3d.js missing v2.4.5 Dark 3D Studio Turntable, 80-tile palette, summary, or history restore');
+  assert(wsCss.includes('mcSlideOutFade') && wsCss.includes('user-link-pill') && wsCss.includes('user-link-arrow') && wsCss.includes('composer-link-row') && wsCss.includes('has-draft-link') && wsCss.includes('mcws-rect-trace') && wsCss.includes('mcws-gen-bar') && wsCss.includes('mcws-build-summary'), 'mc-workspace-3d.css missing v2.4.5 live composer link & studio styles');
   assert(agentJs.includes('fetchUserSharedLinks') && agentJs.includes('fetchWebPageText'), 'agent.js missing auto-read user shared links in regular Chat & Work');
+
+  // 7. v2.4.5 regressions: zero bogus "Station:", new sculptural/bridge helpers, additive guards, clean subject extraction, live composer blue links
+  const signBedrock = compileBlueprintOrCommands('sign(5, 1, 0, "Eiffel Tower");', 'bedrock', '1.21.50');
+  assert(!signBedrock.valid.some((c) => /Station:/i.test(c)), 'helpers.sign must NEVER emit bogus "Station:" prefix on landmarks');
+  assert(signBedrock.valid.some((c) => /Added:\s*Eiffel Tower/i.test(c)), 'helpers.sign should emit clean "Added:" update on Bedrock/Pocket');
+
+  const signLegacy = compileBlueprintOrCommands('sign(5, 1, 0, "Eiffel Tower");', 'java', '1.12.2');
+  assert(!signLegacy.valid.some((c) => /Station:/i.test(c)), 'Legacy Java sign must NEVER emit bogus "Station:"');
+  assert(signLegacy.valid.some((c) => /Added:\s*Eiffel Tower/i.test(c)), 'Legacy Java sign should emit clean "Added:"');
+
+  const bridgeRes = compileBlueprintOrCommands('suspensionBridge(4, 0, -4, 40, 7, 18);', 'java', '26.4');
+  assert(bridgeRes.valid.length >= 25, 'suspensionBridge must compile a complete multi-part suspension bridge');
+  const archBrRes = compileBlueprintOrCommands('archBridge(4, 0, -4, 32, 7, 9);', 'java', '26.4');
+  assert(archBrRes.valid.length >= 20, 'archBridge must compile a complete masonry arch bridge');
+  const heartRes = compileBlueprintOrCommands('heartSculpture(16, 0, 0, 10);', 'java', '26.4');
+  assert(heartRes.valid.length >= 40, 'heartSculpture must compile a rich 3D anatomical/sculptural heart model');
+  const sculptRes = compileBlueprintOrCommands('voxelSculpt(6, 1, -3, 12, 7, 3, "red_concrete", (x,y,z) => (x-9)*(x-9)+(y-4)*(y-4)+z*z <= 9);', 'java', '26.4');
+  assert(sculptRes.valid.length >= 10, 'voxelSculpt must compile arbitrary 3D implicit surfaces cleanly');
+
+  const addGuard = compileBlueprintOrCommands('clear(0,0,0, 40,40,40); clearArea(0,0,0, 20,20,20); pool(5,0,5, 12,12); fountain(8,0,8, 4); box(5,1,5, 8,4,8, "water");', 'java', '26.4', { isAdditivePass: true, allowWater: false });
+  assert.strictEqual(addGuard.valid.length, 0, 'Additive passes with allowWater=false must block clear(), clearArea(), pool(), fountain(), and water boxes');
+
+  assert.strictEqual(extractBuildSubject('build effile tower to see and check how it looks'), 'Eiffel Tower');
+  assert.strictEqual(extractBuildSubject('create a human heart model for a kids anatomy game'), 'human heart');
+  assert(appHtml.includes('has-draft-link') && appHtml.includes('composer-link-row') && appHtml.includes('user-link-arrow'), 'app.html missing live before-send blue composer link pills & open arrow');
+  assert(appHtml.split('\n').length <= 34000, `app.html line count (${appHtml.split('\n').length}) must stay <= 34000`);
   const overlayHtml = fs.readFileSync(path.join(ROOT, 'src/renderer/cursor-overlay.html'), 'utf8');
   assert(overlayHtml.includes('data-provider="minecraft"') && overlayHtml.includes('mc-edge-particles-canvas'), 'cursor-overlay.html missing v2.4.0 green & white particle desktop aura');
   assert(appHtml.includes('mc-steps-card') && appHtml.includes('mc-step-dots4'), 'app.html missing sleek Build Steps card CSS');

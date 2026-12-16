@@ -1,6 +1,6 @@
-/* Brief Builder v2.4.2 — Mode Picker, Guided Setup, 3D Minecraft Workspace & Regular Chat Blue Links */
+/* Brief Builder v2.4.5 — Mode Picker, Guided Setup, 3D Minecraft Workspace & Regular Chat Blue Links */
 
-/* Regular Chat & Work Clickable User Links (Brief SVG Globe — zero emojis) */
+/* Regular Chat & Work Clickable User Links (Brief SVG Globe + Arrow — zero emojis) */
 .user-link-pill {
   display: inline-flex;
   align-items: center;
@@ -26,6 +26,9 @@
 }
 .user-link-logo { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: #93c5fd; }
 .user-link-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 340px; }
+.user-link-arrow { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: #93c5fd; opacity: 0.92; margin-left: 1px; }
+.composer-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
+#composer-input.has-draft-link { color: #60a5fa !important; }
 
 /* Animations */
 @keyframes mcSlideOutFade {

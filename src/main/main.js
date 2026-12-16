@@ -1240,7 +1240,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 275,
+      buildNumber: 276,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1414,7 +1414,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.4'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.5'
     ]) {
       try {
         const gr = await fetch(apiUrl, {
@@ -3062,7 +3062,8 @@ function setupIpc() {
       if (stopCheck()) return { ok: false, error: 'Stopped by user.' };
 
       const fbNote = feedback ? `\n\nUSER LIVE FEEDBACK TO APPLY IMMEDIATELY: ${String(feedback).slice(0, 400)}` : '';
-      const histNote = Array.isArray(history) && history.length
+      const isEditReq = !!feedback || /\b(change|modify|fix|update|add\s+to|remove|replace|make\s+it|bigger|smaller|taller|wider|darker|brighter|more\s+detail|same\s+build)\b/i.test(cleanPrompt);
+      const histNote = (isEditReq && Array.isArray(history) && history.length)
         ? `\n\nRecent Workspace build history:\n${history.slice(-4).map((h) => '- ' + String(h).slice(0, 140)).join('\n')}`
         : '';
 

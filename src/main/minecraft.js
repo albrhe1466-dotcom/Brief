@@ -821,7 +821,7 @@ function emitVoxelMask(emitted, lx, ly, lz, hx, hy, hz, block, testFn) {
   }
 }
 
-const BLUEPRINT_HELPER_CALL_RE = /\b(?:clear|clearArea|box|cube|rect|hollowBox|hollow_box|wall|floor|platform|fill|setblock|setBlock|set|block|line|pillars|pillar|column|dome|sphere|cylinder|cone|ellipsoid|torus|circle|ring|pyramid|roofGable|roof_gable|roofHip|roof_hip|arch|stairs|tower|turret|windows|window|door|fountain|pool|tree|bridge|road|fence|lantern|light|torch|sign|say|railTransit|rail_transit|redstoneElevator|redstone_elevator|elevator|furnishRoom|furnish_room|spiralStairs|spiral_stairs|parabolicLatticeTower|parabolic_lattice_tower|taperedSkyscraper|tapered_skyscraper|skybridgeTower|skybridge_tower|facadeWindows|facade_windows|balcony|chandelier|gabledHouse|gabled_house|cmd)\s*\(/;
+const BLUEPRINT_HELPER_CALL_RE = /\b(?:clear|clearArea|box|cube|rect|hollowBox|hollow_box|wall|floor|platform|fill|setblock|setBlock|set|block|line|pillars|pillar|column|dome|sphere|cylinder|cone|ellipsoid|torus|circle|ring|pyramid|roofGable|roof_gable|roofHip|roof_hip|arch|stairs|tower|turret|windows|window|door|fountain|pool|tree|bridge|suspensionBridge|suspension_bridge|archBridge|arch_bridge|heartSculpture|heart_sculpture|anatomicalHeart|anatomical_heart|voxelSculpt|voxel_sculpt|sculpt|road|fence|lantern|light|torch|sign|say|railTransit|rail_transit|redstoneElevator|redstone_elevator|elevator|furnishRoom|furnish_room|spiralStairs|spiral_stairs|parabolicLatticeTower|parabolic_lattice_tower|taperedSkyscraper|tapered_skyscraper|skybridgeTower|skybridge_tower|facadeWindows|facade_windows|balcony|chandelier|gabledHouse|gabled_house|cmd)\s*\(/;
 
 /**
  * Sandboxed Brief 3D Voxel Blueprint Compiler (`briefmc`).
@@ -833,6 +833,8 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
   const isJava = String(edition || 'java').toLowerCase() === 'java';
   const allowElevator = !opts || opts.allowElevator !== false;
   const allowRail = !opts || opts.allowRail !== false;
+  const isAdditivePass = !!(opts && opts.isAdditivePass);
+  const allowWater = !opts || opts.allowWater !== false;
 
   let code = '';
   const briefBlock = txt.match(/```briefmc\s*([\s\S]*?)```/i);
@@ -859,9 +861,11 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
   const helpers = {
     cmd(line) { emitted.push(String(line || '')); },
     clear(x1, y1, z1, x2, y2, z2) {
+      if (isAdditivePass) return;
       emitted.push(...makeFillChunks(ri(x1), ri(y1), ri(z1), ri(x2), ri(y2), ri(z2), air));
     },
     box(x1, y1, z1, x2, y2, z2, block = 'stone') {
+      if (isAdditivePass && !allowWater && /\b(?:water|flowing_water|lava)\b/i.test(String(block || ''))) return;
       emitted.push(...makeFillChunks(ri(x1), ri(y1), ri(z1), ri(x2), ri(y2), ri(z2), nb(block)));
     },
     wall(x1, y1, z1, x2, y2, z2, block = 'stone_bricks') {
@@ -881,6 +885,7 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       }
     },
     set(x, y, z, block = 'stone') {
+      if (isAdditivePass && !allowWater && /\b(?:water|flowing_water|lava)\b/i.test(String(block || ''))) return;
       emitted.push(`setblock ~${ri(x)} ~${ri(y)} ~${ri(z)} ${nb(block)}`);
     },
     line(x1, y1, z1, x2, y2, z2, block = 'stone') {
@@ -1097,11 +1102,11 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
           emitted.push(`setblock ~${ri(x)} ~${ri(y)} ~${ri(z)} minecraft:oak_sign[rotation=4]{Text1:'{"text":"${clean(l1)}"}',Text2:'{"text":"${clean(l2)}"}',Text3:'{"text":"${clean(l3)}"}',Text4:'{"text":"${clean(l4)}"}'}`);
         } else {
           emitted.push(`setblock ~${ri(x)} ~${ri(y)} ~${ri(z)} standing_sign`);
-          emitted.push(`say Station: ${clean(l1)} ${clean(l2)}`);
+          if (clean(l1)) emitted.push(`say Added: ${clean(l1)}${clean(l2) ? ' ' + clean(l2) : ''}`);
         }
       } else {
         emitted.push(`setblock ~${ri(x)} ~${ri(y)} ~${ri(z)} minecraft:standing_sign ["ground_sign_direction"=4]`);
-        emitted.push(`tellraw @a {"rawtext":[{"text":"§aStation: ${clean(l1)}"}]}`);
+        if (clean(l1)) emitted.push(`tellraw @a {"rawtext":[{"text":"§aAdded: ${clean(l1)}"}]}`);
       }
     },
     say(msg) {
@@ -1604,8 +1609,132 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       helpers.windows(lx + 2, oy + 2, hz, hx - 2, oy + 3, hz, 3, 'glass_pane');
       helpers.chandelier(Math.floor((lx + hx) / 2), oy + wh, midZ, 2, 'lantern');
       helpers.furnishRoom(lx + 1, oy + 1, lz + 1, hx - 1, hz - 1, 'bedroom');
+    },
+    voxelSculpt(lx, ly, lz, hx, hy, hz, block = 'stone', fn) {
+      if (typeof fn !== 'function') return;
+      const x0 = Math.min(ri(lx), ri(hx)), x1 = Math.min(x0 + 63, Math.max(ri(lx), ri(hx)));
+      const y0 = Math.min(ri(ly), ri(hy)), y1 = Math.min(y0 + 63, Math.max(ri(ly), ri(hy)));
+      const z0 = Math.min(ri(lz), ri(hz)), z1 = Math.min(z0 + 63, Math.max(ri(lz), ri(hz)));
+      emitVoxelMask(emitted, x0, y0, z0, x1, y1, z1, nb(block), (x, y, z) => !!fn(x, y, z));
+    },
+    suspensionBridge(x1 = 4, y = 0, z1 = -4, length = 48, width = 7, towerH = 22, deckBlock = 'stone_bricks', towerBlock = 'iron_block', cableBlock = 'gray_concrete') {
+      const ox = ri(x1), oy = ri(y), oz = ri(z1);
+      const len = Math.max(24, Math.min(96, ri(length)));
+      const wid = Math.max(5, Math.min(13, ri(width)));
+      const th = Math.max(12, Math.min(34, ri(towerH)));
+      const lz = oz, hz = oz + wid - 1;
+      const ramp = 5;
+      const deckY = oy + ramp;
+      const p1x = ox + Math.round(len * 0.28);
+      const p2x = ox + Math.round(len * 0.72);
+      const dk = nb(deckBlock), tb = nb(towerBlock), cb = nb(cableBlock), rb = nb('iron_bars'), lt = nb('sea_lantern');
+      emitted.push(...makeFillChunks(ox - 1, oy - 1, lz - 1, ox + 1, deckY, hz + 1, dk));
+      emitted.push(...makeFillChunks(ox + len - 1, oy - 1, lz - 1, ox + len + 1, deckY, hz + 1, dk));
+      for (let i = 0; i <= ramp; i++) {
+        emitted.push(...makeFillChunks(ox + i, oy + i, lz, ox + i, oy + i, hz, dk));
+        emitted.push(...makeFillChunks(ox + len - i, oy + i, lz, ox + len - i, oy + i, hz, dk));
+      }
+      emitted.push(...makeFillChunks(ox + ramp, deckY, lz, ox + len - ramp, deckY, hz, dk));
+      if (wid >= 5) {
+        emitted.push(...makeFillChunks(ox + ramp, deckY, lz + 1, ox + len - ramp, deckY, hz - 1, cb));
+      }
+      emitted.push(...makeFillChunks(ox + ramp, deckY + 1, lz, ox + len - ramp, deckY + 1, lz, rb));
+      emitted.push(...makeFillChunks(ox + ramp, deckY + 1, hz, ox + len - ramp, deckY + 1, hz, rb));
+      for (const tx of [p1x, p2x]) {
+        emitted.push(...makeFillChunks(tx - 1, oy - 1, lz, tx + 1, deckY + th, lz + 1, tb));
+        emitted.push(...makeFillChunks(tx - 1, oy - 1, hz - 1, tx + 1, deckY + th, hz, tb));
+        emitted.push(...makeFillChunks(tx, deckY + Math.round(th * 0.52), lz, tx, deckY + Math.round(th * 0.52) + 1, hz, tb));
+        emitted.push(...makeFillChunks(tx, deckY + th - 1, lz, tx, deckY + th, hz, tb));
+        emitted.push(`setblock ~${tx} ~${deckY + th + 1} ~${lz} ${lt}`);
+        emitted.push(`setblock ~${tx} ~${deckY + th + 1} ~${hz} ${lt}`);
+      }
+      const midSpan = Math.max(4, p2x - p1x);
+      const topY = deckY + th;
+      for (let x = ox + ramp; x <= ox + len - ramp; x++) {
+        let cy;
+        if (x < p1x) {
+          const u = (p1x - x) / Math.max(1, p1x - (ox + ramp));
+          cy = Math.round(topY - (th - 1) * (u * u));
+        } else if (x > p2x) {
+          const u = (x - p2x) / Math.max(1, (ox + len - ramp) - p2x);
+          cy = Math.round(topY - (th - 1) * (u * u));
+        } else {
+          const u = ((x - p1x) / midSpan) * 2 - 1;
+          cy = Math.round((deckY + 3) + (th - 3) * (u * u));
+        }
+        emitted.push(`setblock ~${x} ~${cy} ~${lz} ${cb}`);
+        emitted.push(`setblock ~${x} ~${cy} ~${hz} ${cb}`);
+        if (x % 4 === 0 && cy > deckY + 2) {
+          emitted.push(...makeFillChunks(x, deckY + 2, lz, x, cy - 1, lz, rb));
+          emitted.push(...makeFillChunks(x, deckY + 2, hz, x, cy - 1, hz, rb));
+          if (x % 8 === 0) {
+            emitted.push(`setblock ~${x} ~${deckY + 2} ~${lz} ${lt}`);
+            emitted.push(`setblock ~${x} ~${deckY + 2} ~${hz} ${lt}`);
+          }
+        }
+      }
+    },
+    archBridge(x1 = 4, y = 0, z1 = -4, length = 36, width = 7, archH = 10, deckBlock = 'stone_bricks', archBlock = 'deepslate_bricks', railBlock = 'stone_brick_wall') {
+      const ox = ri(x1), oy = ri(y), oz = ri(z1);
+      const len = Math.max(18, Math.min(84, ri(length)));
+      const wid = Math.max(5, Math.min(13, ri(width)));
+      const ah = Math.max(5, Math.min(20, ri(archH)));
+      const deckY = oy + ah + 2;
+      const lz = oz, hz = oz + wid - 1;
+      const dk = nb(deckBlock), ab = nb(archBlock), rb = nb(railBlock), lt = nb('lantern');
+      emitted.push(...makeFillChunks(ox, oy - 1, lz, ox + 2, deckY, hz, ab));
+      emitted.push(...makeFillChunks(ox + len - 2, oy - 1, lz, ox + len, deckY, hz, ab));
+      emitted.push(...makeFillChunks(ox, deckY, lz, ox + len, deckY, hz, dk));
+      emitted.push(...makeFillChunks(ox, deckY + 1, lz, ox + len, deckY + 1, lz, rb));
+      emitted.push(...makeFillChunks(ox, deckY + 1, hz, ox + len, deckY + 1, hz, rb));
+      const sx = ox + 2, ex = ox + len - 2;
+      const half = Math.max(4, (ex - sx) * 0.5);
+      const mx = (sx + ex) * 0.5;
+      for (let x = sx; x <= ex; x++) {
+        const u = (x - mx) / half;
+        const ay = Math.max(oy, Math.round(oy + ah * (1 - u * u)));
+        emitted.push(...makeFillChunks(x, ay, lz, x, Math.min(deckY - 1, ay + 1), lz, ab));
+        emitted.push(...makeFillChunks(x, ay, hz, x, Math.min(deckY - 1, ay + 1), hz, ab));
+        if (x % 3 === 0 && ay < deckY - 1) {
+          emitted.push(...makeFillChunks(x, ay + 1, lz, x, deckY - 1, lz, ab));
+          emitted.push(...makeFillChunks(x, ay + 1, hz, x, deckY - 1, hz, ab));
+        }
+        if (x % 6 === 0) {
+          emitted.push(`setblock ~${x} ~${deckY + 2} ~${lz} ${lt}`);
+          emitted.push(`setblock ~${x} ~${deckY + 2} ~${hz} ${lt}`);
+        }
+      }
+    },
+    heartSculpture(cx = 16, yb = 0, cz = 0, scale = 12, outerBlock = 'red_concrete', chamberBlock = 'pink_concrete', vesselBlock = 'blue_concrete') {
+      const ox = ri(cx), oy = ri(yb), oz = ri(cz);
+      const rad = Math.max(6, Math.min(18, ri(scale)));
+      const ob = nb(outerBlock), ch = nb(chamberBlock), vb = nb(vesselBlock), base = nb('quartz_block'), lt = nb('sea_lantern');
+      emitted.push(...makeFillChunks(ox - Math.ceil(rad * 0.9), oy - 1, oz - Math.ceil(rad * 0.7), ox + Math.ceil(rad * 0.9), oy, oz + Math.ceil(rad * 0.7), nb('polished_andesite')));
+      emitted.push(...makeFillChunks(ox - Math.ceil(rad * 0.75), oy + 1, oz - Math.ceil(rad * 0.55), ox + Math.ceil(rad * 0.75), oy + 1, oz + Math.ceil(rad * 0.55), base));
+      emitted.push(`setblock ~${ox - Math.ceil(rad * 0.75)} ~${oy + 2} ~${oz - Math.ceil(rad * 0.55)} ${lt}`);
+      emitted.push(`setblock ~${ox + Math.ceil(rad * 0.75)} ~${oy + 2} ~${oz - Math.ceil(rad * 0.55)} ${lt}`);
+      emitted.push(`setblock ~${ox - Math.ceil(rad * 0.75)} ~${oy + 2} ~${oz + Math.ceil(rad * 0.55)} ${lt}`);
+      emitted.push(`setblock ~${ox + Math.ceil(rad * 0.75)} ~${oy + 2} ~${oz + Math.ceil(rad * 0.55)} ${lt}`);
+      const yBase = oy + 2;
+      const cy = yBase + Math.round(rad * 0.95);
+      const yTop = cy + Math.round(rad * 1.25);
+      const rx = Math.ceil(rad * 1.25), rz = Math.ceil(rad * 0.8);
+      emitVoxelMask(emitted, ox - rx, yBase, oz - rz, ox + rx, yTop, oz + rz, ob, (x, y, z) => {
+        const nx = (x - ox) / rad, ny = (y - cy) / rad, nz = (z - oz) / rad;
+        const a = nx * nx + 2.25 * nz * nz + ny * ny - 1;
+        return (a * a * a - nx * nx * ny * ny * ny - 0.1125 * nz * nz * ny * ny * ny) <= 0;
+      });
+      helpers.cylinder(ox - Math.max(2, Math.round(rad * 0.18)), yTop - 2, oz, 2, Math.max(4, Math.round(rad * 0.4)), ch, false);
+      helpers.cylinder(ox + Math.max(2, Math.round(rad * 0.25)), yTop - 3, oz, 2, Math.max(4, Math.round(rad * 0.35)), vb, false);
     }
   };
+  helpers.voxel_sculpt = helpers.voxelSculpt;
+  helpers.sculpt = helpers.voxelSculpt;
+  helpers.suspension_bridge = helpers.suspensionBridge;
+  helpers.arch_bridge = helpers.archBridge;
+  helpers.heart_sculpture = helpers.heartSculpture;
+  helpers.anatomicalHeart = helpers.heartSculpture;
+  helpers.anatomical_heart = helpers.heartSculpture;
   helpers.redstone_elevator = helpers.redstoneElevator;
   helpers.elevator = helpers.redstoneElevator;
   helpers.furnish_room = helpers.furnishRoom;
@@ -1658,6 +1787,14 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
   if (!allowRail) {
     helpers.railTransit = () => {};
     helpers.rail_transit = () => {};
+  }
+  if (!allowWater) {
+    helpers.pool = () => {};
+    helpers.fountain = () => {};
+  }
+  if (isAdditivePass) {
+    helpers.clear = () => {};
+    helpers.clearArea = () => {};
   }
 
   let vmErrMsg = '';
@@ -1754,6 +1891,20 @@ function validateCommands(rawText, edition = 'java') {
   return { valid, rejected, edition };
 }
 
+function normalizeBuildTypos(txt) {
+  return String(txt || '')
+    .replace(/\b(?:effile|eiffle|effiel|efiel|eifel)\b/gi, 'Eiffel')
+    .replace(/\b(?:kalifa|khalefa|khaliffa)\b/gi, 'Khalifa')
+    .replace(/\b(?:kingdum|kindom|kingdome)\b/gi, 'Kingdom')
+    .replace(/\b(?:faisaliya|faisalia|faisaliyah)\b/gi, 'Faisaliah')
+    .replace(/\b(?:piramid|pyramyd)\b/gi, 'Pyramid')
+    .replace(/\b(?:castel|cassle)\b/gi, 'Castle')
+    .replace(/\b(?:brige|bridg)\b/gi, 'Bridge')
+    .replace(/\b(?:airplaine|airoplane|aeroplane)\b/gi, 'Airplane')
+    .replace(/\beiffel\s+tower\b/gi, 'Eiffel Tower')
+    .replace(/\bkingdom\s+tower\b/gi, 'Kingdom Tower');
+}
+
 function extractBuildSubject(prompt) {
   let s = String(prompt || '').replace(/\s+/g, ' ').trim();
   if (!s || /^\/?(?:connect|wsserver|fill|setblock|summon|clone|execute|function)\b/i.test(s)) return '';
@@ -1775,14 +1926,14 @@ function extractBuildSubject(prompt) {
     s = s.replace(/^(?:(?:or\s+)?you\s+know\s+what|hey\s+brief|ok(?:ay)?|alright|well|so|and|then|it'?s?\s+better(?:\s+as\s+well)?)[,.;:!\s]*/gi, '');
   }
 
-  // Stop before trailing detail/launcher modifiers so we get a crisp subject ("kingdom tower" / "Burj Khalifa in Dubai")
-  const splitIdx = s.search(/\b(?:with|featuring|including|only|using|that\s+has|which\s+has|and\s+(?:then|put|add|make|place)|for\s+me|right\s+(?:here|now)|in\s+minecraft|on\s+(?:curs(?:e|er|or)\s*forge|lunar|modrinth|prism|dawn))\b|[,.;!?]/i);
+  // Stop before trailing purpose/detail/launcher clauses so we get a crisp subject ("Eiffel Tower" / "human heart")
+  const splitIdx = s.search(/\b(?:with|featuring|including|only|using|that\s+has|which\s+has|to\s+(?:see|test|check|show|try|learn|teach|help|compare|preview|make)|so\s+(?:that|i|we|kids|they)|because|just\s+to|in\s+order\s+to|and\s+(?:then|put|add|make|place|see|check|test|show)|for\s+(?:(?:a|an|the|my)\s+)?(?:me|kids|students|learning|school)|right\s+(?:here|now)|in\s+minecraft|on\s+(?:curs(?:e|er|or)\s*forge|lunar|modrinth|prism|dawn))\b|[,.;!?]/i);
   if (splitIdx > 2) {
     s = s.slice(0, splitIdx).trim();
   }
 
   s = s
-    .replace(/\b(?:game|now|please)\b/gi, '')
+    .replace(/\b(?:game|model|shape|shaped|now|please)\b/gi, '')
     .replace(/\bfor\s+me\b/gi, '')
     .replace(/^(?:this|that|these|those|the|an|a|me)\s+/gi, '')
     .replace(/^[\s,.;:!?]*(?:(?:and|then|a|an|the|for\s+me|to|put)\s+)+/gi, '')
@@ -1790,6 +1941,7 @@ function extractBuildSubject(prompt) {
     .replace(/^[\s,.;:!?]+|[\s,.;:!?]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+  s = normalizeBuildTypos(s);
   if (!s || s.length < 2) return '';
   return s.split(' ').slice(0, 6).join(' ');
 }
@@ -1853,12 +2005,20 @@ async function researchBuildSubject(prompt, signal, effort = 'medium', opts = {}
   const distinctiveKeywords = keywords.filter((w) => !GENERIC_ARCH_WORDS.has(w));
   const promptLower = String(prompt || '').toLowerCase();
 
+  const isBioEducational = /\b(heart|organ|organs|anatomy|anatomical|medical|biology|body|brain|lungs?|liver|kidney|stomach|skeleton|skull|spine|ribcage|cell|dna|human\s+body|science\s+game)\b/i.test(promptLower);
+  const isNonArchSubject = isBioEducational || /\b(bridge|airplane|plane|jet|helicopter|ship|boat|car|truck|train|tank|rocket|spaceship|dragon|statue|robot|guitar|piano|tree|animal|dinosaur)\b/i.test(promptLower);
+
   const isRelevantText = (txt) => {
     const low = String(txt || '').toLowerCase();
     if (!low) return false;
     // Block medical scans, appliances, movies, shops unless the user's own prompt asked for them
     const badHit = low.match(BAD_WEB_RESULT_RE);
-    if (badHit && !promptLower.includes(badHit[0].toLowerCase())) return false;
+    if (badHit) {
+      const term = badHit[0].toLowerCase();
+      if (!(isBioEducational && /^(?:anatomy|skeleton|skull)$/.test(term)) && !promptLower.includes(term)) {
+        return false;
+      }
+    }
     if (distinctiveKeywords.length > 0) {
       const need = distinctiveKeywords.length >= 3 ? Math.ceil(distinctiveKeywords.length * 0.75) : distinctiveKeywords.length;
       const hits = distinctiveKeywords.filter((k) => fuzzyTokenMatch(low, k)).length;
@@ -1926,7 +2086,10 @@ async function researchBuildSubject(prompt, signal, effort = 'medium', opts = {}
   try {
     // Task A: Non-Wikipedia multi-site web search FIRST (strictly title+snippet relevant, NO unfiltered extraImages!)
     const archWebTask = (async () => {
-      const results = await runLiveWebSearch(`"${subject}" architecture building design`, 6, { includeImages: false }).catch(() => []);
+      const qA = isBioEducational
+        ? `"${subject}" 3d model anatomy diagram`
+        : (isNonArchSubject ? `"${subject}" 3d model design exterior` : `"${subject}" architecture building design`);
+      const results = await runLiveWebSearch(qA, 6, { includeImages: false }).catch(() => []);
       for (const item of (Array.isArray(results) ? results : [])) {
         if (!item) continue;
         const txt = `${item.title || ''} ${item.snippet || ''} ${item.url || ''}`;
@@ -1988,9 +2151,15 @@ async function researchBuildSubject(prompt, signal, effort = 'medium', opts = {}
       } catch (_) {}
     };
     const bingImgTask = (async () => {
-      await fetchBingImgAngle(`"${subject}" architecture building exterior photo`);
+      const qImg1 = isBioEducational
+        ? `"${subject}" 3d anatomical structure`
+        : (isNonArchSubject ? `"${subject}" 3d exterior photo` : `"${subject}" architecture building exterior photo`);
+      const qImg2 = isBioEducational
+        ? `"${subject}" anatomy diagram 3d`
+        : (isNonArchSubject ? `"${subject}" side view 3d` : `"${subject}" side view facade building`);
+      await fetchBingImgAngle(qImg1);
       if (ef !== 'low' && imgUrls.length < maxPhotos + 2) {
-        await fetchBingImgAngle(`"${subject}" side view facade building`);
+        await fetchBingImgAngle(qImg2);
       }
     })();
 
@@ -2135,7 +2304,11 @@ function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
     '- parabolicLatticeTower(cx,yBot,cz, baseHalf, height, block, accentBlock, lightBlock) // Authentic Eiffel Tower curved 4-leg arches, observation decks & spire',
     '- taperedSkyscraper(cx,yBot,cz, baseR, height, wallBlock, glassBlock, floors) // Authentic Burj Khalifa Y-wing spiraling setback tower + furnished lobby + spire',
     '- skybridgeTower(cx,yBot,cz, halfW, halfD, height, wallBlock, glassBlock) // Authentic Kingdom Centre / parabolic skybridge arch tower + reflective blue/silver facade + skybridge + lobby',
-    '- gabledHouse(x1,yBot,z1, x2,z2, wallH, wallBlock, roofBlock, trimBlock) // Complete furnished house with log trim & gable roof',
+    '- gabledHouse(x1,yBot,z1, x2,z2, wallH, wallBlock, roofBlock, trimBlock) // Complete furnished house — ONLY use when user asks for a house/cabin/cottage!',
+    '- suspensionBridge(x1,yBot,z1, length, width, towerH, deckBlock, towerBlock, cableBlock) // Anchored piers, approach ramps, twin H-towers, parabolic cables & suspenders',
+    '- archBridge(x1,yBot,z1, length, width, archH, deckBlock, archBlock, railBlock) // Anchored stone abutments, smooth parabolic arch, spandrels, roadway & lanterns',
+    '- heartSculpture(cx,yBot,cz, scale, outerBlock, chamberBlock, vesselBlock) // High-craft 3D sculptural/anatomical heart on museum pedestal with vessels (great for anatomy/medical learning!)',
+    '- voxelSculpt(lx,ly,lz, hx,hy,hz, block, (x,y,z) => bool) // General 3D implicit voxel sculptor for ANY custom curved shape, vehicle, statue, or organ!',
     '- fountain(cx,yBot,cz, r) | tree(x,yBot,z, h) | bridge(x1,y,z1, x2,z2, deck, rail) | road(x1,y,z1, x2,z2, block) | sign(x,y,z, l1,l2,l3,l4)',
     '- railTransit({ startX, y, z, length, stations, tunnelGlass, bedBlock, wallBlock, glassBlock, lampBlock }) // ONLY use when user explicitly asks for a railway/train/metro/minecart track!',
     '',
@@ -2146,7 +2319,10 @@ function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
     '4. For any explicit elevator/lift request, call `redstoneElevator(...)` ONLY and match its floor count strictly to the building height.',
     '5. When real-world reference photos or web notes are attached, study the true silhouette, proportions, arches, setbacks, and color palette and replicate them faithfully at high craft. NEVER use require, process, or fetch.',
     '6. NEVER flip or invert towers/buildings upside-down (`y = 0` is always the ground base; towers taper upward toward the sky!).',
-    '7. When `skybridgeTower`, `parabolicLatticeTower`, or `taperedSkyscraper` is used, NEVER build a central shaft, solid wall, slab, or box intersecting or sticking out of the tower!'
+    '7. When `skybridgeTower`, `parabolicLatticeTower`, or `taperedSkyscraper` is used, NEVER build a central shaft, solid wall, slab, or box intersecting or sticking out of the tower!',
+    '8. ZERO GENERIC HOUSE FALLBACK: NEVER call `gabledHouse(...)` or build a basic wooden box/house unless the user explicitly asked for a house/cabin/cottage! Always match the exact requested subject (bridges -> `suspensionBridge`/`archBridge`, airplanes/ships/vehicles -> curved fuselage/wings/hull via `ellipsoid`/`cylinder`/`voxelSculpt`, monuments/towers -> dedicated helpers or custom geometry, sculptures/organs -> `heartSculpture`/`voxelSculpt`).',
+    '9. EDUCATIONAL ANATOMY & SCIENCE MODELS WELCOME: Educational, medical, biological, and anatomy 3D Minecraft models (human heart, brain, lungs, skeleton, organs, cells, DNA for kids learning games) are 100% welcome and safe. Build them faithfully with vivid color-coded concrete/terracotta detail on a museum pedestal — NEVER refuse or substitute a house!',
+    '10. STRICT PHOTO & SUBJECT FIDELITY: When the user attaches photo(s), replicate the EXACT silhouette, bridge/arch geometry, vehicles, facade materials, and colors shown in the photo(s). Do NOT spawn unrequested pools, fountains, or water inside rooms!'
   ].join('\n');
 }
 
@@ -2206,7 +2382,21 @@ function normalizeUserAttachments(userAttachments) {
       b64 = rawB64;
     }
     if (b64 && /^image\/(?:jpeg|jpg|png|webp|gif)$/i.test(mimeType)) {
-      images.push({ mimeType: mimeType === 'image/jpg' ? 'image/jpeg' : mimeType, data: b64, name: att.name || 'photo' });
+      let normMime = mimeType === 'image/jpg' ? 'image/jpeg' : mimeType;
+      let normB64 = b64;
+      if (normB64.length > 1100000) {
+        try {
+          const { nativeImage } = require('electron');
+          let img = nativeImage.createFromBuffer(Buffer.from(normB64, 'base64'));
+          if (img && !img.isEmpty()) {
+            const sz = img.getSize();
+            if (sz && sz.width > 1024) img = img.resize({ width: 1024 });
+            normB64 = img.toJPEG(82).toString('base64');
+            normMime = 'image/jpeg';
+          }
+        } catch (_) {}
+      }
+      images.push({ mimeType: normMime, data: normB64, name: att.name || 'photo' });
     } else if (att.textContent) {
       notes.push(`[User Attached File "${att.name || 'file'}" (${att.size || 0} bytes)]\n${String(att.textContent).slice(0, 1600)}`);
     } else if (att.path || att.name) {
@@ -2287,7 +2477,8 @@ async function generateMinecraftCommands({
   const maxOut = (ef === 'high' || ef === 'extra' || ef === 'ultra') ? 24576 : 16384;
   const userAskedElevator = /\b(elevator|lift|bubble\s*column)\b/i.test(trimmedPrompt);
   const userAskedRail = /\b(rail|train|transit|track|metro|station|minecart|subway)\b/i.test(trimmedPrompt);
-  const bpOpts = { allowElevator: userAskedElevator, allowRail: userAskedRail };
+  const userAskedWater = /\b(water|pool|fountain|river|lake|ocean|canal|pond|moat|waterfall|aquarium|dam|swimming|elevator|lift|bubble\s*column)\b/i.test(trimmedPrompt);
+  const bpOpts = { allowElevator: userAskedElevator, allowRail: userAskedRail, allowWater: userAskedWater };
   const parsedAtt = normalizeUserAttachments(userAttachments);
   const combinedImages = [...parsedAtt.images, ...((research && Array.isArray(research.images)) ? research.images : [])].slice(0, 4);
 
@@ -2346,18 +2537,18 @@ async function generateMinecraftCommands({
     return { model: chosenModel, rawText, commands: compiled.valid, rejected: compiled.rejected, usage: usageTotals, passes: usageTotals.passes };
   }
 
-  // HIGH / EXTRA / ULTRA: Genuine Multi-Pass Master-Architect Pipeline (NO fake sleeps!)
-  const totalPasses = ef === 'ultra' ? 5 : (ef === 'extra' ? 4 : 3);
+  // HIGH / EXTRA / ULTRA: Fast, Non-Destructive Multi-Pass Master-Architect Pipeline
+  const totalPasses = 3;
   const allCommands = [];
   const allRejected = [];
   const rawChunks = [];
 
-  // Pass 1: Master Architectural Plan (proportions, coordinate footprint, floors, rooms, furniture, redstone, palette)
-  emit({ phase: 'generating', sent: 28, total: 100, failed: 0, message: `Pass 1/${totalPasses}: Planning master architectural blueprint & interiors…` });
-  const planSys = 'You are a Chief Minecraft Architect. Produce a precise, structured 3D architectural engineering specification (relative origin player ~0 ~0 ~0, footprint X=+5..+45, ground Y=0). Include exact coordinate bounds, tier dimensions, block palette compatible with the target edition, redstone mechanics, room-by-room interior layout, stairs/elevator shaft coordinates, and courtyard features. Do NOT write code yet.';
+  // Pass 1: Master Architectural Plan (proportions, coordinate footprint, floors, materials, palette)
+  emit({ phase: 'generating', sent: 28, total: 100, failed: 0, message: `Pass 1/${totalPasses}: Planning master architectural blueprint…` });
+  const planSys = 'You are a Chief Minecraft Architect. Produce a precise, structured 3D engineering specification (relative origin player ~0 ~0 ~0, footprint X=+5..+45, ground Y=0). Cover exact proportions, iconic silhouette, block palette compatible with the target edition, interior rooms/details when applicable, and grounded Y=0 anchoring. Match the exact requested subject or user photo — NEVER substitute a generic wooden house. Do NOT write code yet.';
   const archPlan = await invokeModel(
     planSys,
-    `Request (${edition} ${mcVersion || ''}): ${trimmedPrompt}${refContext}\nWrite a detailed engineering specification (under 900 words) covering exact proportions, facade geometry, interior floors, lighting, furniture layout, and ground anchoring at Y=0.`,
+    `Request (${edition} ${mcVersion || ''}): ${trimmedPrompt}${refContext}\nWrite a detailed engineering specification (under 900 words) covering exact proportions, facade/sculptural geometry, palette, and ground anchoring at Y=0.`,
     combinedImages,
     0.25,
     4096,
@@ -2369,9 +2560,9 @@ async function generateMinecraftCommands({
     throw new Error('Stopped by user.');
   }
 
-  // Pass 2: Primary Structural Shell, Facade Architecture & Grounding
-  emit({ phase: 'generating', sent: 42, total: 100, failed: 0, message: `Pass 2/${totalPasses}: Engineering structural shell, arches & exterior…` });
-  const shellText = `${trimmedPrompt}\n\nMASTER ARCHITECT PLAN:\n${archPlan}\n\nOutput ONE \`\`\`briefmc blueprint implementing the grounded foundation terrace (y=-1..0), main structural shell, arches, domes/towers/spires, facade windows, balconies, and roof overhangs. Follow exact coordinates from the plan.`;
+  // Pass 2: Complete Grounded Structure, Sculptural Geometry, Palette & Interiors in ONE cohesive pass
+  emit({ phase: 'generating', sent: 52, total: 100, failed: 0, message: `Pass 2/${totalPasses}: Engineering complete 3D structure & details…` });
+  const shellText = `${trimmedPrompt}\n\nMASTER ARCHITECT PLAN:\n${archPlan}\n\nOutput ONE complete, high-craft \`\`\`briefmc blueprint implementing the grounded foundation (y=-1..0), main structural/sculptural geometry (use suspensionBridge/archBridge/heartSculpture/voxelSculpt/parabolicLatticeTower/skybridgeTower/taperedSkyscraper as appropriate — NEVER fall back to a generic house unless asked!), authentic materials, lighting, and interiors in ONE cohesive build. Follow the exact subject and any user photos!`;
   let shellRaw = await invokeModel(sysPrompt, shellText, combinedImages, 0.24, maxOut, tCfg);
   let shellCompiled = compileBlueprintOrCommands(shellRaw, edition, mcVersion, bpOpts);
   if (!shellCompiled.valid.length) {
@@ -2393,7 +2584,7 @@ async function generateMinecraftCommands({
     throw new Error('Stopped by user.');
   }
 
-  // Compute shell bounding box & landmark protection so Pass 3/4/5 can NEVER ruin a landmark with giant walls or tall shafts
+  // Compute shell bounding box & strict non-destructive protection so Pass 3 can NEVER delete or overwrite Pass 2
   const getCommandBounds = (cmds) => {
     let minX = Infinity, maxX = -Infinity, minY = 0, maxY = 12, minZ = Infinity, maxZ = -Infinity;
     const num = (t) => Math.round(Number(String(t || '0').replace(/^~/, '')) || 0);
@@ -2417,7 +2608,7 @@ async function generateMinecraftCommands({
     if (!Number.isFinite(minX)) return { minX: -20, maxX: 40, minY: 0, maxY: 64, minZ: -20, maxZ: 20 };
     return { minX, maxX, minY, maxY, minZ, maxZ };
   };
-  const filterSafeAdditiveCommands = (cmds, bounds, isLandmark) => {
+  const filterSafeAdditiveCommands = (cmds, bounds, isProtectedStructure, allowWaterFlag) => {
     const num = (t) => Math.round(Number(String(t || '0').replace(/^~/, '')) || 0);
     return (Array.isArray(cmds) ? cmds : []).filter((c) => {
       const mF = String(c).match(/^fill\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(.+)$/i);
@@ -2427,64 +2618,45 @@ async function generateMinecraftCommands({
         const lz = Math.min(num(mF[3]), num(mF[6])), hz = Math.max(num(mF[3]), num(mF[6]));
         const ly = Math.min(num(mF[2]), num(mF[5]));
         const blk = String(mF[7] || '').toLowerCase();
-        const isAirBlk = /\bair\b/.test(blk);
-        // Never allow additive passes to shoot shafts/boxes above the finished shell height
+        const isAirBlk = /\b(?:air|cave_air|void_air)\b/.test(blk);
+        const vol = (hx - lx + 1) * (hy - ly + 1) * (hz - lz + 1);
+        const hSpan = hy - ly + 1;
+        // CRITICAL: Never allow additive passes to erase existing builds with `fill ... air` or shoot above bounds
+        if (isAirBlk && vol > 12) return false;
         if (hy > bounds.maxY + 2) return false;
-        if (isLandmark && !isAirBlk && hy > 4) {
-          const vol = (hx - lx + 1) * (hy - ly + 1) * (hz - lz + 1);
-          const overlaps = hx >= bounds.minX - 2 && lx <= bounds.maxX + 2 && hz >= bounds.minZ - 2 && lz <= bounds.maxZ + 2;
-          if (vol >= 24 && overlaps) return false;
-        }
+        if (!allowWaterFlag && /\b(?:water|flowing_water|lava)\b/.test(blk)) return false;
+        const overlaps = hx >= bounds.minX - 3 && lx <= bounds.maxX + 3 && hz >= bounds.minZ - 3 && lz <= bounds.maxZ + 3;
+        if (isProtectedStructure && hy > 4 && vol >= 20 && overlaps) return false;
+        if (vol >= 64 || (hSpan >= 7 && vol >= 28)) return false;
         return true;
       }
-      const mS = String(c).match(/^setblock\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)/i);
-      if (mS && num(mS[2]) > bounds.maxY + 2) return false;
+      const mS = String(c).match(/^setblock\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(.+)$/i);
+      if (mS) {
+        if (num(mS[2]) > bounds.maxY + 2) return false;
+        if (!allowWaterFlag && /\b(?:water|flowing_water|lava)\b/i.test(String(mS[4] || ''))) return false;
+      }
       return true;
     });
   };
   const shellBounds = getCommandBounds(shellCompiled.valid);
-  const isCompleteLandmark = /\b(?:parabolicLatticeTower|parabolic_lattice_tower|skybridgeTower|skybridge_tower|taperedSkyscraper|tapered_skyscraper)\s*\(/.test(shellRaw)
-    || /\b(eiffel|kingdom\s*tower|kingdom\s*centre|burj\s*khalifa|statue|monument|tower)\b/i.test(trimmedPrompt);
+  const isProtectedStructure = /\b(?:parabolicLatticeTower|parabolic_lattice_tower|skybridgeTower|skybridge_tower|taperedSkyscraper|tapered_skyscraper|suspensionBridge|suspension_bridge|archBridge|arch_bridge|heartSculpture|heart_sculpture|voxelSculpt|voxel_sculpt|sculpt)\s*\(/.test(shellRaw)
+    || /\b(eiff[el]+|effil[el]*|kingdom|khalifa|kalifa|faisalia|tower|bridge|airplane|plane|ship|car|heart|organ|anatomy|brain|lung|skeleton|statue|monument|pyramid|dragon|robot)\b/i.test(trimmedPrompt)
+    || shellCompiled.valid.length >= 140;
 
-  // Pass 3: Full Interior Floors, Dry Stairs / Optional Elevator (only if requested), Furniture & Lighting
-  emit({ phase: 'generating', sent: 56, total: 100, failed: 0, message: `Pass 3/${totalPasses}: Furnishing interiors, lighting & details…` });
-  const interiorText = isCompleteLandmark
-    ? `ORIGINAL REQUEST: ${trimmedPrompt}\nSHELL BOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=0..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\nPass 2 ALREADY built the complete landmark structure! Output ONE additive \`\`\`briefmc blueprint (DO NOT clear(), DO NOT build any walls/boxes/towers/elevators/slabs!) adding ONLY ground-level plaza stone walkways, perimeter hedges/trees, warm ground lanterns, and ground lobby decor strictly at Y=0..3!`
-    : `ORIGINAL REQUEST: ${trimmedPrompt}\nMASTER PLAN:\n${archPlan}\nSHELL BOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=${shellBounds.minY}..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\nOutput ONE additive \`\`\`briefmc blueprint (DO NOT clear() existing walls! Stay strictly INSIDE shell bounds and NEVER exceed Y=${shellBounds.maxY}!) adding:\n- Real interior floor slabs & doorways strictly inside the shell\n- ${userAskedElevator ? 'redstoneElevator(...) matching floor height' : 'Dry spiralStairs(...) connecting floors (DO NOT add redstoneElevator!)'}\n- furnishRoom(...) inside rooms + chandeliers/lanterns/entrance sign.`;
-  const intRaw = await invokeModel(sysPrompt, interiorText, [], 0.25, maxOut, tCfg);
-  const intCompiled = compileBlueprintOrCommands(intRaw, edition, mcVersion, bpOpts);
-  if (intCompiled.valid.length) {
-    allCommands.push(...filterSafeAdditiveCommands(intCompiled.valid, shellBounds, isCompleteLandmark));
-    allRejected.push(...intCompiled.rejected);
-  }
-  rawChunks.push(intRaw);
-
-  // Pass 4 (Extra & Ultra): Spatial Audit, Facade Ornamentation & Grounding
-  if ((ef === 'extra' || ef === 'ultra') && !(signal && signal.aborted)) {
-    emit({ phase: 'generating', sent: 68, total: 100, failed: 0, message: `Pass 4/${totalPasses}: Auditing proportions, facade detail & grounding…` });
-    const auditText = isCompleteLandmark
-      ? `Audit plaza lighting and small decorative props for "${trimmedPrompt}" strictly at ground level Y=0..4 outside/beside the main tower base (NEVER add walls, slabs, boxes, or towers above Y=4!).`
-      : `Audit this build against "${trimmedPrompt}" (max Y=${shellBounds.maxY}). Output ONE additive \`\`\`briefmc blueprint (DO NOT clear existing structure, DO NOT build taller than Y=${shellBounds.maxY}, DO NOT add elevators unless asked!) adding window trim, balconies, and furniture details.`;
-    const auditRaw = await invokeModel(sysPrompt, auditText, combinedImages.slice(0, 2), 0.24, maxOut, tCfg);
-    const auditCompiled = compileBlueprintOrCommands(auditRaw, edition, mcVersion, bpOpts);
-    if (auditCompiled.valid.length) {
-      allCommands.push(...filterSafeAdditiveCommands(auditCompiled.valid, shellBounds, isCompleteLandmark));
-      allRejected.push(...auditCompiled.rejected);
+  // Pass 3 (Additive Polish ONLY if Pass 2 was sparse — never overwrites or redraws a complete build!)
+  const richThreshold = ef === 'ultra' ? 280 : (ef === 'extra' ? 220 : 160);
+  if (shellCompiled.valid.length < richThreshold && !(signal && signal.aborted)) {
+    emit({ phase: 'generating', sent: 76, total: 100, failed: 0, message: `Pass 3/${totalPasses}: Adding fine details, lighting & ground polish…` });
+    const interiorText = isProtectedStructure
+      ? `ORIGINAL REQUEST: ${trimmedPrompt}\nSHELL BOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=0..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\nPass 2 ALREADY built the main structure! Output ONE small additive \`\`\`briefmc blueprint (DO NOT clear(), DO NOT add boxes/walls/slabs/water!) adding ONLY perimeter path lights, trees, and small ground-level details strictly at Y=0..3!`
+      : `ORIGINAL REQUEST: ${trimmedPrompt}\nSHELL BOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=${shellBounds.minY}..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\nOutput ONE additive \`\`\`briefmc blueprint (DO NOT clear() existing walls! NEVER exceed Y=${shellBounds.maxY}! Do NOT add pools/water unless asked!) adding interior details, furniture, lanterns, or stairs.`;
+    const intRaw = await invokeModel(sysPrompt, interiorText, [], 0.24, maxOut, tCfg);
+    const intCompiled = compileBlueprintOrCommands(intRaw, edition, mcVersion, Object.assign({}, bpOpts, { isAdditivePass: true }));
+    if (intCompiled.valid.length) {
+      allCommands.push(...filterSafeAdditiveCommands(intCompiled.valid, shellBounds, isProtectedStructure, userAskedWater));
+      allRejected.push(...intCompiled.rejected);
     }
-    rawChunks.push(auditRaw);
-  }
-
-  // Pass 5 (Ultra only): Grand Landscaping, Courtyard Plaza, Roads, Fountains, Trees & Final Polish
-  if (ef === 'ultra' && !(signal && signal.aborted)) {
-    emit({ phase: 'generating', sent: 78, total: 100, failed: 0, message: `Pass 5/${totalPasses}: Crafting plaza landscaping, lighting & final polish…` });
-    const polishText = `FINAL ULTRA POLISH for "${trimmedPrompt}".\nOutput ONE additive \`\`\`briefmc blueprint at ground level (Y=0..6, outside main footprint — DO NOT overwrite the main building or build walls/boxes against it!) adding stone paved walkways, trees, perimeter lantern posts, hedges, and entrance accent lighting.`;
-    const polishRaw = await invokeModel(sysPrompt, polishText, combinedImages.slice(0, 2), 0.28, maxOut, tCfg);
-    const polishCompiled = compileBlueprintOrCommands(polishRaw, edition, mcVersion, bpOpts);
-    if (polishCompiled.valid.length) {
-      allCommands.push(...filterSafeAdditiveCommands(polishCompiled.valid, shellBounds, isCompleteLandmark));
-      allRejected.push(...polishCompiled.rejected);
-    }
-    rawChunks.push(polishRaw);
+    rawChunks.push(intRaw);
   }
 
   return {

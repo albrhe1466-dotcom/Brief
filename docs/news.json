@@ -1,36 +1,36 @@
 {
-  "version": "2.4.4",
-  "build": 275,
-  "releasedAt": "2026-12-15",
+  "version": "2.4.5",
+  "build": 276,
+  "releasedAt": "2026-12-16",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.4/Brief-Android-v2.4.4.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.4/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.4/Brief-Linux-x64.deb",
-  "headline": "Brief v2.4.4 · Dark 3D Studio Turntable, 80-Tile Block Colors, Summary & History Save",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.5/Brief-Android-v2.4.5.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.5/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.5/Brief-Linux-x64.deb",
+  "headline": "Brief v2.4.5 · Faithful 3D/Photo/Anatomy Builds, Live Blue Composer Links & Clean Titles",
   "bullets": [
-    "Dark 3D Studio Turntable & Pure Mouse Controls: Sleek dark grid studio where Left-Drag orbits smoothly, Scroll Forward zooms closer / Backward zooms farther, and Right-Drag pans across auto-framed 3D Minecraft builds.",
-    "Exact 80-Tile Minecraft Block Colors, Build Summary & History Save: Fixes brown terracotta & wrought-iron colors for 1:1 Studio-to-Minecraft parity, shows a real plain-English summary with non-stalling steps, and saves/restores 3D Workspace builds in Sidebar Recents & Projects.",
-    "Typo-Tolerant Search & Landmark Guards: Fuzzy token matching ensures typos like EIFFLE TOWER still find real reference photos & sites while blocking unrequested elevators and last-second walls."
+    "Faithful Photo, Bridge & Educational Anatomy Replication: Adds high-craft 3D helpers (suspensionBridge, archBridge, heartSculpture, voxelSculpt) and strict subject/photo fidelity so bridges, landmarks, vehicles, and educational organ models never default to a basic wood house.",
+    "Zero Last-Second Deletions or Room Flooding: Locks additive passes against clear()/air wipes and unrequested water fills, removes bogus 'Station:' chat messages on non-transit builds, and trims trailing filler words & typos from Studio and Builder titles.",
+    "Live Blue Composer Links (Before & After Send): Pasting or typing URLs in Regular Chat & Work turns links blue right inside the chat bar with Brief's SVG web globe & ↗ open arrow while reading YouTube & web links reliably."
   ],
   "photos": [
     {
       "src": "assets/news-v237-mc-autopair.svg",
-      "tag": "v2.4.4",
-      "title": "Dark 3D Studio Turntable & 1:1 Block Colors",
-      "caption": "Mouse-only orbit/pan & forward/backward scroll zoom with exact 80-tile block fidelity."
+      "tag": "v2.4.5",
+      "title": "Faithful 3D Studio & Photo Replication",
+      "caption": "Builds bridges, landmarks, vehicles & educational anatomy models faithfully with zero destructive late wipes."
     },
     {
       "src": "assets/news-v236-mc-builder.svg",
-      "tag": "History",
-      "title": "Sidebar History Persistence & Build Summary",
-      "caption": "Saves 3D Workspace sessions cleanly into Recents & Projects with full build explanations."
+      "tag": "Precision",
+      "title": "Clean Titles, Zero Bogus Station Spam",
+      "caption": "Strips trailing words and typos while replacing non-metro 'Station:' messages with crisp 'Added:' updates."
     },
     {
       "src": "assets/news-v236-mc-spectrum.svg",
-      "tag": "Accuracy",
-      "title": "Typo-Tolerant Search & Landmark Fidelity",
-      "caption": "Matches typo queries cleanly to real landmarks while blocking unrequested elevators."
+      "tag": "Links",
+      "title": "Live Blue Composer Links Before & After Send",
+      "caption": "Instant blue URL pills with Brief's SVG web globe & ↗ open arrow in the composer and message feed."
     }
   ]
 }

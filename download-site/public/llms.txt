@@ -3,9 +3,9 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.4.4
-Build Number: 275
-Release Date: 2026-12-15
+Latest Version: 2.4.5
+Build Number: 276
+Release Date: 2026-12-16
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
 Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI, Claude, or OpenRouter)
@@ -13,7 +13,12 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.4.4 (Build 275)
+## Latest Release Highlights — v2.4.5 (Build 276)
+- Faithful Photo, Bridge & Educational Anatomy Builds (`src/main/minecraft.js`, `assets/mc-workspace-3d.js`): Adds dedicated 3D helpers (`suspensionBridge`, `archBridge`, `heartSculpture`, `voxelSculpt`), relaxes biology/anatomy search filters for educational models, auto-compresses large attached user photos for reliable vision study, and enforces strict Rule 8–10 subject & photo fidelity so Brief never falls back to a generic wooden house.
+- Zero Last-Second Deletions or Floods & Clean Titles (`src/main/minecraft.js`, `app.html`): Disables `clear()` / `air` wipes and unrequested water during additive passes, replaces bogus `Station:` chat messages on non-transit builds with crisp `Added:`, isolates unrelated preview history, and trims trailing purpose clauses & spelling typos in `extractBuildSubject` and `extractMcSubjectForUi`.
+- Live Blue Composer Links Before & After Send (`app.html`, `assets/mc-workspace-3d.css`, `src/main/agent.js`, `src/main/tools.js`): Pasting or typing URLs turns links blue right inside the Regular Chat & Work composer bar with Brief's SVG web globe and `↗` arrow before sending, and uses YouTube oEmbed + HTML meta fallbacks so Brief reliably reads shared links.
+
+## Previous Release — v2.4.4 (Build 275)
 - Dark 3D Studio Turntable & Exact 80-Tile Block Colors (`assets/mc-workspace-3d.js`): Replaces controllable WASD mode with a sleek dark grid turntable (Left-Drag orbit, Scroll Forward closer / Backward farther, Right-Drag pan), expands the block atlas to 80 tiles fixing terracotta/iron/copper palettes, shows a bottom generation bar (`.mcws-gen-bar`), non-stalling Build Steps, and plain-English build summaries (`.mcws-build-summary`).
 - Full 3D Workspace History Persistence, Typo-Tolerant Search & Eiffel Grounding: Saves & restores 3D Workspace builds (`chat.mcSurface` + `chat.mcWorkspace` -> `loadSnapshot`) in Sidebar Recents & Projects, adds Levenshtein fuzzy search matching (`fuzzyTokenMatch`), and grounds `parabolicLatticeTower` in wrought-iron colors.
 
