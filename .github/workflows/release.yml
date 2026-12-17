@@ -72,7 +72,7 @@ jobs:
 
       - name: Build Brief Windows Setup & Archive
         env:
-          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.7/brief-package.zip
+          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/brief-package.zip
           BRIEF_CERT_PFX_BASE64: ${{ secrets.BRIEF_CERT_PFX_BASE64 }}
           BRIEF_CERT_PASSWORD: ${{ secrets.BRIEF_CERT_PASSWORD }}
         run: node scripts/build-installer.js
@@ -215,7 +215,7 @@ jobs:
           gradle -p android assembleRelease --no-daemon
           mkdir -p download-site/public/downloads
           cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android.apk
-          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.4.7.apk
+          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.4.8.apk
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
@@ -239,12 +239,12 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Publish to GitHub Release v2.4.7
+      - name: Publish to GitHub Release v2.4.8
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v2.4.7"
-          NOTES="Brief v2.4.7 (Build 278 — Official Release, #TEAMBRIEF) by ALBRHE1466 for Windows, Linux and Android. Focuses specifically on up to 4 user-shared links with live before-send blue link previews inside 3D Studio & Regular Builder Chat, adds direct photo-to-3D rendering with full 700+ block coverage (Redstone & furniture), removes unrequested chests, fixes Java stale-build datapack isolation, updates 3D Studio dots (Green/White/Brown stopped on idle with Claude orbit/bounce/shrink states) and slower sketch draw/close animations, scales build patience & depth by model × effort (5–35 min), and resets all users' usage meters cleanly back to 0% every update."
+          TAG="v2.4.8"
+          NOTES="Brief v2.4.8 (Build 279 — Official Release, #TEAMBRIEF) by ALBRHE1466 for Windows, Linux and Android. Reads YouTube watch pages (captions, shortDescription, video frames) & shared tutorials deeply without overriding them with unrelated web searches, enforces strict component scope so elevator/contraption prompts never spawn unrequested buildings, sanitizes every Java block against canonical MC registries (eliminating IllegalArgumentException unknown block errors), defaults Java version setup to Automatic, scales Gemini 4 Neon Ultra across 8 deep QA stages without burning quota, and renders silky 60fps 3D Green/White/Brown orbital dots that spin up rapidly and disappear on completion."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --prerelease=false --latest
           fi

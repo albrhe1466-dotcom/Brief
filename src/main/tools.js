@@ -3348,52 +3348,154 @@ async function runLiveWebSearch(query, maxResults = 6, opts = {}) {
 async function fetchWebPageText(rawUrl, maxChars = 12000) {
   let u = String(rawUrl || '').trim();
   if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u;
+  const decodeHtml = (str) => String(str || '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&#x27;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d) || 32))
+    .replace(/\\u0026/g, '&')
+    .replace(/\\u003c/g, '<')
+    .replace(/\\u003e/g, '>');
+
+  const ytMatch = u.match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+  const fetchTargetUrl = ytMatch ? `https://www.youtube.com/watch?v=${ytMatch[1]}&hl=en` : u;
+
   const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), 7000);
+  const timer = setTimeout(() => ac.abort(), 9000);
   let html = '';
   try {
-    const res = await fetch(u, {
+    const res = await fetch(fetchTargetUrl, {
       signal: ac.signal,
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9'
       }
     });
     html = await res.text();
   } finally {
     clearTimeout(timer);
   }
+
+  const images = [];
+  const seenImgs = new Set();
+  const pushValidImg = (rawImg) => {
+    if (!rawImg || images.length >= 4) return;
+    let imgUrl = decodeHtml(String(rawImg).trim());
+    if (!imgUrl || imgUrl.startsWith('data:')) return;
+    try { imgUrl = new URL(imgUrl, u).href; } catch (_) { return; }
+    if (!/^https?:\/\//i.test(imgUrl)) return;
+    if (/(?:\.svg(?:$|\?)|favicon|avatar|sprite|emoji|pixel|spacer|1x1|badge|doubleclick|googlesyndication)/i.test(imgUrl)) return;
+    if (!seenImgs.has(imgUrl)) { seenImgs.add(imgUrl); images.push(imgUrl); }
+  };
+
+  if (ytMatch) {
+    const vid = ytMatch[1];
+    let ytTitle = '', ytAuthor = '', ytDesc = '', ytKeywords = '', ytTranscript = '';
+    const playerIdx = html.indexOf('ytInitialPlayerResponse');
+    if (playerIdx >= 0) {
+      const jsonStart = html.indexOf('{', playerIdx);
+      if (jsonStart >= 0) {
+        let depth = 0, inStr = false, esc = false, jsonEnd = -1;
+        for (let i = jsonStart; i < Math.min(html.length, jsonStart + 450000); i++) {
+          const ch = html[i];
+          if (esc) { esc = false; continue; }
+          if (ch === '\\') { if (inStr) esc = true; continue; }
+          if (ch === '"') { inStr = !inStr; continue; }
+          if (!inStr) {
+            if (ch === '{') depth++;
+            else if (ch === '}' && --depth === 0) { jsonEnd = i + 1; break; }
+          }
+        }
+        if (jsonEnd > jsonStart) {
+          try {
+            const pr = JSON.parse(html.slice(jsonStart, jsonEnd));
+            const vd = pr && pr.videoDetails;
+            if (vd) {
+              ytTitle = String(vd.title || '').trim();
+              ytAuthor = String(vd.author || '').trim();
+              ytDesc = String(vd.shortDescription || '').trim();
+              if (Array.isArray(vd.keywords)) ytKeywords = vd.keywords.slice(0, 14).join(', ');
+            }
+            const tracks = pr && pr.captions && pr.captions.playerCaptionsTracklistRenderer && pr.captions.playerCaptionsTracklistRenderer.captionTracks;
+            if (Array.isArray(tracks) && tracks.length) {
+              const chosen = tracks.find((t) => /^en/i.test(String(t.languageCode || '')) && t.kind !== 'asr')
+                || tracks.find((t) => /^en/i.test(String(t.languageCode || '')))
+                || tracks[0];
+              if (chosen && chosen.baseUrl) {
+                const cAc = new AbortController();
+                const cT = setTimeout(() => cAc.abort(), 4500);
+                try {
+                  const cr = await fetch(String(chosen.baseUrl), { signal: cAc.signal });
+                  if (cr && cr.ok) {
+                    const xml = await cr.text();
+                    const lines = [];
+                    const segRe = /<text\b[^>]*>([\s\S]*?)<\/text>/gi;
+                    let sm;
+                    while ((sm = segRe.exec(xml)) !== null) {
+                      const seg = decodeHtml(sm[1].replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+                      if (seg) lines.push(seg);
+                    }
+                    ytTranscript = lines.join(' ').slice(0, 6500);
+                  }
+                } finally { clearTimeout(cT); }
+              }
+            }
+          } catch (_) {}
+        }
+      }
+    }
+    if (!ytTitle) {
+      try {
+        const yAc = new AbortController();
+        const yT = setTimeout(() => yAc.abort(), 3500);
+        try {
+          const yr = await fetch('https://www.youtube.com/oembed?url=' + encodeURIComponent(u) + '&format=json', { signal: yAc.signal });
+          if (yr.ok) {
+            const yj = await yr.json();
+            if (yj && yj.title) { ytTitle = yj.title; ytAuthor = ytAuthor || yj.author_name || ''; }
+          }
+        } finally { clearTimeout(yT); }
+      } catch (_) {}
+    }
+    pushValidImg(`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`);
+    pushValidImg(`https://i.ytimg.com/vi/${vid}/1.jpg`);
+    pushValidImg(`https://i.ytimg.com/vi/${vid}/2.jpg`);
+    pushValidImg(`https://i.ytimg.com/vi/${vid}/3.jpg`);
+    const title = ytTitle ? `${ytTitle}${ytAuthor ? ' — ' + ytAuthor : ''}` : `YouTube Video (${vid})`;
+    const clean = [
+      `YOUTUBE TUTORIAL: "${ytTitle || vid}"${ytAuthor ? ` by ${ytAuthor}` : ''}`,
+      ytKeywords ? `Tags: ${ytKeywords}` : '',
+      ytDesc ? `Video Description / Materials / Steps:\n${ytDesc.slice(0, 4000)}` : '',
+      ytTranscript ? `Spoken Tutorial Transcript:\n${ytTranscript}` : ''
+    ].filter(Boolean).join('\n\n').trim();
+    return { url: u, domain: extractDomainFromUrl(u), visited: true, title, images, length: clean.length, content: clean.slice(0, maxChars), truncated: clean.length > maxChars };
+  }
+
   const titleMatch = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html);
   const ogTitle = (/<meta[^>]+(?:property|name)=["'](?:og:title|twitter:title)["'][^>]+content=["']([^"']+)["']/i.exec(html) || [])[1] || '';
   const metaDesc = (/<meta[^>]+(?:name|property)=["'](?:description|og:description|twitter:description)["'][^>]+content=["']([^"']+)["']/i.exec(html) || [])[1] || '';
-  let ytInfo = '';
-  if (/(?:youtube\.com\/(?:watch|shorts)|youtu\.be\/)/i.test(u)) {
-    try {
-      const yAc = new AbortController();
-      const yT = setTimeout(() => yAc.abort(), 3500);
-      try {
-        const yr = await fetch('https://www.youtube.com/oembed?url=' + encodeURIComponent(u) + '&format=json', { signal: yAc.signal });
-        if (yr.ok) {
-          const yj = await yr.json();
-          if (yj && yj.title) ytInfo = `YouTube Video: "${yj.title}"${yj.author_name ? ' by ' + yj.author_name : ''}. `;
-        }
-      } finally { clearTimeout(yT); }
-    } catch (_) {}
+  const ogImg = (/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i.exec(html) || [])[1] || '';
+  if (ogImg) pushValidImg(ogImg);
+  const imgTagRe = /<img\b[^>]+src=["']([^"']+)["'][^>]*>/gi;
+  let im;
+  while ((im = imgTagRe.exec(html)) !== null && images.length < 4) {
+    if (!/(?:logo|icon|avatar|badge|banner-ad|emoji)/i.test(im[0])) pushValidImg(im[1]);
   }
-  const title = (ytInfo ? ytInfo.trim() : '') || (titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : '') || ogTitle || u;
-  const cleanBody = html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&#x27;/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
-  const clean = [ytInfo, ogTitle, metaDesc, cleanBody].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
-  return { url: u, domain: extractDomainFromUrl(u), visited: true, title, length: clean.length, content: clean.slice(0, maxChars), truncated: clean.length > maxChars };
+  const title = decodeHtml(titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : '') || decodeHtml(ogTitle) || u;
+  const cleanBody = decodeHtml(
+    html
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, ' ')
+      .replace(/<\/(?:h[1-6]|p|li|tr|div|br)\s*>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+  ).replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+  const clean = [title, decodeHtml(metaDesc), cleanBody].filter(Boolean).join('\n').trim();
+  return { url: u, domain: extractDomainFromUrl(u), visited: true, title, images, length: clean.length, content: clean.slice(0, maxChars), truncated: clean.length > maxChars };
 }
 
 /* ------------------------------------------------------------------ */

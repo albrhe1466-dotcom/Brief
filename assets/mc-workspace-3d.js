@@ -11,6 +11,7 @@
  */
 (function () {
   const VERSIONS = [
+    { id: 'auto', label: 'Automatic (Detect My World Version)' },
     { id: '26.4', label: '26.4 (Latest Drop)' },
     { id: '1.21.4', label: '1.21.x (Modern)' },
     { id: '1.20.4', label: '1.20.x' },
@@ -696,7 +697,7 @@
             </svg>
             <div class="mcws-panel-head">
               <span style="display:inline-flex;align-items:center;gap:7px;">
-                <span class="mcws-panel-dots" id="mcws-panel-dots" data-phase="idle"><span></span><span></span><span></span></span>
+                <span class="mcws-panel-dots is-gone" id="mcws-panel-dots" data-phase="idle"><span></span><span></span><span></span></span>
                 <span id="mcws-panel-title">Build Summary &amp; Steps</span>
               </span>
               <span id="mcws-panel-sub" style="font-size:10.5px;color:#94a3b8;font-weight:500;">3D Studio</span>
@@ -885,11 +886,138 @@
       });
     }
 
+    let dotPhase = 'idle';
+    let dotPhaseStart = 0;
+    let dotAngle = 0;
+    let dotLastTs = 0;
+    let dotRafId = 0;
+    function stopDotRaf() {
+      if (dotRafId) {
+        cancelAnimationFrame(dotRafId);
+        dotRafId = 0;
+      }
+      dotLastTs = 0;
+    }
+    function tickDots(ts) {
+      const dots = qs('mcws-panel-dots');
+      if (!dots || dotPhase === 'idle' || dotPhase === 'gone') {
+        dotRafId = 0;
+        return;
+      }
+      const spans = dots.querySelectorAll('span');
+      if (spans.length < 3) { dotRafId = 0; return; }
+      if (!dotLastTs) dotLastTs = ts;
+      const dt = Math.min(0.05, Math.max(0.001, (ts - dotLastTs) / 1000));
+      dotLastTs = ts;
+      const elapsed = Math.max(0, (ts - dotPhaseStart) / 1000);
+
+      if (dotPhase === 'searching') {
+        dotAngle += dt * 3.1;
+        for (let i = 0; i < 3; i++) {
+          const a = dotAngle + (i * Math.PI * 2) / 3;
+          const x = Math.cos(a) * 8.5;
+          const depth = Math.sin(a);
+          const y = depth * 2.2;
+          const s = 0.78 + ((depth + 1) * 0.22);
+          spans[i].style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${s.toFixed(3)})`;
+          spans[i].style.opacity = (0.72 + ((depth + 1) * 0.14)).toFixed(3);
+          spans[i].style.zIndex = depth >= 0 ? '3' : '1';
+        }
+      } else if (dotPhase === 'loading') {
+        for (let i = 0; i < 3; i++) {
+          const wave = Math.sin(elapsed * 5.2 - i * 1.15);
+          const x = (i - 1) * 8.5;
+          const y = -Math.max(0, wave) * 4.5;
+          const s = 0.92 + Math.max(0, wave) * 0.25;
+          spans[i].style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${s.toFixed(3)})`;
+          spans[i].style.opacity = (0.68 + Math.max(0, wave) * 0.32).toFixed(3);
+          spans[i].style.zIndex = '2';
+        }
+      } else if (dotPhase === 'rendering') {
+        for (let i = 0; i < 3; i++) {
+          const pulse = 0.5 + 0.5 * Math.sin(elapsed * 5.6 - i * 0.95);
+          const x = (i - 1) * 8.5;
+          const s = 0.52 + pulse * 0.65;
+          spans[i].style.transform = `translate(${x.toFixed(2)}px, 0px) scale(${s.toFixed(3)})`;
+          spans[i].style.opacity = (0.45 + pulse * 0.55).toFixed(3);
+          spans[i].style.zIndex = '2';
+        }
+      } else if (dotPhase === 'finishing') {
+        if (elapsed < 0.28) {
+          const k = elapsed / 0.28;
+          const ease = k * k * (3 - 2 * k);
+          dotAngle += dt * (3.0 + ease * 2.5);
+          for (let i = 0; i < 3; i++) {
+            const targetA = dotAngle + (i * Math.PI * 2) / 3;
+            const x = ((i - 1) * 8.5) * (1 - ease) + (Math.cos(targetA) * 7.2) * ease;
+            const y = (Math.sin(targetA) * 7.2) * ease;
+            const s = 0.95 + ease * 0.1;
+            spans[i].style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${s.toFixed(3)})`;
+            spans[i].style.opacity = '1';
+          }
+        } else if (elapsed < 1.45) {
+          const k = (elapsed - 0.28) / 1.17;
+          // Smooth spin-up: slow -> fast -> very fast -> insanely fast
+          const omega = 3.5 + Math.pow(k, 2.8) * 44;
+          dotAngle += dt * omega;
+          const rad = 7.2 * (1 - k * 0.38);
+          for (let i = 0; i < 3; i++) {
+            const a = dotAngle + (i * Math.PI * 2) / 3;
+            const x = Math.cos(a) * rad;
+            const y = Math.sin(a) * rad;
+            const s = 1.05 - k * 0.2;
+            spans[i].style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${s.toFixed(3)})`;
+            spans[i].style.opacity = '1';
+          }
+        } else if (elapsed < 1.75) {
+          const k = (elapsed - 1.45) / 0.30;
+          dotAngle += dt * 48;
+          const rad = 4.4 * (1 - k);
+          const s = Math.max(0.01, (1 - k) * 0.85);
+          const op = Math.max(0, 1 - k);
+          for (let i = 0; i < 3; i++) {
+            const a = dotAngle + (i * Math.PI * 2) / 3;
+            const x = Math.cos(a) * rad;
+            const y = Math.sin(a) * rad;
+            spans[i].style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${s.toFixed(3)})`;
+            spans[i].style.opacity = op.toFixed(3);
+          }
+        } else {
+          dots.classList.add('is-gone');
+          dots.setAttribute('data-phase', 'gone');
+          dotPhase = 'gone';
+          dotRafId = 0;
+          return;
+        }
+      }
+      dotRafId = requestAnimationFrame(tickDots);
+    }
     function setPanelDotPhase(phase) {
       const dots = qs('mcws-panel-dots');
       if (!dots) return;
       const p = String(phase || 'idle');
+      if (p === 'idle' || p === 'gone') {
+        stopDotRaf();
+        dotPhase = p;
+        dots.classList.add('is-gone');
+        dots.setAttribute('data-phase', p);
+        return;
+      }
+      dots.classList.remove('is-gone');
+      if (p === 'done') {
+        if (dotPhase === 'gone' || dotPhase === 'idle') return;
+        dotPhase = 'finishing';
+        dotPhaseStart = performance.now();
+        dotLastTs = dotPhaseStart;
+        dots.setAttribute('data-phase', 'finishing');
+        if (!dotRafId) dotRafId = requestAnimationFrame(tickDots);
+        return;
+      }
+      dotPhase = p;
+      dotPhaseStart = performance.now();
+      dotLastTs = dotPhaseStart;
       dots.setAttribute('data-phase', p);
+      if (!dotRafId) dotRafId = requestAnimationFrame(tickDots);
     }
 
     function openStepsPanelAnimated() {
@@ -969,7 +1097,12 @@
       proof.innerHTML = '';
       if (state.research && (state.research.query || state.research.fromUserPhotosOnly || (state.research.sources && state.research.sources.length) || (state.research.photoPreviews && state.research.photoPreviews.length))) {
         proof.style.display = 'flex';
-        if (state.research.fromPhotoSample && state.research.query) {
+        if (state.research.fromUserLinks && state.research.query) {
+          const q = document.createElement('div');
+          q.className = 'mc-proof-query';
+          q.textContent = 'Studied shared link(s): "' + state.research.query + '"';
+          proof.appendChild(q);
+        } else if (state.research.fromPhotoSample && state.research.query) {
           const q = document.createElement('div');
           q.className = 'mc-proof-query';
           q.textContent = 'Identified from photo & searched: "' + state.research.query + '"';
@@ -1339,8 +1472,8 @@
       }
     }
 
-    qs('mcws-close-btn').addEventListener('click', () => { state.running = false; cancelAnimationFrame(state.rafId); onClose(); });
-    qs('mcws-chat-mode-btn').addEventListener('click', () => { state.running = false; cancelAnimationFrame(state.rafId); onSwitchChat(); });
+    qs('mcws-close-btn').addEventListener('click', () => { state.running = false; cancelAnimationFrame(state.rafId); stopDotRaf(); onClose(); });
+    qs('mcws-chat-mode-btn').addEventListener('click', () => { state.running = false; cancelAnimationFrame(state.rafId); stopDotRaf(); onSwitchChat(); });
     qs('mcws-model-btn').addEventListener('click', (e) => { e.stopPropagation(); openModelsPopover(e); });
     qs('mcws-photo-btn').addEventListener('click', async () => {
       const files = await pickFiles().catch(() => []);
@@ -1487,7 +1620,7 @@
           state.rafId = requestAnimationFrame(stepFrame);
         }
       },
-      stop() { state.running = false; cancelAnimationFrame(state.rafId); },
+      stop() { state.running = false; cancelAnimationFrame(state.rafId); stopDotRaf(); },
       refreshBrand,
       reset() {
         state.commands = [];
@@ -1502,7 +1635,7 @@
         qs('mcws-regen-btn').style.display = 'none';
         if (panelCloseTimer) { clearTimeout(panelCloseTimer); panelCloseTimer = 0; }
         qs('mcws-steps-panel').classList.remove('open', 'is-tracing', 'is-closing');
-        setPanelDotPhase('idle');
+        setPanelDotPhase('gone');
         renderWsLiveLinks();
         updateHistoryBtnVisibility();
         renderStepsPanel();
@@ -1522,7 +1655,7 @@
           frameBuildBounds(state.voxels, state.yShift);
           qs('mcws-regen-btn').style.display = 'inline-flex';
         }
-        setPanelDotPhase('done');
+        setPanelDotPhase('gone');
         renderStepsPanel();
         updateHistoryBtnVisibility();
         if (state.summary || state.steps.length) openStepsPanelAnimated();

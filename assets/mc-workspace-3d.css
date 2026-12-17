@@ -516,28 +516,8 @@
   70% { transform: scale(1.18); opacity: 1; }
   100% { transform: scale(1); opacity: 1; }
 }
-@keyframes mcDotBounceSeq {
-  0%, 55%, 100% { transform: translateY(0) scale(1); opacity: 0.55; }
-  22% { transform: translateY(-5px) scale(1.22); opacity: 1; }
-}
-@keyframes mcDotRenderShrink {
-  0%, 100% { transform: scale(1.15); opacity: 1; }
-  50% { transform: scale(0.45); opacity: 0.42; }
-}
-@keyframes mcDotClaudeOrbit1 {
-  0%, 100% { transform: translate(0, 0) scale(1.05); }
-  33% { transform: translate(10px, -2px) scale(0.88); }
-  66% { transform: translate(10px, 2px) scale(0.95); }
-}
-@keyframes mcDotClaudeOrbit2 {
-  0%, 100% { transform: translate(0, 0) scale(0.95); }
-  33% { transform: translate(10px, 2px) scale(1.08); }
-  66% { transform: translate(-10px, 0) scale(0.9); }
-}
-@keyframes mcDotClaudeOrbit3 {
-  0%, 100% { transform: translate(0, 0) scale(0.9); }
-  33% { transform: translate(-20px, 0) scale(1.02); }
-  66% { transform: translate(-10px, -2px) scale(1.12); }
+@keyframes mcDotOrbitLegacy {
+  0%, 100% { opacity: 1; }
 }
 
 .mcws-steps-panel {
@@ -668,29 +648,42 @@
   font-size: 12px;
   color: #f8fafc;
 }
-.mcws-panel-dots { display: inline-flex; align-items: center; gap: 5px; }
+.mcws-panel-dots {
+  position: relative;
+  display: inline-block;
+  width: 24px;
+  height: 14px;
+  flex-shrink: 0;
+  transition: width 0.22s ease, opacity 0.22s ease, margin 0.22s ease;
+  overflow: visible;
+}
+.mcws-panel-dots.is-gone {
+  width: 0 !important;
+  opacity: 0 !important;
+  margin-right: -6px;
+  pointer-events: none;
+}
 .mcws-panel-dots span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
   width: 6px;
   height: 6px;
+  margin: -3px 0 0 -3px;
   border-radius: 50%;
   background: #84cc16; /* Minecraft Green */
-  animation: none;
-  opacity: 0.92;
-  transition: transform 0.22s ease, opacity 0.22s ease;
+  box-shadow: 0 0 6px rgba(132, 204, 22, 0.45);
+  will-change: transform, opacity;
+  pointer-events: none;
 }
-.mcws-panel-dots span:nth-child(2) { background: #f8fafc; } /* Pure White */
-.mcws-panel-dots span:nth-child(3) { background: #8b5a2b; } /* Minecraft Earth Brown */
-.mcws-panel-dots[data-phase="idle"] span,
-.mcws-panel-dots[data-phase="done"] span { animation: none !important; opacity: 0.92; transform: none; }
-.mcws-panel-dots[data-phase="searching"] span:nth-child(1) { animation: mcDotClaudeOrbit1 1.35s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
-.mcws-panel-dots[data-phase="searching"] span:nth-child(2) { animation: mcDotClaudeOrbit2 1.35s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
-.mcws-panel-dots[data-phase="searching"] span:nth-child(3) { animation: mcDotClaudeOrbit3 1.35s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
-.mcws-panel-dots[data-phase="loading"] span:nth-child(1) { animation: mcDotBounceSeq 1.2s ease-in-out 0s infinite; }
-.mcws-panel-dots[data-phase="loading"] span:nth-child(2) { animation: mcDotBounceSeq 1.2s ease-in-out 0.24s infinite; }
-.mcws-panel-dots[data-phase="loading"] span:nth-child(3) { animation: mcDotBounceSeq 1.2s ease-in-out 0.48s infinite; }
-.mcws-panel-dots[data-phase="rendering"] span:nth-child(1) { animation: mcDotRenderShrink 1.05s ease-in-out 0s infinite; }
-.mcws-panel-dots[data-phase="rendering"] span:nth-child(2) { animation: mcDotRenderShrink 1.05s ease-in-out 0.18s infinite; }
-.mcws-panel-dots[data-phase="rendering"] span:nth-child(3) { animation: mcDotRenderShrink 1.05s ease-in-out 0.36s infinite; }
+.mcws-panel-dots span:nth-child(2) {
+  background: #f8fafc; /* Pure White */
+  box-shadow: 0 0 6px rgba(248, 250, 252, 0.45);
+}
+.mcws-panel-dots span:nth-child(3) {
+  background: #8b5a2b; /* Minecraft Earth Brown */
+  box-shadow: 0 0 6px rgba(139, 90, 43, 0.45);
+}
 .mc-live-link-bar {
   display: none;
   flex-wrap: wrap;

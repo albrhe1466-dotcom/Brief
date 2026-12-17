@@ -3,8 +3,8 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.4.7
-Build Number: 278
+Latest Version: 2.4.8
+Build Number: 279
 Release Date: 2026-12-17
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
@@ -13,7 +13,12 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.4.7 (Build 278)
+## Latest Release Highlights — v2.4.8 (Build 279)
+- Deep YouTube & Tutorial Link Study + Strict Component Scope (`src/main/tools.js`, `src/main/minecraft.js`, `src/main/main.js`, `assets/mc-workspace-3d.js`, `app.html`): Extracts YouTube `ytInitialPlayerResponse` metadata, captions, and `i.ytimg.com` frames plus shared tutorial guides up to 12,000 chars, skips generic web searches whenever user links are supplied, and enforces strict component scope (`auditMinecraftBuild`, Rule 12) so contraptions never wrap in unrequested buildings.
+- Zero Java Block Errors, Automatic Version & 8-Stage Neon Ultra (`src/main/minecraft.js`, `assets/mc-workspace-3d.js`, `app.html`): Validates & sanitizes Java block specs (`iron_fence` -> `iron_bars`, `redstone_dust` -> `redstone_wire`, etc.) before writing datapacks and on build retries, sets Java world setup to Automatic by default, and runs Gemini 4 Neon Ultra across 8 deep QA stages without burning quota.
+- Silky 60fps 3D Orbital Dots & Spin-Up Disappear Finale (`assets/mc-workspace-3d.css`, `assets/mc-workspace-3d.js`): Replaces glitchy CSS keyframes with a 60fps JS `requestAnimationFrame` engine for Green/White/Brown 3D orbital dots that remain hidden on idle, animate searching/loading/rendering phases smoothly, and spin up rapidly into a clean collapse & disappear when done.
+
+## Previous Release — v2.4.7 (Build 278)
 - Multi-Link Reader & Live Clickable Draft Links Before/After Send (`src/main/agent.js`, `src/main/minecraft.js`, `src/main/main.js`, `assets/mc-workspace-3d.js`, `app.html`, `MainActivity.kt`): Pasting 1–4 links in Regular Chat, Work, or Minecraft Builder Mode (3D Studio & Regular Builder Chat) turns them blue with Brief's SVG web globe + `↗` arrow before and after sending, while `fetchUserSharedLinks` and `readBuilderSharedLinks` open and focus specifically on shared URLs first.
 - Photo-to-3D Rendering, Full 700+ Block Palette, No Unrequested Chests & Isolated Java Builds (`src/main/minecraft.js`, `assets/mc-workspace-3d.js`, `src/main/main.js`): Adds Pass 0 architectural/photogrammetry deconstruction (`[PHOTO 3D RENDER SPECIFICATION]`), expands 3D Studio's atlas to Redstone + furniture + 12 woods + ores + copper stages + dyes, blocks `chest` placement in `furnishRoom` unless storage/houses are requested, and deletes `dpRoot` + executes unique `build_${buildId}.mcfunction` markers on live Java `--gameDir` worlds.
 - Green / White / Brown 3D Studio Dots, Slow Sketch Draw, Model × Effort Patience & Per-Update 0% Usage Reset (`assets/mc-workspace-3d.css`, `assets/mc-workspace-3d.js`, `src/main/minecraft.js`, `app.html`): Keeps Studio status dots completely still when idle, animates `searching` (Claude orbit) / `loading` (sequential bounce) / `rendering` (shrink pulse), slows arrow-to-rectangle draw & close motion, scales build depth by model tier × effort (5–35 min), and resets all users' usage meters cleanly back to 0% every update.

@@ -2,30 +2,36 @@
   <img src="assets/brief-wordmark.png" alt="Brief AI Logo" width="320">
 </p>
 
-<h1 align="center">Brief AI · v2.4.7 (Official Release) · #TEAMBRIEF</h1>
+<h1 align="center">Brief AI · v2.4.8 (Official Release) · #TEAMBRIEF</h1>
 
 <p align="center">
   <strong>Brief AI by ALBRHE1466 — Free, open, subscription-free multi-platform AI assistant &amp; autonomous screen agent for Windows, Linux, and Android using your own Gemini, OpenAI, Claude, or OpenRouter API keys.</strong><br>
   Real-time Live Voice &amp; Vision, autonomous desktop/phone control, Artifacts Studio (Live HTML + Console Log, Docs, Projector Slides, Infinite Canvas Design, 3D Modeling Studio), real MCP Bridge (stdio/HTTP/SSE), Ghost Incognito mode, and hardware-encrypted local API keys.
 </p>
 
-> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.4.7`, Build `278`).
+> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.4.8`, Build `279`).
 
 ---
 
-## Latest Release — Brief v2.4.7 (Build 278, December 2026)
+## Latest Release — Brief v2.4.8 (Build 279, December 2026)
 
 - **Official Website (GitHub Pages):** https://albrhe1466-dotcom.github.io/Brief/
 - **Latest GitHub Release (Always Current):** https://github.com/albrhe1466-dotcom/Brief/releases/latest
-- **Direct v2.4.7 Downloads:**
-  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.7/Brief-Setup.exe)
-  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.7/brief-package.zip)
-  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.4.7.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.7/Brief-Android-v2.4.7.apk)
+- **Direct v2.4.8 Downloads:**
+  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Setup.exe)
+  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/brief-package.zip)
+  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.4.8.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Android-v2.4.8.apk)
   - **Linux Desktop Packages (x64 &amp; ARM64):**
-    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.7/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.7/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.7/Brief-Linux-x64.tar.gz)
-    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.7/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.7/Brief-Linux-arm64.tar.gz)
+    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Linux-x64.tar.gz)
+    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Linux-arm64.tar.gz)
 
-### What's New in `v2.4.7` (Build 278 — 2026-12-17)
+### What's New in `v2.4.8` (Build 279 — 2026-12-17)
+
+- **Deep YouTube &amp; Tutorial Link Study + Strict Component Scope:** Extracts YouTube transcripts, video descriptions, and frames alongside webpage tutorials without ever overriding shared URLs with unrelated web searches, and strictly scopes elevator/contraption builds so zero unrequested wrapper buildings are generated.
+- **Zero Java Block Errors, Automatic Version &amp; 8-Stage Neon Ultra:** Sanitizes invalid Java block names (like `iron_fence` &rarr; `iron_bars`), defaults Java setup to `Automatic`, and runs Gemini 4 Neon Ultra across 8 deep QA stages without burning user quota.
+- **Silky 60fps 3D Orbital Dots &amp; Spin-Up Finale:** Green, white, and brown dots stay hidden until work begins, orbit smoothly in 3D space across searching/loading/rendering phases, then align, accelerate into a fast spin, and vanish cleanly when done.
+
+### Previous — `v2.4.7` (Build 278 — 2026-12-17)
 
 - **Smart Multi-Link Focus &amp; Clickable Draft Links:** Pasting 1–4 URLs turns them blue with Brief's web globe &amp; `↗` arrow before and after sending across Regular Chat, Work, 3D Studio, and Regular Builder Chat, and reads shared links first.
 - **Photo-to-3D Rendering, 700+ Blocks &amp; Java Datapack Isolation:** Deconstructs attached photos into 3D voxels with full Redstone &amp; furniture palettes, blocks unrequested chests, isolates Java datapacks cleanly per build, scales model × effort patience (5–35 min), and resets all usage meters to 0% every update.

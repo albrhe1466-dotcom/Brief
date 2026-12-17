@@ -81,6 +81,9 @@ function getLocalLanIp() {
 
 function parseMcVersion(verStr) {
   const raw = String(verStr || '').trim();
+  if (!raw || /^(?:auto|automatic|latest)$/i.test(raw)) {
+    return { raw: 'auto', major: 26, minor: 4, patch: 0, family: '26plus' };
+  }
   if (/^(?:alpha|beta|inf-|rd-|c0\.)/i.test(raw)) {
     return { raw, major: 0, minor: 0, patch: 0, family: 'legacy' };
   }
@@ -523,9 +526,237 @@ const ALLOWED_CMDS = new Set([
   'fill', 'setblock', 'clone', 'summon', 'say', 'title', 'tellraw', 'gamerule', 'tp', 'teleport', 'particle'
 ]);
 
+const DYE_COLORS = ['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray', 'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black'];
+const WOOD_FAMILIES = ['oak', 'spruce', 'birch', 'jungle', 'acacia', 'dark_oak', 'mangrove', 'cherry', 'bamboo', 'crimson', 'warped', 'pale_oak'];
+const VALID_JAVA_BLOCKS = (() => {
+  const set = new Set([
+    'air', 'cave_air', 'void_air', 'water', 'lava', 'stone', 'smooth_stone', 'smooth_stone_slab', 'cobblestone', 'cobblestone_slab', 'cobblestone_stairs', 'cobblestone_wall',
+    'mossy_cobblestone', 'mossy_cobblestone_slab', 'mossy_cobblestone_stairs', 'mossy_cobblestone_wall',
+    'stone_bricks', 'stone_brick_slab', 'stone_brick_stairs', 'stone_brick_wall', 'mossy_stone_bricks', 'cracked_stone_bricks', 'chiseled_stone_bricks',
+    'granite', 'polished_granite', 'diorite', 'polished_diorite', 'andesite', 'polished_andesite',
+    'deepslate', 'cobbled_deepslate', 'polished_deepslate', 'deepslate_bricks', 'cracked_deepslate_bricks', 'deepslate_tiles', 'chiseled_deepslate',
+    'tuff', 'polished_tuff', 'tuff_bricks', 'chiseled_tuff', 'calcite', 'dripstone_block', 'pointed_dripstone',
+    'bricks', 'brick_slab', 'brick_stairs', 'brick_wall', 'mud', 'packed_mud', 'mud_bricks', 'mud_brick_slab', 'mud_brick_stairs', 'mud_brick_wall',
+    'sandstone', 'cut_sandstone', 'chiseled_sandstone', 'smooth_sandstone', 'sandstone_slab', 'sandstone_stairs', 'sandstone_wall',
+    'red_sandstone', 'cut_red_sandstone', 'chiseled_red_sandstone', 'smooth_red_sandstone', 'red_sandstone_slab', 'red_sandstone_stairs', 'red_sandstone_wall',
+    'quartz_block', 'smooth_quartz', 'smooth_quartz_slab', 'smooth_quartz_stairs', 'quartz_pillar', 'quartz_bricks', 'chiseled_quartz_block', 'quartz_slab', 'quartz_stairs',
+    'prismarine', 'prismarine_bricks', 'dark_prismarine', 'prismarine_slab', 'prismarine_stairs', 'prismarine_wall', 'dark_prismarine_slab', 'dark_prismarine_stairs',
+    'netherrack', 'nether_bricks', 'red_nether_bricks', 'cracked_nether_bricks', 'chiseled_nether_bricks', 'nether_brick_slab', 'nether_brick_stairs', 'nether_brick_fence', 'nether_brick_wall',
+    'basalt', 'polished_basalt', 'smooth_basalt', 'blackstone', 'polished_blackstone', 'polished_blackstone_bricks', 'cracked_polished_blackstone_bricks', 'chiseled_polished_blackstone',
+    'polished_blackstone_slab', 'polished_blackstone_stairs', 'polished_blackstone_wall', 'polished_blackstone_button', 'polished_blackstone_pressure_plate',
+    'end_stone', 'end_stone_bricks', 'end_stone_brick_slab', 'end_stone_brick_stairs', 'end_stone_brick_wall', 'purpur_block', 'purpur_pillar', 'purpur_slab', 'purpur_stairs',
+    'obsidian', 'crying_obsidian', 'bedrock', 'soul_sand', 'soul_soil', 'magma_block', 'glowstone', 'sea_lantern', 'lantern', 'soul_lantern', 'shroomlight',
+    'torch', 'wall_torch', 'soul_torch', 'soul_wall_torch', 'end_rod', 'ochre_froglight', 'pearlescent_froglight', 'verdant_froglight', 'beacon', 'conduit',
+    'glass', 'glass_pane', 'tinted_glass', 'iron_bars', 'chain', 'iron_door', 'iron_trapdoor', 'heavy_weighted_pressure_plate', 'light_weighted_pressure_plate',
+    'stone_button', 'stone_pressure_plate', 'stone_slab', 'stone_stairs', 'lever', 'tripwire_hook', 'tripwire', 'target', 'daylight_detector', 'lightning_rod',
+    'redstone_wire', 'redstone_block', 'redstone_torch', 'redstone_wall_torch', 'redstone_lamp', 'repeater', 'comparator', 'piston', 'sticky_piston', 'piston_head',
+    'observer', 'hopper', 'dispenser', 'dropper', 'crafter', 'note_block', 'jukebox', 'sculk_sensor', 'calibrated_sculk_sensor',
+    'slime_block', 'honey_block', 'honeycomb_block', 'rail', 'powered_rail', 'detector_rail', 'activator_rail',
+    'iron_block', 'gold_block', 'diamond_block', 'emerald_block', 'lapis_block', 'coal_block', 'netherite_block', 'amethyst_block', 'budding_amethyst',
+    'raw_iron_block', 'raw_gold_block', 'raw_copper_block', 'ancient_debris', 'gilded_blackstone',
+    'coal_ore', 'deepslate_coal_ore', 'iron_ore', 'deepslate_iron_ore', 'gold_ore', 'deepslate_gold_ore', 'diamond_ore', 'deepslate_diamond_ore',
+    'emerald_ore', 'deepslate_emerald_ore', 'lapis_ore', 'deepslate_lapis_ore', 'redstone_ore', 'deepslate_redstone_ore', 'copper_ore', 'deepslate_copper_ore', 'nether_quartz_ore', 'nether_gold_ore',
+    'bookshelf', 'chiseled_bookshelf', 'chest', 'trapped_chest', 'ender_chest', 'barrel', 'crafting_table', 'furnace', 'blast_furnace', 'smoker',
+    'anvil', 'chipped_anvil', 'damaged_anvil', 'enchanting_table', 'brewing_stand', 'lectern', 'bell', 'cauldron', 'water_cauldron', 'lava_cauldron',
+    'campfire', 'soul_campfire', 'flower_pot', 'loom', 'cartography_table', 'smithing_table', 'fletching_table', 'grindstone', 'stonecutter', 'composter', 'beehive', 'bee_nest',
+    'scaffolding', 'ladder', 'hay_block', 'tnt', 'sponge', 'wet_sponge', 'bone_block', 'clay', 'gravel', 'sand', 'red_sand', 'dirt', 'coarse_dirt', 'rooted_dirt',
+    'grass_block', 'podzol', 'mycelium', 'moss_block', 'moss_carpet', 'snow_block', 'snow', 'ice', 'packed_ice', 'blue_ice', 'sculk', 'sculk_vein', 'sculk_catalyst', 'sculk_shrieker',
+    'short_grass', 'tall_grass', 'fern', 'dandelion', 'poppy', 'blue_orchid', 'allium', 'oxeye_daisy', 'sunflower', 'rose_bush', 'peony', 'vine', 'glow_lichen',
+    'azalea', 'flowering_azalea', 'azalea_leaves', 'flowering_azalea_leaves', 'lily_pad', 'sugar_cane', 'cactus', 'pumpkin', 'carved_pumpkin', 'jack_o_lantern', 'melon', 'cobweb',
+    'respawn_anchor', 'lodestone', 'heavy_core', 'trial_spawner', 'vault', 'barrier', 'light'
+  ]);
+  for (const c of DYE_COLORS) {
+    for (const suf of ['wool', 'carpet', 'concrete', 'concrete_powder', 'terracotta', 'glazed_terracotta', 'stained_glass', 'stained_glass_pane', 'bed', 'banner', 'wall_banner', 'candle', 'shulker_box']) {
+      set.add(`${c}_${suf}`);
+    }
+  }
+  for (const w of WOOD_FAMILIES) {
+    for (const suf of ['planks', 'slab', 'stairs', 'fence', 'fence_gate', 'door', 'trapdoor', 'button', 'pressure_plate', 'sign', 'wall_sign', 'hanging_sign', 'wall_hanging_sign']) {
+      set.add(`${w}_${suf}`);
+    }
+    if (w === 'crimson' || w === 'warped') {
+      set.add(`${w}_stem`); set.add(`stripped_${w}_stem`); set.add(`${w}_hyphae`); set.add(`stripped_${w}_hyphae`);
+    } else if (w === 'bamboo') {
+      set.add('bamboo_block'); set.add('stripped_bamboo_block'); set.add('bamboo_mosaic'); set.add('bamboo_mosaic_slab'); set.add('bamboo_mosaic_stairs');
+    } else {
+      set.add(`${w}_log`); set.add(`stripped_${w}_log`); set.add(`${w}_wood`); set.add(`stripped_${w}_wood`); set.add(`${w}_leaves`); set.add(`${w}_sapling`);
+    }
+  }
+  for (const pre of ['', 'exposed_', 'weathered_', 'oxidized_']) {
+    for (const wax of ['', 'waxed_']) {
+      for (const suf of ['copper_block', 'cut_copper', 'cut_copper_slab', 'cut_copper_stairs', 'chiseled_copper', 'copper_grate', 'copper_door', 'copper_trapdoor', 'copper_bulb']) {
+        if (pre === '' && suf === 'copper_block') { set.add(`${wax}copper_block`); }
+        else if (pre && suf === 'copper_block') { set.add(`${wax}${pre}copper`); }
+        else { set.add(`${wax}${pre}${suf}`); }
+      }
+    }
+  }
+  for (const b of ['granite', 'diorite', 'andesite', 'deepslate_brick', 'deepslate_tile', 'cobbled_deepslate', 'polished_deepslate', 'tuff_brick', 'polished_tuff', 'tuff']) {
+    set.add(`${b}_slab`); set.add(`${b}_stairs`); set.add(`${b}_wall`);
+  }
+  return set;
+})();
+
+const JAVA_BLOCK_ALIASES = {
+  iron_fence: 'iron_bars', steel_bars: 'iron_bars', steel_fence: 'iron_bars', metal_bars: 'iron_bars', metal_fence: 'iron_bars', grate: 'copper_grate',
+  iron_fence_gate: 'iron_trapdoor', iron_gate: 'iron_door', chain_link: 'iron_bars', security_bars: 'iron_bars',
+  redstone_dust: 'redstone_wire', redstone: 'redstone_wire', redstone_repeater: 'repeater', redstone_comparator: 'comparator',
+  redstone_piston: 'piston', slime: 'slime_block', honey: 'honey_block', magma: 'magma_block', noteblock: 'note_block',
+  brick_block: 'bricks', brick: 'bricks', stone_brick: 'stone_bricks', stonebrick: 'stone_bricks', mossy_stone_brick: 'mossy_stone_bricks',
+  deepslate_brick: 'deepslate_bricks', deepslate_tile: 'deepslate_tiles', nether_brick: 'nether_bricks', end_bricks: 'end_stone_bricks',
+  wood_planks: 'oak_planks', wooden_planks: 'oak_planks', planks: 'oak_planks', wood_fence: 'oak_fence', wooden_fence: 'oak_fence', fence: 'oak_fence', fence_gate: 'oak_fence_gate',
+  wooden_door: 'oak_door', wood_door: 'oak_door', trapdoor: 'oak_trapdoor', wooden_trapdoor: 'oak_trapdoor', standing_sign: 'oak_sign', sign: 'oak_sign', wall_sign: 'oak_wall_sign',
+  wooden_slab: 'oak_slab', wood_slab: 'oak_slab', wooden_stairs: 'oak_stairs', wood_stairs: 'oak_stairs', wooden_button: 'oak_button', button: 'stone_button', pressure_plate: 'stone_pressure_plate',
+  log: 'oak_log', wood: 'oak_wood', leaves: 'oak_leaves', glass_block: 'glass', clear_glass: 'glass', window_glass: 'glass_pane',
+  concrete: 'white_concrete', wool: 'white_wool', carpet: 'white_carpet', bed: 'red_bed', hardened_clay: 'terracotta', stained_hardened_clay: 'terracotta',
+  smooth_quartz_block: 'smooth_quartz', quartz: 'quartz_block', block_of_quartz: 'quartz_block', quartz_pillar_block: 'quartz_pillar',
+  iron: 'iron_block', steel_block: 'iron_block', gold: 'gold_block', diamond: 'diamond_block', emerald: 'emerald_block', lapis: 'lapis_block', copper: 'copper_block',
+  grass: 'grass_block', snow: 'snow_block', golden_rail: 'powered_rail', booster_rail: 'powered_rail',
+  light_block: 'sea_lantern', glow_lamp: 'glowstone', ceiling_light: 'sea_lantern', light_fixture: 'sea_lantern', lamp: 'redstone_lamp', elevator_panel: 'stone_button'
+};
+
+function sanitizeJavaBlockSpec(blockSpec, verInfo) {
+  let raw = String(blockSpec || 'stone').trim();
+  let nbt = '';
+  const nbtIdx = raw.indexOf('{');
+  if (nbtIdx >= 0) { nbt = raw.slice(nbtIdx).trim(); raw = raw.slice(0, nbtIdx).trim(); }
+  let statePart = '';
+  const stIdx = raw.indexOf('[');
+  if (stIdx >= 0) { statePart = raw.slice(stIdx).trim(); raw = raw.slice(0, stIdx).trim(); }
+
+  let id = raw.toLowerCase().replace(/^minecraft:/, '').replace(/[^a-z0-9_]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+  if (!id) id = 'stone';
+  const revM = id.match(/^(concrete|concrete_powder|wool|carpet|terracotta|glazed_terracotta|stained_glass|stained_glass_pane|bed|banner|shulker_box)_(white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black)$/);
+  if (revM) id = `${revM[2]}_${revM[1]}`;
+
+  if (JAVA_BLOCK_ALIASES[id]) id = JAVA_BLOCK_ALIASES[id];
+  if (id === 'flowing_water') id = 'water';
+  if (id === 'flowing_lava') id = 'lava';
+
+  const fam = (verInfo && verInfo.family) || '26plus';
+  if (fam === '1.13_1.16') {
+    const map116 = {
+      deepslate_bricks: 'stone_bricks', polished_deepslate: 'polished_andesite', deepslate_tiles: 'stone_bricks', cobbled_deepslate: 'cobblestone',
+      deepslate: 'basalt', tinted_glass: 'black_stained_glass', amethyst_block: 'purpur_block', copper_block: 'terracotta', mud_bricks: 'bricks',
+      cherry_planks: 'birch_planks', mangrove_planks: 'dark_oak_planks', bamboo_planks: 'oak_planks', sculk_sensor: 'observer', copper_bulb: 'redstone_lamp'
+    };
+    if (map116[id]) id = map116[id];
+  } else if (fam === '1.12' || fam === 'legacy') {
+    if (/^[a-z_]+_planks$/i.test(id)) id = 'planks';
+    else if (/^[a-z_]+_(?:log|wood)$/i.test(id)) id = 'log';
+    else if (/^[a-z_]+_stained_glass$/i.test(id)) id = 'glass';
+    else if (/^oak_slab$|^wooden_slab$/i.test(id)) id = 'wooden_slab';
+    else if (/_slab$/i.test(id)) id = 'stone_slab';
+    else {
+      const mapLegacy = {
+        smooth_stone: 'stone', polished_andesite: 'stone', polished_deepslate: 'stone', stone_bricks: 'stonebrick', deepslate_bricks: 'stonebrick',
+        deepslate_tiles: 'stonebrick', cobbled_deepslate: 'cobblestone', mud_bricks: 'brick_block', bricks: 'brick_block', oak_fence: 'fence',
+        oak_door: 'wooden_door', powered_rail: 'golden_rail', sea_lantern: 'glowstone', lantern: 'glowstone', shroomlight: 'glowstone', terracotta: 'hardened_clay'
+      };
+      id = mapLegacy[id] || id;
+    }
+    return nbt ? `${id}${nbt}` : id;
+  }
+
+  if (!VALID_JAVA_BLOCKS.has(id)) {
+    if (/(?:iron|steel|metal|chain).*(?:fence|bar|grate|rail)/i.test(id)) id = 'iron_bars';
+    else if (id.endsWith('_fence')) id = 'oak_fence';
+    else if (id.endsWith('_fence_gate')) id = 'oak_fence_gate';
+    else if (id.endsWith('_stairs')) id = 'stone_brick_stairs';
+    else if (id.endsWith('_slab')) id = 'smooth_stone_slab';
+    else if (id.endsWith('_wall')) id = 'stone_brick_wall';
+    else if (id.endsWith('_glass_pane') || id.endsWith('_pane')) id = 'glass_pane';
+    else if (id.endsWith('_glass')) id = 'glass';
+    else if (id.endsWith('_lamp') || id.endsWith('_light')) id = 'sea_lantern';
+    else if (id.endsWith('_door')) id = /(?:iron|steel|metal)/.test(id) ? 'iron_door' : 'oak_door';
+    else if (id.endsWith('_trapdoor')) id = /(?:iron|steel|metal)/.test(id) ? 'iron_trapdoor' : 'oak_trapdoor';
+    else if (id.endsWith('_button')) id = 'stone_button';
+    else if (id.endsWith('_pressure_plate') || id.endsWith('_plate')) id = 'stone_pressure_plate';
+    else if (id.endsWith('_planks')) id = 'oak_planks';
+    else if (id.endsWith('_pillar') || id.endsWith('_column')) id = 'quartz_pillar';
+    else if (id.endsWith('_concrete')) id = 'white_concrete';
+    else if (id.endsWith('_terracotta')) id = 'terracotta';
+    else if (id.endsWith('_wool')) id = 'white_wool';
+    else id = 'stone_bricks';
+  }
+
+  if (statePart && /^\[[^\]]+\]$/.test(statePart)) {
+    const isStateful = /(?:_stairs|_slab|_door|_trapdoor|_button|_pressure_plate|_fence|_gate|_wall|_pane|_log|_stem|pillar|piston|observer|repeater|comparator|hopper|dispenser|dropper|lever|rail|redstone|lantern|campfire|bell|lectern|barrel|chest|furnace|smoker|anvil|torch|banner|bed|candle|bulb|grate|chain|sculk_sensor|daylight_detector|water|lava)$/.test(id);
+    if (isStateful) {
+      statePart = statePart
+        .replace(/"/g, '')
+        .replace(/\bpowered\s*=\s*on\b/gi, 'powered=true')
+        .replace(/\bpowered\s*=\s*off\b/gi, 'powered=false')
+        .replace(/\s+/g, '');
+      if (!/^\[[a-z0-9_=,-]+\]$/i.test(statePart)) statePart = '';
+    } else {
+      statePart = '';
+    }
+  } else {
+    statePart = '';
+  }
+
+  return `minecraft:${id}${statePart}${nbt}`;
+}
+
+function splitJavaBlockAndTail(rest) {
+  const s = String(rest || '').trim();
+  let brace = 0;
+  let bracket = 0;
+  let inQuote = '';
+  let i = 0;
+  for (; i < s.length; i++) {
+    const ch = s[i];
+    if (inQuote) {
+      if (ch === '\\') { i++; continue; }
+      if (ch === inQuote) inQuote = '';
+      continue;
+    }
+    if (ch === '"' || ch === "'") { inQuote = ch; continue; }
+    if (ch === '{') { brace++; continue; }
+    if (ch === '}') { if (brace > 0) brace--; continue; }
+    if (ch === '[') { bracket++; continue; }
+    if (ch === ']') { if (bracket > 0) bracket--; continue; }
+    if (/\s/.test(ch) && brace === 0 && bracket === 0) break;
+  }
+  return { blockSpec: s.slice(0, i), tail: s.slice(i).trim() };
+}
+
+function sanitizeCommandForEdition(line, edition = 'java', verInfo) {
+  const txt = String(line || '').trim();
+  if (!txt) return txt;
+  const ed = String(edition || 'java').toLowerCase();
+  if (ed !== 'java') return txt;
+  const mFill = txt.match(/^(fill\s+~?-?\d+\s+~?-?\d+\s+~?-?\d+\s+~?-?\d+\s+~?-?\d+\s+~?-?\d+\s+)([\s\S]+)$/i);
+  if (mFill) {
+    const { blockSpec, tail } = splitJavaBlockAndTail(mFill[2]);
+    const cleanBlk = sanitizeJavaBlockSpec(blockSpec, verInfo);
+    let okTail = '';
+    const repM = tail.match(/^replace\s+([\s\S]+)$/i);
+    if (repM) {
+      const repSplit = splitJavaBlockAndTail(repM[1]);
+      okTail = ' replace ' + sanitizeJavaBlockSpec(repSplit.blockSpec, verInfo);
+    } else if (/^(?:replace|hollow|outline|destroy|keep)$/i.test(tail)) {
+      okTail = ' ' + tail.toLowerCase();
+    }
+    return `${mFill[1]}${cleanBlk}${okTail}`;
+  }
+  const mSet = txt.match(/^(setblock\s+~?-?\d+\s+~?-?\d+\s+~?-?\d+\s+)([\s\S]+)$/i);
+  if (mSet) {
+    const { blockSpec, tail } = splitJavaBlockAndTail(mSet[2]);
+    const cleanBlk = sanitizeJavaBlockSpec(blockSpec, verInfo);
+    const okTail = /^(?:replace|destroy|keep)$/i.test(tail) ? (' ' + tail.toLowerCase()) : '';
+    return `${mSet[1]}${cleanBlk}${okTail}`;
+  }
+  return txt;
+}
+
 function normalizeBlockForVersion(blockSpec, edition, verInfo) {
   let b = String(blockSpec || 'stone').trim();
   const ed = String(edition || 'java').toLowerCase();
+  if (ed === 'java') {
+    return sanitizeJavaBlockSpec(b, verInfo);
+  }
   const fam = (verInfo && verInfo.family) || '1.21plus';
   if (ed !== 'java') {
     let stripped = b.replace(/^minecraft:/i, '').trim();
@@ -634,7 +865,7 @@ function normalizeBlockForVersion(blockSpec, edition, verInfo) {
     };
     b = mapLegacy[b] || b;
   }
-  return b;
+  return sanitizeJavaBlockSpec(b, verInfo);
 }
 
 function makeFillChunks(x1, y1, z1, x2, y2, z2, block) {
@@ -1818,27 +2049,28 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
   } catch (err) {
     vmErrMsg = (err && err.message) || 'Blueprint runtime error';
     if (emitted.length > 0) {
-      const partial = validateCommands(emitted.join('\n'), edition);
+      const partial = validateCommands(emitted.join('\n'), edition, mcVersion);
       if (partial.valid.length) {
         partial.rejected.push({ command: 'briefmc_partial', reason: vmErrMsg });
         return partial;
       }
     }
-    const fallbackAll = validateCommands(txt, edition);
+    const fallbackAll = validateCommands(txt, edition, mcVersion);
     if (fallbackAll.valid.length) return fallbackAll;
     return { valid: [], rejected: [{ command: 'briefmc', reason: vmErrMsg }] };
   }
 
-  const res = validateCommands(emitted.join('\n'), edition);
+  const res = validateCommands(emitted.join('\n'), edition, mcVersion);
   if (!res.valid.length) {
-    const rawFallback = validateCommands(txt, edition);
+    const rawFallback = validateCommands(txt, edition, mcVersion);
     if (rawFallback.valid.length) return rawFallback;
   }
   return res;
 }
 
-function validateCommands(rawText, edition = 'java') {
+function validateCommands(rawText, edition = 'java', mcVersion = '26.4') {
   const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+  const verInfo = parseMcVersion(mcVersion);
   const valid = [];
   const rejected = [];
 
@@ -1861,6 +2093,8 @@ function validateCommands(rawText, edition = 'java') {
       rejected.push({ command: line, reason: 'Disallowed command: ' + first });
       continue;
     }
+
+    line = sanitizeCommandForEdition(line, edition, verInfo);
 
     if (first === 'fill') {
       const m = line.match(/^fill\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(.+)$/i);
@@ -1956,7 +2190,7 @@ function extractBuildSubject(prompt) {
 }
 
 const MC_SEARCH_STOP = new Set(['with', 'from', 'that', 'this', 'build', 'minecraft', 'game', 'city', 'world', 'structure', 'model', 'create', 'make', 'for', 'now', 'the', 'and', 'replica']);
-const GENERIC_ARCH_WORDS = new Set(['tower', 'building', 'house', 'home', 'castle', 'bridge', 'station', 'center', 'centre', 'palace', 'hotel', 'mall', 'city', 'street', 'park', 'museum', 'stadium', 'school', 'mosque', 'church', 'temple', 'modern', 'large', 'giant', 'tall', 'mini', 'real', 'replica', 'metro', 'train', 'rail', 'elevator']);
+const GENERIC_ARCH_WORDS = new Set(['tower', 'building', 'house', 'home', 'castle', 'bridge', 'station', 'center', 'centre', 'palace', 'hotel', 'mall', 'city', 'street', 'park', 'museum', 'stadium', 'school', 'mosque', 'church', 'temple', 'modern', 'large', 'giant', 'tall', 'mini', 'real', 'replica', 'metro', 'train', 'rail']);
 const DOC_SCAN_IMG_RE = /\b(?:archive|document|historic|pdf|page|scan|letter|report|memorandum|diagram|chart|coat_of_arms|flag|seal|signature|icon|stub|placeholder|sprite)\b|\.(?:svg|tiff?|gif)(?:$|\?)/i;
 const BAD_WEB_RESULT_RE = /\b(?:coffee\s*machine|espresso|cappuccino|latte|x-?ray|radiograph|mri\s*scan|ct\s*scan|skeleton|skull|anatomy|dentist|film|movie|novel|trailer|lyrics|recipe|amazon\.com|ebay\.com|walmart\.com|aliexpress|etsy\.com|pinterest\.com)\b/i;
 
@@ -2015,11 +2249,15 @@ async function researchBuildSubject(prompt, signal, effort = 'medium', opts = {}
   const promptLower = String(prompt || '').toLowerCase();
 
   const isBioEducational = /\b(heart|organ|organs|anatomy|anatomical|medical|biology|body|brain|lungs?|liver|kidney|stomach|skeleton|skull|spine|ribcage|cell|dna|human\s+body|science\s+game)\b/i.test(promptLower);
-  const isNonArchSubject = isBioEducational || /\b(bridge|airplane|plane|jet|helicopter|ship|boat|car|truck|train|tank|rocket|spaceship|dragon|statue|robot|guitar|piano|tree|animal|dinosaur)\b/i.test(promptLower);
+  const isMinecraftContraption = /\b(redstone|piston|sticky\s*piston|slime\s*block|honey\s*block|observer|comparator|repeater|hopper|dispenser|dropper|flying\s*machine|elevator|lift|bubble\s*column|mob\s*farm|iron\s*farm|xp\s*farm|item\s*sorter|auto\s*smelter|piston\s*door|jeb\s*door|tnt\s*cannon|secret\s*door|vending\s*machine)\b/i.test(promptLower);
+  const isNonArchSubject = isBioEducational || isMinecraftContraption || /\b(bridge|airplane|plane|jet|helicopter|ship|boat|car|truck|train|tank|rocket|spaceship|dragon|statue|robot|guitar|piano|tree|animal|dinosaur)\b/i.test(promptLower);
 
   const isRelevantText = (txt) => {
     const low = String(txt || '').toLowerCase();
     if (!low) return false;
+    if (isMinecraftContraption && !/\b(?:minecraft|redstone|piston|observer|repeater|comparator|hopper|slime|honey|mcpe|java|bedrock|contraption|tutorial|schematic)\b/.test(low)) {
+      return false;
+    }
     // Block medical scans, appliances, movies, shops unless the user's own prompt asked for them
     const badHit = low.match(BAD_WEB_RESULT_RE);
     if (badHit) {
@@ -2097,7 +2335,9 @@ async function researchBuildSubject(prompt, signal, effort = 'medium', opts = {}
     const archWebTask = (async () => {
       const qA = isBioEducational
         ? `"${subject}" 3d model anatomy diagram`
-        : (isNonArchSubject ? `"${subject}" 3d model design exterior` : `"${subject}" architecture building design`);
+        : (isMinecraftContraption
+          ? `"${subject}" minecraft redstone tutorial schematic blocks`
+          : (isNonArchSubject ? `"${subject}" 3d model design exterior` : `"${subject}" architecture building design`));
       const results = await runLiveWebSearch(qA, 6, { includeImages: false }).catch(() => []);
       for (const item of (Array.isArray(results) ? results : [])) {
         if (!item) continue;
@@ -2162,10 +2402,14 @@ async function researchBuildSubject(prompt, signal, effort = 'medium', opts = {}
     const bingImgTask = (async () => {
       const qImg1 = isBioEducational
         ? `"${subject}" 3d anatomical structure`
-        : (isNonArchSubject ? `"${subject}" 3d exterior photo` : `"${subject}" architecture building exterior photo`);
+        : (isMinecraftContraption
+          ? `"${subject}" minecraft redstone build`
+          : (isNonArchSubject ? `"${subject}" 3d exterior photo` : `"${subject}" architecture building exterior photo`));
       const qImg2 = isBioEducational
         ? `"${subject}" anatomy diagram 3d`
-        : (isNonArchSubject ? `"${subject}" side view 3d` : `"${subject}" side view facade building`);
+        : (isMinecraftContraption
+          ? `"${subject}" minecraft tutorial blocks`
+          : (isNonArchSubject ? `"${subject}" side view 3d` : `"${subject}" side view facade building`));
       await fetchBingImgAngle(qImg1);
       if (ef !== 'low' && imgUrls.length < maxPhotos + 2) {
         await fetchBingImgAngle(qImg2);
@@ -2191,8 +2435,8 @@ async function researchBuildSubject(prompt, signal, effort = 'medium', opts = {}
         })()
       : Promise.resolve();
 
-    // Task E: At most 1 strictly relevant Wikipedia entry as supplemental factual background
-    const wikiTask = (async () => {
+    // Task E: At most 1 strictly relevant Wikipedia entry as supplemental factual background (SKIPPED on Minecraft contraptions!)
+    const wikiTask = isMinecraftContraption ? Promise.resolve() : (async () => {
       const wUrl = 'https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
         encodeURIComponent(subject) +
         '&gsrlimit=3&prop=extracts|pageimages|info&exintro=1&explaintext=1&exchars=460&piprop=thumbnail&pithumbsize=640&inprop=url&format=json';
@@ -2296,15 +2540,22 @@ async function readBuilderSharedLinks(rawText, signal) {
     if (/^https?:\/\/(?:127\.0\.0\.1|localhost|0\.0\.0\.0)\b/i.test(u)) continue;
     if (!seen.has(u)) { seen.add(u); urls.push(u); }
   }
-  if (!urls.length) return { urls: [], sources: [], notesText: '' };
+  if (!urls.length) return { urls: [], sources: [], notesText: '', images: [], photoPreviews: [] };
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const readOne = async (u) => {
     let dom = '';
     try { dom = new URL(u).hostname.toLowerCase().replace(/^www\./, ''); } catch (_) { dom = u; }
-    const direct = await fetchWebPageText(u, 7500).catch(() => null);
-    if (direct && direct.visited && direct.content && direct.content.length >= 40) {
-      return { url: u, domain: direct.domain || dom, title: direct.title || dom, content: direct.content, visited: true };
+    const direct = await fetchWebPageText(u, 12000).catch(() => null);
+    if (direct && direct.visited && direct.content && direct.content.length >= 30) {
+      return {
+        url: u,
+        domain: direct.domain || dom,
+        title: direct.title || dom,
+        content: direct.content,
+        images: Array.isArray(direct.images) ? direct.images : [],
+        visited: true
+      };
     }
     const hits = await runLiveWebSearch(u, 3, { includeImages: false }).catch(() => []);
     if (Array.isArray(hits) && hits.length) {
@@ -2313,24 +2564,58 @@ async function readBuilderSharedLinks(rawText, signal) {
         domain: dom,
         title: (hits[0] && hits[0].title) || dom,
         content: hits.map((h) => `${h.title || ''}: ${h.snippet || ''}`).join(' ').trim(),
+        images: [],
         visited: true
       };
     }
-    return direct && direct.title ? { url: u, domain: dom, title: direct.title, content: `Shared URL: ${u} (${direct.title})`, visited: true } : null;
+    return direct && direct.title ? { url: u, domain: dom, title: direct.title, content: `Shared URL: ${u} (${direct.title})`, images: Array.isArray(direct.images) ? direct.images : [], visited: true } : null;
   };
 
-  if (signal && signal.aborted) return { urls, sources: [], notesText: '' };
+  if (signal && signal.aborted) return { urls, sources: [], notesText: '', images: [], photoPreviews: [] };
   const pages = await Promise.race([
     Promise.all(urls.map(readOne)),
-    sleep(9500).then(() => [])
+    sleep(14000).then(() => [])
   ]).catch(() => []);
   const valid = (Array.isArray(pages) ? pages : []).filter((p) => p && p.visited && p.content);
   const sources = valid.map((p) => ({ title: p.title || p.domain || p.url, url: p.url, domain: p.domain, visited: true }));
+
+  const imgCandidates = [];
+  for (const p of valid) {
+    for (const imU of (Array.isArray(p.images) ? p.images : [])) {
+      if (imU && !imgCandidates.includes(imU)) imgCandidates.push(imU);
+      if (imgCandidates.length >= 6) break;
+    }
+  }
+  const images = [];
+  for (const imgUrl of imgCandidates) {
+    if (images.length >= 4 || (signal && signal.aborted)) break;
+    try {
+      const ac = new AbortController();
+      const timer = setTimeout(() => ac.abort(), 4000);
+      let resp;
+      try {
+        resp = await fetch(imgUrl, { signal: ac.signal, headers: { 'User-Agent': 'BriefBuilder/2.4.8 (https://github.com/albrhe1466-dotcom/Brief)' } });
+      } finally { clearTimeout(timer); }
+      if (!resp || !resp.ok) continue;
+      const ct = String(resp.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (!/^image\/(?:jpeg|jpg|png|webp)$/.test(ct)) continue;
+      const ab = await resp.arrayBuffer();
+      if (!ab || ab.byteLength < 4000 || ab.byteLength > 1500000) continue;
+      images.push({ mimeType: ct === 'image/jpg' ? 'image/jpeg' : ct, data: Buffer.from(ab).toString('base64'), url: imgUrl });
+    } catch (_) {}
+  }
+
   const notesText = valid.length
-    ? '[USER SHARED LINK(S) OPENED & READ BY BRIEF — FOCUS SPECIFICALLY ON THESE LINK(S) AS PRIMARY SOURCE]:\n' +
-      valid.map((p, i) => `${i + 1}. ${p.title || p.url} (${p.url})\n${p.content.slice(0, 3800)}`).join('\n\n')
+    ? '[USER SHARED LINK(S) — STUDY EVERY STEP, BLOCK, DIMENSION & MECHANISM BELOW LIKE A HUMAN READING A TUTORIAL]:\n' +
+      valid.map((p, i) => `${i + 1}. ${p.title || p.url} (${p.url})\n${p.content.slice(0, 9000)}`).join('\n\n')
     : '';
-  return { urls, sources, notesText };
+  return {
+    urls,
+    sources,
+    notesText,
+    images,
+    photoPreviews: images.map((im) => ({ url: im.url, dataUrl: `data:${im.mimeType};base64,${im.data}` }))
+  };
 }
 
 function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
@@ -2384,7 +2669,8 @@ function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
     '8. ZERO GENERIC HOUSE FALLBACK: NEVER call `gabledHouse(...)` or build a basic wooden box/house unless the user explicitly asked for a house/cabin/cottage! Always match the exact requested subject (bridges -> `suspensionBridge`/`archBridge`, airplanes/ships/vehicles -> curved fuselage/wings/hull via `ellipsoid`/`cylinder`/`voxelSculpt`, monuments/towers -> dedicated helpers or custom geometry, sculptures/organs -> `heartSculpture`/`voxelSculpt`).',
     '9. EDUCATIONAL ANATOMY & SCIENCE MODELS WELCOME: Educational, medical, biological, and anatomy 3D Minecraft models (human heart, brain, lungs, skeleton, organs, cells, DNA for kids learning games) are 100% welcome and safe. Build them faithfully with vivid color-coded concrete/terracotta detail on a museum pedestal — NEVER refuse or substitute a house!',
     '10. STRICT PHOTO & SUBJECT FIDELITY: When the user attaches photo(s), replicate the EXACT silhouette, bridge/arch geometry, vehicles, facade materials, and colors shown in the photo(s). Do NOT spawn unrequested pools, fountains, or water inside rooms!',
-    '11. NO UNREQUESTED CHESTS & USE FULL BLOCK PALETTE: NEVER spawn `chest`, `trapped_chest`, or `barrel` unless the user asks for storage, a house interior, chest, warehouse, or loot! Make active use of the full 700+ Minecraft block palette — use authentic Redstone blocks (`redstone_wire`, `repeater`, `comparator`, `redstone_torch`, `redstone_lamp`, `piston`, `sticky_piston`, `observer`, `hopper`, `dispenser`, `dropper`, `lever`, `stone_pressure_plate`, `target`, `daylight_detector`, `note_block`, `sculk_sensor`), rich furniture (`lectern`, `enchanting_table`, `anvil`, `brewing_stand`, `cauldron`, `bell`, `jukebox`, `ender_chest`, `shulker_box`, `blast_furnace`, `smoker`, `campfire`, `lantern`, `soul_lantern`, `tinted_glass`, copper stages, waxed/oxidized blocks, deepslate variants) whenever they fit the request!'
+    '11. NO UNREQUESTED CHESTS & USE FULL BLOCK PALETTE: NEVER spawn `chest`, `trapped_chest`, or `barrel` unless the user asks for storage, a house interior, chest, warehouse, or loot! Make active use of the full 700+ Minecraft block palette — use authentic Redstone blocks (`redstone_wire`, `repeater`, `comparator`, `redstone_torch`, `redstone_lamp`, `piston`, `sticky_piston`, `observer`, `hopper`, `dispenser`, `dropper`, `lever`, `stone_pressure_plate`, `target`, `daylight_detector`, `note_block`, `sculk_sensor`), rich furniture (`lectern`, `enchanting_table`, `anvil`, `brewing_stand`, `cauldron`, `bell`, `jukebox`, `ender_chest`, `shulker_box`, `blast_furnace`, `smoker`, `campfire`, `lantern`, `soul_lantern`, `tinted_glass`, copper stages, waxed/oxidized blocks, deepslate variants) whenever they fit the request!',
+    '12. STRICT COMPONENT SCOPE — BUILD ONLY WHAT WAS ASKED: If the user asks for an elevator, Redstone contraption, piston door, farm, cannon, bridge, fountain, or single mechanism ONLY, build ONLY that exact standalone contraption cleanly on a neat compact base pad — NEVER wrap it inside an unrequested brick building, office block, mansion, or house!'
   ].join('\n');
 }
 
@@ -2412,7 +2698,7 @@ function mapEffortToThinking(chosenModel, effort) {
     return { thinkingLevel: 'MINIMAL', includeThoughts: false };
   }
   const levelMap = { low: 'LOW', medium: 'MEDIUM', high: 'HIGH', extra: 'HIGH', ultra: 'HIGH' };
-  return { thinkingLevel: levelMap[e] || 'LOW', includeThoughts: false };
+  return { thinkingLevel: levelMap[e] || 'LOW', includeThoughts: false, extra: e === 'extra', ultra: e === 'ultra' };
 }
 
 function extractUsageCounts(rawRes) {
@@ -2514,28 +2800,87 @@ function getBuilderDepthProfile(chosenModel, effort) {
   const tier = isFlagship ? 'flagship' : (isLight ? 'light' : 'standard');
   const table = {
     light: {
-      low: { passes: 1, maxOut: 16384, usageWeight: 1, timeoutMs: 360000, patienceLabel: '5-6 min' },
-      medium: { passes: 2, maxOut: 16384, usageWeight: 1.4, timeoutMs: 480000, patienceLabel: '6-8 min' },
-      high: { passes: 3, maxOut: 20480, usageWeight: 2, timeoutMs: 720000, patienceLabel: '8-12 min' },
-      extra: { passes: 3, maxOut: 24576, usageWeight: 2.6, timeoutMs: 960000, patienceLabel: '12-16 min' },
-      ultra: { passes: 4, maxOut: 24576, usageWeight: 3.4, timeoutMs: 1200000, patienceLabel: '15-20 min' }
+      low: { passes: 1, maxOut: 16384, usageWeight: 1.0, timeoutMs: 360000, patienceLabel: 'Fast · 5-6 min' },
+      medium: { passes: 2, maxOut: 18432, usageWeight: 1.2, timeoutMs: 480000, patienceLabel: '2-Stage · 6-8 min' },
+      high: { passes: 3, maxOut: 20480, usageWeight: 1.5, timeoutMs: 720000, patienceLabel: '3-Stage · 8-12 min' },
+      extra: { passes: 4, maxOut: 24576, usageWeight: 1.9, timeoutMs: 960000, patienceLabel: '4-Stage · 12-16 min' },
+      ultra: { passes: 5, maxOut: 24576, usageWeight: 2.3, timeoutMs: 1200000, patienceLabel: '5-Stage · 15-20 min' }
     },
     standard: {
-      low: { passes: 1, maxOut: 16384, usageWeight: 1.2, timeoutMs: 420000, patienceLabel: '5-7 min' },
-      medium: { passes: 2, maxOut: 20480, usageWeight: 1.8, timeoutMs: 600000, patienceLabel: '8-10 min' },
-      high: { passes: 3, maxOut: 24576, usageWeight: 2.6, timeoutMs: 960000, patienceLabel: '12-16 min' },
-      extra: { passes: 4, maxOut: 24576, usageWeight: 3.6, timeoutMs: 1320000, patienceLabel: '16-22 min' },
-      ultra: { passes: 5, maxOut: 28672, usageWeight: 4.8, timeoutMs: 1680000, patienceLabel: '20-28 min' }
+      low: { passes: 1, maxOut: 16384, usageWeight: 1.0, timeoutMs: 420000, patienceLabel: 'Fast · 5-7 min' },
+      medium: { passes: 3, maxOut: 20480, usageWeight: 1.4, timeoutMs: 600000, patienceLabel: '3-Stage · 8-10 min' },
+      high: { passes: 4, maxOut: 24576, usageWeight: 1.8, timeoutMs: 960000, patienceLabel: '4-Stage Audit · 12-16 min' },
+      extra: { passes: 5, maxOut: 28672, usageWeight: 2.2, timeoutMs: 1320000, patienceLabel: '5-Stage · 16-22 min' },
+      ultra: { passes: 6, maxOut: 30720, usageWeight: 2.6, timeoutMs: 1680000, patienceLabel: '6-Stage Engineer · 20-28 min' }
     },
     flagship: {
-      low: { passes: 2, maxOut: 20480, usageWeight: 1.8, timeoutMs: 540000, patienceLabel: '6-9 min' },
-      medium: { passes: 3, maxOut: 24576, usageWeight: 2.8, timeoutMs: 840000, patienceLabel: '10-14 min' },
-      high: { passes: 4, maxOut: 28672, usageWeight: 4.0, timeoutMs: 1260000, patienceLabel: '15-21 min' },
-      extra: { passes: 4, maxOut: 30720, usageWeight: 5.5, timeoutMs: 1620000, patienceLabel: '20-27 min' },
-      ultra: { passes: 5, maxOut: 32768, usageWeight: 7.5, timeoutMs: 2100000, patienceLabel: '25-35 min' }
+      low: { passes: 2, maxOut: 20480, usageWeight: 1.2, timeoutMs: 540000, patienceLabel: '2-Stage · 6-9 min' },
+      medium: { passes: 3, maxOut: 24576, usageWeight: 1.6, timeoutMs: 840000, patienceLabel: '3-Stage · 10-14 min' },
+      high: { passes: 4, maxOut: 28672, usageWeight: 2.0, timeoutMs: 1260000, patienceLabel: '4-Stage Audit · 15-21 min' },
+      extra: { passes: 6, maxOut: 30720, usageWeight: 2.4, timeoutMs: 1620000, patienceLabel: '6-Stage · 20-27 min' },
+      ultra: { passes: 8, maxOut: 32768, usageWeight: 2.8, timeoutMs: 2100000, patienceLabel: '8-Stage Deep Engineer · 25-35 min' }
     }
   };
   return Object.assign({ modelTier: tier, effort: e }, (table[tier] && table[tier][e]) || table[tier].low);
+}
+
+function auditMinecraftBuild(commands, voxelsInput, opts = {}) {
+  const list = Array.isArray(commands) ? commands : [];
+  const vox = voxelsInput || commandsToVoxels(list, 36000);
+  const data = (vox && Array.isArray(vox.data)) ? vox.data : [];
+  const pal = (vox && Array.isArray(vox.palette)) ? vox.palette : [];
+  const counts = {};
+  for (const [, , , pIdx] of data) {
+    const nm = String(pal[pIdx] || 'stone').toLowerCase();
+    counts[nm] = (counts[nm] || 0) + 1;
+  }
+  const total = data.length;
+  const spanX = total ? Math.max(1, (vox.maxX - vox.minX + 1)) : 0;
+  const spanY = total ? Math.max(1, (vox.maxY - vox.minY + 1)) : 0;
+  const spanZ = total ? Math.max(1, (vox.maxZ - vox.minZ + 1)) : 0;
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const topBlocks = sorted.slice(0, 10).map(([b, c]) => `${b}:${c}`);
+
+  const redKeys = ['piston', 'sticky_piston', 'observer', 'slime_block', 'honey_block', 'redstone_wire', 'repeater', 'comparator', 'redstone_torch', 'redstone_wall_torch', 'redstone_lamp', 'stone_button', 'oak_button', 'soul_sand', 'magma_block', 'water', 'hopper', 'dispenser', 'dropper', 'note_block', 'powered_rail', 'rail'];
+  let redstoneTotal = 0;
+  const redBreakdown = [];
+  for (const k of redKeys) {
+    if (counts[k]) { redstoneTotal += counts[k]; redBreakdown.push(`${k}:${counts[k]}`); }
+  }
+  let wallBlocks = 0;
+  for (const [b, c] of sorted) {
+    if (/^(?:bricks|.*_planks|stone_bricks|cobblestone|terracotta|log)$/.test(b)) wallBlocks += c;
+  }
+  const isStandalone = !!(opts && opts.isStandaloneContraption);
+  const scopeViolation = isStandalone && total > 80 && ((wallBlocks / total) > 0.50 || (spanX > 20 && spanZ > 20 && redstoneTotal < wallBlocks * 0.25));
+
+  const asciiRows = [];
+  if (total) {
+    const W = 16, H = 16;
+    const occ = Array.from({ length: H }, () => new Array(W).fill('.'));
+    for (const [x, y, , pIdx] of data) {
+      const gx = Math.min(W - 1, Math.max(0, Math.floor(((x - vox.minX) / Math.max(1, spanX)) * W)));
+      const gy = Math.min(H - 1, Math.max(0, Math.floor(((y - vox.minY) / Math.max(1, spanY)) * H)));
+      const b = String(pal[pIdx] || '');
+      const ch = /piston|observer|redstone|repeater|comparator|slime|honey/.test(b) ? 'R'
+        : (/glass|bars/.test(b) ? 'G'
+          : (/water|soul_sand|magma/.test(b) ? 'W' : '#'));
+      if (occ[H - 1 - gy][gx] === '.' || ch === 'R') occ[H - 1 - gy][gx] = ch;
+    }
+    for (const r of occ) asciiRows.push(r.join(''));
+  }
+
+  return {
+    totalVoxels: total,
+    commandCount: list.length,
+    dimensions: { spanX, spanY, spanZ },
+    topBlocks,
+    redstoneTotal,
+    redBreakdown,
+    scopeViolation,
+    asciiElevation: asciiRows.join('\n'),
+    summaryText: `Audit: ${total} voxels (${spanX}x${spanY}x${spanZ}), Top blocks=[${topBlocks.join(', ')}], Redstone/Mech=${redstoneTotal} [${redBreakdown.join(', ') || 'none'}]${scopeViolation ? ', WARNING: SCOPE_VIOLATION (unrequested surrounding building walls detected!)' : ''}`
+  };
 }
 
 async function generateMinecraftCommands({
@@ -2612,6 +2957,11 @@ async function generateMinecraftCommands({
   const userAskedRail = /\b(rail|train|transit|track|metro|station|minecart|subway)\b/i.test(trimmedPrompt);
   const userAskedWater = /\b(water|pool|fountain|river|lake|ocean|canal|pond|moat|waterfall|aquarium|dam|swimming|elevator|lift|bubble\s*column)\b/i.test(trimmedPrompt);
   const userAskedChest = /\b(chest|storage|vault|warehouse|loot|house|home|cabin|mansion|bedroom|kitchen|castle|interior|furnish|room)\b/i.test(trimmedPrompt);
+  const userAskedBuilding = /\b(building|tower|skyscraper|house|home|mansion|castle|hotel|apartment|mall|museum|stadium|city|palace|office|interior|facade|warehouse)\b/i.test(trimmedPrompt);
+  const isStandaloneContraption = !userAskedBuilding && /\b(elevator|lift|redstone|piston|door|farm|sorter|smelter|cannon|machine|trap|clock|bridge|fountain)\b/i.test(trimmedPrompt);
+  const scopeDirective = isStandaloneContraption
+    ? '\nSTRICT COMPONENT SCOPE: User asked for ONLY this standalone mechanism/contraption. Build ONLY the exact requested mechanism neatly on a compact base pad — DO NOT wrap it inside an unrequested brick building, walls, or house!'
+    : '';
   const bpOpts = { allowElevator: userAskedElevator, allowRail: userAskedRail, allowWater: userAskedWater, allowChest: userAskedChest };
   const parsedAtt = normalizeUserAttachments(userAttachments);
   const combinedImages = [...parsedAtt.images, ...((research && Array.isArray(research.images)) ? research.images : [])].slice(0, 4);
@@ -2628,47 +2978,44 @@ async function generateMinecraftCommands({
   }
   if (research && (research.summary || research.howToBuild || combinedImages.length)) {
     const partsTxt = [];
-    if (research.summary) partsTxt.push(`Real-world architectural facts:\n${research.summary}`);
+    if (research.summary) partsTxt.push(`Reference facts:\n${research.summary}`);
     if (research.howToBuild) partsTxt.push(`Minecraft building tutorial & palette guide:\n${research.howToBuild}`);
     refContext += `\n\nWeb & Photo Reference for "${research.query || extractBuildSubject(trimmedPrompt)}":\n${partsTxt.join('\n\n') || 'Reference photos attached.'}`;
   }
 
-  // Pass 0: True Photo-to-3D Rendering Specification whenever user attached photo(s)
-  if (parsedAtt.images.length && !(Array.isArray(failedCommands) && failedCommands.length)) {
+  if (combinedImages.length && !(Array.isArray(failedCommands) && failedCommands.length)) {
     try {
-      emit({ phase: 'rendering', sent: 20, total: 100, failed: 0, message: `Rendering visual 3D spec from attached photo(s) (${depth.patienceLabel})…` });
+      emit({ phase: 'rendering', sent: 18, total: 100, failed: 0, message: `Inspecting attached visual frame(s) & photo(s) (${depth.patienceLabel})…` });
       const photoSpec = await invokeModel(
-        'You are a 3D Minecraft Photogrammetry & Architecture Analyzer. Inspect the attached photo(s) directly and output a compact, exact structural & palette breakdown (aspect ratios, massing, setbacks, curves/arches, exact colors -> Minecraft block names, exterior/interior lighting, zero guessing, zero invented chests/trains/pools). Keep under 420 words.',
-        `Deconstruct the attached photo(s) into a buildable 3D Minecraft voxel specification for: "${trimmedPrompt || 'attached photo subject'}". Describe front/side/rear facade symmetry, block palette, roof/spire crown, and ground base at Y=0.`,
-        parsedAtt.images,
+        'You are a 3D Minecraft Photogrammetry & Redstone Mechanism Analyzer. Inspect the attached frame(s)/photo(s) directly and output a compact, exact structural & Redstone palette breakdown (exact component scope, layer dimensions, blocks/pistons/observers/slime/glass/concrete colors, ZERO invented surrounding buildings or unrequested chests). Keep under 420 words.',
+        `Deconstruct the attached photo(s)/frame(s) into a buildable 3D Minecraft specification for: "${trimmedPrompt || 'attached subject'}".${scopeDirective}`,
+        combinedImages,
         0.15,
         2048,
         null
       );
       if (photoSpec) {
-        refContext = `\n\n[PHOTO 3D RENDER SPECIFICATION — BUILD THIS EXACT SHAPE & PALETTE]:\n${photoSpec}` + refContext;
+        refContext = `\n\n[PHOTO / VIDEO FRAME 3D RENDER SPECIFICATION — REPLICATE THIS EXACT SCOPE & PALETTE]:\n${photoSpec}` + refContext;
       }
     } catch (_) {}
   }
 
-  // Repair pass mode (when fixing failed commands) — strictly capped so failed block retries never explode!
   if (Array.isArray(failedCommands) && failedCommands.length) {
     const sample = failedCommands.slice(0, 40).map((f) => `${f.command}  # ERROR: ${f.statusMessage || f.error || 'failed'}`).join('\n');
     const fixText = `Fix ONLY the failed Minecraft commands below for ${edition} ${mcVersion || ''} (original goal: "${trimmedPrompt}").\nReturn ONLY corrected raw fill/setblock command lines (ZERO briefmc wrappers, ZERO prose, MAX 60 lines):\n${sample}`;
     const rawText = await invokeModel('Output ONLY raw valid Minecraft fill/setblock commands, one per line. Never output explanations or loops.', fixText, [], 0.15, 4096, tCfg);
-    const compiled = validateCommands(rawText, edition);
+    const compiled = validateCommands(rawText, edition, mcVersion);
     return { model: chosenModel, rawText, commands: compiled.valid.slice(0, Math.min(80, failedCommands.length * 2)), rejected: compiled.rejected, usage: usageTotals, usageWeight: depth.usageWeight, patienceLabel: depth.patienceLabel, passes: 1 };
   }
 
-  // Light / Medium fast-tier (1-2 passes): when passes === 1 -> single focused pass; when passes === 2 -> quick architect draft + unified build
   if (depth.passes <= 2 && (ef === 'low' || ef === 'medium')) {
     let draftPlanNote = '';
     if (depth.passes === 2) {
-      emit({ phase: 'generating', sent: 30, total: 100, failed: 0, message: `Pass 1/2: Drafting structure silhouette & block palette (${depth.patienceLabel})…` });
+      emit({ phase: 'generating', sent: 30, total: 100, failed: 0, message: `Stage 1/2: Studying tutorial & drafting 3D spec (${depth.patienceLabel})…` });
       try {
         const draftPlan = await invokeModel(
-          'Draft a crisp 180-word 3D Minecraft voxel plan (footprint X/Z, height Y=0..max, exact block palette matching photo/request, NO unrequested chests). Do NOT write code.',
-          `Request: ${trimmedPrompt}${refContext}`,
+          'Draft a crisp 200-word 3D Minecraft schematic plan (exact scope, layer heights Y=0..max, exact Redstone/structural blocks matching any tutorial link or photo, NO unrequested buildings or chests). Do NOT write code.',
+          `Request: ${trimmedPrompt}${scopeDirective}${refContext}`,
           combinedImages,
           0.2,
           1536,
@@ -2677,7 +3024,8 @@ async function generateMinecraftCommands({
         if (draftPlan) draftPlanNote = `\n\nARCHITECTURAL SILHOUETTE PLAN:\n${draftPlan}`;
       } catch (_) {}
     }
-    const singleText = `${trimmedPrompt}${refContext}${draftPlanNote}\nStudy any attached reference photos closely and build a complete, grounded, furnished 3D structure using one \`\`\`briefmc blueprint block.`;
+    emit({ phase: 'generating', sent: 56, total: 100, failed: 0, message: depth.passes === 2 ? `Stage 2/2: Building 3D blueprint (${depth.patienceLabel})…` : `Building 3D blueprint (${depth.patienceLabel})…` });
+    const singleText = `${trimmedPrompt}${scopeDirective}${refContext}${draftPlanNote}\nStudy any shared links or photos carefully and output ONE complete \`\`\`briefmc blueprint implementing the exact requested build cleanly.`;
     let rawText = await invokeModel(sysPrompt, singleText, combinedImages, 0.24, maxOut, tCfg);
     let compiled = compileBlueprintOrCommands(rawText, edition, mcVersion, bpOpts);
 
@@ -2685,7 +3033,7 @@ async function generateMinecraftCommands({
       const errReason = (compiled.rejected && compiled.rejected[0] && compiled.rejected[0].reason) || 'No valid helper calls emitted';
       rawText = await invokeModel(
         sysPrompt,
-        `Previous output produced zero valid commands (${errReason}). Output ONLY ONE valid \`\`\`briefmc JavaScript block (no explanation) for: ${trimmedPrompt}`,
+        `Previous output produced zero valid commands (${errReason}). Output ONLY ONE valid \`\`\`briefmc JavaScript block (no explanation) for: ${trimmedPrompt}${scopeDirective}`,
         [],
         0.2,
         maxOut,
@@ -2704,41 +3052,58 @@ async function generateMinecraftCommands({
       );
       compiled = compileBlueprintOrCommands(rawText, edition, mcVersion, bpOpts);
     }
-    return { model: chosenModel, rawText, commands: compiled.valid, rejected: compiled.rejected, usage: usageTotals, usageWeight: depth.usageWeight, patienceLabel: depth.patienceLabel, passes: usageTotals.passes };
+    const verInf = parseMcVersion(mcVersion);
+    const certCmds = compiled.valid.map((c) => sanitizeCommandForEdition(c, edition, verInf));
+    return { model: chosenModel, rawText, commands: certCmds, rejected: compiled.rejected, usage: usageTotals, usageWeight: depth.usageWeight, patienceLabel: depth.patienceLabel, passes: usageTotals.passes };
   }
 
-  // HIGH / EXTRA / ULTRA (or Flagship Medium 3-5 Passes): Non-Destructive Master-Architect Pipeline
   const totalPasses = Math.max(3, depth.passes || 3);
-  const allCommands = [];
+  let allCommands = [];
   const allRejected = [];
   const rawChunks = [];
+  const verInf = parseMcVersion(mcVersion);
+  let curStage = 0;
+  const stepPct = () => Math.min(92, Math.max(22, Math.round(22 + (curStage / totalPasses) * 70)));
 
-  // Pass 1: Master Architectural Plan (proportions, coordinate footprint, floors, materials, palette)
-  emit({ phase: 'generating', sent: 28, total: 100, failed: 0, message: `Pass 1/${totalPasses}: Planning master architectural blueprint (${depth.patienceLabel})…` });
-  const planSys = 'You are a Chief Minecraft Architect. Produce a precise, structured 3D engineering specification (relative origin player ~0 ~0 ~0, footprint X=+5..+45, ground Y=0). Cover exact proportions, iconic silhouette, block palette compatible with the target edition, interior rooms/details when applicable, and grounded Y=0 anchoring. Match the exact requested subject or user photo — NEVER substitute a generic wooden house. Do NOT write code yet.';
+  let tutorialStudy = '';
+  if ((research && research.linkNotes) || combinedImages.length || totalPasses >= 5) {
+    curStage += 1;
+    emit({ phase: 'generating', sent: stepPct(), total: 100, failed: 0, message: `Stage ${curStage}/${totalPasses}: Studying tutorial links, Redstone mechanics & block list (${depth.patienceLabel})…` });
+    tutorialStudy = await invokeModel(
+      'You are a Senior Minecraft Redstone & Architecture Researcher. Read every shared link transcript/description and inspect every attached frame carefully. Extract the EXACT mechanism/design type (e.g., flying-machine honeycomb/slime piston elevator vs bubble column vs skyscraper), exact block palette, exact dimensions, and step-by-step wiring/layer build order. NEVER invent extra surrounding buildings or rooms that were not asked for! Zero code yet.',
+      `User Request (${edition} ${mcVersion || ''}): ${trimmedPrompt}${scopeDirective}${refContext}\nSummarize the exact block list, exact mechanism/layers, and strict component scope in <= 600 words.`,
+      combinedImages,
+      0.18,
+      2560,
+      tCfg
+    );
+    rawChunks.push(tutorialStudy);
+    if (signal && signal.aborted) throw new Error('Stopped by user.');
+  }
+
+  curStage += 1;
+  emit({ phase: 'generating', sent: stepPct(), total: 100, failed: 0, message: `Stage ${curStage}/${totalPasses}: Designing layer-by-layer 3D engineering schematic…` });
+  const planSys = 'You are a Chief Minecraft Engineer & Architect. Produce a precise coordinate-mapped 3D schematic from Y=0 upward (origin ~0 ~0 ~0). Include exact block IDs valid for Minecraft ' + (mcVersion || 'Java') + ', exact X/Y/Z placement of every structural or Redstone part, and strictly obey component scope. Do NOT write code yet.';
   const archPlan = await invokeModel(
     planSys,
-    `Request (${edition} ${mcVersion || ''}): ${trimmedPrompt}${refContext}\nWrite a detailed engineering specification (under 900 words) covering exact proportions, facade/sculptural geometry, palette, and ground anchoring at Y=0.`,
+    `Request (${edition} ${mcVersion || ''}): ${trimmedPrompt}${scopeDirective}${tutorialStudy ? '\n\nTUTORIAL STUDY:\n' + tutorialStudy : ''}${refContext}\nWrite a coordinate-exact engineering specification (< 900 words).`,
     combinedImages,
-    0.25,
+    0.2,
     4096,
     tCfg
   );
   rawChunks.push(archPlan);
+  if (signal && signal.aborted) throw new Error('Stopped by user.');
 
-  if (signal && signal.aborted) {
-    throw new Error('Stopped by user.');
-  }
-
-  // Pass 2: Complete Grounded Structure, Sculptural Geometry, Palette & Interiors in ONE cohesive pass
-  emit({ phase: 'generating', sent: 52, total: 100, failed: 0, message: `Pass 2/${totalPasses}: Engineering complete 3D structure & details…` });
-  const shellText = `${trimmedPrompt}\n\nMASTER ARCHITECT PLAN:\n${archPlan}\n\nOutput ONE complete, high-craft \`\`\`briefmc blueprint implementing the grounded foundation (y=-1..0), main structural/sculptural geometry (use suspensionBridge/archBridge/heartSculpture/voxelSculpt/parabolicLatticeTower/skybridgeTower/taperedSkyscraper as appropriate — NEVER fall back to a generic house unless asked!), authentic materials, lighting, and interiors in ONE cohesive build. Follow the exact subject and any user photos!`;
-  let shellRaw = await invokeModel(sysPrompt, shellText, combinedImages, 0.24, maxOut, tCfg);
+  curStage += 1;
+  emit({ phase: 'generating', sent: stepPct(), total: 100, failed: 0, message: `Stage ${curStage}/${totalPasses}: Compiling core 3D voxel & Redstone blueprint…` });
+  const shellText = `${trimmedPrompt}${scopeDirective}${tutorialStudy ? '\n\nTUTORIAL STUDY:\n' + tutorialStudy : ''}\n\nMASTER ENGINEERING SCHEMATIC:\n${archPlan}\n\nOutput ONE complete, high-craft \`\`\`briefmc blueprint grounded at Y=0 implementing every detail faithfully. Every block ID must be real Minecraft syntax (never invent fake IDs like iron_fence — use iron_bars).${isStandaloneContraption ? ' Build ONLY the standalone mechanism — ZERO surrounding brick/wooden building!' : ''}`;
+  let shellRaw = await invokeModel(sysPrompt, shellText, combinedImages, 0.22, maxOut, tCfg);
   let shellCompiled = compileBlueprintOrCommands(shellRaw, edition, mcVersion, bpOpts);
   if (!shellCompiled.valid.length) {
     shellRaw = await invokeModel(
       sysPrompt,
-      `Previous output had zero valid commands. Output ONE valid \`\`\`briefmc block building the grounded structure for: ${trimmedPrompt}`,
+      `Previous output had zero valid commands. Output ONE valid \`\`\`briefmc block building: ${trimmedPrompt}${scopeDirective}`,
       [],
       0.2,
       maxOut,
@@ -2749,12 +3114,8 @@ async function generateMinecraftCommands({
   allCommands.push(...shellCompiled.valid);
   allRejected.push(...shellCompiled.rejected);
   rawChunks.push(shellRaw);
+  if (signal && signal.aborted) throw new Error('Stopped by user.');
 
-  if (signal && signal.aborted) {
-    throw new Error('Stopped by user.');
-  }
-
-  // Compute shell bounding box & strict non-destructive protection so Pass 3 can NEVER delete or overwrite Pass 2
   const getCommandBounds = (cmds) => {
     let minX = Infinity, maxX = -Infinity, minY = 0, maxY = 12, minZ = Infinity, maxZ = -Infinity;
     const num = (t) => Math.round(Number(String(t || '0').replace(/^~/, '')) || 0);
@@ -2775,7 +3136,7 @@ async function generateMinecraftCommands({
         minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
       }
     }
-    if (!Number.isFinite(minX)) return { minX: -20, maxX: 40, minY: 0, maxY: 64, minZ: -20, maxZ: 20 };
+    if (!Number.isFinite(minX)) return { minX: -12, maxX: 24, minY: 0, maxY: 24, minZ: -12, maxZ: 12 };
     return { minX, maxX, minY, maxY, minZ, maxZ };
   };
   const filterSafeAdditiveCommands = (cmds, bounds, isProtectedStructure, allowWaterFlag) => {
@@ -2791,9 +3152,8 @@ async function generateMinecraftCommands({
         const isAirBlk = /\b(?:air|cave_air|void_air)\b/.test(blk);
         const vol = (hx - lx + 1) * (hy - ly + 1) * (hz - lz + 1);
         const hSpan = hy - ly + 1;
-        // CRITICAL: Never allow additive passes to erase existing builds with `fill ... air` or shoot above bounds
         if (isAirBlk && vol > 12) return false;
-        if (hy > bounds.maxY + 2) return false;
+        if (hy > bounds.maxY + 4) return false;
         if (!allowWaterFlag && /\b(?:water|flowing_water|lava)\b/.test(blk)) return false;
         const overlaps = hx >= bounds.minX - 3 && lx <= bounds.maxX + 3 && hz >= bounds.minZ - 3 && lz <= bounds.maxZ + 3;
         if (isProtectedStructure && hy > 4 && vol >= 20 && overlaps) return false;
@@ -2802,63 +3162,93 @@ async function generateMinecraftCommands({
       }
       const mS = String(c).match(/^setblock\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(.+)$/i);
       if (mS) {
-        if (num(mS[2]) > bounds.maxY + 2) return false;
+        if (num(mS[2]) > bounds.maxY + 4) return false;
         if (!allowWaterFlag && /\b(?:water|flowing_water|lava)\b/i.test(String(mS[4] || ''))) return false;
       }
       return true;
     });
   };
-  const shellBounds = getCommandBounds(shellCompiled.valid);
+  let shellBounds = getCommandBounds(allCommands);
   const isProtectedStructure = /\b(?:parabolicLatticeTower|parabolic_lattice_tower|skybridgeTower|skybridge_tower|taperedSkyscraper|tapered_skyscraper|suspensionBridge|suspension_bridge|archBridge|arch_bridge|heartSculpture|heart_sculpture|voxelSculpt|voxel_sculpt|sculpt)\s*\(/.test(shellRaw)
     || /\b(eiff[el]+|effil[el]*|kingdom|khalifa|kalifa|faisalia|tower|bridge|airplane|plane|ship|car|heart|organ|anatomy|brain|lung|skeleton|statue|monument|pyramid|dragon|robot)\b/i.test(trimmedPrompt)
-    || shellCompiled.valid.length >= 140;
+    || allCommands.length >= 140;
 
-  // Pass 3 (Additive Polish — never overwrites or redraws Pass 2!)
-  const richThreshold = ef === 'ultra' ? 480 : (ef === 'extra' ? 320 : 200);
-  if (shellCompiled.valid.length < richThreshold && !(signal && signal.aborted)) {
-    emit({ phase: 'generating', sent: 72, total: 100, failed: 0, message: `Pass 3/${totalPasses}: Adding Redstone, lighting & fine details…` });
-    const interiorText = isProtectedStructure
-      ? `ORIGINAL REQUEST: ${trimmedPrompt}\nSHELL BOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=0..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\nPass 2 ALREADY built the main structure! Output ONE small additive \`\`\`briefmc blueprint (DO NOT clear(), DO NOT add boxes/walls/slabs/water/chests!) adding ONLY perimeter path lights, trees, Redstone lamps, and small ground-level details strictly at Y=0..3!`
-      : `ORIGINAL REQUEST: ${trimmedPrompt}\nSHELL BOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=${shellBounds.minY}..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\nOutput ONE additive \`\`\`briefmc blueprint (DO NOT clear() existing walls! NEVER exceed Y=${shellBounds.maxY}! Do NOT add pools/water/chests unless asked!) adding interior furniture, Redstone accents, lanterns, or stairs.`;
-    const intRaw = await invokeModel(sysPrompt, interiorText, [], 0.24, maxOut, tCfg);
-    const intCompiled = compileBlueprintOrCommands(intRaw, edition, mcVersion, Object.assign({}, bpOpts, { isAdditivePass: true }));
-    if (intCompiled.valid.length) {
-      allCommands.push(...filterSafeAdditiveCommands(intCompiled.valid, shellBounds, isProtectedStructure, userAskedWater));
-      allRejected.push(...intCompiled.rejected);
-    }
-    rawChunks.push(intRaw);
-  }
-
-  // Pass 4 (Extra / Ultra Flagship): Facade & Texture Micro-Detailing (strictly additive & safe!)
   if (totalPasses >= 4 && !(signal && signal.aborted)) {
-    emit({ phase: 'generating', sent: 82, total: 100, failed: 0, message: `Pass 4/${totalPasses}: Sculpting micro-relief, trims & perimeter detail…` });
-    const microText = `ORIGINAL REQUEST: ${trimmedPrompt}\nSHELL BOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=${shellBounds.minY}..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\nOutput ONE strictly small additive \`\`\`briefmc blueprint (DO NOT clear(), NEVER overwrite walls, NEVER add chests or water unless asked, keep every fill volume < 24 blocks) adding architectural trims, banners, flower pots, lanterns, and fine facade polish.`;
-    const microRaw = await invokeModel(sysPrompt, microText, [], 0.22, Math.min(maxOut, 16384), tCfg);
-    const microCompiled = compileBlueprintOrCommands(microRaw, edition, mcVersion, Object.assign({}, bpOpts, { isAdditivePass: true }));
-    if (microCompiled.valid.length) {
-      allCommands.push(...filterSafeAdditiveCommands(microCompiled.valid, shellBounds, isProtectedStructure, userAskedWater));
-      allRejected.push(...microCompiled.rejected);
+    curStage += 1;
+    emit({ phase: 'rendering', sent: stepPct(), total: 100, failed: 0, message: `Stage ${curStage}/${totalPasses}: Auditing 3D voxels, Redstone & component scope…` });
+    const audit1 = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption });
+    const qaPrompt = `PROGRAMMATIC 3D AUDIT REPORT:\n${audit1.summaryText}\n\nASCII FRONT ELEVATION (.=air R=redstone G=glass W=water #=solid):\n${audit1.asciiElevation}\n\nORIGINAL REQUEST: ${trimmedPrompt}${scopeDirective}\nBOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=${shellBounds.minY}..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\n` +
+      (audit1.scopeViolation
+        ? 'CRITICAL DEFECT: A giant unrequested brick/wood building was detected around a standalone contraption! Start with REBUILD_FULL cleanly on line 1, then output ONE clean ```briefmc blueprint building ONLY the standalone requested contraption (NO building walls/roof)!'
+        : 'Review the audit & elevation above. If main structure is missing key mechanism/facade parts or is wrong, start with REBUILD_FULL and output a clean fixed ```briefmc blueprint. Otherwise output ONLY ONE small additive ```briefmc blueprint (DO NOT clear(), NO extra buildings/chests) adding missing Redstone components, call buttons, or alignment fixes!');
+    const qaRaw = await invokeModel(sysPrompt, qaPrompt, combinedImages, 0.2, maxOut, tCfg);
+    const wantsRebuild = /^\s*REBUILD_FULL\b/im.test(qaRaw);
+    const qaCompiled = compileBlueprintOrCommands(qaRaw, edition, mcVersion, wantsRebuild ? bpOpts : Object.assign({}, bpOpts, { isAdditivePass: true }));
+    if (qaCompiled.valid.length) {
+      if (wantsRebuild) {
+        allCommands = qaCompiled.valid.slice();
+        shellBounds = getCommandBounds(allCommands);
+      } else {
+        allCommands.push(...filterSafeAdditiveCommands(qaCompiled.valid, shellBounds, isProtectedStructure, userAskedWater));
+      }
+      allRejected.push(...qaCompiled.rejected);
     }
-    rawChunks.push(microRaw);
+    rawChunks.push(qaRaw);
+    if (signal && signal.aborted) throw new Error('Stopped by user.');
   }
 
-  // Pass 5 (Ultra Flagship): Final Landscape, Signage & Verification Polish (strictly additive!)
-  if (totalPasses >= 5 && !(signal && signal.aborted)) {
-    emit({ phase: 'generating', sent: 90, total: 100, failed: 0, message: `Pass 5/${totalPasses}: Final ground realism & photo accuracy polish…` });
-    const landText = `ORIGINAL REQUEST: ${trimmedPrompt}\nSHELL BOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=0..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\nOutput ONE small additive \`\`\`briefmc blueprint (DO NOT clear(), NO chests, NO unrequested water/pools, ONLY Y=0..3 perimeter paths, foliage, seating, and lighting) completing the scene.`;
-    const landRaw = await invokeModel(sysPrompt, landText, [], 0.2, 12288, tCfg);
-    const landCompiled = compileBlueprintOrCommands(landRaw, edition, mcVersion, Object.assign({}, bpOpts, { isAdditivePass: true }));
-    if (landCompiled.valid.length) {
-      allCommands.push(...filterSafeAdditiveCommands(landCompiled.valid, shellBounds, isProtectedStructure, userAskedWater));
-      allRejected.push(...landCompiled.rejected);
+  const remainingAddStages = Math.max(0, totalPasses - curStage - (totalPasses >= 8 ? 1 : 0));
+  for (let sIdx = 0; sIdx < remainingAddStages; sIdx++) {
+    if (signal && signal.aborted) break;
+    curStage += 1;
+    const isWiring = sIdx === 0;
+    emit({
+      phase: 'generating',
+      sent: stepPct(),
+      total: 100,
+      failed: 0,
+      message: isWiring
+        ? `Stage ${curStage}/${totalPasses}: Refining Redstone wiring, call buttons & alignment…`
+        : `Stage ${curStage}/${totalPasses}: Adding fine trims, indicator lamps & finish polish…`
+    });
+    const refinePrompt = `ORIGINAL REQUEST: ${trimmedPrompt}${scopeDirective}\nCURRENT BOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=${shellBounds.minY}..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\n` +
+      (isWiring
+        ? 'Output ONE strictly additive ```briefmc blueprint (DO NOT clear(), NO walls/boxes/chests, keep fills < 24 blocks) adding precision Redstone repeaters, observers, call buttons, status lamps, or architectural trims.'
+        : 'Output ONE compact additive ```briefmc blueprint (DO NOT clear(), NO walls/chests/water unless asked, keep fills < 20 blocks) finishing exterior polish, paths, or labels.');
+    const addRaw = await invokeModel(sysPrompt, refinePrompt, [], 0.2, Math.min(maxOut, 16384), tCfg);
+    const addCompiled = compileBlueprintOrCommands(addRaw, edition, mcVersion, Object.assign({}, bpOpts, { isAdditivePass: true }));
+    if (addCompiled.valid.length) {
+      allCommands.push(...filterSafeAdditiveCommands(addCompiled.valid, shellBounds, isProtectedStructure, userAskedWater));
+      allRejected.push(...addCompiled.rejected);
     }
-    rawChunks.push(landRaw);
+    rawChunks.push(addRaw);
   }
 
+  if (totalPasses >= 8 && !(signal && signal.aborted)) {
+    curStage += 1;
+    emit({ phase: 'rendering', sent: 94, total: 100, failed: 0, message: `Stage ${curStage}/${totalPasses}: Final Chief Engineer voxel QA verification…` });
+    const audit2 = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption });
+    const qa2Raw = await invokeModel(
+      sysPrompt,
+      `FINAL QA AUDIT:\n${audit2.summaryText}\n\nASCII ELEVATION:\n${audit2.asciiElevation}\n\nRequest: ${trimmedPrompt}${scopeDirective}\nOutput ONE tiny additive \`\`\`briefmc blueprint (DO NOT clear(), NO chests, NO unrequested water/walls, max 25 fills) fixing any minor gap, indicator light, or signage polish.`,
+      [],
+      0.16,
+      8192,
+      tCfg
+    );
+    const qa2Comp = compileBlueprintOrCommands(qa2Raw, edition, mcVersion, Object.assign({}, bpOpts, { isAdditivePass: true }));
+    if (qa2Comp.valid.length) {
+      allCommands.push(...filterSafeAdditiveCommands(qa2Comp.valid, shellBounds, isProtectedStructure, userAskedWater));
+      allRejected.push(...qa2Comp.rejected);
+    }
+    rawChunks.push(qa2Raw);
+  }
+
+  const certifiedCommands = allCommands.slice(0, MAX_COMMANDS).map((c) => sanitizeCommandForEdition(c, edition, verInf));
   return {
     model: chosenModel,
     rawText: rawChunks.join('\n\n'),
-    commands: allCommands.slice(0, MAX_COMMANDS),
+    commands: certifiedCommands,
     rejected: allRejected,
     usage: usageTotals,
     usageWeight: depth.usageWeight,
@@ -2929,7 +3319,7 @@ async function writeJavaDatapack(worldPath, commands, mcVersion = '1.21.4', data
   const hasExplicitVersion = !!(String(mcVersion || '').trim() || Number(dataVersion) > 0);
   const verInfo = parseMcVersion(mcVersion);
   const dv = Number(dataVersion) || 0;
-  const cleanCmds = Array.isArray(commands) ? commands.filter(Boolean) : [];
+  const cleanCmds = (Array.isArray(commands) ? commands.filter(Boolean) : []).map((c) => sanitizeCommandForEdition(c, 'java', verInfo));
   const dpRoot = path.join(worldPath, 'datapacks', 'brief_builder');
   const fnDirNew = path.join(dpRoot, 'data', 'brief', 'function');
   const fnDirOld = path.join(dpRoot, 'data', 'brief', 'functions');
@@ -4211,6 +4601,7 @@ async function runJavaBuild({ world, commands, automation, screenSvc, clipboard,
   let seenDone = false;
   let retriedCheats = false;
   let retriedLiveWorld = false;
+  let retriedBlockSanitize = false;
   let fellBackToChat = false;
   const errors = [];
 
@@ -4227,6 +4618,16 @@ async function runJavaBuild({ world, commands, automation, screenSvc, clipboard,
       emit({ phase: 'building', sent: 0, total: commands.length, failed: 0, message: 'Cheats were OFF — auto-enabling via Open to LAN & retrying…' });
       try { if (fs.existsSync(logPath)) logOffset = fs.statSync(logPath).size; } catch (_) {}
       await ensureCheatsViaLanMenu(automation, screenSvc);
+      await runDatapackSequence();
+      continue;
+    }
+    if (/Unknown block type|IllegalArgumentException.*parsing command/i.test(lastDelta) && !retriedBlockSanitize) {
+      retriedBlockSanitize = true;
+      emit({ phase: 'building', sent: 0, total: commands.length, failed: 0, message: 'Sanitizing Java block IDs and retrying datapack cleanly…' });
+      const cleanedRetry = commands.map((c) => sanitizeCommandForEdition(c, 'java', verInfo));
+      const dpClean = await writeJavaDatapack(world.path, cleanedRetry, world.mcVersion, world.dataVersion);
+      buildId = (dpClean && dpClean.buildId) || buildId;
+      try { if (fs.existsSync(logPath)) logOffset = fs.statSync(logPath).size; } catch (_) {}
       await runDatapackSequence();
       continue;
     }
@@ -4729,6 +5130,8 @@ module.exports = {
   decodeWsFrames,
   createWsDecoderState,
   validateCommands,
+  sanitizeJavaBlockSpec,
+  auditMinecraftBuild,
   anchorCommandsToOrigin,
   commandsToVoxels,
   compileBlueprintOrCommands,

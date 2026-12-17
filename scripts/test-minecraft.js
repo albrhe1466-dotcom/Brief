@@ -16,6 +16,8 @@ const {
   compileBlueprintOrCommands,
   parseLevelDatBuffer,
   parseMcVersion,
+  sanitizeJavaBlockSpec,
+  auditMinecraftBuild,
   buildPackMcmeta,
   inferLauncherId,
   extractRequestedLauncher,
@@ -338,10 +340,10 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert(withChestRes.valid.some((c) => /\bchest\b/i.test(c)), 'furnishRoom may emit chest when allowChest is true');
   const neonUltra = getBuilderDepthProfile('gemini-4-neon', 'ultra');
   const liteLow = getBuilderDepthProfile('gemini-3.5-flash-lite', 'low');
-  assert(neonUltra.passes >= 5 && neonUltra.usageWeight >= 6 && neonUltra.patienceLabel === '25-35 min', 'Neon + Ultra depth profile mismatch');
-  assert(liteLow.passes === 1 && liteLow.patienceLabel === '5-6 min', 'Flash-Lite + Low depth profile mismatch');
+  assert(neonUltra.passes === 8 && neonUltra.usageWeight <= 3.5 && neonUltra.patienceLabel.includes('25-35 min'), 'Neon + Ultra depth profile mismatch');
+  assert(liteLow.passes === 1 && liteLow.patienceLabel.includes('5-6 min'), 'Flash-Lite + Low depth profile mismatch');
   assert.strictEqual(extractBuildSubject('build golden gate bridge https://example.com/bridge-ref for me'), 'golden gate bridge');
-  assert(wsCss.includes('#84cc16') && wsCss.includes('#f8fafc') && wsCss.includes('#8b5a2b') && wsCss.includes('data-phase="searching"') && wsCss.includes('mcDotBounceSeq') && wsCss.includes('mcDotRenderShrink'), 'mc-workspace-3d.css missing Green/White/Brown stops & phase animations');
+  assert(wsCss.includes('#84cc16') && wsCss.includes('#f8fafc') && wsCss.includes('#8b5a2b') && wsCss.includes('mcws-panel-dots.is-gone') && wsJs.includes("dotPhase === 'finishing'") && wsJs.includes('tickDots'), '3D Studio missing Green/White/Brown stops & 60fps orbital dot finale');
   assert(appHtml.includes('resetAllUsageMetersOnUpdate') && appHtml.includes('mc-draft-links') && wsJs.includes('mcws-link-preview'), 'v2.4.7 update usage reset & clickable MC draft links missing');
   (async () => {
     const os = require('os');
@@ -383,5 +385,19 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
     assert(!legacyBrandRe.test(body), `Legacy third-party brand reference found in ${rel}`);
   }
 
-  console.log('Minecraft Builder tests passed: v2.4.2 3D Workspace, strict search, elevator buttons, skybridgeTower & auto-read links verified.');
+  // 8. v2.4.8 regressions: Java block sanitizer, strict component scope audit, auto Java version, 60fps orbital dot finale
+  assert.strictEqual(sanitizeJavaBlockSpec('minecraft:iron_fence'), 'minecraft:iron_bars', 'sanitizeJavaBlockSpec must map iron_fence to iron_bars');
+  const javaSanVal = validateCommands('fill ~0 ~0 ~0 ~2 ~2 ~2 minecraft:iron_fence', 'java', '26.4');
+  assert(javaSanVal.valid.length === 1 && javaSanVal.valid[0].includes('minecraft:iron_bars'), 'validateCommands must sanitize invalid Java block IDs before datapack write');
+  const scopeAudit = auditMinecraftBuild(
+    ['fill ~0 ~0 ~0 ~18 ~14 ~14 minecraft:bricks hollow', 'setblock ~9 ~1 ~7 minecraft:redstone_wire'],
+    null,
+    { isStandaloneContraption: true }
+  );
+  assert.strictEqual(scopeAudit.scopeViolation, true, 'auditMinecraftBuild must flag unrequested surrounding brick walls on standalone contraptions');
+  const autoMcVer = parseMcVersion('auto');
+  assert.strictEqual(autoMcVer.family, '26plus', 'parseMcVersion("auto") must resolve cleanly to modern 26plus family');
+  assert(wsJs.includes("id: 'auto'") && wsJs.includes('Studied shared link(s):') && appHtml.includes("mcVersion: 'auto'"), 'v2.4.8 Automatic Java version default & link proof label missing');
+
+  console.log('Minecraft Builder tests passed: v2.4.8 3D Workspace, strict scope, Java block sanitizer, auto version & orbital dot finale verified.');
 })();
