@@ -1235,7 +1235,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 280,
+      buildNumber: 281,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1409,7 +1409,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.9'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.0'
     ]) {
       try {
         const gr = await fetch(apiUrl, {
@@ -3218,7 +3218,7 @@ function setupIpc() {
       if (!gen.commands.length) {
         throw new Error('Model returned zero valid build commands. Try describing the structure clearly.');
       }
-      const voxels = commandsToVoxels(gen.commands, 36000);
+      const voxels = commandsToVoxels(gen.commands, 140000);
       const summary = summarizeMinecraftBuild(identifiedSubject || cleanPrompt, voxels, gen.commands, research);
       const wordCount = cleanPrompt.split(/\s+/).filter(Boolean).length;
       const question = (!feedback && wordCount <= 2 && userImgCount === 0)
@@ -3270,6 +3270,13 @@ function setupIpc() {
     mcController.running = true;
     const stopCheck = () => !mcController.running || ac.signal.aborted;
     showMcEdgeAura('Brief Builder · Exporting Exact 3D Workspace Build');
+    mcController.emitProgress({
+      phase: 'exporting',
+      sent: 0,
+      total: list.length,
+      failed: 0,
+      message: `Starting export of ${list.length.toLocaleString()} exact blocks into Minecraft (${ed})…`
+    });
 
     try {
       const cleanPrompt = String(prompt || '3D Workspace Export');

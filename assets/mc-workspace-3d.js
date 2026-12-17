@@ -480,12 +480,14 @@
     return cvs;
   }
 
-  function commandsToVoxelsLocal(commands, maxVoxels = 36000) {
+  function commandsToVoxelsLocal(commands, maxVoxels = 140000) {
     const list = Array.isArray(commands) ? commands : [];
     const grid = new Map();
+    const maxRawGrid = 400000;
     const parseCoord = (tok) => Math.round(Number(String(tok || '0').trim().replace(/^~/, '')) || 0);
     const cleanBlock = (raw) => String(raw || 'stone').trim().replace(/^minecraft:/i, '').replace(/\[[^\]]*\]/g, '').replace(/\{[^}]*\}/g, '').split(/\s+/)[0].toLowerCase() || 'stone';
     const isAir = (b) => b === 'air' || b === 'cave_air' || b === 'void_air';
+    const isTransparent = (b) => /(?:glass|water|ice|leaves|slime|honey|bars|fence|slab|stairs|rail|torch|lantern|button|lever|repeater|comparator|redstone_wire|carpet|sign|banner|sapling|flower|grass|fern|vine|cobweb|scaffolding|grate|chain|end_rod|bell|beacon|candle|door|trapdoor|plate)/.test(b);
     for (const rawLine of list) {
       const line = String(rawLine || '').trim().replace(/^\//, '');
       if (!line) continue;
@@ -496,34 +498,61 @@
         const blk = cleanBlock(parts.slice(4).join(' '));
         const key = `${x},${y},${z}`;
         if (isAir(blk)) grid.delete(key);
-        else if (grid.size < maxVoxels * 2) grid.set(key, blk);
+        else if (grid.size < maxRawGrid) grid.set(key, blk);
       } else if (cmd === 'fill' && parts.length >= 8) {
         const x1 = parseCoord(parts[1]), y1 = parseCoord(parts[2]), z1 = parseCoord(parts[3]);
         const x2 = parseCoord(parts[4]), y2 = parseCoord(parts[5]), z2 = parseCoord(parts[6]);
         const lx = Math.min(x1, x2), hx = Math.max(x1, x2);
         const ly = Math.min(y1, y2), hy = Math.max(y1, y2);
         const lz = Math.min(z1, z2), hz = Math.max(z1, z2);
-        if ((hx - lx + 1) * (hy - ly + 1) * (hz - lz + 1) > 26000) continue;
-        const blk = cleanBlock(parts.slice(7).join(' '));
+        if ((hx - lx + 1) * (hy - ly + 1) * (hz - lz + 1) > 65536) continue;
+        const tailTokens = parts.slice(7);
+        const mod = String(tailTokens[1] || '').toLowerCase();
+        const blk = cleanBlock(tailTokens[0]);
         const airFlag = isAir(blk);
         for (let y = ly; y <= hy; y++) {
           for (let z = lz; z <= hz; z++) {
             for (let x = lx; x <= hx; x++) {
+              const onShell = (x === lx || x === hx || y === ly || y === hy || z === lz || z === hz);
+              if ((mod === 'hollow' || mod === 'outline') && !onShell) {
+                if (mod === 'hollow') grid.delete(`${x},${y},${z}`);
+                continue;
+              }
               const key = `${x},${y},${z}`;
               if (airFlag) grid.delete(key);
-              else if (grid.size < maxVoxels * 2) grid.set(key, blk);
+              else if (grid.size < maxRawGrid) grid.set(key, blk);
             }
           }
         }
       }
     }
+    const surface = [];
+    for (const [k, blk] of grid.entries()) {
+      if (!isTransparent(blk)) {
+        const sp = k.split(',');
+        const x = Number(sp[0]), y = Number(sp[1]), z = Number(sp[2]);
+        const n1 = grid.get(`${x + 1},${y},${z}`);
+        const n2 = grid.get(`${x - 1},${y},${z}`);
+        const n3 = grid.get(`${x},${y + 1},${z}`);
+        const n4 = grid.get(`${x},${y - 1},${z}`);
+        const n5 = grid.get(`${x},${y},${z + 1}`);
+        const n6 = grid.get(`${x},${y},${z - 1}`);
+        if (n1 && n2 && n3 && n4 && n5 && n6 &&
+            !isTransparent(n1) && !isTransparent(n2) && !isTransparent(n3) &&
+            !isTransparent(n4) && !isTransparent(n5) && !isTransparent(n6)) {
+          continue;
+        }
+      }
+      surface.push([k, blk]);
+    }
     const palette = [], palMap = new Map(), data = [];
     let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
-    const stride = grid.size > maxVoxels ? Math.ceil(grid.size / maxVoxels) : 1;
-    let idx = 0;
-    for (const [k, blk] of grid.entries()) {
-      if (stride > 1 && (idx++ % stride) !== 0 && data.length >= maxVoxels - 1) continue;
+    const totalSurface = surface.length;
+    const stride = totalSurface > maxVoxels ? Math.ceil(totalSurface / maxVoxels) : 1;
+    for (let i = 0; i < totalSurface; i++) {
+      if (stride > 1 && (i % stride) !== 0) continue;
       if (data.length >= maxVoxels) break;
+      const [k, blk] = surface[i];
       const sp = k.split(',');
       const x = Number(sp[0]), y = Number(sp[1]), z = Number(sp[2]);
       let pIdx = palMap.get(blk);
@@ -532,10 +561,10 @@
       if (x < minX) minX = x; if (y < minY) minY = y; if (z < minZ) minZ = z;
       if (x > maxX) maxX = x; if (y > maxY) maxY = y; if (z > maxZ) maxZ = z;
     }
-    if (!data.length) return { minX: 0, minY: 0, minZ: 0, maxX: 0, maxY: 0, maxZ: 0, palette: [], data: [] };
+    if (!data.length) return { minX: 0, minY: 0, minZ: 0, maxX: 0, maxY: 0, maxZ: 0, totalBlocks: 0, surfaceBlocks: 0, palette: [], data: [] };
     const mx = (minX + maxX) * 0.5, mz = (minZ + maxZ) * 0.5;
     data.sort((a, b) => (a[1] - b[1]) || ((a[0] - mx) * (a[0] - mx) + (a[2] - mz) * (a[2] - mz)) - ((b[0] - mx) * (b[0] - mx) + (b[2] - mz) * (b[2] - mz)));
-    return { minX, minY, minZ, maxX, maxY, maxZ, palette, data };
+    return { minX, minY, minZ, maxX, maxY, maxZ, totalBlocks: grid.size, surfaceBlocks: data.length, palette, data };
   }
 
   function mat4Perspective(fovRad, aspect, near, far) {
@@ -571,9 +600,24 @@
     return out;
   }
 
+  function disposeVoxelBuffers(gl, payload) {
+    if (!gl || !payload) return;
+    for (const chunk of [payload.opaque, payload.trans]) {
+      if (!chunk) continue;
+      try {
+        if (chunk.pb) gl.deleteBuffer(chunk.pb);
+        if (chunk.ub) gl.deleteBuffer(chunk.ub);
+        if (chunk.lub) gl.deleteBuffer(chunk.lub);
+        if (chunk.nb) gl.deleteBuffer(chunk.nb);
+        if (chunk.cb) gl.deleteBuffer(chunk.cb);
+        if (chunk.mb) gl.deleteBuffer(chunk.mb);
+      } catch (_) {}
+    }
+  }
+
   function buildFaceCulledBuffers(gl, voxelPayload, revealedCount, yShift) {
-    const opaquePos = [], opaqueUv = [], opaqueCol = [];
-    const transPos = [], transUv = [], transCol = [];
+    const opaquePos = [], opaqueUv = [], opaqueLocUv = [], opaqueNorm = [], opaqueCol = [], opaqueMat = [];
+    const transPos = [], transUv = [], transLocUv = [], transNorm = [], transCol = [], transMat = [];
     if (!voxelPayload || !Array.isArray(voxelPayload.data) || !voxelPayload.data.length) {
       return { opaque: null, trans: null };
     }
@@ -585,52 +629,93 @@
       const [x, rawY, z, pIdx] = voxelPayload.data[i];
       const y = rawY + dyShift;
       if (y < 0) continue;
-      const st = resolveBlockStyle(palette[pIdx]);
-      map.set(`${x},${y},${z}`, { x, y, z, st });
+      const nm = String(palette[pIdx] || 'stone').toLowerCase();
+      const st = resolveBlockStyle(nm);
+      const isEmissive = /(?:sea_lantern|lantern|glowstone|redstone_lamp|torch|end_rod|shroomlight|jack_o_lantern|beacon|froglight|magma)/.test(nm);
+      const isGloss = !isEmissive && /(?:glass|quartz|polished_|concrete|iron_block|gold_block|diamond|emerald|copper|terracotta|glazed|water|ice|prismarine|amethyst|slime|honey|iron_bars)/.test(nm);
+      map.set(`${x},${y},${z}`, { x, y, z, st, mat: isEmissive ? 2.0 : (isGloss ? 1.0 : 0.0) });
     }
 
-    const pushFace = (arrP, arrU, arrC, v0, v1, v2, v3, tileName, shade, alpha) => {
+    const isSolidForAo = (bx, by, bz) => {
+      const e = map.get(`${bx},${by},${bz}`);
+      return !!(e && e.st.alpha >= 0.99);
+    };
+    const computeVertexAo = (vx, vy, vz, ax, ay, az, bx, by, bz) => {
+      const s1 = isSolidForAo(vx + ax, vy + ay, vz + az);
+      const s2 = isSolidForAo(vx + bx, vy + by, vz + bz);
+      if (s1 && s2) return 0.48;
+      const cr = isSolidForAo(vx + ax + bx, vy + ay + by, vz + az + bz);
+      const occ = (s1 ? 1 : 0) + (s2 ? 1 : 0) + (cr ? 1 : 0);
+      return occ === 0 ? 1.0 : (occ === 1 ? 0.82 : (occ === 2 ? 0.65 : 0.48));
+    };
+
+    const pushFace = (arrP, arrU, arrLU, arrN, arrC, arrM, v0, v1, v2, v3, ao0, ao1, ao2, ao3, norm, tileName, alpha, matId) => {
       const idx = TILE_INDEX[tileName] ?? 0;
       const u0 = (idx % 16) / 16 + 0.001, v0t = Math.floor(idx / 16) / 16 + 0.001;
       const u1 = u0 + 1 / 16 - 0.002, v1t = v0t + 1 / 16 - 0.002;
-      arrP.push(...v0, ...v1, ...v2, ...v0, ...v2, ...v3);
-      arrU.push(u0, v1t, u1, v1t, u1, v0t, u0, v1t, u1, v0t, u0, v0t);
-      for (let k = 0; k < 6; k++) arrC.push(shade, shade, shade, alpha);
+      const flip = (ao0 + ao2) < (ao1 + ao3);
+      const verts = flip ? [v1, v2, v3, v1, v3, v0] : [v0, v1, v2, v0, v2, v3];
+      const uvs = flip
+        ? [u1, v1t, u1, v0t, u0, v0t, u1, v1t, u0, v0t, u0, v1t]
+        : [u0, v1t, u1, v1t, u1, v0t, u0, v1t, u1, v0t, u0, v0t];
+      const luvs = flip
+        ? [1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1]
+        : [0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0];
+      const aos = flip ? [ao1, ao2, ao3, ao1, ao3, ao0] : [ao0, ao1, ao2, ao0, ao2, ao3];
+      for (let i = 0; i < 6; i++) {
+        arrP.push(verts[i][0], verts[i][1], verts[i][2]);
+        arrN.push(norm[0], norm[1], norm[2]);
+        arrC.push(aos[i], aos[i], aos[i], alpha);
+        arrM.push(matId);
+      }
+      arrU.push(...uvs);
+      arrLU.push(...luvs);
     };
 
     const faces = [
-      { dir: [0, 1, 0], shade: 1.0, slot: 'top', verts: (x, y, z) => [[x, y + 1, z + 1], [x + 1, y + 1, z + 1], [x + 1, y + 1, z], [x, y + 1, z]] },
-      { dir: [0, -1, 0], shade: 0.62, slot: 'bottom', verts: (x, y, z) => [[x, y, z], [x + 1, y, z], [x + 1, y, z + 1], [x, y, z + 1]] },
-      { dir: [0, 0, 1], shade: 0.88, slot: 'side', verts: (x, y, z) => [[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]] },
-      { dir: [0, 0, -1], shade: 0.84, slot: 'side', verts: (x, y, z) => [[x + 1, y, z], [x, y, z], [x, y + 1, z], [x + 1, y + 1, z]] },
-      { dir: [1, 0, 0], shade: 0.78, slot: 'side', verts: (x, y, z) => [[x + 1, y, z + 1], [x + 1, y, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1]] },
-      { dir: [-1, 0, 0], shade: 0.76, slot: 'side', verts: (x, y, z) => [[x, y, z], [x, y, z + 1], [x, y + 1, z + 1], [x, y + 1, z]] }
+      { dir: [0, 1, 0], slot: 'top', verts: (x, y, z) => [[x, y + 1, z + 1], [x + 1, y + 1, z + 1], [x + 1, y + 1, z], [x, y + 1, z]], tangs: [[-1, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, -1], [-1, 0, 0, 0, 0, -1]] },
+      { dir: [0, -1, 0], slot: 'bottom', verts: (x, y, z) => [[x, y, z], [x + 1, y, z], [x + 1, y, z + 1], [x, y, z + 1]], tangs: [[-1, 0, 0, 0, 0, -1], [1, 0, 0, 0, 0, -1], [1, 0, 0, 0, 0, 1], [-1, 0, 0, 0, 0, 1]] },
+      { dir: [0, 0, 1], slot: 'side', verts: (x, y, z) => [[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], tangs: [[-1, 0, 0, 0, -1, 0], [1, 0, 0, 0, -1, 0], [1, 0, 0, 0, 1, 0], [-1, 0, 0, 0, 1, 0]] },
+      { dir: [0, 0, -1], slot: 'side', verts: (x, y, z) => [[x + 1, y, z], [x, y, z], [x, y + 1, z], [x + 1, y + 1, z]], tangs: [[1, 0, 0, 0, -1, 0], [-1, 0, 0, 0, -1, 0], [-1, 0, 0, 0, 1, 0], [1, 0, 0, 0, 1, 0]] },
+      { dir: [1, 0, 0], slot: 'side', verts: (x, y, z) => [[x + 1, y, z + 1], [x + 1, y, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1]], tangs: [[0, 0, 1, 0, -1, 0], [0, 0, -1, 0, -1, 0], [0, 0, -1, 0, 1, 0], [0, 0, 1, 0, 1, 0]] },
+      { dir: [-1, 0, 0], slot: 'side', verts: (x, y, z) => [[x, y, z], [x, y, z + 1], [x, y + 1, z + 1], [x, y + 1, z]], tangs: [[0, 0, -1, 0, -1, 0], [0, 0, 1, 0, -1, 0], [0, 0, 1, 0, 1, 0], [0, 0, -1, 0, 1, 0]] }
     ];
 
     for (const entry of map.values()) {
-      const { x, y, z, st } = entry;
+      const { x, y, z, st, mat } = entry;
       const isTrans = st.alpha < 0.99;
       for (const f of faces) {
-        const nb = map.get(`${x + f.dir[0]},${y + f.dir[1]},${z + f.dir[2]}`);
+        const nx = x + f.dir[0], ny = y + f.dir[1], nz = z + f.dir[2];
+        const nb = map.get(`${nx},${ny},${nz}`);
         if (nb && nb.st.alpha >= 0.99) continue;
         if (isTrans && nb && nb.st.alpha < 0.99) continue;
         const tile = st.all || st[f.slot] || 'stone';
         const [v0, v1, v2, v3] = f.verts(x, y, z);
-        if (isTrans) pushFace(transPos, transUv, transCol, v0, v1, v2, v3, tile, f.shade, st.alpha);
-        else pushFace(opaquePos, opaqueUv, opaqueCol, v0, v1, v2, v3, tile, f.shade, 1.0);
+        let ao0 = 1.0, ao1 = 1.0, ao2 = 1.0, ao3 = 1.0;
+        if (!isTrans) {
+          ao0 = computeVertexAo(nx, ny, nz, ...f.tangs[0]);
+          ao1 = computeVertexAo(nx, ny, nz, ...f.tangs[1]);
+          ao2 = computeVertexAo(nx, ny, nz, ...f.tangs[2]);
+          ao3 = computeVertexAo(nx, ny, nz, ...f.tangs[3]);
+        }
+        if (isTrans) pushFace(transPos, transUv, transLocUv, transNorm, transCol, transMat, v0, v1, v2, v3, ao0, ao1, ao2, ao3, f.dir, tile, st.alpha, mat);
+        else pushFace(opaquePos, opaqueUv, opaqueLocUv, opaqueNorm, opaqueCol, opaqueMat, v0, v1, v2, v3, ao0, ao1, ao2, ao3, f.dir, tile, 1.0, mat);
       }
     }
 
-    const mkBuf = (pos, uv, col) => {
+    const mkBuf = (pos, uv, luv, nrm, col, matArr) => {
       if (!pos.length) return null;
-      const pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
-      const ub = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ub); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
-      const cb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(col), gl.STATIC_DRAW);
-      return { pb, ub, cb, count: pos.length / 3 };
+      const mk = (arr) => {
+        const b = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, b);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+        return b;
+      };
+      return { pb: mk(pos), ub: mk(uv), lub: mk(luv), nb: mk(nrm), cb: mk(col), mb: mk(matArr), count: pos.length / 3 };
     };
     return {
-      opaque: mkBuf(opaquePos, opaqueUv, opaqueCol),
-      trans: mkBuf(transPos, transUv, transCol)
+      opaque: mkBuf(opaquePos, opaqueUv, opaqueLocUv, opaqueNorm, opaqueCol, opaqueMat),
+      trans: mkBuf(transPos, transUv, transLocUv, transNorm, transCol, transMat)
     };
   }
 
@@ -771,6 +856,7 @@
       summary: '',
       research: null,
       building: false,
+      exporting: false,
       generating: false,
       genStartedAt: 0,
       genTimerId: null,
@@ -1169,16 +1255,72 @@
     renderStepsPanel();
     updateHistoryBtnVisibility();
 
-    // Initialize WebGL Dark Studio Shaders & Wireframe Grid
+    // Initialize WebGL Dark Studio 3-Point Lit Shaders & Perspective Grid
     let progBg, progGrid, progTex, atlasTex, bgVbo, gridVbo;
     function initGl() {
       if (!gl) return;
       const vsBg = `attribute vec2 aPos; varying vec2 vUv; void main(){ gl_Position = vec4(aPos, 0.999, 1.0); vUv = aPos * 0.5 + 0.5; }`;
-      const fsBg = `precision mediump float; varying vec2 vUv; void main(){ float d = distance(vUv, vec2(0.5, 0.44)); vec3 center = vec3(0.165, 0.176, 0.212); vec3 edge = vec3(0.047, 0.052, 0.072); gl_FragColor = vec4(mix(center, edge, smoothstep(0.05, 0.85, d)), 1.0); }`;
+      const fsBg = `precision mediump float; varying vec2 vUv; void main(){
+        float d = distance(vUv, vec2(0.5, 0.42));
+        vec3 topGlow = vec3(0.155, 0.185, 0.255);
+        vec3 midSlate = vec3(0.088, 0.102, 0.140);
+        vec3 edgeDark = vec3(0.035, 0.041, 0.060);
+        vec3 col = mix(topGlow, midSlate, smoothstep(0.04, 0.52, d));
+        col = mix(col, edgeDark, smoothstep(0.45, 0.92, d));
+        gl_FragColor = vec4(col, 1.0);
+      }`;
       const vsGrid = `attribute vec3 aPos; uniform mat4 uMvp; varying vec3 vW; void main(){ gl_Position = uMvp * vec4(aPos, 1.0); vW = aPos; }`;
-      const fsGrid = `precision mediump float; uniform vec3 uCenter; varying vec3 vW; void main(){ float d = length(vW.xz - uCenter.xz); float a = (1.0 - smoothstep(14.0, 56.0, d)) * 0.34; gl_FragColor = vec4(0.62, 0.68, 0.78, max(0.0, a)); }`;
-      const vsTex = `attribute vec3 aPos; attribute vec2 aUv; attribute vec4 aCol; uniform mat4 uMvp; varying vec2 vUv; varying vec4 vCol; void main(){ gl_Position = uMvp * vec4(aPos,1.0); vUv = aUv; vCol = aCol; }`;
-      const fsTex = `precision mediump float; uniform sampler2D uTex; varying vec2 vUv; varying vec4 vCol; void main(){ vec4 t = texture2D(uTex, vUv); if (t.a * vCol.a < 0.08) discard; gl_FragColor = vec4(t.rgb * vCol.rgb, t.a * vCol.a); }`;
+      const fsGrid = `precision mediump float; uniform vec3 uCenter; varying vec3 vW; void main(){
+        float d = length(vW.xz - uCenter.xz);
+        float majorX = step(0.95, cos(vW.x * 1.5707963));
+        float majorZ = step(0.95, cos(vW.z * 1.5707963));
+        float isMajor = max(majorX, majorZ);
+        float a = (1.0 - smoothstep(18.0, 96.0, d)) * mix(0.18, 0.42, isMajor);
+        vec3 col = mix(vec3(0.50, 0.58, 0.72), vec3(0.68, 0.80, 0.96), isMajor);
+        gl_FragColor = vec4(col, max(0.0, a));
+      }`;
+      const vsTex = `attribute vec3 aPos; attribute vec2 aUv; attribute vec2 aLocalUv; attribute vec3 aNormal; attribute vec4 aCol; attribute float aMat;
+        uniform mat4 uMvp;
+        varying vec2 vUv; varying vec2 vLocUv; varying vec3 vNorm; varying vec3 vWorld; varying vec4 vCol; varying float vMat;
+        void main(){
+          gl_Position = uMvp * vec4(aPos, 1.0);
+          vUv = aUv; vLocUv = aLocalUv; vNorm = aNormal; vWorld = aPos; vCol = aCol; vMat = aMat;
+        }`;
+      const fsTex = `precision mediump float;
+        uniform sampler2D uTex; uniform vec3 uCamPos;
+        varying vec2 vUv; varying vec2 vLocUv; varying vec3 vNorm; varying vec3 vWorld; varying vec4 vCol; varying float vMat;
+        void main(){
+          vec4 t = texture2D(uTex, vUv);
+          float alphaOut = t.a * vCol.a;
+          if (alphaOut < 0.08) discard;
+          vec3 N = normalize(vNorm);
+          vec3 V = normalize(uCamPos - vWorld);
+          vec3 sunDir = normalize(vec3(0.54, 0.84, 0.42));
+          float nDotL = max(dot(N, sunDir), 0.0);
+          float wrapSun = clamp(dot(N, sunDir) * 0.5 + 0.5, 0.0, 1.0);
+          float skyHemi = N.y * 0.5 + 0.5;
+          vec3 sunCol = vec3(1.06, 0.99, 0.90) * (nDotL * 0.52 + wrapSun * 0.16);
+          vec3 skyCol = mix(vec3(0.24, 0.27, 0.34), vec3(0.42, 0.49, 0.62), skyHemi);
+          float ao = vCol.r;
+          vec3 baseLit = t.rgb * (skyCol * (0.62 + 0.38 * ao) + sunCol * ao);
+          float fresnel = pow(clamp(1.0 - abs(dot(N, V)), 0.0, 1.0), 2.8);
+          baseLit += vec3(0.68, 0.82, 1.0) * fresnel * 0.14 * ao;
+          if (vMat > 0.5 && vMat < 1.5) {
+            vec3 H = normalize(sunDir + V);
+            float spec = pow(max(dot(N, H), 0.0), 28.0);
+            baseLit += vec3(0.95, 0.98, 1.0) * spec * 0.32 * ao;
+          } else if (vMat >= 1.5) {
+            baseLit = max(baseLit, t.rgb * 1.18 + vec3(0.10, 0.08, 0.04));
+          }
+          float edgeDist = min(min(vLocUv.x, 1.0 - vLocUv.x), min(vLocUv.y, 1.0 - vLocUv.y));
+          float bevel = smoothstep(0.0, 0.085, edgeDist);
+          baseLit *= mix(0.87, 1.02, bevel);
+          float camDist = length(uCamPos - vWorld);
+          float fogAmt = smoothstep(140.0, 420.0, camDist) * 0.32;
+          vec3 fogCol = vec3(0.075, 0.088, 0.120);
+          vec3 finalCol = clamp(mix(baseLit, fogCol, fogAmt), 0.0, 1.0);
+          gl_FragColor = vec4(finalCol, alphaOut);
+        }`;
 
       const compile = (vs, fs) => {
         const s1 = gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(s1, vs); gl.compileShader(s1);
@@ -1207,7 +1349,7 @@
 
     function renderStudioGrid(vp, cx, cz) {
       const gx = Math.round(cx), gz = Math.round(cz);
-      const R = 56, step = 4;
+      const R = 96, step = 4;
       const verts = [];
       for (let i = -R; i <= R; i += step) {
         verts.push(gx + i, 0, gz - R, gx + i, 0, gz + R);
@@ -1228,11 +1370,11 @@
       const cx = (vox.minX + vox.maxX) * 0.5;
       const cz = (vox.minZ + vox.maxZ) * 0.5;
       const h = Math.max(4, (vox.maxY - vox.minY) + 1);
-      const span = Math.max(h, vox.maxX - vox.minX + 1, vox.maxZ - vox.minZ + 1);
+      const span = Math.max(h * 1.12, vox.maxX - vox.minX + 1, vox.maxZ - vox.minZ + 1);
       state.cam.targetCx = cx;
       state.cam.targetCz = cz;
-      state.cam.targetCy = Math.max(2, (vox.minY + yShift + h * 0.44));
-      state.cam.targetDist = Math.max(18, Math.min(185, span * 1.48));
+      state.cam.targetCy = Math.max(2, (vox.minY + yShift + h * 0.46));
+      state.cam.targetDist = Math.max(18, Math.min(310, span * 1.45));
       state.cam.targetYaw = 0.68;
       state.cam.targetPitch = 0.28;
     }
@@ -1283,12 +1425,14 @@
       // Animate voxel placement bottom-up inside studio when a new build arrives
       if (state.voxels && state.revealed < state.voxels.data.length) {
         state.building = true;
-        const batch = Math.max(24, Math.ceil(state.voxels.data.length / 55));
+        const batch = Math.max(48, Math.ceil(state.voxels.data.length / 45));
         state.revealed = Math.min(state.voxels.data.length, state.revealed + batch);
+        const oldBufs = state.voxelBuffers;
         state.voxelBuffers = buildFaceCulledBuffers(gl, state.voxels, state.revealed, state.yShift);
+        disposeVoxelBuffers(gl, oldBufs);
         const buildPct = Math.min(99, 65 + Math.round((state.revealed / Math.max(1, state.voxels.data.length)) * 34));
         qs('mcws-gen-fill').style.width = buildPct + '%';
-        qs('mcws-gen-label').textContent = `Placing ${state.revealed.toLocaleString()} / ${state.voxels.data.length.toLocaleString()} Minecraft blocks… ${buildPct}%`;
+        qs('mcws-gen-label').textContent = `Placing ${state.revealed.toLocaleString()} / ${state.voxels.data.length.toLocaleString()} visible blocks… ${buildPct}%`;
         if (state.revealed >= state.voxels.data.length) {
           state.building = false;
           state.steps.forEach((s) => { s.status = 'done'; });
@@ -1321,7 +1465,7 @@
           Math.max(1.2, c.cy + Math.sin(c.pitch) * c.dist),
           c.cz + Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist
         ];
-        const proj = mat4Perspective((48 * Math.PI) / 180, cssW / cssH, 0.25, 420);
+        const proj = mat4Perspective((48 * Math.PI) / 180, cssW / cssH, 0.3, 1200);
         const view = mat4LookAt(eye, [c.cx, c.cy, c.cz], [0, 1, 0]);
         const vp = mat4Mul(proj, view);
 
@@ -1334,12 +1478,20 @@
           gl.bindTexture(gl.TEXTURE_2D, atlasTex);
           gl.uniform1i(gl.getUniformLocation(progTex, 'uTex'), 0);
           gl.uniformMatrix4fv(gl.getUniformLocation(progTex, 'uMvp'), false, vp);
-          const ap = gl.getAttribLocation(progTex, 'aPos');
-          const au = gl.getAttribLocation(progTex, 'aUv');
-          const ac = gl.getAttribLocation(progTex, 'aCol');
-          gl.bindBuffer(gl.ARRAY_BUFFER, buf.pb); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, 0, 0);
-          gl.bindBuffer(gl.ARRAY_BUFFER, buf.ub); gl.enableVertexAttribArray(au); gl.vertexAttribPointer(au, 2, gl.FLOAT, false, 0, 0);
-          gl.bindBuffer(gl.ARRAY_BUFFER, buf.cb); gl.enableVertexAttribArray(ac); gl.vertexAttribPointer(ac, 4, gl.FLOAT, false, 0, 0);
+          gl.uniform3fv(gl.getUniformLocation(progTex, 'uCamPos'), eye);
+          const bindAttr = (name, b, size) => {
+            const loc = gl.getAttribLocation(progTex, name);
+            if (loc < 0 || !b) return;
+            gl.bindBuffer(gl.ARRAY_BUFFER, b);
+            gl.enableVertexAttribArray(loc);
+            gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+          };
+          bindAttr('aPos', buf.pb, 3);
+          bindAttr('aUv', buf.ub, 2);
+          bindAttr('aLocalUv', buf.lub, 2);
+          bindAttr('aNormal', buf.nb, 3);
+          bindAttr('aCol', buf.cb, 4);
+          bindAttr('aMat', buf.mb, 1);
           gl.drawArrays(gl.TRIANGLES, 0, buf.count);
         };
 
@@ -1358,7 +1510,7 @@
 
     function exportSnapshot() {
       return {
-        commands: state.commands.slice(0, 6000),
+        commands: state.commands.slice(0, 24000),
         summary: state.summary || '',
         steps: state.steps.map((s) => ({ phase: s.phase, title: s.title, status: s.status })),
         research: state.research ? {
@@ -1433,7 +1585,7 @@
         });
         if (!res || !res.ok) throw new Error((res && res.error) || 'Preview generation failed.');
         state.commands = Array.isArray(res.commands) ? res.commands : [];
-        state.voxels = res.voxels || commandsToVoxelsLocal(state.commands, 36000);
+        state.voxels = res.voxels || commandsToVoxelsLocal(state.commands, 140000);
         state.yShift = (state.voxels && typeof state.voxels.minY === 'number' && state.voxels.minY < 0) ? -state.voxels.minY : 0;
         if (res.research) state.research = res.research;
         const resolvedTopic = (res.identifiedSubject && String(res.identifiedSubject).trim()) || topicLbl;
@@ -1554,23 +1706,25 @@
     qs('mcws-export-btn').addEventListener('click', async () => {
       if (!state.commands.length) { showToast('Build something in 3D Studio first before exporting!', 'warn'); return; }
       if (!mcApi || !mcApi.exportBuild) return;
+      state.exporting = true;
       qs('mcws-composer-card').style.display = 'none';
       const eb = qs('mcws-export-bar');
       eb.classList.add('active');
-      qs('mcws-export-label').textContent = `Exporting ${state.commands.length} exact blocks into Minecraft (${getEdition()})…`;
-      qs('mcws-export-pct').textContent = '15%';
-      qs('mcws-export-fill').style.width = '15%';
+      qs('mcws-export-label').textContent = `Preparing ${state.commands.length.toLocaleString()} exact blocks for Minecraft (${getEdition()})…`;
+      qs('mcws-export-pct').textContent = '2%';
+      qs('mcws-export-fill').style.width = '2%';
       try {
         const res = await mcApi.exportBuild({ edition: getEdition(), mcVersion: getVersion(), commands: state.commands });
         if (!res || !res.ok) throw new Error((res && res.error) || 'Export failed.');
         qs('mcws-export-pct').textContent = '100%';
         qs('mcws-export-fill').style.width = '100%';
-        qs('mcws-export-label').textContent = `Exported all ${res.executed} blocks into Minecraft!`;
-        qs('mcws-robot-card-desc').textContent = `Exported all ${res.executed} blocks identically into Minecraft!`;
-        showToast(`Successfully added all ${res.executed} blocks into Minecraft!`, 'ok');
+        qs('mcws-export-label').textContent = `Exported all ${res.executed.toLocaleString()} blocks into Minecraft!`;
+        qs('mcws-robot-card-desc').textContent = `Exported all ${res.executed.toLocaleString()} blocks identically into Minecraft!`;
+        showToast(`Successfully added all ${res.executed.toLocaleString()} blocks into Minecraft!`, 'ok');
       } catch (err) {
         showToast((err && err.message) || 'Export failed', 'error');
       } finally {
+        state.exporting = false;
         refreshBrand();
         setTimeout(() => { eb.classList.remove('active'); qs('mcws-composer-card').style.display = 'flex'; }, 1400);
       }
@@ -1593,7 +1747,7 @@
         state.cam.targetPitch = Math.max(0.05, Math.min(1.42, state.cam.targetPitch + dy * 0.0065));
       } else {
         const scale = Math.max(0.04, state.cam.targetDist * 0.0022);
-        state.cam.targetCy = Math.max(1, Math.min(120, state.cam.targetCy + dy * scale));
+        state.cam.targetCy = Math.max(1, Math.min(180, state.cam.targetCy + dy * scale));
         state.cam.targetCx -= Math.cos(state.cam.targetYaw) * dx * scale;
         state.cam.targetCz += Math.sin(state.cam.targetYaw) * dx * scale;
       }
@@ -1603,7 +1757,7 @@
       e.preventDefault();
       // Scroll FORWARD (deltaY < 0) gets CLOSER; Scroll BACKWARD (deltaY > 0) gets FARTHER!
       const factor = e.deltaY > 0 ? 1.12 : 0.89;
-      state.cam.targetDist = Math.max(5, Math.min(220, state.cam.targetDist * factor));
+      state.cam.targetDist = Math.max(5, Math.min(340, state.cam.targetDist * factor));
     }, { passive: false });
 
     initGl();
@@ -1648,9 +1802,10 @@
         state.research = snap.research || null;
         state.history = Array.isArray(snap.history) ? snap.history : [];
         if (state.commands.length) {
-          state.voxels = commandsToVoxelsLocal(state.commands, 36000);
+          state.voxels = commandsToVoxelsLocal(state.commands, 140000);
           state.yShift = (state.voxels && typeof state.voxels.minY === 'number' && state.voxels.minY < 0) ? -state.voxels.minY : 0;
           state.revealed = state.voxels.data.length;
+          disposeVoxelBuffers(gl, state.voxelBuffers);
           state.voxelBuffers = gl ? buildFaceCulledBuffers(gl, state.voxels, state.revealed, state.yShift) : null;
           frameBuildBounds(state.voxels, state.yShift);
           qs('mcws-regen-btn').style.display = 'inline-flex';
@@ -1664,9 +1819,22 @@
         if (!p || !state.running) return;
         if (p.message) qs('mcws-robot-card-desc').textContent = p.message;
         if (p.research) state.research = p.research;
+        if (state.exporting || p.phase === 'exporting' || p.phase === 'building' || p.phase === 'pairing' || p.phase === 'launching') {
+          const sentN = Math.max(0, Number(p.sent) || 0);
+          const totalN = Math.max(1, Number(p.total) || state.commands.length || 100);
+          const pct = Math.max(2, Math.min(99, Math.round((sentN / totalN) * 100)));
+          const eb = qs('mcws-export-bar');
+          if (eb && !eb.classList.contains('active')) eb.classList.add('active');
+          if (qs('mcws-export-fill')) qs('mcws-export-fill').style.width = pct + '%';
+          if (qs('mcws-export-pct')) qs('mcws-export-pct').textContent = pct + '%';
+          if (qs('mcws-export-label')) {
+            qs('mcws-export-label').textContent = p.message || `Exporting ${sentN.toLocaleString()} / ${totalN.toLocaleString()} blocks into Minecraft…`;
+          }
+          return;
+        }
         if (p.phase === 'rendering') {
           setPanelDotPhase('rendering');
-          const pct = Math.max(16, Math.min(34, Number(p.sent) || 22));
+          const pct = Math.max(14, Math.min(96, Number(p.sent) || 22));
           qs('mcws-gen-fill').style.width = pct + '%';
           qs('mcws-gen-label').textContent = (p.message || 'Rendering photo to 3D spec…') + ` ${pct}%`;
           if (state.steps[0]) state.steps[0].status = 'running';
@@ -1678,7 +1846,7 @@
           if (state.steps[0]) state.steps[0].status = 'running';
         } else if (p.phase === 'generating') {
           setPanelDotPhase('loading');
-          const pct = Math.max(35, Math.min(68, Number(p.sent) || 48));
+          const pct = Math.max(25, Math.min(95, Number(p.sent) || 48));
           qs('mcws-gen-fill').style.width = pct + '%';
           qs('mcws-gen-label').textContent = (p.message || 'Designing 3D Minecraft blueprint…') + ` ${pct}%`;
           if (state.steps[0]) state.steps[0].status = 'done';

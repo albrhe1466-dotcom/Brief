@@ -14612,7 +14612,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.4.9</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.5.0</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -14620,10 +14620,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.4.9 · All-Version Auto-Detect Java/Bedrock/Pocket, Observers &amp; Pistons, 10-Stage Ultra &amp; Crisp Chat
+              Brief v2.5.0 · Full-Height 3D Studio, Upgraded WebGL Shaders, Live Export Progress &amp; Clean Architecture
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.4.9</strong>
+              <strong>v2.5.0</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -14648,11 +14648,11 @@
         </div>
         <div class="news-columns" style="grid-template-columns: 1fr;">
           <div class="news-col-card">
-            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.4.9</span></div>
+            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.5.0</span></div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Zero Java Datapack Errors + Auto-Detect All Versions (1.0 &rarr; 26.4+):</strong> Fixes the Java 26.x <code>gamerule</code> crash completely, detects Vanilla/Official/CurseForge/Lunar/Modrinth/Prism/Pocket/Bedrock versions automatically, and pulls Mojang&rsquo;s latest release numbers automatically.</li>
-              <li><strong>Working Observers, Sticky Pistons &amp; 10-Stage Deep Redstone:</strong> Fixes Java &amp; Bedrock/Pocket directional blockstates, adds a real 2-way Observer/Sticky-Piston flying-machine elevator helper, and scales flagship Ultra up to 10 real engineering QA stages.</li>
-              <li><strong>Crisp, Blur-Free Regular &amp; Work Chat Text:</strong> Removed the paragraph blur/fade animation restart during streaming so words appear bright, sharp, and glitch-free immediately.</li>
+              <li><strong>Full-Height 3D Studio + Upgraded Shaders:</strong> Surface-culled 140,000-voxel packing renders complete skyscrapers without clipping, paired with smooth per-vertex ambient occlusion, 3-point lighting, specular glass/metal highlights, and emissive glow.</li>
+              <li><strong>Exact Landmarks &amp; Bridges with Zero Unrequested Clutter:</strong> Rebuilt Burj Khalifa, Kingdom Centre, and suspension/arch bridge blueprints while hard-blocking unrequested water, chests, furnaces, barrels, and late floating discs across every pass.</li>
+              <li><strong>Live Streaming Export Progress:</strong> Replaced the frozen 15% indicator with real-time command and block progress updates from start to completion.</li>
             </ul>
           </div>
         </div>
@@ -25751,8 +25751,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.4.9';
-      const BRIEF_BUILD_NUMBER = 280;
+      const BRIEF_NEWS_VERSION = '2.5.0';
+      const BRIEF_BUILD_NUMBER = 281;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -25918,7 +25918,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.9', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.0', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');

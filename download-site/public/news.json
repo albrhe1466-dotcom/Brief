@@ -1,36 +1,36 @@
 {
-  "version": "2.4.9",
-  "build": 280,
+  "version": "2.5.0",
+  "build": 281,
   "releasedAt": "2026-12-17",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.9/Brief-Android-v2.4.9.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.9/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.9/Brief-Linux-x64.deb",
-  "headline": "Brief v2.4.9 · Auto-Detect Java/Bedrock/Pocket (1.0 to 26.4+), Working Observers & Pistons, 10-Stage Ultra & Crisp Chat",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.0/Brief-Android-v2.5.0.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.0/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.0/Brief-Linux-x64.deb",
+  "headline": "Brief v2.5.0 · Full-Height 3D Shaders & Smooth AO, Masterpiece Bridges & Towers, Live Export Bar & Zero Unrequested Water/Chests",
   "bullets": [
-    "Zero Java Datapack Crashes + Auto Version Detection (1.0 to 26.4+): Eliminates the Java 26.x gamerule crash completely, detects Vanilla/Official, CurseForge, Lunar, Modrinth, Prism, Dawn, Feather, Bedrock & Pocket Edition versions automatically, and supports new Mojang releases automatically.",
-    "Working Redstone Observers, Sticky Pistons & 10-Stage Deep Engineering: Preserves and translates directional Redstone blockstates on Java and Bedrock/Pocket, adds a working 2-way flying-machine elevator helper, and expands Gemini 4 Neon Ultra to 10 real QA engineering stages.",
-    "Crisp, Blur-Free Regular & Work Chat Streaming: Removes the paragraph blur/fade animation reset during streaming so words appear sharp, bright, and glitch-free in real time."
+    "Full-Height 3D Preview + Masterpiece Towers & Bridges: Surface-culled 140k voxel rendering shows complete 120+ block skyscrapers without chopping, rebuilds Burj Khalifa, Kingdom Centre, and Suspension/Arch Bridges with true proportions, and strictly blocks unrequested water, chests & furnaces in every pass.",
+    "Live Moving Export Progress Bar: Streams exact block counts and live percentages from 2% to 100% during Bedrock, Pocket & Java exports instead of sticking at 15%.",
+    "Next-Gen 3D Studio Lighting & Smooth AO: Upgrades WebGL graphics with per-vertex voxel Ambient Occlusion, 3-point golden/sky/rim lighting, specular glass & metal highlights, warm emissive glow, and crisp block bevel shading."
   ],
   "photos": [
     {
       "src": "assets/news-v237-mc-autopair.svg",
-      "tag": "v2.4.9",
-      "title": "All-Version Auto-Detect & Zero Java Errors",
-      "caption": "Eliminates gamerule datapack errors and detects installed Java, Bedrock & Pocket versions from 1.0 to 26.4+."
+      "tag": "v2.5.0",
+      "title": "Full-Height 3D Studio & Masterpiece Structures",
+      "caption": "Surface-culled 140k rendering keeps entire 120+ block towers intact with authentic architecture and zero unrequested clutter."
     },
     {
       "src": "assets/news-v236-mc-builder.svg",
-      "tag": "Redstone QA",
-      "title": "Observers, Sticky Pistons & 10-Stage Ultra",
-      "caption": "Translates directional Redstone states accurately and runs up to 10 real engineering QA stages on Ultra."
+      "tag": "Smooth AO",
+      "title": "3-Point Studio Lighting, Rim & Specular Shaders",
+      "caption": "Per-vertex voxel Ambient Occlusion, emissive lanterns, reflective glass/metals, and micro-bevel edges."
     },
     {
       "src": "assets/news-v236-mc-spectrum.svg",
-      "tag": "Crisp Chat",
-      "title": "Blur-Free Live Streaming in Chat & Work",
-      "caption": "Removes streaming paragraph blur/fading so text renders sharp and smooth word-by-word."
+      "tag": "Live Export",
+      "title": "Live Moving Export Bar & Strict Block Hygiene",
+      "caption": "Shows live command/block export progress from 2% to 100% and eliminates unrequested water, chests, and furnaces."
     }
   ]
 }

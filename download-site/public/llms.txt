@@ -3,8 +3,8 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.4.9
-Build Number: 280
+Latest Version: 2.5.0
+Build Number: 281
 Release Date: 2026-12-17
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
@@ -13,7 +13,12 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.4.9 (Build 280)
+## Latest Release Highlights — v2.5.0 (Build 281)
+- Full-Height 3D Studio + Next-Gen Shaders & Smooth AO (`assets/mc-workspace-3d.js`, `src/main/minecraft.js`, `src/main/main.js`): Upgrades `commandsToVoxels` and `commandsToVoxelsLocal` to 140k surface-culled voxels (up to 400k raw blocks) so entire 120+ block skyscrapers render completely without chopping, adds per-vertex smooth voxel Ambient Occlusion (`computeVertexAo`), 3-point golden sunlight + cool sky fill + rim light (`uCamPos`), specular highlights on glass/metals, warm emissive glow on lanterns, edge micro-bevels, and GPU buffer cleanup (`disposeVoxelBuffers`).
+- Museum-Grade Landmarks, Masterpiece Bridges & Zero Unrequested Water/Chests/Furnaces (`src/main/minecraft.js`): Rebuilds `taperedSkyscraper` (27-tier spiraling Y-wings Burj Khalifa), `skybridgeTower` (razor-clean open U-arch Kingdom Centre), `suspensionBridge` & `archBridge` (wide paved roadway, sidewalks, truss girders, H-towers, lamps), blocks unrequested water, chests, furnaces, barrels & crafting tables across EVERY pass (`sanitizeGeneratedBuildCommands`), and protects monuments from late floating disc additions.
+- Live Moving Export Progress Bar (`assets/mc-workspace-3d.js`, `src/main/minecraft.js`, `src/main/main.js`): Streams real command progress counts and percentages from 2% to 100% into `#mcws-export-fill` during Bedrock, Pocket & Java exports instead of sticking at 15%.
+
+## Previous Release — v2.4.9 (Build 280)
 - Zero Java Datapack Crashes + Auto-Detect All Versions & Launchers (`src/main/minecraft.js`, `src/main/main.js`, `MainActivity.kt`, `assets/mc-workspace-3d.js`): Removes camelCase `gamerule` from Java `.mcfunction` files (eliminating the `gamerule <--[HERE]` crash on Java 26.x), unwraps `detectRunningJavaMinecraft()` array callers cleanly across Vanilla/Official, CurseForge, Lunar, Modrinth, Prism, Dawn, Feather, Bedrock, and Pocket Edition, fetches Mojang's latest release automatically (`1.0` through `26.4+` and future versions), and shows detected version numbers dynamically in Guided Setup.
 - Working Redstone Observers, Sticky Pistons, Flying-Machine Elevator & 10-Stage Ultra (`src/main/minecraft.js`): Fixes Java & Bedrock/Pocket directional blockstate preservation/translation (`observer`, `sticky_piston`, `piston`, `repeater`, `comparator`, `hopper`, `note_block`, buttons), adds `flyingMachineElevator(...)` and explicit `placeObserver`/`placePiston`/`placeRepeater` helpers, and deepens flagship Ultra to 10 QA engineering stages.
 - Crisp, Blur-Free Chat & Work Streaming (`app.html`): Removes the streaming paragraph blur/fade animation reset so live replies in Regular Chat and Work mode stay sharp and readable word-by-word.

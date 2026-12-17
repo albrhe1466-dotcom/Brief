@@ -1188,12 +1188,30 @@ function anchorCommandsToOrigin(commands, origin) {
   });
 }
 
-function commandsToVoxels(commands, maxVoxels = 36000) {
+const LIQUID_BLOCK_RE = /\b(?:water|flowing_water|lava|flowing_lava|water_cauldron|lava_cauldron)\b/i;
+const UNREQUESTED_STORAGE_RE = /\b(?:chest|trapped_chest|ender_chest|barrel|shulker_box|furnace|blast_furnace|smoker|crafting_table|brewing_stand|anvil)\b/i;
+
+function sanitizeGeneratedBuildCommands(commands, opts = {}) {
+  const allowWater = !!(opts && opts.allowWater);
+  const allowChest = !!(opts && opts.allowChest);
+  return (Array.isArray(commands) ? commands : []).filter((raw) => {
+    const c = String(raw || '').trim();
+    if (!c) return false;
+    if (/^\/?gamerule\b/i.test(c)) return false;
+    if (!allowWater && LIQUID_BLOCK_RE.test(c)) return false;
+    if (!allowChest && UNREQUESTED_STORAGE_RE.test(c)) return false;
+    return true;
+  });
+}
+
+function commandsToVoxels(commands, maxVoxels = 140000) {
   const list = Array.isArray(commands) ? commands : [];
   const grid = new Map();
+  const maxRawGrid = 400000;
   const parseCoord = (tok) => Math.round(Number(String(tok || '0').trim().replace(/^~/, '')) || 0);
   const cleanBlock = (raw) => String(raw || 'stone').trim().replace(/^minecraft:/i, '').replace(/\[[^\]]*\]/g, '').replace(/\{[^}]*\}/g, '').split(/\s+/)[0].toLowerCase() || 'stone';
   const isAir = (b) => b === 'air' || b === 'cave_air' || b === 'void_air';
+  const isTransparent = (b) => /(?:glass|water|ice|leaves|slime|honey|bars|fence|slab|stairs|rail|torch|lantern|button|lever|repeater|comparator|redstone_wire|carpet|sign|banner|sapling|flower|grass|fern|vine|cobweb|scaffolding|grate|chain|end_rod|bell|beacon|candle|door|trapdoor|plate)/.test(b);
 
   for (const rawLine of list) {
     const line = String(rawLine || '').trim().replace(/^\//, '');
@@ -1205,7 +1223,7 @@ function commandsToVoxels(commands, maxVoxels = 36000) {
       const blk = cleanBlock(parts.slice(4).join(' '));
       const key = `${x},${y},${z}`;
       if (isAir(blk)) grid.delete(key);
-      else if (grid.size < maxVoxels * 2) grid.set(key, blk);
+      else if (grid.size < maxRawGrid) grid.set(key, blk);
     } else if (cmd === 'fill' && parts.length >= 8) {
       const x1 = parseCoord(parts[1]), y1 = parseCoord(parts[2]), z1 = parseCoord(parts[3]);
       const x2 = parseCoord(parts[4]), y2 = parseCoord(parts[5]), z2 = parseCoord(parts[6]);
@@ -1213,19 +1231,47 @@ function commandsToVoxels(commands, maxVoxels = 36000) {
       const ly = Math.min(y1, y2), hy = Math.max(y1, y2);
       const lz = Math.min(z1, z2), hz = Math.max(z1, z2);
       const vol = (hx - lx + 1) * (hy - ly + 1) * (hz - lz + 1);
-      if (vol > 26000) continue;
-      const blk = cleanBlock(parts.slice(7).join(' '));
+      if (vol > 65536) continue;
+      const tailTokens = parts.slice(7);
+      const mod = String(tailTokens[1] || '').toLowerCase();
+      const blk = cleanBlock(tailTokens[0]);
       const airFlag = isAir(blk);
       for (let y = ly; y <= hy; y++) {
         for (let z = lz; z <= hz; z++) {
           for (let x = lx; x <= hx; x++) {
+            const onShell = (x === lx || x === hx || y === ly || y === hy || z === lz || z === hz);
+            if ((mod === 'hollow' || mod === 'outline') && !onShell) {
+              if (mod === 'hollow') grid.delete(`${x},${y},${z}`);
+              continue;
+            }
             const key = `${x},${y},${z}`;
             if (airFlag) grid.delete(key);
-            else if (grid.size < maxVoxels * 2) grid.set(key, blk);
+            else if (grid.size < maxRawGrid) grid.set(key, blk);
           }
         }
       }
     }
+  }
+
+  // Fast 6-neighbor interior solid-block culling so huge skyscrapers preserve 100% full silhouette height
+  const surface = [];
+  for (const [k, blk] of grid.entries()) {
+    if (!isTransparent(blk)) {
+      const sp = k.split(',');
+      const x = Number(sp[0]), y = Number(sp[1]), z = Number(sp[2]);
+      const n1 = grid.get(`${x + 1},${y},${z}`);
+      const n2 = grid.get(`${x - 1},${y},${z}`);
+      const n3 = grid.get(`${x},${y + 1},${z}`);
+      const n4 = grid.get(`${x},${y - 1},${z}`);
+      const n5 = grid.get(`${x},${y},${z + 1}`);
+      const n6 = grid.get(`${x},${y},${z - 1}`);
+      if (n1 && n2 && n3 && n4 && n5 && n6 &&
+          !isTransparent(n1) && !isTransparent(n2) && !isTransparent(n3) &&
+          !isTransparent(n4) && !isTransparent(n5) && !isTransparent(n6)) {
+        continue;
+      }
+    }
+    surface.push([k, blk]);
   }
 
   const palette = [];
@@ -1233,13 +1279,13 @@ function commandsToVoxels(commands, maxVoxels = 36000) {
   const data = [];
   let minX = Infinity, minY = Infinity, minZ = Infinity;
   let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
-  const totalCount = grid.size;
-  const stride = totalCount > maxVoxels ? Math.ceil(totalCount / maxVoxels) : 1;
-  let idx = 0;
+  const totalSurface = surface.length;
+  const stride = totalSurface > maxVoxels ? Math.ceil(totalSurface / maxVoxels) : 1;
 
-  for (const [k, blk] of grid.entries()) {
-    if (stride > 1 && (idx++ % stride) !== 0 && data.length >= maxVoxels - 1) continue;
+  for (let i = 0; i < totalSurface; i++) {
+    if (stride > 1 && (i % stride) !== 0) continue;
     if (data.length >= maxVoxels) break;
+    const [k, blk] = surface[i];
     const sp = k.split(',');
     const x = Number(sp[0]), y = Number(sp[1]), z = Number(sp[2]);
     let pIdx = palMap.get(blk);
@@ -1257,7 +1303,7 @@ function commandsToVoxels(commands, maxVoxels = 36000) {
     if (z > maxZ) maxZ = z;
   }
 
-  if (!data.length) return { minX: 0, minY: 0, minZ: 0, maxX: 0, maxY: 0, maxZ: 0, palette: [], data: [] };
+  if (!data.length) return { minX: 0, minY: 0, minZ: 0, maxX: 0, maxY: 0, maxZ: 0, totalBlocks: 0, surfaceBlocks: 0, palette: [], data: [] };
   const midX = (minX + maxX) * 0.5;
   const midZ = (minZ + maxZ) * 0.5;
   data.sort((a, b) => {
@@ -1266,7 +1312,7 @@ function commandsToVoxels(commands, maxVoxels = 36000) {
     const db = (b[0] - midX) * (b[0] - midX) + (b[2] - midZ) * (b[2] - midZ);
     return da - db;
   });
-  return { minX, minY, minZ, maxX, maxY, maxZ, palette, data };
+  return { minX, minY, minZ, maxX, maxY, maxZ, totalBlocks: grid.size, surfaceBlocks: data.length, palette, data };
 }
 
 /**
@@ -1333,14 +1379,24 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
   const ri = (n) => Math.round(Number(String(n ?? 0).trim().replace(/^~/, '')) || 0);
   const air = isJava ? 'minecraft:air' : 'air';
 
+  const allowBlock = (blockName) => {
+    const s = String(blockName || '');
+    if (!allowWater && LIQUID_BLOCK_RE.test(s)) return false;
+    if (!allowChest && UNREQUESTED_STORAGE_RE.test(s)) return false;
+    return true;
+  };
   const helpers = {
-    cmd(line) { emitted.push(String(line || '')); },
+    cmd(line) {
+      const s = String(line || '');
+      if (!allowBlock(s)) return;
+      emitted.push(s);
+    },
     clear(x1, y1, z1, x2, y2, z2) {
       if (isAdditivePass) return;
       emitted.push(...makeFillChunks(ri(x1), ri(y1), ri(z1), ri(x2), ri(y2), ri(z2), air));
     },
     box(x1, y1, z1, x2, y2, z2, block = 'stone') {
-      if (isAdditivePass && !allowWater && /\b(?:water|flowing_water|lava)\b/i.test(String(block || ''))) return;
+      if (!allowBlock(block)) return;
       emitted.push(...makeFillChunks(ri(x1), ri(y1), ri(z1), ri(x2), ri(y2), ri(z2), nb(block)));
     },
     wall(x1, y1, z1, x2, y2, z2, block = 'stone_bricks') {
@@ -1350,6 +1406,7 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       helpers.box(x1, y, z1, x2, y, z2, block);
     },
     hollowBox(x1, y1, z1, x2, y2, z2, block = 'stone_bricks') {
+      if (!allowBlock(block)) return;
       const lx = Math.min(ri(x1), ri(x2)), hx = Math.max(ri(x1), ri(x2));
       const ly = Math.min(ri(y1), ri(y2)), hy = Math.max(ri(y1), ri(y2));
       const lz = Math.min(ri(z1), ri(z2)), hz = Math.max(ri(z1), ri(z2));
@@ -1360,10 +1417,11 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       }
     },
     set(x, y, z, block = 'stone') {
-      if (isAdditivePass && !allowWater && /\b(?:water|flowing_water|lava)\b/i.test(String(block || ''))) return;
+      if (!allowBlock(block)) return;
       emitted.push(`setblock ~${ri(x)} ~${ri(y)} ~${ri(z)} ${nb(block)}`);
     },
     line(x1, y1, z1, x2, y2, z2, block = 'stone') {
+      if (!allowBlock(block)) return;
       const ax = ri(x1), ay = ri(y1), az = ri(z1);
       const bx = ri(x2), by = ri(y2), bz = ri(z2);
       const steps = Math.max(1, Math.min(200, Math.max(Math.abs(bx - ax), Math.abs(by - ay), Math.abs(bz - az))));
@@ -1382,6 +1440,7 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       }
     },
     dome(cx, cy, cz, r, block = 'glass', hollow = true) {
+      if (!allowBlock(block)) return;
       const rad = Math.max(2, Math.min(28, ri(r)));
       const ox = ri(cx), oy = ri(cy), oz = ri(cz);
       const b = nb(block);
@@ -1392,6 +1451,7 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       });
     },
     sphere(cx, cy, cz, r, block = 'stone', hollow = true) {
+      if (!allowBlock(block)) return;
       const rad = Math.max(2, Math.min(24, ri(r)));
       const ox = ri(cx), oy = ri(cy), oz = ri(cz);
       const b = nb(block);
@@ -1402,6 +1462,7 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       });
     },
     cylinder(cx, yb, cz, r, h, block = 'stone_bricks', hollow = false) {
+      if (!allowBlock(block)) return;
       const rad = Math.max(1, Math.min(28, ri(r)));
       const ht = Math.max(1, Math.min(64, ri(h)));
       const ox = ri(cx), oy = ri(yb), oz = ri(cz);
@@ -1857,12 +1918,14 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
         emitted.push(`setblock ~${cx - 1} ~${fy + 1} ~${hz - 1} ${nb('quartz_block')}`);
         emitted.push(`setblock ~${cx + 1} ~${fy + 1} ~${hz - 1} ${nb('quartz_block')}`);
       } else {
-        // Living / Lobby / Workroom furnishing along back & side walls
+        // Living / Lobby / Workroom furnishing along back & side walls (chests & furnaces strictly gated by allowChest!)
         emitted.push(`setblock ~${lx + 1} ~${fy} ~${hz} ${shelf}`);
         emitted.push(`setblock ~${lx + 2} ~${fy} ~${hz} ${shelf}`);
-        emitted.push(`setblock ~${hx - 1} ~${fy} ~${hz} ${craft}`);
-        emitted.push(`setblock ~${hx - 2} ~${fy} ~${hz} ${furn}`);
-        if (allowChest && chest && hx - lx >= 6) emitted.push(`setblock ~${cx} ~${fy} ~${hz} ${chest}`);
+        if (allowChest) {
+          emitted.push(`setblock ~${hx - 1} ~${fy} ~${hz} ${craft}`);
+          emitted.push(`setblock ~${hx - 2} ~${fy} ~${hz} ${furn}`);
+          if (chest && hx - lx >= 6) emitted.push(`setblock ~${cx} ~${fy} ~${hz} ${chest}`);
+        }
       }
     },
     spiralStairs(cx = 0, yb = 0, cz = 0, h = 12, r = 2, block = 'stone_brick_stairs', coreBlock = 'stone_bricks') {
@@ -1973,83 +2036,105 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       emitted.push(`setblock ~${ox} ~${oy + ht + 1} ~${oz} ${lb}`);
     },
     taperedSkyscraper(cx = 16, yb = 0, cz = 0, baseR = 14, height = 84, wallBlock = 'light_gray_concrete', glassBlock = 'light_blue_stained_glass', floors = 12) {
-      const ox = ri(cx), oy = ri(yb), oz = ri(cz);
-      const rad = Math.max(7, Math.min(20, ri(baseR)));
-      const ht = Math.max(28, Math.min(110, ri(height)));
-      const fl = Math.max(4, Math.min(22, ri(floors)));
+      const ox = ri(cx), oy = Math.max(0, ri(yb)), oz = ri(cz);
+      const rad = Math.max(8, Math.min(20, ri(baseR)));
+      const ht = Math.max(36, Math.min(126, ri(height)));
       const wb = nb(wallBlock);
       const gb = nb(glassBlock);
       const trim = nb('quartz_block');
+      const mullion = nb('quartz_pillar');
+      const spireBlk = nb('iron_block');
+      const padBlk = nb('polished_andesite');
       const light = nb('sea_lantern');
-      const floorH = Math.max(4, Math.floor((ht * 0.78) / fl));
 
-      // Solid podium plaza anchored on ground
-      emitted.push(...makeFillChunks(ox - rad - 3, oy - 1, oz - rad - 3, ox + rad + 3, oy - 1, oz + rad + 3, nb('polished_andesite')));
+      // Clean architectural stone plaza podium (dry, zero unrequested chests/furnaces/water!)
+      emitted.push(...makeFillChunks(ox - rad - 3, oy, oz - rad - 3, ox + rad + 3, oy, oz + rad + 3, padBlk));
+      emitted.push(...makeFillChunks(ox - rad - 1, oy, oz - rad - 1, ox + rad + 1, oy, oz + rad + 1, nb('smooth_quartz')));
 
-      // Y-shaped spiraling setback geometry (3 wings at 0, 120, 240 deg + central core)
-      const tierCount = 7;
-      for (let t = 0; t < tierCount; t++) {
-        const y0 = oy + Math.round((t * ht * 0.78) / tierCount);
-        const y1 = oy + Math.round(((t + 1) * ht * 0.78) / tierCount) - 1;
-        const wingLen = Math.max(3, Math.round(rad * (1 - t * 0.13)));
-        const wingHalf = Math.max(2, Math.round(rad * 0.26 * (1 - t * 0.08)));
-
-        // Central hexagonal elevator core
-        helpers.cylinder(ox, y0, oz, Math.max(3, wingHalf + 2), Math.max(1, y1 - y0 + 1), wb, false);
-        // 3 radial Y-wings connected seamlessly to central core
+      // True spiraling 27-tier Y-wing setback geometry of the Burj Khalifa (zero flying circular saucers!)
+      const shaftTop = oy + Math.round(ht * 0.78);
+      const wingAngles = [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3];
+      emitVoxelMask(emitted, ox - rad, oy + 1, oz - rad, ox + rad, shaftTop, oz + rad, gb, (x, y, z) => {
+        const dy = y - oy;
+        if (dy % 5 === 0) return false;
+        const frac = dy / Math.max(1, shaftTop - oy);
+        const dx = x - ox, dz = z - oz;
+        const coreR = Math.max(1.8, 3.6 - 1.5 * frac);
+        if (dx * dx + dz * dz <= coreR * coreR) return false;
         for (let a = 0; a < 3; a++) {
-          const ang = (a * 120 * Math.PI) / 180;
-          for (let d = 0; d <= wingLen; d += 2) {
-            const wx = Math.round(ox + Math.cos(ang) * d);
-            const wz = Math.round(oz + Math.sin(ang) * d);
-            const isRim = d >= wingLen - 1;
-            const blk = isRim ? trim : ((y0 % 2 === 0) ? gb : wb);
-            emitted.push(...makeFillChunks(wx - wingHalf, y0, wz - wingHalf, wx + wingHalf, y1, wz + wingHalf, blk));
+          const ux = Math.cos(wingAngles[a]), uz = Math.sin(wingAngles[a]);
+          const px = -uz, pz = ux;
+          const proj = dx * ux + dz * uz;
+          const perp = Math.abs(dx * px + dz * pz);
+          // Spiraling Y setbacks: each wing steps back on a distinct vertical phase!
+          const tier = Math.floor((frac * 24 + a * 0.85) / 3) / 8;
+          const wingReach = Math.max(coreR + 0.5, rad * Math.max(0.14, 1.0 - tier * 0.88));
+          const wingHalfW = Math.max(1.4, (rad * 0.25) * (1 - 0.55 * frac));
+          if (proj >= 0 && proj <= wingReach && perp <= wingHalfW) {
+            const onEndCap = (wingReach - proj) <= 1.2 || perp >= wingHalfW - 1.1;
+            return onEndCap;
           }
         }
-        // Carve hollow glass facade & real interior floor slabs every floorH
-        for (let fy = y0; fy <= y1; fy += floorH) {
-          emitted.push(...makeFillChunks(ox - Math.max(2, wingHalf), fy, oz - Math.max(2, wingHalf), ox + Math.max(2, wingHalf), fy, oz + Math.max(2, wingHalf), trim));
-          if (fy + 3 <= y1) {
-            emitted.push(...makeFillChunks(ox - Math.max(1, wingHalf - 1), fy + 1, oz - Math.max(1, wingHalf - 1), ox + Math.max(1, wingHalf - 1), fy + 3, oz + Math.max(1, wingHalf - 1), air));
-            emitted.push(`setblock ~${ox} ~${fy + 3} ~${oz} ${light}`);
-          }
+        return false;
+      });
+
+      // Aluminum vertical mullion ribs, central hexagonal elevator core, and horizontal spandrel rings
+      emitVoxelMask(emitted, ox - rad, oy + 1, oz - rad, ox + rad, shaftTop, oz + rad, wb, (x, y, z) => {
+        const dy = y - oy;
+        const frac = dy / Math.max(1, shaftTop - oy);
+        const dx = x - ox, dz = z - oz;
+        const coreR = Math.max(1.8, 3.6 - 1.5 * frac);
+        const dCore2 = dx * dx + dz * dz;
+        if (dCore2 <= coreR * coreR && dCore2 >= Math.max(0, (coreR - 1.4) * (coreR - 1.4))) return true;
+        if (dy % 5 !== 0) return false;
+        for (let a = 0; a < 3; a++) {
+          const ux = Math.cos(wingAngles[a]), uz = Math.sin(wingAngles[a]);
+          const px = -uz, pz = ux;
+          const proj = dx * ux + dz * uz;
+          const perp = Math.abs(dx * px + dz * pz);
+          const tier = Math.floor((frac * 24 + a * 0.85) / 3) / 8;
+          const wingReach = Math.max(coreR + 0.5, rad * Math.max(0.14, 1.0 - tier * 0.88));
+          const wingHalfW = Math.max(1.4, (rad * 0.25) * (1 - 0.55 * frac));
+          if (proj >= 0 && proj <= wingReach + 0.4 && perp <= wingHalfW + 0.4) return true;
         }
-      }
+        return false;
+      });
 
-      // Grand double-height lobby doorway + interior lights + furnished lobby lounge
-      emitted.push(...makeFillChunks(ox - 3, oy + 1, oz - rad + 2, ox + 3, oy + 4, oz - 2, air));
-      emitted.push(...makeFillChunks(ox - 2, oy + 1, oz - rad - 1, ox + 2, oy + 3, oz - rad + 2, air));
-      helpers.furnishRoom(ox - 4, oy + 1, oz - 4, ox + 4, oz + 4, 'lobby');
+      // Exterior quartz entrance portico canopy at ground level (no chests/furnaces)
+      emitted.push(...makeFillChunks(ox - 3, oy + 1, oz - rad + 1, ox + 3, oy + 4, oz - 2, air));
+      emitted.push(...makeFillChunks(ox - 3, oy + 4, oz - rad - 1, ox + 3, oy + 4, oz - rad + 2, trim));
+      emitted.push(`setblock ~${ox} ~${oy + 4} ~${oz - rad} ${light}`);
 
-      // Upper needle spire & sky beacon
-      const spireBase = oy + Math.round(ht * 0.78);
-      emitted.push(...makeFillChunks(ox - 1, spireBase, oz - 1, ox + 1, oy + Math.round(ht * 0.9), oz + 1, trim));
-      emitted.push(...makeFillChunks(ox, oy + Math.round(ht * 0.9), oz, ox, oy + ht, oz, nb('iron_bars')));
-      emitted.push(`setblock ~${ox} ~${oy + ht + 1} ~${oz} ${light}`);
+      // Telescopic silver-steel upper pinnacle spire tapering into beacon needle
+      const spireEnd = oy + Math.round(ht * 0.91);
+      emitted.push(...makeFillChunks(ox - 2, shaftTop + 1, oz - 2, ox + 2, shaftTop + 4, oz + 2, mullion));
+      emitted.push(...makeFillChunks(ox - 1, shaftTop + 5, oz - 1, ox + 1, spireEnd, oz + 1, spireBlk));
+      emitted.push(...makeFillChunks(ox, spireEnd + 1, oz, ox, oy + ht - 1, oz, nb('iron_bars')));
+      emitted.push(`setblock ~${ox} ~${oy + ht} ~${oz} ${light}`);
     },
     skybridgeTower(cx = 16, yb = 0, cz = 0, halfW = 14, halfD = 7, height = 74, wallBlock = 'white_concrete', glassBlock = 'light_blue_stained_glass') {
       const ox = ri(cx), oy = Math.max(0, ri(yb)), oz = ri(cz);
       const hw = Math.max(10, Math.min(20, ri(halfW)));
       const hd = Math.max(5, Math.min(10, ri(halfD)));
-      const ht = Math.max(40, Math.min(92, ri(height)));
+      const ht = Math.max(44, Math.min(96, ri(height)));
       const wb = nb(wallBlock);
       const gb = nb(glassBlock);
       const silver = nb('quartz_block');
+      const spandrel = nb('light_gray_concrete');
       const light = nb('sea_lantern');
       const stonePad = nb('smooth_stone');
       const archStart = Math.round(ht * 0.56);
-      const archTop = Math.round(ht * 0.90);
+      const archTop = Math.round(ht * 0.89);
 
-      // Clean ground-level stone plaza podium (starts flush at y=0, no hanging blocks below grass)
+      // Flush dry stone & quartz architectural plaza podium at y=0
       emitted.push(...makeFillChunks(ox - hw - 4, oy, oz - hd - 4, ox + hw + 4, oy, oz + hd + 4, stonePad));
       emitted.push(...makeFillChunks(ox - hw - 2, oy, oz - hd - 2, ox + hw + 2, oy, oz + hd + 2, silver));
 
-      // Sleek tapered outer white/quartz edge ribs & structural frame (inverted parabola neck above archStart)
-      emitVoxelMask(emitted, ox - hw, oy, oz - hd, ox + hw, oy + archTop - 1, oz + hd, wb, (x, y, z) => {
+      // Sleek curved outer silver-white ribs + inner U-arch quartz framing (zero red blocks inside arch!)
+      emitVoxelMask(emitted, ox - hw, oy + 1, oz - hd, ox + hw, oy + archTop - 1, oz + hd, wb, (x, y, z) => {
         const dy = y - oy;
         const frac = dy / ht;
-        const curRx = Math.max(5.2, hw * (1 - 0.34 * Math.pow(frac, 1.1)));
+        const curRx = Math.max(5.4, hw * (1 - 0.34 * Math.pow(frac, 1.08)));
         const curRz = Math.max(3.2, hd * (1 - 0.22 * frac));
         const dx = Math.abs(x - ox);
         const dz = Math.abs(z - oz);
@@ -2057,41 +2142,54 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
         if (ell > 1.0) return false;
         if (dy >= archStart) {
           const u = (dy - archStart) / Math.max(1, archTop - archStart);
-          const archHalf = Math.max(2.0, curRx * 0.60 * Math.sqrt(u));
+          const archHalf = Math.max(2.0, curRx * 0.58 * Math.sqrt(u));
           if (dx <= archHalf) return false;
-          return ell >= 0.55;
+          // Frame the parabolic inner wall facing the cutout + outer silver shell cleanly
+          return ell >= 0.52 || Math.abs(dx - archHalf) <= 1.3;
         }
-        // Solid outer curved vertical wing ribs; reflective curtain glass fills the center facades below archStart
-        return (dx >= curRx - 2.3 && ell >= 0.58) || (dy % 6 === 0 && ell >= 0.78) || dy <= 1;
+        return (dx >= curRx - 2.3 && ell >= 0.56) || dy <= 1;
       });
 
-      // Continuous reflective blue curtain-wall glass facade across the lower shaft & horizontal spandrel bands
-      emitVoxelMask(emitted, ox - hw, oy + 2, oz - hd, ox + hw, oy + archStart - 1, oz + hd, gb, (x, y, z) => {
+      // Subtle metallic horizontal floor spandrels every 6 blocks below the arch
+      emitVoxelMask(emitted, ox - hw, oy + 6, oz - hd, ox + hw, oy + archStart - 1, oz + hd, spandrel, (x, y, z) => {
         const dy = y - oy;
-        if (dy % 6 === 0) return false;
+        if (dy % 6 !== 0) return false;
         const frac = dy / ht;
-        const curRx = Math.max(5.2, hw * (1 - 0.34 * Math.pow(frac, 1.1)));
+        const curRx = Math.max(5.4, hw * (1 - 0.34 * Math.pow(frac, 1.08)));
         const curRz = Math.max(3.2, hd * (1 - 0.22 * frac));
         const dx = Math.abs(x - ox);
         const dz = Math.abs(z - oz);
         const ell = (dx / curRx) * (dx / curRx) + (dz / curRz) * (dz / curRz);
-        return ell <= 0.96 && ell >= 0.68 && dx < curRx - 2.1;
+        return ell <= 0.99 && ell >= 0.68 && dx < curRx - 2.1;
       });
 
-      // Explicitly carve clean sky-view air through the inverted parabolic U-arch cutout
+      // Smooth reflective sky-blue curtain glass facade
+      emitVoxelMask(emitted, ox - hw, oy + 2, oz - hd, ox + hw, oy + archStart - 1, oz + hd, gb, (x, y, z) => {
+        const dy = y - oy;
+        if (dy % 6 === 0) return false;
+        const frac = dy / ht;
+        const curRx = Math.max(5.4, hw * (1 - 0.34 * Math.pow(frac, 1.08)));
+        const curRz = Math.max(3.2, hd * (1 - 0.22 * frac));
+        const dx = Math.abs(x - ox);
+        const dz = Math.abs(z - oz);
+        const ell = (dx / curRx) * (dx / curRx) + (dz / curRz) * (dz / curRz);
+        return ell <= 0.97 && ell >= 0.70 && dx < curRx - 2.1;
+      });
+
+      // Carve 100% open sky-view inverted parabolic U-arch with quartz arch trim lights at base
       for (let dy = archStart; dy < archTop; dy++) {
         const frac = dy / ht;
-        const curRx = Math.max(5.2, hw * (1 - 0.34 * Math.pow(frac, 1.1)));
+        const curRx = Math.max(5.4, hw * (1 - 0.34 * Math.pow(frac, 1.08)));
         const u = (dy - archStart) / Math.max(1, archTop - archStart);
-        const archHalf = Math.max(1, Math.floor(curRx * 0.58 * Math.sqrt(u)));
+        const archHalf = Math.max(1, Math.floor(curRx * 0.56 * Math.sqrt(u)));
         emitted.push(...makeFillChunks(ox - archHalf, oy + dy, oz - hd - 1, ox + archHalf, oy + dy, oz + hd + 1, air));
       }
 
-      // Iconic horizontal walkable skybridge crown spanning smoothly across both wings at the top
+      // Iconic sleek glazed skybridge deck & roof spanning the top twin tips
       const bridgeY = oy + archTop;
       const crownFrac = archTop / ht;
-      const bRx = Math.max(6, Math.round(hw * (1 - 0.34 * Math.pow(crownFrac, 1.1))));
-      const bRz = Math.max(2, Math.round(hd * 0.42));
+      const bRx = Math.max(6, Math.round(hw * (1 - 0.34 * Math.pow(crownFrac, 1.08))));
+      const bRz = Math.max(2, Math.round(hd * 0.44));
       emitted.push(...makeFillChunks(ox - bRx, bridgeY, oz - bRz, ox + bRx, bridgeY, oz + bRz, silver));
       emitted.push(...makeFillChunks(ox - bRx, bridgeY + 1, oz - bRz, ox + bRx, bridgeY + 3, oz - bRz, gb));
       emitted.push(...makeFillChunks(ox - bRx, bridgeY + 1, oz + bRz, ox + bRx, bridgeY + 3, oz + bRz, gb));
@@ -2100,18 +2198,17 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
         emitted.push(`setblock ~${lx} ~${bridgeY + 1} ~${oz} ${light}`);
       }
 
-      // Dry lower interior floor slabs + dry central spiral staircase + furnished grand lobby (zero water blocks!)
+      // Clean dry interior slabs + spiral stair access (ZERO chests, ZERO furnaces, ZERO water!)
       const maxIntY = Math.max(oy + 8, oy + archStart - 5);
       for (let fy = oy + 6; fy < maxIntY; fy += 6) {
         const frac = (fy - oy) / ht;
-        const iRx = Math.max(3, Math.round(hw * (1 - 0.34 * Math.pow(frac, 1.1))) - 3);
+        const iRx = Math.max(3, Math.round(hw * (1 - 0.34 * Math.pow(frac, 1.08))) - 3);
         const iRz = Math.max(2, Math.round(hd * (1 - 0.22 * frac)) - 2);
         emitted.push(...makeFillChunks(ox - iRx, fy, oz - iRz, ox + iRx, fy, oz + iRz, silver));
         emitted.push(`setblock ~${ox} ~${fy + 3} ~${oz} ${light}`);
       }
       helpers.spiralStairs(ox, oy + 1, oz, Math.max(6, maxIntY - (oy + 1)), 2, 'quartz_stairs', 'quartz_block');
       emitted.push(...makeFillChunks(ox - 2, oy + 1, oz - hd - 1, ox + 2, oy + 4, oz - hd + 3, air));
-      helpers.furnishRoom(ox - 4, oy + 1, oz - Math.max(2, hd - 3), ox + 4, oz + Math.max(2, hd - 3), 'lobby');
     },
     facadeWindows(x1, y1, z1, x2, y2, z2, step = 3, glassBlock = 'glass', frameBlock = 'stone_bricks') {
       const lx = Math.min(ri(x1), ri(x2)), hx = Math.max(ri(x1), ri(x2));
@@ -2171,43 +2268,75 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       helpers.furnishRoom(lx + 1, oy + 1, lz + 1, hx - 1, hz - 1, 'bedroom');
     },
     voxelSculpt(lx, ly, lz, hx, hy, hz, block = 'stone', fn) {
-      if (typeof fn !== 'function') return;
+      if (typeof fn !== 'function' || !allowBlock(block)) return;
       const x0 = Math.min(ri(lx), ri(hx)), x1 = Math.min(x0 + 63, Math.max(ri(lx), ri(hx)));
       const y0 = Math.min(ri(ly), ri(hy)), y1 = Math.min(y0 + 63, Math.max(ri(ly), ri(hy)));
       const z0 = Math.min(ri(lz), ri(hz)), z1 = Math.min(z0 + 63, Math.max(ri(lz), ri(hz)));
       emitVoxelMask(emitted, x0, y0, z0, x1, y1, z1, nb(block), (x, y, z) => !!fn(x, y, z));
     },
-    suspensionBridge(x1 = 4, y = 0, z1 = -4, length = 48, width = 7, towerH = 22, deckBlock = 'stone_bricks', towerBlock = 'iron_block', cableBlock = 'gray_concrete') {
-      const ox = ri(x1), oy = ri(y), oz = ri(z1);
-      const len = Math.max(24, Math.min(96, ri(length)));
-      const wid = Math.max(5, Math.min(13, ri(width)));
-      const th = Math.max(12, Math.min(34, ri(towerH)));
+    suspensionBridge(x1 = 4, y = 0, z1 = -4, length = 56, width = 9, towerH = 26, deckBlock = 'stone_bricks', towerBlock = 'iron_block', cableBlock = 'gray_concrete') {
+      const ox = ri(x1), oy = Math.max(0, ri(y)), oz = ri(z1);
+      const len = Math.max(28, Math.min(110, ri(length)));
+      const wid = Math.max(7, Math.min(15, ri(width)));
+      const th = Math.max(14, Math.min(38, ri(towerH)));
       const lz = oz, hz = oz + wid - 1;
-      const ramp = 5;
+      const mz = Math.round((lz + hz) * 0.5);
+      const ramp = 6;
       const deckY = oy + ramp;
       const p1x = ox + Math.round(len * 0.28);
       const p2x = ox + Math.round(len * 0.72);
-      const dk = nb(deckBlock), tb = nb(towerBlock), cb = nb(cableBlock), rb = nb('iron_bars'), lt = nb('sea_lantern');
-      emitted.push(...makeFillChunks(ox - 1, oy - 1, lz - 1, ox + 1, deckY, hz + 1, dk));
-      emitted.push(...makeFillChunks(ox + len - 1, oy - 1, lz - 1, ox + len + 1, deckY, hz + 1, dk));
+      const roadBlk = nb('gray_concrete');
+      const stripeBlk = nb('white_concrete');
+      const walkBlk = nb('smooth_stone_slab');
+      const girderBlk = nb('deepslate_bricks');
+      const dk = nb(deckBlock), tb = nb(towerBlock), pierBlk = nb('polished_andesite'), cb = nb(cableBlock), rb = nb('iron_bars'), lt = nb('sea_lantern');
+
+      // Monumental masonry end abutments & smooth multi-lane roadway approach ramps (paved asphalt + sidewalks + guardrails)
+      emitted.push(...makeFillChunks(ox - 2, oy, lz - 1, ox + 1, deckY, hz + 1, dk));
+      emitted.push(...makeFillChunks(ox + len - 1, oy, lz - 1, ox + len + 2, deckY, hz + 1, dk));
       for (let i = 0; i <= ramp; i++) {
-        emitted.push(...makeFillChunks(ox + i, oy + i, lz, ox + i, oy + i, hz, dk));
-        emitted.push(...makeFillChunks(ox + len - i, oy + i, lz, ox + len - i, oy + i, hz, dk));
+        const ry = oy + i;
+        emitted.push(...makeFillChunks(ox + i, ry - 1, lz, ox + i, ry - 1, hz, girderBlk));
+        emitted.push(...makeFillChunks(ox + i, ry, lz, ox + i, ry, hz, roadBlk));
+        emitted.push(`setblock ~${ox + i} ~${ry} ~${lz} ${walkBlk}`);
+        emitted.push(`setblock ~${ox + i} ~${ry} ~${hz} ${walkBlk}`);
+        emitted.push(`setblock ~${ox + i} ~${ry + 1} ~${lz} ${rb}`);
+        emitted.push(`setblock ~${ox + i} ~${ry + 1} ~${hz} ${rb}`);
+        emitted.push(...makeFillChunks(ox + len - i, ry - 1, lz, ox + len - i, ry - 1, hz, girderBlk));
+        emitted.push(...makeFillChunks(ox + len - i, ry, lz, ox + len - i, ry, hz, roadBlk));
+        emitted.push(`setblock ~${ox + len - i} ~${ry} ~${lz} ${walkBlk}`);
+        emitted.push(`setblock ~${ox + len - i} ~${ry} ~${hz} ${walkBlk}`);
+        emitted.push(`setblock ~${ox + len - i} ~${ry + 1} ~${lz} ${rb}`);
+        emitted.push(`setblock ~${ox + len - i} ~${ry + 1} ~${hz} ${rb}`);
       }
-      emitted.push(...makeFillChunks(ox + ramp, deckY, lz, ox + len - ramp, deckY, hz, dk));
-      if (wid >= 5) {
-        emitted.push(...makeFillChunks(ox + ramp, deckY, lz + 1, ox + len - ramp, deckY, hz - 1, cb));
+
+      // Main suspended multi-lane deck, under-deck steel box truss girder, raised sidewalks & dashed lane markings
+      emitted.push(...makeFillChunks(ox + ramp, deckY - 1, lz, ox + len - ramp, deckY - 1, hz, girderBlk));
+      emitted.push(...makeFillChunks(ox + ramp, deckY, lz + 1, ox + len - ramp, deckY, hz - 1, roadBlk));
+      emitted.push(...makeFillChunks(ox + ramp, deckY, lz, ox + len - ramp, deckY, lz + 1, walkBlk));
+      emitted.push(...makeFillChunks(ox + ramp, deckY, hz - 1, ox + len - ramp, deckY, hz, walkBlk));
+      for (let x = ox + ramp + 1; x <= ox + len - ramp - 1; x += 3) {
+        emitted.push(`setblock ~${x} ~${deckY} ~${mz} ${stripeBlk}`);
       }
       emitted.push(...makeFillChunks(ox + ramp, deckY + 1, lz, ox + len - ramp, deckY + 1, lz, rb));
       emitted.push(...makeFillChunks(ox + ramp, deckY + 1, hz, ox + len - ramp, deckY + 1, hz, rb));
+
+      // Twin monumental H-towers with stepped concrete caisson piers, 3 portal crossbeams & beacon spires
       for (const tx of [p1x, p2x]) {
-        emitted.push(...makeFillChunks(tx - 1, oy - 1, lz, tx + 1, deckY + th, lz + 1, tb));
-        emitted.push(...makeFillChunks(tx - 1, oy - 1, hz - 1, tx + 1, deckY + th, hz, tb));
-        emitted.push(...makeFillChunks(tx, deckY + Math.round(th * 0.52), lz, tx, deckY + Math.round(th * 0.52) + 1, hz, tb));
-        emitted.push(...makeFillChunks(tx, deckY + th - 1, lz, tx, deckY + th, hz, tb));
-        emitted.push(`setblock ~${tx} ~${deckY + th + 1} ~${lz} ${lt}`);
-        emitted.push(`setblock ~${tx} ~${deckY + th + 1} ~${hz} ${lt}`);
+        emitted.push(...makeFillChunks(tx - 2, oy, lz - 1, tx + 2, oy + 2, hz + 1, pierBlk));
+        emitted.push(...makeFillChunks(tx - 1, oy + 3, lz, tx + 1, deckY + th, lz + 1, tb));
+        emitted.push(...makeFillChunks(tx - 1, oy + 3, hz - 1, tx + 1, deckY + th, hz, tb));
+        for (const frac of [0.34, 0.66, 0.94]) {
+          const by = deckY + Math.round(th * frac);
+          emitted.push(...makeFillChunks(tx, by, lz, tx, by + 1, hz, tb));
+        }
+        emitted.push(...makeFillChunks(tx, deckY + th + 1, lz, tx, deckY + th + 3, lz, rb));
+        emitted.push(...makeFillChunks(tx, deckY + th + 1, hz, tx, deckY + th + 3, hz, rb));
+        emitted.push(`setblock ~${tx} ~${deckY + th + 4} ~${lz} ${lt}`);
+        emitted.push(`setblock ~${tx} ~${deckY + th + 4} ~${hz} ${lt}`);
       }
+
+      // Smooth parabolic twin main cables, vertical steel hanger suspenders & tall highway streetlamps
       const midSpan = Math.max(4, p2x - p1x);
       const topY = deckY + th;
       for (let x = ox + ramp; x <= ox + len - ramp; x++) {
@@ -2224,44 +2353,63 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
         }
         emitted.push(`setblock ~${x} ~${cy} ~${lz} ${cb}`);
         emitted.push(`setblock ~${x} ~${cy} ~${hz} ${cb}`);
-        if (x % 4 === 0 && cy > deckY + 2) {
+        if (cy + 1 <= topY) {
+          emitted.push(`setblock ~${x} ~${Math.min(topY, cy)} ~${lz} ${cb}`);
+        }
+        if (x % 3 === 0 && cy > deckY + 2) {
           emitted.push(...makeFillChunks(x, deckY + 2, lz, x, cy - 1, lz, rb));
           emitted.push(...makeFillChunks(x, deckY + 2, hz, x, cy - 1, hz, rb));
-          if (x % 8 === 0) {
-            emitted.push(`setblock ~${x} ~${deckY + 2} ~${lz} ${lt}`);
-            emitted.push(`setblock ~${x} ~${deckY + 2} ~${hz} ${lt}`);
-          }
+        }
+        if (x % 6 === 0) {
+          emitted.push(...makeFillChunks(x, deckY + 2, lz, x, deckY + 3, lz, rb));
+          emitted.push(...makeFillChunks(x, deckY + 2, hz, x, deckY + 3, hz, rb));
+          emitted.push(`setblock ~${x} ~${deckY + 4} ~${lz} ${lt}`);
+          emitted.push(`setblock ~${x} ~${deckY + 4} ~${hz} ${lt}`);
         }
       }
     },
-    archBridge(x1 = 4, y = 0, z1 = -4, length = 36, width = 7, archH = 10, deckBlock = 'stone_bricks', archBlock = 'deepslate_bricks', railBlock = 'stone_brick_wall') {
-      const ox = ri(x1), oy = ri(y), oz = ri(z1);
-      const len = Math.max(18, Math.min(84, ri(length)));
-      const wid = Math.max(5, Math.min(13, ri(width)));
-      const ah = Math.max(5, Math.min(20, ri(archH)));
+    archBridge(x1 = 4, y = 0, z1 = -4, length = 44, width = 9, archH = 12, deckBlock = 'stone_bricks', archBlock = 'deepslate_bricks', railBlock = 'stone_brick_wall') {
+      const ox = ri(x1), oy = Math.max(0, ri(y)), oz = ri(z1);
+      const len = Math.max(22, Math.min(92, ri(length)));
+      const wid = Math.max(7, Math.min(15, ri(width)));
+      const ah = Math.max(6, Math.min(22, ri(archH)));
       const deckY = oy + ah + 2;
       const lz = oz, hz = oz + wid - 1;
-      const dk = nb(deckBlock), ab = nb(archBlock), rb = nb(railBlock), lt = nb('lantern');
-      emitted.push(...makeFillChunks(ox, oy - 1, lz, ox + 2, deckY, hz, ab));
-      emitted.push(...makeFillChunks(ox + len - 2, oy - 1, lz, ox + len, deckY, hz, ab));
-      emitted.push(...makeFillChunks(ox, deckY, lz, ox + len, deckY, hz, dk));
+      const mz = Math.round((lz + hz) * 0.5);
+      const dk = nb(deckBlock), roadBlk = nb('gray_concrete'), stripeBlk = nb('white_concrete'), walkBlk = nb('smooth_stone_slab'), ab = nb(archBlock), rb = nb(railBlock), lt = nb('lantern');
+
+      // Solid masonry stone abutments + paved roadway + sidewalks + stone parapets
+      emitted.push(...makeFillChunks(ox, oy, lz - 1, ox + 3, deckY, hz + 1, ab));
+      emitted.push(...makeFillChunks(ox + len - 3, oy, lz - 1, ox + len, deckY, hz + 1, ab));
+      emitted.push(...makeFillChunks(ox, deckY - 1, lz, ox + len, deckY - 1, hz, dk));
+      emitted.push(...makeFillChunks(ox, deckY, lz + 1, ox + len, deckY, hz - 1, roadBlk));
+      emitted.push(...makeFillChunks(ox, deckY, lz, ox + len, deckY, lz + 1, walkBlk));
+      emitted.push(...makeFillChunks(ox, deckY, hz - 1, ox + len, deckY, hz, walkBlk));
+      for (let x = ox + 2; x <= ox + len - 2; x += 3) {
+        emitted.push(`setblock ~${x} ~${deckY} ~${mz} ${stripeBlk}`);
+      }
       emitted.push(...makeFillChunks(ox, deckY + 1, lz, ox + len, deckY + 1, lz, rb));
       emitted.push(...makeFillChunks(ox, deckY + 1, hz, ox + len, deckY + 1, hz, rb));
-      const sx = ox + 2, ex = ox + len - 2;
+
+      // Double-ribbed parabolic masonry arch + rhythmic vertical spandrel columns + warm streetlamps
+      const sx = ox + 3, ex = ox + len - 3;
       const half = Math.max(4, (ex - sx) * 0.5);
       const mx = (sx + ex) * 0.5;
       for (let x = sx; x <= ex; x++) {
         const u = (x - mx) / half;
         const ay = Math.max(oy, Math.round(oy + ah * (1 - u * u)));
-        emitted.push(...makeFillChunks(x, ay, lz, x, Math.min(deckY - 1, ay + 1), lz, ab));
-        emitted.push(...makeFillChunks(x, ay, hz, x, Math.min(deckY - 1, ay + 1), hz, ab));
+        emitted.push(...makeFillChunks(x, ay, lz, x, Math.min(deckY - 1, ay + 1), lz + 1, ab));
+        emitted.push(...makeFillChunks(x, ay, hz - 1, x, Math.min(deckY - 1, ay + 1), hz, ab));
+        emitted.push(...makeFillChunks(x, ay, lz + 2, x, ay, hz - 2, dk));
         if (x % 3 === 0 && ay < deckY - 1) {
-          emitted.push(...makeFillChunks(x, ay + 1, lz, x, deckY - 1, lz, ab));
-          emitted.push(...makeFillChunks(x, ay + 1, hz, x, deckY - 1, hz, ab));
+          emitted.push(...makeFillChunks(x, ay + 1, lz, x, deckY - 2, lz, ab));
+          emitted.push(...makeFillChunks(x, ay + 1, hz, x, deckY - 2, hz, ab));
         }
         if (x % 6 === 0) {
-          emitted.push(`setblock ~${x} ~${deckY + 2} ~${lz} ${lt}`);
-          emitted.push(`setblock ~${x} ~${deckY + 2} ~${hz} ${lt}`);
+          emitted.push(...makeFillChunks(x, deckY + 2, lz, x, deckY + 3, lz, rb));
+          emitted.push(...makeFillChunks(x, deckY + 2, hz, x, deckY + 3, hz, rb));
+          emitted.push(`setblock ~${x} ~${deckY + 4} ~${lz} ${lt}`);
+          emitted.push(`setblock ~${x} ~${deckY + 4} ~${hz} ${lt}`);
         }
       }
     },
@@ -2503,11 +2651,11 @@ function extractBuildSubject(prompt) {
     .trim();
 
   // Locate the primary build-verb clause (avoiding false matches like "make sure" / "make it")
-  const buildClause = s.match(/\b(?:build|create|construct|design|replicate|generate|spawn|erect|make(?!\s+(?:sure|it|them|this|that\s+it)))\s+(?:me\s+)?(?:(?:an?\s+)?(?:exact\s+)?(?:replica|model|version|copy)\s+of\s+)?(?:this\s+|that\s+|these\s+|those\s+|a\s+|an\s+|the\s+)?(.+)/i);
+  const buildClause = s.match(/\b(?:build|create|construct|design|replicate|recreate|generate|spawn|erect|make(?!\s+(?:sure|it|them|this|that\s+it)))\s+(?:me\s+)?(?:(?:an?\s+)?(?:exact\s+)?(?:replica|model|version|copy)\s+of\s+)?(?:this\s+|that\s+|these\s+|those\s+|a\s+|an\s+|the\s+)?(.+)/i);
   if (buildClause && buildClause[1]) {
     s = buildClause[1].trim();
   } else {
-    s = s.replace(/^(?:(?:or\s+)?you\s+know\s+what|hey\s+brief|ok(?:ay)?|alright|well|so|and|then|it'?s?\s+better(?:\s+as\s+well)?)[,.;:!\s]*/gi, '');
+    s = s.replace(/^(?:(?:or\s+)?you\s+know\s+what|hey\s+brief|ok(?:ay)?|alright|great|awesome|cool|nice|well|so|and|then|now|it'?s?\s+better(?:\s+as\s+well)?)[,.;:!\s]*/gi, '');
   }
 
   // Stop before trailing purpose/for/photo-meta clauses so we get ONLY the crisp build subject
@@ -2517,7 +2665,7 @@ function extractBuildSubject(prompt) {
   }
 
   s = s
-    .replace(/\b(?:game|model|shape|shaped|photo|photos|picture|pictures|image|images|pic|pics|screenshot|screenshots|attachment|attached|now|please)\b/gi, '')
+    .replace(/\b(?:game|model|shape|shaped|photo|photos|picture|pictures|image|images|pic|pics|screenshot|screenshots|attachment|attached|here\s+is|here|great|recreate|now|please)\b/gi, '')
     .replace(/\bfor\s+me\b/gi, '')
     .replace(/^(?:this|that|these|those|the|an|a|me|it|in|minecraft)(?:\s+|$)/gi, '')
     .replace(/^[\s,.;:!?]*(?:(?:and|then|a|an|the|for\s+me|to|put|this|that|in|minecraft)\s+)+/gi, '')
@@ -2563,6 +2711,7 @@ function summarizeMinecraftBuild(prompt, voxels, commands, research) {
   const subj = extractBuildSubject(prompt) || (research && research.query) || 'Custom Structure';
   const list = Array.isArray(commands) ? commands : [];
   const data = (voxels && Array.isArray(voxels.data)) ? voxels.data : [];
+  const totalBlkCount = (voxels && Number(voxels.totalBlocks)) || data.length;
   const palette = (voxels && Array.isArray(voxels.palette)) ? voxels.palette : [];
   const spanX = data.length ? Math.max(1, (voxels.maxX - voxels.minX + 1)) : 0;
   const spanY = data.length ? Math.max(1, (voxels.maxY - voxels.minY + 1)) : 0;
@@ -2570,7 +2719,7 @@ function summarizeMinecraftBuild(prompt, voxels, commands, research) {
   const topBlocks = palette.slice(0, 5).map((b) => String(b).replace(/^minecraft:/, '').replace(/_/g, ' '));
   const srcCount = (research && Array.isArray(research.sources)) ? research.sources.length : 0;
   const imgCount = (research && Array.isArray(research.images)) ? research.images.length : 0;
-  const parts = [`Built ${subj} (${data.length.toLocaleString()} blocks across ${list.length} commands${spanX ? `, ${spanX}×${spanY}×${spanZ} size` : ''})`];
+  const parts = [`Built ${subj} (${totalBlkCount.toLocaleString()} blocks across ${list.length} commands${spanX ? `, ${spanX}×${spanY}×${spanZ} size` : ''})`];
   if (topBlocks.length) parts[0] += ` using ${topBlocks.join(', ')}`;
   parts[0] += '.';
   if (srcCount || imgCount) parts.push(`Studied ${srcCount} web source(s) and ${imgCount} reference photo(s).`);
@@ -3011,8 +3160,8 @@ function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
     '7. When `skybridgeTower`, `parabolicLatticeTower`, or `taperedSkyscraper` is used, NEVER build a central shaft, solid wall, slab, or box intersecting or sticking out of the tower!',
     '8. ZERO GENERIC HOUSE FALLBACK: NEVER call `gabledHouse(...)` or build a basic wooden box/house unless the user explicitly asked for a house/cabin/cottage! Always match the exact requested subject (bridges -> `suspensionBridge`/`archBridge`, airplanes/ships/vehicles -> curved fuselage/wings/hull via `ellipsoid`/`cylinder`/`voxelSculpt`, monuments/towers -> dedicated helpers or custom geometry, sculptures/organs -> `heartSculpture`/`voxelSculpt`).',
     '9. EDUCATIONAL ANATOMY & SCIENCE MODELS WELCOME: Educational, medical, biological, and anatomy 3D Minecraft models (human heart, brain, lungs, skeleton, organs, cells, DNA for kids learning games) are 100% welcome and safe. Build them faithfully with vivid color-coded concrete/terracotta detail on a museum pedestal — NEVER refuse or substitute a house!',
-    '10. STRICT PHOTO & SUBJECT FIDELITY: When the user attaches photo(s), replicate the EXACT silhouette, bridge/arch geometry, vehicles, facade materials, and colors shown in the photo(s). Do NOT spawn unrequested pools, fountains, or water inside rooms!',
-    '11. NO UNREQUESTED CHESTS & USE FULL BLOCK PALETTE: NEVER spawn `chest`, `trapped_chest`, or `barrel` unless the user asks for storage, a house interior, chest, warehouse, or loot! Make active use of the full 700+ Minecraft block palette — use authentic Redstone blocks (`redstone_wire`, `repeater`, `comparator`, `redstone_torch`, `redstone_lamp`, `piston`, `sticky_piston`, `observer`, `hopper`, `dispenser`, `dropper`, `lever`, `stone_pressure_plate`, `target`, `daylight_detector`, `note_block`, `sculk_sensor`), rich furniture (`lectern`, `enchanting_table`, `anvil`, `brewing_stand`, `cauldron`, `bell`, `jukebox`, `ender_chest`, `shulker_box`, `blast_furnace`, `smoker`, `campfire`, `lantern`, `soul_lantern`, `tinted_glass`, copper stages, waxed/oxidized blocks, deepslate variants) whenever they fit the request!',
+    '10. STRICT PHOTO & SUBJECT FIDELITY: When the user attaches photo(s), replicate the EXACT silhouette, bridge/arch geometry, vehicles, facade materials, and colors shown in the photo(s). ZERO unrequested water, pools, rivers, or fountains unless the user explicitly asks for water!',
+    '11. ZERO UNREQUESTED CHESTS, FURNACES, WORKBENCHES OR WATER + FULL PALETTE: NEVER spawn `chest`, `trapped_chest`, `ender_chest`, `barrel`, `shulker_box`, `furnace`, `blast_furnace`, `smoker`, `crafting_table`, `water`, or `lava` unless explicitly requested by the user (NEVER put chests/furnaces/water in towers, monuments, bridges, or skylines)! Make active use of authentic architectural & Redstone blocks (`redstone_wire`, `repeater`, `comparator`, `redstone_torch`, `redstone_lamp`, `piston`, `sticky_piston`, `observer`, `hopper`, `dispenser`, `dropper`, `lever`, `stone_pressure_plate`, `target`, `daylight_detector`, `note_block`, `sculk_sensor`, `lectern`, `enchanting_table`, `bell`, `jukebox`, `lantern`, `soul_lantern`, `tinted_glass`, `quartz_pillar`, copper stages, waxed/oxidized blocks, deepslate variants) whenever they fit!',
     '12. STRICT COMPONENT SCOPE — BUILD ONLY WHAT WAS ASKED: If the user asks for an elevator, Redstone contraption, piston door, farm, cannon, bridge, fountain, or single mechanism ONLY, build ONLY that exact standalone contraption cleanly on a neat compact base pad — NEVER wrap it inside an unrequested brick building, office block, mansion, or house!'
   ].join('\n');
 }
@@ -3173,7 +3322,7 @@ function getBuilderDepthProfile(chosenModel, effort) {
 
 function auditMinecraftBuild(commands, voxelsInput, opts = {}) {
   const list = Array.isArray(commands) ? commands : [];
-  const vox = voxelsInput || commandsToVoxels(list, 36000);
+  const vox = voxelsInput || commandsToVoxels(list, 140000);
   const data = (vox && Array.isArray(vox.data)) ? vox.data : [];
   const pal = (vox && Array.isArray(vox.palette)) ? vox.palette : [];
   const counts = {};
@@ -3202,6 +3351,8 @@ function auditMinecraftBuild(commands, voxelsInput, opts = {}) {
   const scopeViolation = isStandalone && total > 80 && ((wallBlocks / total) > 0.50 || (spanX > 20 && spanZ > 20 && redstoneTotal < wallBlocks * 0.25));
   const asksMech = /\b(?:observer|sticky\s*piston|piston\s*elevator|flying\s*machine|redstone\s*door|pistons?)\b/i.test(String(opts.prompt || ''));
   const missingRedstone = asksMech && ((counts.observer || 0) + (counts.sticky_piston || 0) + (counts.piston || 0)) === 0;
+  const hasUnrequestedWater = !opts.allowWater && ((counts.water || 0) + (counts.flowing_water || 0) + (counts.lava || 0)) > 0;
+  const hasUnrequestedStorage = !opts.allowChest && ((counts.chest || 0) + (counts.furnace || 0) + (counts.blast_furnace || 0) + (counts.smoker || 0) + (counts.barrel || 0) + (counts.crafting_table || 0)) > 0;
 
   const asciiRows = [];
   if (total) {
@@ -3228,8 +3379,10 @@ function auditMinecraftBuild(commands, voxelsInput, opts = {}) {
     redBreakdown,
     scopeViolation,
     missingRedstone,
+    hasUnrequestedWater,
+    hasUnrequestedStorage,
     asciiElevation: asciiRows.join('\n'),
-    summaryText: `Audit: ${total} voxels (${spanX}x${spanY}x${spanZ}), Top blocks=[${topBlocks.join(', ')}], Redstone/Mech=${redstoneTotal} [${redBreakdown.join(', ') || 'none'}]${scopeViolation ? ', WARNING: SCOPE_VIOLATION (unrequested surrounding building walls detected!)' : ''}${missingRedstone ? ', CRITICAL: MISSING_OBSERVERS_AND_PISTONS (0 observers/pistons placed for Redstone mechanism!)' : ''}`
+    summaryText: `Audit: ${(vox.totalBlocks || total)} blocks / ${total} surface voxels (${spanX}x${spanY}x${spanZ}), Top blocks=[${topBlocks.join(', ')}], Redstone/Mech=${redstoneTotal} [${redBreakdown.join(', ') || 'none'}]${scopeViolation ? ', WARNING: SCOPE_VIOLATION (unrequested surrounding building walls detected!)' : ''}${missingRedstone ? ', CRITICAL: MISSING_OBSERVERS_AND_PISTONS (0 observers/pistons placed for Redstone mechanism!)' : ''}${hasUnrequestedWater ? ', WARNING: UNREQUESTED_WATER' : ''}${hasUnrequestedStorage ? ', WARNING: UNREQUESTED_CHEST_OR_FURNACE' : ''}`
   };
 }
 
@@ -3305,8 +3458,8 @@ async function generateMinecraftCommands({
   const maxOut = depth.maxOut || ((ef === 'high' || ef === 'extra' || ef === 'ultra') ? 24576 : 16384);
   const userAskedElevator = /\b(elevator|lift|bubble\s*column)\b/i.test(trimmedPrompt);
   const userAskedRail = /\b(rail|train|transit|track|metro|station|minecart|subway)\b/i.test(trimmedPrompt);
-  const userAskedWater = /\b(water|pool|fountain|river|lake|ocean|canal|pond|moat|waterfall|aquarium|dam|swimming|elevator|lift|bubble\s*column)\b/i.test(trimmedPrompt);
-  const userAskedChest = /\b(chest|storage|vault|warehouse|loot|house|home|cabin|mansion|bedroom|kitchen|castle|interior|furnish|room)\b/i.test(trimmedPrompt);
+  const userAskedWater = /\b(water|pool|fountain|river|lake|ocean|canal|pond|moat|waterfall|aquarium|dam|swimming|bubble\s*column)\b/i.test(trimmedPrompt);
+  const userAskedChest = /\b(chest|storage|vault|warehouse|loot|furnace|smelter|kitchen|bedroom|house|home|cabin|mansion|cottage)\b/i.test(trimmedPrompt);
   const userAskedBuilding = /\b(building|tower|skyscraper|house|home|mansion|castle|hotel|apartment|mall|museum|stadium|city|palace|office|interior|facade|warehouse)\b/i.test(trimmedPrompt);
   const isStandaloneContraption = !userAskedBuilding && /\b(elevator|lift|redstone|piston|door|farm|sorter|smelter|cannon|machine|trap|clock|bridge|fountain)\b/i.test(trimmedPrompt);
   const scopeDirective = isStandaloneContraption
@@ -3403,7 +3556,10 @@ async function generateMinecraftCommands({
       compiled = compileBlueprintOrCommands(rawText, edition, mcVersion, bpOpts);
     }
     const verInf = parseMcVersion(mcVersion);
-    const certCmds = compiled.valid.map((c) => sanitizeCommandForEdition(c, edition, verInf));
+    const certCmds = sanitizeGeneratedBuildCommands(
+      compiled.valid.map((c) => sanitizeCommandForEdition(c, edition, verInf)),
+      bpOpts
+    );
     return { model: chosenModel, rawText, commands: certCmds, rejected: compiled.rejected, usage: usageTotals, usageWeight: depth.usageWeight, patienceLabel: depth.patienceLabel, passes: usageTotals.passes };
   }
 
@@ -3497,10 +3653,13 @@ async function generateMinecraftCommands({
     if (!Number.isFinite(minX)) return { minX: -12, maxX: 24, minY: 0, maxY: 24, minZ: -12, maxZ: 12 };
     return { minX, maxX, minY, maxY, minZ, maxZ };
   };
-  const filterSafeAdditiveCommands = (cmds, bounds, isProtectedStructure, allowWaterFlag) => {
+  const filterSafeAdditiveCommands = (cmds, bounds, isProtectedStructure, allowWaterFlag, allowChestFlag) => {
     const num = (t) => Math.round(Number(String(t || '0').replace(/^~/, '')) || 0);
     return (Array.isArray(cmds) ? cmds : []).filter((c) => {
-      const mF = String(c).match(/^fill\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(.+)$/i);
+      const str = String(c || '');
+      if (!allowWaterFlag && LIQUID_BLOCK_RE.test(str)) return false;
+      if (!allowChestFlag && UNREQUESTED_STORAGE_RE.test(str)) return false;
+      const mF = str.match(/^fill\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(.+)$/i);
       if (mF) {
         const lx = Math.min(num(mF[1]), num(mF[4])), hx = Math.max(num(mF[1]), num(mF[4]));
         const hy = Math.max(num(mF[2]), num(mF[5]));
@@ -3508,20 +3667,24 @@ async function generateMinecraftCommands({
         const ly = Math.min(num(mF[2]), num(mF[5]));
         const blk = String(mF[7] || '').toLowerCase();
         const isAirBlk = /\b(?:air|cave_air|void_air)\b/.test(blk);
-        const vol = (hx - lx + 1) * (hy - ly + 1) * (hz - lz + 1);
+        const wSpan = hx - lx + 1;
         const hSpan = hy - ly + 1;
+        const dSpan = hz - lz + 1;
+        const vol = wSpan * hSpan * dSpan;
         if (isAirBlk && vol > 12) return false;
         if (hy > bounds.maxY + 4) return false;
-        if (!allowWaterFlag && /\b(?:water|flowing_water|lava)\b/.test(blk)) return false;
         const overlaps = hx >= bounds.minX - 3 && lx <= bounds.maxX + 3 && hz >= bounds.minZ - 3 && lz <= bounds.maxZ + 3;
-        if (isProtectedStructure && hy > 4 && vol >= 20 && overlaps) return false;
-        if (vol >= 64 || (hSpan >= 7 && vol >= 28)) return false;
+        // Block floating disc plates, giant upper slabs & red/clashing ribs added onto protected towers/landmarks
+        if (isProtectedStructure && hy > 4 && overlaps) {
+          if (wSpan >= 6 && dSpan >= 6) return false;
+          if (vol >= 16 || /red_concrete|red_wool|crimson|netherrack|redstone_block/i.test(blk)) return false;
+        }
+        if (vol >= 48 || (hSpan >= 6 && vol >= 24)) return false;
         return true;
       }
-      const mS = String(c).match(/^setblock\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(.+)$/i);
+      const mS = str.match(/^setblock\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(.+)$/i);
       if (mS) {
         if (num(mS[2]) > bounds.maxY + 4) return false;
-        if (!allowWaterFlag && /\b(?:water|flowing_water|lava)\b/i.test(String(mS[4] || ''))) return false;
       }
       return true;
     });
@@ -3534,13 +3697,13 @@ async function generateMinecraftCommands({
   if (totalPasses >= 4 && !(signal && signal.aborted)) {
     curStage += 1;
     emit({ phase: 'rendering', sent: stepPct(), total: 100, failed: 0, message: `Stage ${curStage}/${totalPasses}: Auditing 3D voxels, Redstone observers/pistons & component scope…` });
-    const audit1 = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption });
+    const audit1 = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption, allowWater: userAskedWater, allowChest: userAskedChest });
     const qaPrompt = `PROGRAMMATIC 3D AUDIT REPORT:\n${audit1.summaryText}\n\nASCII FRONT ELEVATION (.=air R=redstone G=glass W=water #=solid):\n${audit1.asciiElevation}\n\nORIGINAL REQUEST: ${trimmedPrompt}${scopeDirective}\nBOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=${shellBounds.minY}..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\n` +
       (audit1.scopeViolation
         ? 'CRITICAL DEFECT: A giant unrequested brick/wood building was detected around a standalone contraption! Start with REBUILD_FULL cleanly on line 1, then output ONE clean ```briefmc blueprint building ONLY the standalone requested contraption (NO building walls/roof)!'
         : (audit1.missingRedstone
           ? 'CRITICAL DEFECT: Zero observers or pistons were placed! Start with REBUILD_FULL cleanly on line 1, then output ONE clean ```briefmc blueprint using `flyingMachineElevator(...)` and/or `placeObserver(...)`, `placePiston(...)`, `placeRepeater(...)` with exact facing directions!'
-          : 'Review the audit & elevation above. If main structure is missing key mechanism/facade parts or is wrong, start with REBUILD_FULL and output a clean fixed ```briefmc blueprint. Otherwise output ONLY ONE small additive ```briefmc blueprint (DO NOT clear(), NO extra buildings/chests) adding missing Redstone observers, sticky pistons, repeaters, call buttons, or alignment fixes!'));
+          : 'Review the audit & elevation above. If main structure is missing key mechanism/facade parts or is wrong, start with REBUILD_FULL and output a clean fixed ```briefmc blueprint. Otherwise output ONLY ONE small additive ```briefmc blueprint (DO NOT clear(), NO extra discs/walls/chests/furnaces/water) adding missing subtle plaza landscaping (y <= 3) or precision details!'));
     const qaRaw = await invokeModel(sysPrompt, qaPrompt, combinedImages, 0.2, maxOut, tCfg);
     const wantsRebuild = /^\s*REBUILD_FULL\b/im.test(qaRaw);
     const qaCompiled = compileBlueprintOrCommands(qaRaw, edition, mcVersion, wantsRebuild ? bpOpts : Object.assign({}, bpOpts, { isAdditivePass: true }));
@@ -3549,7 +3712,7 @@ async function generateMinecraftCommands({
         allCommands = qaCompiled.valid.slice();
         shellBounds = getCommandBounds(allCommands);
       } else {
-        allCommands.push(...filterSafeAdditiveCommands(qaCompiled.valid, shellBounds, isProtectedStructure, userAskedWater));
+        allCommands.push(...filterSafeAdditiveCommands(qaCompiled.valid, shellBounds, isProtectedStructure, userAskedWater, userAskedChest));
       }
       allRejected.push(...qaCompiled.rejected);
     }
@@ -3562,8 +3725,8 @@ async function generateMinecraftCommands({
   for (let sIdx = 0; sIdx < remainingAddStages; sIdx++) {
     if (signal && signal.aborted) break;
     curStage += 1;
-    const isWiring = sIdx === 0;
-    const liveAudit = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption });
+    const isWiring = sIdx === 0 && (userAskedElevator || userAskedRail || isStandaloneContraption);
+    const liveAudit = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption, allowWater: userAskedWater, allowChest: userAskedChest });
     emit({
       phase: 'generating',
       sent: stepPct(),
@@ -3571,16 +3734,16 @@ async function generateMinecraftCommands({
       failed: 0,
       message: isWiring
         ? `Stage ${curStage}/${totalPasses}: Engineering Redstone observers, sticky pistons & call circuits…`
-        : `Stage ${curStage}/${totalPasses}: Polishing proportions, detail trims & connectivity (${sIdx + 1}/${remainingAddStages})…`
+        : `Stage ${curStage}/${totalPasses}: Polishing proportions, plaza lighting & trim details (${sIdx + 1}/${remainingAddStages})…`
     });
     const refinePrompt = `ORIGINAL REQUEST: ${trimmedPrompt}${scopeDirective}\nCURRENT AUDIT: ${liveAudit.summaryText}\nCURRENT BOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=${shellBounds.minY}..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\n` +
       (isWiring
-        ? 'Output ONE focused ```briefmc blueprint (DO NOT clear(), NO walls/boxes/chests) adding/verifying precision Redstone observers (`placeObserver`), sticky pistons (`placePiston`), repeaters (`placeRepeater`), call buttons, status lamps, and signal lines.'
-        : 'Output ONE detailed additive ```briefmc blueprint (DO NOT clear(), NO unrequested walls/chests/water) adding architectural silhouette accuracy, trims, indicator lamps, or smooth lighting.');
+        ? 'Output ONE focused ```briefmc blueprint (DO NOT clear(), NO walls/boxes/chests/furnaces/water) adding/verifying precision Redstone observers (`placeObserver`), sticky pistons (`placePiston`), repeaters (`placeRepeater`), call buttons, status lamps, and signal lines.'
+        : 'Output ONE subtle additive ```briefmc blueprint (DO NOT clear(), NEVER add floating discs/platforms above y=3, ZERO chests/furnaces/water) adding ground-level plaza lamps, greenery, or delicate architectural accent lights ONLY.');
     const addRaw = await invokeModel(sysPrompt, refinePrompt, combinedImages, 0.2, maxOut, tCfg);
     const addCompiled = compileBlueprintOrCommands(addRaw, edition, mcVersion, Object.assign({}, bpOpts, { isAdditivePass: true }));
     if (addCompiled.valid.length) {
-      allCommands.push(...filterSafeAdditiveCommands(addCompiled.valid, shellBounds, isProtectedStructure, userAskedWater));
+      allCommands.push(...filterSafeAdditiveCommands(addCompiled.valid, shellBounds, isProtectedStructure, userAskedWater, userAskedChest));
       allRejected.push(...addCompiled.rejected);
     }
     rawChunks.push(addRaw);
@@ -3590,10 +3753,10 @@ async function generateMinecraftCommands({
   if (totalPasses >= 8 && !(signal && signal.aborted)) {
     curStage += 1;
     emit({ phase: 'rendering', sent: 94, total: 100, failed: 0, message: `Stage ${curStage}/${totalPasses}: Final Chief Engineer voxel QA verification…` });
-    const audit2 = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption });
+    const audit2 = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption, allowWater: userAskedWater, allowChest: userAskedChest });
     const qa2Raw = await invokeModel(
       sysPrompt,
-      `FINAL QA AUDIT:\n${audit2.summaryText}\n\nASCII ELEVATION:\n${audit2.asciiElevation}\n\nRequest: ${trimmedPrompt}${scopeDirective}\nOutput ONE clean \`\`\`briefmc blueprint (DO NOT clear(), NO chests, NO unrequested water/walls) fixing any missing observer/piston orientation, gap, indicator light, or signage polish.`,
+      `FINAL QA AUDIT:\n${audit2.summaryText}\n\nASCII ELEVATION:\n${audit2.asciiElevation}\n\nRequest: ${trimmedPrompt}${scopeDirective}\nOutput ONE clean \`\`\`briefmc blueprint (DO NOT clear(), ZERO chests/furnaces/water, ZERO floating discs above y=3) fixing any minor accent light or signage polish.`,
       combinedImages,
       0.16,
       maxOut,
@@ -3601,13 +3764,16 @@ async function generateMinecraftCommands({
     );
     const qa2Comp = compileBlueprintOrCommands(qa2Raw, edition, mcVersion, Object.assign({}, bpOpts, { isAdditivePass: true }));
     if (qa2Comp.valid.length) {
-      allCommands.push(...filterSafeAdditiveCommands(qa2Comp.valid, shellBounds, isProtectedStructure, userAskedWater));
+      allCommands.push(...filterSafeAdditiveCommands(qa2Comp.valid, shellBounds, isProtectedStructure, userAskedWater, userAskedChest));
       allRejected.push(...qa2Comp.rejected);
     }
     rawChunks.push(qa2Raw);
   }
 
-  const certifiedCommands = allCommands.slice(0, MAX_COMMANDS).map((c) => sanitizeCommandForEdition(c, edition, verInf));
+  const certifiedCommands = sanitizeGeneratedBuildCommands(
+    allCommands.slice(0, MAX_COMMANDS).map((c) => sanitizeCommandForEdition(c, edition, verInf)),
+    bpOpts
+  );
   return {
     model: chosenModel,
     rawText: rawChunks.join('\n\n'),
@@ -5428,13 +5594,13 @@ class MinecraftController {
           failedCount++;
           failures.push({ command: cmd, statusCode: res.statusCode, statusMessage: res.statusMessage });
         }
-        if (completed % 12 === 0 || completed === total) {
+        if (completed === 1 || completed % 8 === 0 || completed === total) {
           this.emitProgress({
             phase: 'building',
             sent: completed,
             total,
             failed: failedCount,
-            message: `Built ${completed} / ${total} blocks/commands (${failedCount} failed)`
+            message: `Exported ${completed.toLocaleString()} / ${total.toLocaleString()} blocks into Minecraft (${failedCount} failed)`
           });
         }
       }).finally(() => {
@@ -5517,6 +5683,7 @@ module.exports = {
   createWsDecoderState,
   validateCommands,
   sanitizeJavaBlockSpec,
+  sanitizeGeneratedBuildCommands,
   auditMinecraftBuild,
   anchorCommandsToOrigin,
   commandsToVoxels,

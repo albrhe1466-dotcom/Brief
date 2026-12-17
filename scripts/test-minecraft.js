@@ -18,6 +18,7 @@ const {
   parseMcVersion,
   pickPrimaryRunningJava,
   sanitizeJavaBlockSpec,
+  sanitizeGeneratedBuildCommands,
   auditMinecraftBuild,
   buildPackMcmeta,
   inferLauncherId,
@@ -424,5 +425,16 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
     }
   })().catch((e) => { console.error(e); process.exit(1); });
 
-  console.log('Minecraft Builder tests passed: v2.4.9 zero gamerule crash, universal launcher detect, Redstone states, 10-stage Ultra & crisp chat verified.');
+  // 10. v2.5.0 regressions: full-height surface-culled voxels, zero unrequested water/chest/furnace, clean landmarks/bridges, live export bar & 3D AO shaders
+  const giantCmds = [];
+  for (let y = 0; y <= 120; y++) giantCmds.push(`fill ~0 ~${y} ~0 ~20 ~${y} ~20 minecraft:quartz_block`);
+  const giantVox = commandsToVoxels(giantCmds);
+  assert(giantVox.maxY >= 120 && giantVox.totalBlocks > 50000 && giantVox.data.length < giantVox.totalBlocks, 'Surface culling must preserve full Y=120 height while culling interior solids');
+  const pass1Clean = compileBlueprintOrCommands('box(0,0,0, 4,1,4, "water"); set(2,2,2, "chest"); set(3,2,2, "furnace"); set(4,2,2, "crafting_table"); taperedSkyscraper(16, 0, 16, 12, 60); skybridgeTower(40, 0, 16, 12, 6, 56); suspensionBridge(0, 0, 40, 32, 7, 16); archBridge(40, 0, 40, 28, 7, 10);', 'java', '26.4', { isAdditivePass: false, allowWater: false, allowChest: false });
+  assert(!pass1Clean.valid.some((c) => /\b(?:water|chest|furnace|blast_furnace|smoker|crafting_table|barrel)\b/i.test(c)), 'Pass 1 & landmarks/bridges must emit ZERO unrequested water, chests, furnaces, or crafting tables');
+  const postSan = sanitizeGeneratedBuildCommands(['setblock ~1 ~1 ~1 minecraft:water', 'setblock ~2 ~1 ~2 minecraft:furnace', 'setblock ~3 ~1 ~3 minecraft:chest', 'setblock ~4 ~1 ~4 minecraft:quartz_block'], { allowWater: false, allowChest: false });
+  assert.strictEqual(postSan.length, 1 && postSan[0].includes('quartz_block') ? 1 : -1, 'sanitizeGeneratedBuildCommands must strip unrequested water, chest, and furnace commands');
+  assert(wsJs.includes('state.exporting') && wsJs.includes("p.phase === 'building'") && wsJs.includes('computeVertexAo') && wsJs.includes('uCamPos') && wsJs.includes('140000'), 'mc-workspace-3d.js missing live export bar, smooth voxel AO, 3-point rim shaders or 140k limit');
+
+  console.log('Minecraft Builder tests passed: v2.5.0 full-height 140k 3D AO shaders, clean landmarks/bridges, zero unrequested water/chests/furnaces & live export bar verified.');
 })();
