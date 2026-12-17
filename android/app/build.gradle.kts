@@ -26,8 +26,8 @@ android {
         applicationId = "com.brief.desktop"
         minSdk = 26
         targetSdk = 34
-        versionCode = 279
-        versionName = "2.4.8"
+        versionCode = 280
+        versionName = "2.4.9"
         resValue("string", "brief_google_oauth_client_id", googleOAuthClientId)
         resValue("string", "brief_google_oauth_client_secret", googleOAuthClientSecret)
     }

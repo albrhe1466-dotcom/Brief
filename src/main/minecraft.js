@@ -87,13 +87,18 @@ function parseMcVersion(verStr) {
   if (/^(?:alpha|beta|inf-|rd-|c0\.)/i.test(raw)) {
     return { raw, major: 0, minor: 0, patch: 0, family: 'legacy' };
   }
+  const snapM = raw.match(/^(\d{2})w\d{2}[a-z]?$/i);
+  if (snapM) {
+    const sy = parseInt(snapM[1], 10);
+    return { raw, major: sy, minor: 0, patch: 0, family: sy >= 25 ? '26plus' : '1.21plus' };
+  }
   const m = raw.match(/(\d+)\.(\d+)(?:\.(\d+))?/);
   if (!m) return { raw, major: 1, minor: 21, patch: 0, family: '1.21plus' };
   const major = parseInt(m[1], 10);
   const minor = parseInt(m[2], 10);
   const patch = m[3] ? parseInt(m[3], 10) : 0;
-  // Year-based drops like 25.x / 26.1 / 26.4 use modern 1.21+ datapack (`function/`) & front_text sign format!
-  if (major >= 25) return { raw, major, minor, patch, family: '26plus' };
+  // Year-based drops (25.x, 26.x, 27.x...) & 1.22+ use modern datapack (`function/`) & front_text sign format!
+  if (major >= 25 || (major === 1 && minor >= 22)) return { raw, major, minor, patch, family: '26plus' };
   if (major === 1 && minor >= 21) return { raw, major, minor, patch, family: '1.21plus' };
   if (major === 1 && minor === 20) return { raw, major, minor, patch, family: '1.20' };
   if (major === 1 && minor >= 17) return { raw, major, minor, patch, family: '1.17_1.19' };
@@ -178,8 +183,80 @@ function parseLevelDat(levelDatPath) {
   }
 }
 
+function pickPrimaryRunningJava(procs) {
+  if (!procs) return null;
+  if (Array.isArray(procs)) {
+    return procs.find((p) => p && p.gameDir) || procs[0] || null;
+  }
+  return procs.gameDir ? procs : null;
+}
+
+function extractCleanMcVersion(rawVerStr) {
+  const s = String(rawVerStr || '').trim();
+  if (!s) return '';
+  const mDrop = s.match(/(?:^|[-_/ ])((?:2[5-9]|3\d)\.\d+(?:\.\d+)?)/);
+  if (mDrop) return mDrop[1];
+  const mOne = s.match(/(?:^|[-_/ ])(1\.\d{1,2}(?:\.\d{1,2})?)/);
+  if (mOne) return mOne[1];
+  const mSnap = s.match(/\b(\d{2}w\d{2}[a-z]?)\b/i);
+  if (mSnap) return mSnap[1];
+  return '';
+}
+
+function defaultJavaGameDir() {
+  const home = os.homedir();
+  if (process.platform === 'win32') {
+    const appData = process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
+    return path.join(appData, '.minecraft');
+  }
+  if (process.platform === 'darwin') {
+    return path.join(home, 'Library', 'Application Support', 'minecraft');
+  }
+  return path.join(home, '.minecraft');
+}
+
 function detectRunningJavaMinecraft() {
   return new Promise((resolve) => {
+    const parseJavaProcessCmd = (pid, cmdStr) => {
+      const cmd = String(cmdStr || '');
+      if (!/minecraft|mojang|lwjgl|net\.minecraft|net\.fabricmc|cpw\.mods|lunar|feather|badlion|fabric|forge|neoforge|quilt|optifine/i.test(cmd)) {
+        return null;
+      }
+      const gd = cmd.match(/--gameDir\s+(?:"([^"]+)"|([^\s]+))/i);
+      const verM = cmd.match(/--version\s+(?:"([^"]+)"|([^\s]+))/i);
+      const libM = cmd.match(/-Djava\.library\.path=(?:"([^"]+)"|([^\s;]+))/i);
+      const cpM = cmd.match(/(?:^|\s)(?:"([^"]*[\\/]\.minecraft[^"]*)"|([^\s]*[\\/]\.minecraft[^\s]*))/i);
+      let dir = gd ? (gd[1] || gd[2] || '').trim() : '';
+      if ((!dir || !fs.existsSync(dir)) && libM) {
+        const lp = (libM[1] || libM[2] || '').trim();
+        const vIdx = lp.toLowerCase().lastIndexOf(`${path.sep}versions${path.sep}`);
+        if (vIdx > 0) dir = lp.slice(0, vIdx);
+      }
+      if ((!dir || !fs.existsSync(dir)) && cpM) {
+        const cpPath = (cpM[1] || cpM[2] || '').trim();
+        const mIdx = cpPath.toLowerCase().indexOf('.minecraft');
+        if (mIdx >= 0) dir = cpPath.slice(0, mIdx + '.minecraft'.length);
+      }
+      if (!dir || !fs.existsSync(dir)) {
+        const defDir = defaultJavaGameDir();
+        if (fs.existsSync(defDir)) dir = defDir;
+      }
+      if (!dir || !fs.existsSync(dir)) return null;
+      const rawVer = verM ? (verM[1] || verM[2] || '').trim() : '';
+      let cleanVer = extractCleanMcVersion(rawVer);
+      if (!cleanVer) {
+        try {
+          const logP = path.join(dir, 'logs', 'latest.log');
+          if (fs.existsSync(logP)) {
+            const head = fs.readFileSync(logP, 'utf8').slice(0, 6000);
+            const lm = head.match(/Starting integrated minecraft server version\s+([^\s\r\n]+)|Minecraft\s+((?:2[5-9]|3\d|1)\.\d+(?:\.\d+)?)/i);
+            if (lm) cleanVer = extractCleanMcVersion(lm[1] || lm[2] || '') || (lm[1] || lm[2] || '').trim();
+          }
+        } catch (_) {}
+      }
+      return { pid, gameDir: dir, version: cleanVer || rawVer };
+    };
+
     if (process.platform === 'win32') {
       execFile(
         'powershell.exe',
@@ -193,14 +270,8 @@ function detectRunningJavaMinecraft() {
             if (!Array.isArray(parsed)) parsed = parsed ? [parsed] : [];
             const found = [];
             for (const p of parsed) {
-              const cmd = String((p && p.CommandLine) || '');
-              if (!/minecraft|mojang|lunar|feather|badlion|fabric|forge|neoforge|quilt/i.test(cmd)) continue;
-              const gd = cmd.match(/--gameDir\s+(?:"([^"]+)"|([^\s]+))/i);
-              const ver = cmd.match(/--version\s+(?:"([^"]+)"|([^\s]+))/i);
-              const dir = gd ? (gd[1] || gd[2] || '').trim() : '';
-              if (dir && fs.existsSync(dir)) {
-                found.push({ pid: p.ProcessId, gameDir: dir, version: ver ? (ver[1] || ver[2] || '') : '' });
-              }
+              const info = parseJavaProcessCmd(p && p.ProcessId, p && p.CommandLine);
+              if (info) found.push(info);
             }
             resolve(found);
           } catch (_) { resolve([]); }
@@ -214,16 +285,106 @@ function detectRunningJavaMinecraft() {
         if (!/^\d+$/.test(pid)) continue;
         try {
           const cmd = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').replace(/\0/g, ' ');
-          if (!/minecraft|mojang|lunar|fabric|forge/i.test(cmd)) continue;
-          const gd = cmd.match(/--gameDir\s+(?:"([^"]+)"|([^\s]+))/i);
-          const ver = cmd.match(/--version\s+(?:"([^"]+)"|([^\s]+))/i);
-          const dir = gd ? (gd[1] || gd[2] || '').trim() : '';
-          if (dir && fs.existsSync(dir)) out.push({ pid: Number(pid), gameDir: dir, version: ver ? (ver[1] || ver[2] || '') : '' });
+          const info = parseJavaProcessCmd(Number(pid), cmd);
+          if (info) out.push(info);
         } catch (_) {}
       }
     } catch (_) {}
     resolve(out);
   });
+}
+
+let cachedMojangLatest = { latestRelease: '26.4', fetchedAt: 0 };
+async function fetchLatestMinecraftManifest() {
+  if (cachedMojangLatest.fetchedAt && (Date.now() - cachedMojangLatest.fetchedAt) < 6 * 3600 * 1000) {
+    return cachedMojangLatest.latestRelease;
+  }
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), 4000);
+  try {
+    const resp = await fetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json', { signal: ac.signal });
+    if (resp.ok) {
+      const data = await resp.json();
+      const rel = String(data && data.latest && data.latest.release || '').trim();
+      if (rel) {
+        cachedMojangLatest = { latestRelease: rel, fetchedAt: Date.now() };
+        return rel;
+      }
+    }
+  } catch (_) {
+  } finally {
+    clearTimeout(t);
+  }
+  return cachedMojangLatest.latestRelease || '26.4';
+}
+
+function compareSemverTuple(a, b) {
+  const pa = parseMcVersion(a);
+  const pb = parseMcVersion(b);
+  if (pa.major !== pb.major) return pa.major - pb.major;
+  if (pa.minor !== pb.minor) return pa.minor - pb.minor;
+  return pa.patch - pb.patch;
+}
+
+async function detectInstalledMinecraftVersion(edition = 'java', extraDirs = []) {
+  const ed = String(edition || 'java').toLowerCase();
+  const latestRelease = await fetchLatestMinecraftManifest().catch(() => '26.4');
+  let detectedVersion = '';
+
+  if (ed === 'java') {
+    const live = pickPrimaryRunningJava(await detectRunningJavaMinecraft().catch(() => []));
+    if (live && live.version) {
+      detectedVersion = extractCleanMcVersion(live.version) || live.version;
+    }
+    if (!detectedVersion) {
+      const worlds = await findJavaWorlds(extraDirs).catch(() => []);
+      const openW = worlds.find((w) => w.isOpen && w.mcVersion) || worlds.find((w) => w.mcVersion);
+      if (openW && openW.mcVersion) detectedVersion = openW.mcVersion;
+    }
+    if (!detectedVersion) {
+      try {
+        const verDir = path.join(defaultJavaGameDir(), 'versions');
+        if (fs.existsSync(verDir)) {
+          const dirs = fs.readdirSync(verDir, { withFileTypes: true })
+            .filter((d) => d.isDirectory())
+            .map((d) => extractCleanMcVersion(d.name))
+            .filter(Boolean)
+            .sort((a, b) => compareSemverTuple(b, a));
+          if (dirs.length) detectedVersion = dirs[0];
+        }
+      } catch (_) {}
+    }
+  } else if (ed === 'bedrock' && process.platform === 'win32') {
+    detectedVersion = await new Promise((resolve) => {
+      execFile(
+        'powershell.exe',
+        ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
+          "(Get-AppxPackage -Name 'Microsoft.MinecraftUWP','Microsoft.MinecraftWindowsBeta' -ErrorAction SilentlyContinue | Select-Object -First 1).Version"],
+        { windowsHide: true, timeout: 2600 },
+        (err, stdout) => {
+          if (err || !stdout) return resolve('');
+          const raw = String(stdout || '').trim();
+          const m = raw.match(/^(\d+)\.(\d+)\.(\d+)/);
+          if (!m) return resolve(raw);
+          const maj = parseInt(m[1], 10);
+          const min = parseInt(m[2], 10);
+          const bld = parseInt(m[3], 10);
+          if (maj === 1 && min >= 10) {
+            const patch = bld >= 100 ? Math.floor(bld / 100) : bld;
+            return resolve(`${maj}.${min}.${patch}`);
+          }
+          resolve(`${maj}.${min}`);
+        }
+      );
+    });
+  }
+
+  return {
+    edition: ed,
+    detectedVersion: detectedVersion || latestRelease,
+    latestRelease,
+    displayVersion: detectedVersion || latestRelease
+  };
 }
 
 function inferLauncherName(mcRoot) {
@@ -681,14 +842,62 @@ function sanitizeJavaBlockSpec(blockSpec, verInfo) {
   }
 
   if (statePart && /^\[[^\]]+\]$/.test(statePart)) {
-    const isStateful = /(?:_stairs|_slab|_door|_trapdoor|_button|_pressure_plate|_fence|_gate|_wall|_pane|_log|_stem|pillar|piston|observer|repeater|comparator|hopper|dispenser|dropper|lever|rail|redstone|lantern|campfire|bell|lectern|barrel|chest|furnace|smoker|anvil|torch|banner|bed|candle|bulb|grate|chain|sculk_sensor|daylight_detector|water|lava)$/.test(id);
+    const isStateful = /(?:_stairs|_slab|_door|_trapdoor|_button|_pressure_plate|_fence|_gate|_wall|_pane|_log|_stem|pillar|piston|observer|repeater|comparator|hopper|dispenser|dropper|lever|_rail|^rail$|redstone_wire|redstone_lamp|redstone_torch|redstone_wall_torch|note_block|crafter|target|tripwire_hook|tripwire|lightning_rod|_sign|_banner|lantern|campfire|bell|lectern|barrel|chest|furnace|smoker|_torch|bed|candle|bulb|grate|chain|sculk_sensor|daylight_detector|water|lava)$/.test(id);
     if (isStateful) {
-      statePart = statePart
-        .replace(/"/g, '')
-        .replace(/\bpowered\s*=\s*on\b/gi, 'powered=true')
-        .replace(/\bpowered\s*=\s*off\b/gi, 'powered=false')
-        .replace(/\s+/g, '');
-      if (!/^\[[a-z0-9_=,-]+\]$/i.test(statePart)) statePart = '';
+      const inner = statePart.slice(1, -1);
+      const kvMap = {};
+      for (const pair of inner.split(',')) {
+        const eq = pair.indexOf('=');
+        if (eq < 1) continue;
+        let k = pair.slice(0, eq).trim().toLowerCase();
+        let v = pair.slice(eq + 1).replace(/"/g, '').trim().toLowerCase();
+        if (k === 'direction' || k === 'dir') k = 'facing';
+        if (v === 'top') v = 'up';
+        else if (v === 'bottom') v = 'down';
+        else if (v === 'on') v = 'true';
+        else if (v === 'off') v = 'false';
+        if (/^[a-z0-9_]+$/.test(k) && /^[a-z0-9_]+$/.test(v)) kvMap[k] = v;
+      }
+      const horizDirs = new Set(['north', 'south', 'east', 'west']);
+      const allDirs = new Set(['north', 'south', 'east', 'west', 'up', 'down']);
+      if (id === 'observer') {
+        kvMap.facing = allDirs.has(kvMap.facing) ? kvMap.facing : 'up';
+        for (const k of Object.keys(kvMap)) { if (k !== 'facing' && k !== 'powered') delete kvMap[k]; }
+      } else if (id === 'piston' || id === 'sticky_piston') {
+        kvMap.facing = allDirs.has(kvMap.facing) ? kvMap.facing : 'up';
+        delete kvMap.extended;
+        for (const k of Object.keys(kvMap)) { if (k !== 'facing') delete kvMap[k]; }
+      } else if (id === 'repeater') {
+        kvMap.facing = horizDirs.has(kvMap.facing) ? kvMap.facing : 'north';
+        if ('delay' in kvMap) {
+          const d = parseInt(kvMap.delay, 10) || 1;
+          kvMap.delay = String(Math.max(1, Math.min(4, d)));
+        }
+        if ('locked' in kvMap && kvMap.locked !== 'true' && kvMap.locked !== 'false') delete kvMap.locked;
+        for (const k of Object.keys(kvMap)) { if (!['facing', 'delay', 'locked', 'powered'].includes(k)) delete kvMap[k]; }
+      } else if (id === 'comparator') {
+        kvMap.facing = horizDirs.has(kvMap.facing) ? kvMap.facing : 'north';
+        if ('mode' in kvMap && kvMap.mode !== 'compare' && kvMap.mode !== 'subtract') kvMap.mode = 'compare';
+        for (const k of Object.keys(kvMap)) { if (!['facing', 'mode', 'powered'].includes(k)) delete kvMap[k]; }
+      } else if (id === 'hopper') {
+        if (kvMap.facing === 'up' || !['down', 'north', 'south', 'east', 'west'].includes(kvMap.facing)) kvMap.facing = 'down';
+        for (const k of Object.keys(kvMap)) { if (k !== 'facing' && k !== 'enabled') delete kvMap[k]; }
+      } else if (id === 'dispenser' || id === 'dropper' || id === 'crafter') {
+        kvMap.facing = allDirs.has(kvMap.facing) ? kvMap.facing : 'north';
+        for (const k of Object.keys(kvMap)) { if (k !== 'facing' && k !== 'triggered' && k !== 'orientation') delete kvMap[k]; }
+      } else if (id.endsWith('_button') || id === 'lever') {
+        if ('face' in kvMap && !['floor', 'wall', 'ceiling'].includes(kvMap.face)) kvMap.face = 'wall';
+        if ('facing' in kvMap && !horizDirs.has(kvMap.facing)) kvMap.facing = 'north';
+      } else if (id === 'redstone_wall_torch' || id === 'wall_torch') {
+        kvMap.facing = horizDirs.has(kvMap.facing) ? kvMap.facing : 'north';
+      } else if (id === 'note_block') {
+        if ('note' in kvMap) {
+          const n = parseInt(kvMap.note, 10) || 0;
+          kvMap.note = String(Math.max(0, Math.min(24, n)));
+        }
+      }
+      const pairsOut = Object.entries(kvMap).map(([k, v]) => `${k}=${v}`);
+      statePart = pairsOut.length ? `[${pairsOut.join(',')}]` : '';
     } else {
       statePart = '';
     }
@@ -760,12 +969,46 @@ function normalizeBlockForVersion(blockSpec, edition, verInfo) {
   const fam = (verInfo && verInfo.family) || '1.21plus';
   if (ed !== 'java') {
     let stripped = b.replace(/^minecraft:/i, '').trim();
-    // Strip Java unquoted blockstates like [facing=north,half=bottom], keep Bedrock ["rail_direction"=1]
+    // Translate directional Java Redstone blockstates into valid Bedrock / Pocket blockstates before stripping
     if (!/\["[^"]+"\s*=/.test(stripped)) {
+      const mState = stripped.match(/^(?:minecraft:)?([a-z0-9_]+)\[([^\]]+)\]$/i);
+      if (mState) {
+        const baseName = JAVA_BLOCK_ALIASES[mState[1].toLowerCase()] || mState[1].toLowerCase();
+        const stPairs = {};
+        for (const p of mState[2].split(',')) {
+          const eq = p.indexOf('=');
+          if (eq > 0) stPairs[p.slice(0, eq).trim().toLowerCase()] = p.slice(eq + 1).replace(/"/g, '').trim().toLowerCase();
+        }
+        const fDir = stPairs.facing || stPairs.direction || 'north';
+        const dirNumMap = { down: 0, up: 1, north: 2, south: 3, west: 4, east: 5 };
+        const cardDir = ['north', 'south', 'east', 'west'].includes(fDir) ? fDir : 'north';
+        const fullDir = ['down', 'up', 'north', 'south', 'east', 'west'].includes(fDir) ? fDir : 'up';
+        if (baseName === 'observer') {
+          return `observer ["minecraft:facing_direction"="${fullDir}"]`;
+        }
+        if (baseName === 'sticky_piston' || baseName === 'piston') {
+          return `${baseName} ["facing_direction"=${dirNumMap[fullDir] ?? 1}]`;
+        }
+        if (baseName === 'repeater') {
+          const d = Math.max(0, Math.min(3, (parseInt(stPairs.delay, 10) || 1) - 1));
+          return `unpowered_repeater ["minecraft:cardinal_direction"="${cardDir}","repeater_delay"=${d}]`;
+        }
+        if (baseName === 'comparator') {
+          return `unpowered_comparator ["minecraft:cardinal_direction"="${cardDir}"]`;
+        }
+        if (baseName === 'dispenser' || baseName === 'dropper' || baseName === 'hopper' || baseName.endsWith('_button') || baseName === 'lever') {
+          const effDir = baseName === 'hopper' && fullDir === 'up' ? 'down' : fullDir;
+          return `${baseName} ["facing_direction"=${dirNumMap[effDir] ?? 2}]`;
+        }
+        if (baseName.endsWith('fence_gate') && stPairs.open === 'true') {
+          return 'fence_gate ["open_bit"=true]';
+        }
+      }
       stripped = stripped.replace(/\[[^\]]*\]/g, '').trim();
     }
     const bedMap = {
       bricks: 'brick_block',
+      redstone_wall_torch: 'redstone_torch',
       smooth_quartz: 'quartz_block',
       terracotta: 'hardened_clay',
       snow_block: 'snow',
@@ -1052,7 +1295,7 @@ function emitVoxelMask(emitted, lx, ly, lz, hx, hy, hz, block, testFn) {
   }
 }
 
-const BLUEPRINT_HELPER_CALL_RE = /\b(?:clear|clearArea|box|cube|rect|hollowBox|hollow_box|wall|floor|platform|fill|setblock|setBlock|set|block|line|pillars|pillar|column|dome|sphere|cylinder|cone|ellipsoid|torus|circle|ring|pyramid|roofGable|roof_gable|roofHip|roof_hip|arch|stairs|tower|turret|windows|window|door|fountain|pool|tree|bridge|suspensionBridge|suspension_bridge|archBridge|arch_bridge|heartSculpture|heart_sculpture|anatomicalHeart|anatomical_heart|voxelSculpt|voxel_sculpt|sculpt|road|fence|lantern|light|torch|sign|say|railTransit|rail_transit|redstoneElevator|redstone_elevator|elevator|furnishRoom|furnish_room|spiralStairs|spiral_stairs|parabolicLatticeTower|parabolic_lattice_tower|taperedSkyscraper|tapered_skyscraper|skybridgeTower|skybridge_tower|facadeWindows|facade_windows|balcony|chandelier|gabledHouse|gabled_house|cmd)\s*\(/;
+const BLUEPRINT_HELPER_CALL_RE = /\b(?:clear|clearArea|box|cube|rect|hollowBox|hollow_box|wall|floor|platform|fill|setblock|setBlock|set|block|line|pillars|pillar|column|dome|sphere|cylinder|cone|ellipsoid|torus|circle|ring|pyramid|roofGable|roof_gable|roofHip|roof_hip|arch|stairs|tower|turret|windows|window|door|fountain|pool|tree|bridge|suspensionBridge|suspension_bridge|archBridge|arch_bridge|heartSculpture|heart_sculpture|anatomicalHeart|anatomical_heart|voxelSculpt|voxel_sculpt|sculpt|road|fence|lantern|light|torch|sign|say|railTransit|rail_transit|redstoneElevator|redstone_elevator|flyingMachineElevator|flying_machine_elevator|pistonElevator|piston_elevator|placeObserver|place_observer|placePiston|place_piston|placeRepeater|place_repeater|placeComparator|place_comparator|placeButton|place_button|placeLever|place_lever|elevator|furnishRoom|furnish_room|spiralStairs|spiral_stairs|parabolicLatticeTower|parabolic_lattice_tower|taperedSkyscraper|tapered_skyscraper|skybridgeTower|skybridge_tower|facadeWindows|facade_windows|balcony|chandelier|gabledHouse|gabled_house|cmd)\s*\(/;
 
 /**
  * Sandboxed Brief 3D Voxel Blueprint Compiler (`briefmc`).
@@ -1466,6 +1709,91 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       emitted.push(...makeFillChunks(ox - 1, topY, oz - 1, ox + 5, topY, oz + 3, slabBlk));
       emitted.push(`setblock ~${ox + 1} ~${topY + 1} ~${oz + 1} ${lightBlk}`);
       emitted.push(`setblock ~${ox + 3} ~${topY + 1} ~${oz + 1} ${lightBlk}`);
+    },
+    placeObserver(x = 0, y = 0, z = 0, facing = 'up') {
+      const f = /^(?:north|south|east|west|up|down)$/i.test(String(facing || '')) ? String(facing).toLowerCase() : 'up';
+      helpers.set(ri(x), ri(y), ri(z), `observer[facing=${f}]`);
+    },
+    placePiston(x = 0, y = 0, z = 0, facing = 'up', sticky = true) {
+      const f = /^(?:north|south|east|west|up|down)$/i.test(String(facing || '')) ? String(facing).toLowerCase() : 'up';
+      helpers.set(ri(x), ri(y), ri(z), `${sticky !== false ? 'sticky_piston' : 'piston'}[facing=${f}]`);
+    },
+    placeRepeater(x = 0, y = 0, z = 0, facing = 'north', delay = 1) {
+      const f = /^(?:north|south|east|west)$/i.test(String(facing || '')) ? String(facing).toLowerCase() : 'north';
+      const d = Math.max(1, Math.min(4, ri(delay) || 1));
+      helpers.set(ri(x), ri(y), ri(z), `repeater[facing=${f},delay=${d}]`);
+    },
+    placeComparator(x = 0, y = 0, z = 0, facing = 'north', mode = 'compare') {
+      const f = /^(?:north|south|east|west)$/i.test(String(facing || '')) ? String(facing).toLowerCase() : 'north';
+      const m = String(mode || '').toLowerCase() === 'subtract' ? 'subtract' : 'compare';
+      helpers.set(ri(x), ri(y), ri(z), `comparator[facing=${f},mode=${m}]`);
+    },
+    placeButton(x = 0, y = 0, z = 0, facing = 'north', face = 'wall') {
+      const f = /^(?:north|south|east|west)$/i.test(String(facing || '')) ? String(facing).toLowerCase() : 'north';
+      const fc = /^(?:floor|wall|ceiling)$/i.test(String(face || '')) ? String(face).toLowerCase() : 'wall';
+      helpers.set(ri(x), ri(y), ri(z), `stone_button[face=${fc},facing=${f}]`);
+    },
+    placeLever(x = 0, y = 0, z = 0, facing = 'north', face = 'wall') {
+      const f = /^(?:north|south|east|west)$/i.test(String(facing || '')) ? String(facing).toLowerCase() : 'north';
+      const fc = /^(?:floor|wall|ceiling)$/i.test(String(face || '')) ? String(face).toLowerCase() : 'wall';
+      helpers.set(ri(x), ri(y), ri(z), `lever[face=${fc},facing=${f}]`);
+    },
+    flyingMachineElevator(x = 6, yb = 0, z = 0, height = 16, cabinBlock = 'smooth_quartz') {
+      const ox = ri(x), oy = Math.max(0, ri(yb)), oz = ri(z);
+      const H = Math.max(8, Math.min(48, ri(height)));
+      const topY = oy + H;
+      const obsBlk = nb('obsidian');
+      const padBlk = nb('polished_deepslate');
+      const cabBlk = nb(cabinBlock);
+      const slimeBlk = nb('slime_block');
+      const honeyBlk = nb('honey_block');
+      const wireBlk = nb('redstone_wire');
+      const lampBlk = nb('redstone_lamp');
+      const noteBlk = nb('note_block');
+      const glassBlk = nb('tinted_glass');
+      const railBlk = nb('iron_bars');
+
+      // Compact landing pad & open guide pillars ONLY (zero unrequested building wrapper!)
+      emitted.push(...makeFillChunks(ox - 1, oy, oz - 3, ox + 5, topY + 5, oz + 4, air));
+      emitted.push(...makeFillChunks(ox, oy - 1, oz - 2, ox + 4, oy - 1, oz + 3, padBlk));
+      emitted.push(...makeFillChunks(ox + 1, oy, oz + 1, ox + 3, oy, oz + 2, obsBlk));
+      emitted.push(...makeFillChunks(ox, oy, oz + 3, ox, topY + 4, oz + 3, padBlk));
+      emitted.push(...makeFillChunks(ox + 4, oy, oz + 3, ox + 4, topY + 4, oz + 3, padBlk));
+      emitted.push(...makeFillChunks(ox + 1, oy, oz + 3, ox + 3, topY + 3, oz + 3, glassBlk));
+
+      // Bottom trigger circuit (button -> redstone -> repeater -> note_block) firing upward observer
+      emitted.push(`setblock ~${ox} ~${oy} ~${oz} ${padBlk}`);
+      helpers.placeButton(ox, oy + 1, oz, 'north', 'wall');
+      emitted.push(`setblock ~${ox} ~${oy} ~${oz + 1} ${wireBlk}`);
+      helpers.placeRepeater(ox + 1, oy, oz + 1, 'east', 1);
+      emitted.push(`setblock ~${ox + 2} ~${oy} ~${oz + 1} ${noteBlk}`);
+      emitted.push(`setblock ~${ox + 2} ~${oy + 1} ~${oz} ${lampBlk}`);
+
+      // True 2-way Observer + Sticky Piston + Honey/Slime Flying Machine Carriage
+      helpers.placeObserver(ox + 2, oy + 1, oz + 1, 'up');
+      helpers.placePiston(ox + 2, oy + 2, oz + 1, 'up', true);
+      emitted.push(`setblock ~${ox + 2} ~${oy + 3} ~${oz + 1} ${slimeBlk}`);
+      emitted.push(`setblock ~${ox + 3} ~${oy + 3} ~${oz + 1} ${honeyBlk}`);
+      emitted.push(`setblock ~${ox + 3} ~${oy + 3} ~${oz + 2} ${honeyBlk}`);
+      helpers.placeObserver(ox + 2, oy + 5, oz + 2, 'down');
+      helpers.placePiston(ox + 2, oy + 4, oz + 2, 'down', true);
+      emitted.push(`setblock ~${ox + 2} ~${oy + 3} ~${oz + 2} ${slimeBlk}`);
+      emitted.push(`setblock ~${ox + 1} ~${oy + 4} ~${oz + 1} ${cabBlk}`);
+      emitted.push(`setblock ~${ox + 3} ~${oy + 4} ~${oz + 1} ${cabBlk}`);
+      emitted.push(`setblock ~${ox + 1} ~${oy + 5} ~${oz + 1} ${railBlk}`);
+      emitted.push(`setblock ~${ox + 3} ~${oy + 5} ~${oz + 1} ${railBlk}`);
+
+      // Top docking stop + return call station
+      emitted.push(...makeFillChunks(ox, topY, oz - 2, ox + 4, topY, oz, padBlk));
+      emitted.push(...makeFillChunks(ox + 1, topY + 4, oz + 1, ox + 3, topY + 4, oz + 2, obsBlk));
+      emitted.push(`setblock ~${ox} ~${topY + 1} ~${oz} ${padBlk}`);
+      helpers.placeButton(ox, topY + 2, oz, 'north', 'wall');
+      emitted.push(`setblock ~${ox} ~${topY + 1} ~${oz + 1} ${wireBlk}`);
+      helpers.placeRepeater(ox + 1, topY + 1, oz + 1, 'east', 1);
+      emitted.push(`setblock ~${ox + 2} ~${topY + 3} ~${oz + 1} ${noteBlk}`);
+      emitted.push(`setblock ~${ox + 2} ~${topY + 2} ~${oz} ${lampBlk}`);
+      helpers.sign(ox + 4, oy, oz - 1, 'Piston Elevator', 'Flying Machine', 'Press Button', 'UP / DOWN');
+      helpers.sign(ox + 4, topY + 1, oz - 1, 'Top Landing', 'Call Return', 'Press Button', 'DOWN');
     },
     furnishRoom(x1, y, z1, x2, z2, style = 'living') {
       const lx = Math.min(ri(x1), ri(x2));
@@ -1968,7 +2296,16 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
   helpers.anatomicalHeart = helpers.heartSculpture;
   helpers.anatomical_heart = helpers.heartSculpture;
   helpers.redstone_elevator = helpers.redstoneElevator;
-  helpers.elevator = helpers.redstoneElevator;
+  helpers.flying_machine_elevator = helpers.flyingMachineElevator;
+  helpers.pistonElevator = helpers.flyingMachineElevator;
+  helpers.piston_elevator = helpers.flyingMachineElevator;
+  helpers.elevator = helpers.flyingMachineElevator;
+  helpers.place_observer = helpers.placeObserver;
+  helpers.place_piston = helpers.placePiston;
+  helpers.place_repeater = helpers.placeRepeater;
+  helpers.place_comparator = helpers.placeComparator;
+  helpers.place_button = helpers.placeButton;
+  helpers.place_lever = helpers.placeLever;
   helpers.furnish_room = helpers.furnishRoom;
   helpers.spiral_stairs = helpers.spiralStairs;
   helpers.parabolic_lattice_tower = helpers.parabolicLatticeTower;
@@ -2014,6 +2351,10 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
   if (!allowElevator) {
     helpers.redstoneElevator = () => {};
     helpers.redstone_elevator = () => {};
+    helpers.flyingMachineElevator = () => {};
+    helpers.flying_machine_elevator = () => {};
+    helpers.pistonElevator = () => {};
+    helpers.piston_elevator = () => {};
     helpers.elevator = () => {};
   }
   if (!allowRail) {
@@ -2646,7 +2987,9 @@ function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
     '- stairs(x1,y1,z1, count, dir, block) | spiralStairs(cx,yBot,cz, h, r, block, coreBlock) | tower(cx,yBot,cz, r, h, wallBlock, roofBlock)',
     '- windows(x1,y1,z1, x2,y2,z2, step, block) | facadeWindows(x1,y1,z1, x2,y2,z2, step, glassBlock, frameBlock) | balcony(x1,y,z1, x2,z2, deckBlock, railBlock)',
     '- door(x,y,z, h, w) | chandelier(cx,ceilingY,cz, drop, lightBlock) | furnishRoom(x1,y,z1, x2,z2, "living"|"bedroom"|"library"|"throne"|"lobby")',
-    '- redstoneElevator(x,yBot,z, floors, floorH, wallBlock, glassBlock) // REAL functional Soul Sand UP + Magma DOWN bubble-column elevator + call buttons + redstone lamps + open fence gates + floor landings',
+    '- redstoneElevator(x,yBot,z, floors, floorH, wallBlock, glassBlock) // Soul Sand UP + Magma DOWN bubble-column water elevator',
+    '- flyingMachineElevator(x,yBot,z, height, cabinBlock) // REAL working 2-way Observer + Sticky Piston + Honey/Slime flying-machine elevator (zero unrequested building wrapper)',
+    '- placeObserver(x,y,z, "up"|"down"|"north"|"south"|"east"|"west") | placePiston(x,y,z, facing, sticky) | placeRepeater(x,y,z, facing, delay) | placeComparator(x,y,z, facing, mode) | placeButton(x,y,z, facing, face) | placeLever(x,y,z, facing, face)',
     '- parabolicLatticeTower(cx,yBot,cz, baseHalf, height, block, accentBlock, lightBlock) // Authentic Eiffel Tower curved 4-leg arches, observation decks & spire',
     '- taperedSkyscraper(cx,yBot,cz, baseR, height, wallBlock, glassBlock, floors) // Authentic Burj Khalifa Y-wing spiraling setback tower + furnished lobby + spire',
     '- skybridgeTower(cx,yBot,cz, halfW, halfD, height, wallBlock, glassBlock) // Authentic Kingdom Centre / parabolic skybridge arch tower + reflective blue/silver facade + skybridge + lobby',
@@ -2662,7 +3005,7 @@ function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
     '1. NEVER call `railTransit` or spawn minecarts/rails unless the user explicitly asked for a railway, train, metro, transit, or track!',
     '2. ALWAYS anchor foundations solidly on the ground (`y = -1` foundation pad, `y = 0` ground floor). NEVER leave disconnected parts floating in the air or giant unintended gaps!',
     '3. ONLY add `redstoneElevator(...)` when the user EXPLICITLY asks for an elevator or lift! For normal enclosed multi-floor buildings, use `spiralStairs` / `stairs` inside rooms — NEVER add boxes, slabs, or walls around open lattice monuments (like the Eiffel Tower)!',
-    '4. For any explicit elevator/lift request, call `redstoneElevator(...)` ONLY and match its floor count strictly to the building height.',
+    '4. For piston/observer/slime/honey/realistic Redstone elevators, use `flyingMachineElevator(...)` plus `placeObserver`/`placePiston`/`placeRepeater`; use `redstoneElevator(...)` ONLY when a water bubble-column elevator fits.',
     '5. When real-world reference photos or web notes are attached, study the true silhouette, proportions, arches, setbacks, and color palette and replicate them faithfully at high craft. NEVER use require, process, or fetch.',
     '6. NEVER flip or invert towers/buildings upside-down (`y = 0` is always the ground base; towers taper upward toward the sky!).',
     '7. When `skybridgeTower`, `parabolicLatticeTower`, or `taperedSkyscraper` is used, NEVER build a central shaft, solid wall, slab, or box intersecting or sticking out of the tower!',
@@ -2697,8 +3040,12 @@ function mapEffortToThinking(chosenModel, effort) {
   if (chosenModel.includes('gemini-3.5-flash-lite') && e === 'low') {
     return { thinkingLevel: 'MINIMAL', includeThoughts: false };
   }
+  if (/2\.5/.test(chosenModel)) {
+    const bMap = { low: 1024, medium: 8192, high: 16384, extra: 24576, ultra: 24576 };
+    return { thinkingBudget: bMap[e] || 1024, includeThoughts: e !== 'low', extra: e === 'extra', ultra: e === 'ultra' };
+  }
   const levelMap = { low: 'LOW', medium: 'MEDIUM', high: 'HIGH', extra: 'HIGH', ultra: 'HIGH' };
-  return { thinkingLevel: levelMap[e] || 'LOW', includeThoughts: false, extra: e === 'extra', ultra: e === 'ultra' };
+  return { thinkingLevel: levelMap[e] || 'LOW', includeThoughts: e !== 'low', extra: e === 'extra', ultra: e === 'ultra' };
 }
 
 function extractUsageCounts(rawRes) {
@@ -2802,23 +3149,23 @@ function getBuilderDepthProfile(chosenModel, effort) {
     light: {
       low: { passes: 1, maxOut: 16384, usageWeight: 1.0, timeoutMs: 360000, patienceLabel: 'Fast · 5-6 min' },
       medium: { passes: 2, maxOut: 18432, usageWeight: 1.2, timeoutMs: 480000, patienceLabel: '2-Stage · 6-8 min' },
-      high: { passes: 3, maxOut: 20480, usageWeight: 1.5, timeoutMs: 720000, patienceLabel: '3-Stage · 8-12 min' },
-      extra: { passes: 4, maxOut: 24576, usageWeight: 1.9, timeoutMs: 960000, patienceLabel: '4-Stage · 12-16 min' },
-      ultra: { passes: 5, maxOut: 24576, usageWeight: 2.3, timeoutMs: 1200000, patienceLabel: '5-Stage · 15-20 min' }
+      high: { passes: 4, maxOut: 22528, usageWeight: 1.5, timeoutMs: 780000, patienceLabel: '4-Stage · 10-14 min' },
+      extra: { passes: 5, maxOut: 24576, usageWeight: 1.9, timeoutMs: 1020000, patienceLabel: '5-Stage · 14-18 min' },
+      ultra: { passes: 6, maxOut: 24576, usageWeight: 2.3, timeoutMs: 1320000, patienceLabel: '6-Stage · 18-24 min' }
     },
     standard: {
       low: { passes: 1, maxOut: 16384, usageWeight: 1.0, timeoutMs: 420000, patienceLabel: 'Fast · 5-7 min' },
-      medium: { passes: 3, maxOut: 20480, usageWeight: 1.4, timeoutMs: 600000, patienceLabel: '3-Stage · 8-10 min' },
-      high: { passes: 4, maxOut: 24576, usageWeight: 1.8, timeoutMs: 960000, patienceLabel: '4-Stage Audit · 12-16 min' },
-      extra: { passes: 5, maxOut: 28672, usageWeight: 2.2, timeoutMs: 1320000, patienceLabel: '5-Stage · 16-22 min' },
-      ultra: { passes: 6, maxOut: 30720, usageWeight: 2.6, timeoutMs: 1680000, patienceLabel: '6-Stage Engineer · 20-28 min' }
+      medium: { passes: 3, maxOut: 20480, usageWeight: 1.4, timeoutMs: 660000, patienceLabel: '3-Stage · 8-12 min' },
+      high: { passes: 5, maxOut: 24576, usageWeight: 1.8, timeoutMs: 1080000, patienceLabel: '5-Stage Audit · 14-19 min' },
+      extra: { passes: 6, maxOut: 28672, usageWeight: 2.2, timeoutMs: 1380000, patienceLabel: '6-Stage · 18-24 min' },
+      ultra: { passes: 8, maxOut: 30720, usageWeight: 2.6, timeoutMs: 1800000, patienceLabel: '8-Stage Engineer · 22-30 min' }
     },
     flagship: {
-      low: { passes: 2, maxOut: 20480, usageWeight: 1.2, timeoutMs: 540000, patienceLabel: '2-Stage · 6-9 min' },
-      medium: { passes: 3, maxOut: 24576, usageWeight: 1.6, timeoutMs: 840000, patienceLabel: '3-Stage · 10-14 min' },
-      high: { passes: 4, maxOut: 28672, usageWeight: 2.0, timeoutMs: 1260000, patienceLabel: '4-Stage Audit · 15-21 min' },
-      extra: { passes: 6, maxOut: 30720, usageWeight: 2.4, timeoutMs: 1620000, patienceLabel: '6-Stage · 20-27 min' },
-      ultra: { passes: 8, maxOut: 32768, usageWeight: 2.8, timeoutMs: 2100000, patienceLabel: '8-Stage Deep Engineer · 25-35 min' }
+      low: { passes: 2, maxOut: 20480, usageWeight: 1.2, timeoutMs: 600000, patienceLabel: '2-Stage · 6-10 min' },
+      medium: { passes: 4, maxOut: 24576, usageWeight: 1.6, timeoutMs: 960000, patienceLabel: '4-Stage · 12-16 min' },
+      high: { passes: 6, maxOut: 28672, usageWeight: 2.0, timeoutMs: 1380000, patienceLabel: '6-Stage Audit · 16-23 min' },
+      extra: { passes: 8, maxOut: 30720, usageWeight: 2.4, timeoutMs: 1740000, patienceLabel: '8-Stage Deep · 22-30 min' },
+      ultra: { passes: 10, maxOut: 32768, usageWeight: 2.8, timeoutMs: 2100000, patienceLabel: '10-Stage Deep Engineer · 25-35 min' }
     }
   };
   return Object.assign({ modelTier: tier, effort: e }, (table[tier] && table[tier][e]) || table[tier].low);
@@ -2853,6 +3200,8 @@ function auditMinecraftBuild(commands, voxelsInput, opts = {}) {
   }
   const isStandalone = !!(opts && opts.isStandaloneContraption);
   const scopeViolation = isStandalone && total > 80 && ((wallBlocks / total) > 0.50 || (spanX > 20 && spanZ > 20 && redstoneTotal < wallBlocks * 0.25));
+  const asksMech = /\b(?:observer|sticky\s*piston|piston\s*elevator|flying\s*machine|redstone\s*door|pistons?)\b/i.test(String(opts.prompt || ''));
+  const missingRedstone = asksMech && ((counts.observer || 0) + (counts.sticky_piston || 0) + (counts.piston || 0)) === 0;
 
   const asciiRows = [];
   if (total) {
@@ -2878,8 +3227,9 @@ function auditMinecraftBuild(commands, voxelsInput, opts = {}) {
     redstoneTotal,
     redBreakdown,
     scopeViolation,
+    missingRedstone,
     asciiElevation: asciiRows.join('\n'),
-    summaryText: `Audit: ${total} voxels (${spanX}x${spanY}x${spanZ}), Top blocks=[${topBlocks.join(', ')}], Redstone/Mech=${redstoneTotal} [${redBreakdown.join(', ') || 'none'}]${scopeViolation ? ', WARNING: SCOPE_VIOLATION (unrequested surrounding building walls detected!)' : ''}`
+    summaryText: `Audit: ${total} voxels (${spanX}x${spanY}x${spanZ}), Top blocks=[${topBlocks.join(', ')}], Redstone/Mech=${redstoneTotal} [${redBreakdown.join(', ') || 'none'}]${scopeViolation ? ', WARNING: SCOPE_VIOLATION (unrequested surrounding building walls detected!)' : ''}${missingRedstone ? ', CRITICAL: MISSING_OBSERVERS_AND_PISTONS (0 observers/pistons placed for Redstone mechanism!)' : ''}`
   };
 }
 
@@ -3064,6 +3414,14 @@ async function generateMinecraftCommands({
   const verInf = parseMcVersion(mcVersion);
   let curStage = 0;
   const stepPct = () => Math.min(92, Math.max(22, Math.round(22 + (curStage / totalPasses) * 70)));
+  const deepPause = async (ms = 1800) => {
+    if (ef !== 'high' && ef !== 'extra' && ef !== 'ultra') return;
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      if (signal && signal.aborted) throw new Error('Stopped by user.');
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  };
 
   let tutorialStudy = '';
   if ((research && research.linkNotes) || combinedImages.length || totalPasses >= 5) {
@@ -3175,12 +3533,14 @@ async function generateMinecraftCommands({
 
   if (totalPasses >= 4 && !(signal && signal.aborted)) {
     curStage += 1;
-    emit({ phase: 'rendering', sent: stepPct(), total: 100, failed: 0, message: `Stage ${curStage}/${totalPasses}: Auditing 3D voxels, Redstone & component scope…` });
+    emit({ phase: 'rendering', sent: stepPct(), total: 100, failed: 0, message: `Stage ${curStage}/${totalPasses}: Auditing 3D voxels, Redstone observers/pistons & component scope…` });
     const audit1 = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption });
     const qaPrompt = `PROGRAMMATIC 3D AUDIT REPORT:\n${audit1.summaryText}\n\nASCII FRONT ELEVATION (.=air R=redstone G=glass W=water #=solid):\n${audit1.asciiElevation}\n\nORIGINAL REQUEST: ${trimmedPrompt}${scopeDirective}\nBOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=${shellBounds.minY}..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\n` +
       (audit1.scopeViolation
         ? 'CRITICAL DEFECT: A giant unrequested brick/wood building was detected around a standalone contraption! Start with REBUILD_FULL cleanly on line 1, then output ONE clean ```briefmc blueprint building ONLY the standalone requested contraption (NO building walls/roof)!'
-        : 'Review the audit & elevation above. If main structure is missing key mechanism/facade parts or is wrong, start with REBUILD_FULL and output a clean fixed ```briefmc blueprint. Otherwise output ONLY ONE small additive ```briefmc blueprint (DO NOT clear(), NO extra buildings/chests) adding missing Redstone components, call buttons, or alignment fixes!');
+        : (audit1.missingRedstone
+          ? 'CRITICAL DEFECT: Zero observers or pistons were placed! Start with REBUILD_FULL cleanly on line 1, then output ONE clean ```briefmc blueprint using `flyingMachineElevator(...)` and/or `placeObserver(...)`, `placePiston(...)`, `placeRepeater(...)` with exact facing directions!'
+          : 'Review the audit & elevation above. If main structure is missing key mechanism/facade parts or is wrong, start with REBUILD_FULL and output a clean fixed ```briefmc blueprint. Otherwise output ONLY ONE small additive ```briefmc blueprint (DO NOT clear(), NO extra buildings/chests) adding missing Redstone observers, sticky pistons, repeaters, call buttons, or alignment fixes!'));
     const qaRaw = await invokeModel(sysPrompt, qaPrompt, combinedImages, 0.2, maxOut, tCfg);
     const wantsRebuild = /^\s*REBUILD_FULL\b/im.test(qaRaw);
     const qaCompiled = compileBlueprintOrCommands(qaRaw, edition, mcVersion, wantsRebuild ? bpOpts : Object.assign({}, bpOpts, { isAdditivePass: true }));
@@ -3194,6 +3554,7 @@ async function generateMinecraftCommands({
       allRejected.push(...qaCompiled.rejected);
     }
     rawChunks.push(qaRaw);
+    await deepPause(1800);
     if (signal && signal.aborted) throw new Error('Stopped by user.');
   }
 
@@ -3202,26 +3563,28 @@ async function generateMinecraftCommands({
     if (signal && signal.aborted) break;
     curStage += 1;
     const isWiring = sIdx === 0;
+    const liveAudit = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption });
     emit({
       phase: 'generating',
       sent: stepPct(),
       total: 100,
       failed: 0,
       message: isWiring
-        ? `Stage ${curStage}/${totalPasses}: Refining Redstone wiring, call buttons & alignment…`
-        : `Stage ${curStage}/${totalPasses}: Adding fine trims, indicator lamps & finish polish…`
+        ? `Stage ${curStage}/${totalPasses}: Engineering Redstone observers, sticky pistons & call circuits…`
+        : `Stage ${curStage}/${totalPasses}: Polishing proportions, detail trims & connectivity (${sIdx + 1}/${remainingAddStages})…`
     });
-    const refinePrompt = `ORIGINAL REQUEST: ${trimmedPrompt}${scopeDirective}\nCURRENT BOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=${shellBounds.minY}..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\n` +
+    const refinePrompt = `ORIGINAL REQUEST: ${trimmedPrompt}${scopeDirective}\nCURRENT AUDIT: ${liveAudit.summaryText}\nCURRENT BOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=${shellBounds.minY}..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\n` +
       (isWiring
-        ? 'Output ONE strictly additive ```briefmc blueprint (DO NOT clear(), NO walls/boxes/chests, keep fills < 24 blocks) adding precision Redstone repeaters, observers, call buttons, status lamps, or architectural trims.'
-        : 'Output ONE compact additive ```briefmc blueprint (DO NOT clear(), NO walls/chests/water unless asked, keep fills < 20 blocks) finishing exterior polish, paths, or labels.');
-    const addRaw = await invokeModel(sysPrompt, refinePrompt, [], 0.2, Math.min(maxOut, 16384), tCfg);
+        ? 'Output ONE focused ```briefmc blueprint (DO NOT clear(), NO walls/boxes/chests) adding/verifying precision Redstone observers (`placeObserver`), sticky pistons (`placePiston`), repeaters (`placeRepeater`), call buttons, status lamps, and signal lines.'
+        : 'Output ONE detailed additive ```briefmc blueprint (DO NOT clear(), NO unrequested walls/chests/water) adding architectural silhouette accuracy, trims, indicator lamps, or smooth lighting.');
+    const addRaw = await invokeModel(sysPrompt, refinePrompt, combinedImages, 0.2, maxOut, tCfg);
     const addCompiled = compileBlueprintOrCommands(addRaw, edition, mcVersion, Object.assign({}, bpOpts, { isAdditivePass: true }));
     if (addCompiled.valid.length) {
       allCommands.push(...filterSafeAdditiveCommands(addCompiled.valid, shellBounds, isProtectedStructure, userAskedWater));
       allRejected.push(...addCompiled.rejected);
     }
     rawChunks.push(addRaw);
+    await deepPause(1800);
   }
 
   if (totalPasses >= 8 && !(signal && signal.aborted)) {
@@ -3230,10 +3593,10 @@ async function generateMinecraftCommands({
     const audit2 = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption });
     const qa2Raw = await invokeModel(
       sysPrompt,
-      `FINAL QA AUDIT:\n${audit2.summaryText}\n\nASCII ELEVATION:\n${audit2.asciiElevation}\n\nRequest: ${trimmedPrompt}${scopeDirective}\nOutput ONE tiny additive \`\`\`briefmc blueprint (DO NOT clear(), NO chests, NO unrequested water/walls, max 25 fills) fixing any minor gap, indicator light, or signage polish.`,
-      [],
+      `FINAL QA AUDIT:\n${audit2.summaryText}\n\nASCII ELEVATION:\n${audit2.asciiElevation}\n\nRequest: ${trimmedPrompt}${scopeDirective}\nOutput ONE clean \`\`\`briefmc blueprint (DO NOT clear(), NO chests, NO unrequested water/walls) fixing any missing observer/piston orientation, gap, indicator light, or signage polish.`,
+      combinedImages,
       0.16,
-      8192,
+      maxOut,
       tCfg
     );
     const qa2Comp = compileBlueprintOrCommands(qa2Raw, edition, mcVersion, Object.assign({}, bpOpts, { isAdditivePass: true }));
@@ -3316,10 +3679,22 @@ async function writeJavaDatapack(worldPath, commands, mcVersion = '1.21.4', data
   if (!worldPath || !fs.existsSync(worldPath)) {
     throw new Error('Minecraft Java world folder not found.');
   }
-  const hasExplicitVersion = !!(String(mcVersion || '').trim() || Number(dataVersion) > 0);
-  const verInfo = parseMcVersion(mcVersion);
+  const rawVerStr = String(mcVersion || '').trim();
+  const isAutoVer = !rawVerStr || /^(?:auto|automatic|latest)$/i.test(rawVerStr);
   const dv = Number(dataVersion) || 0;
-  const cleanCmds = (Array.isArray(commands) ? commands.filter(Boolean) : []).map((c) => sanitizeCommandForEdition(c, 'java', verInfo));
+  let verInfo = parseMcVersion(mcVersion);
+  if (isAutoVer && dv > 0) {
+    if (dv >= 4530) verInfo = { raw: `dv:${dv}`, major: 26, minor: 4, patch: 0, family: '26plus' };
+    else if (dv >= 3953) verInfo = { raw: `dv:${dv}`, major: 1, minor: 21, patch: 4, family: '1.21plus' };
+    else if (dv >= 3463) verInfo = { raw: `dv:${dv}`, major: 1, minor: 20, patch: 4, family: '1.20' };
+    else if (dv >= 2724) verInfo = { raw: `dv:${dv}`, major: 1, minor: 18, patch: 2, family: '1.17_1.19' };
+    else if (dv >= 1519) verInfo = { raw: `dv:${dv}`, major: 1, minor: 16, patch: 5, family: '1.13_1.16' };
+    else if (dv >= 1139) verInfo = { raw: `dv:${dv}`, major: 1, minor: 12, patch: 2, family: '1.12' };
+  }
+  const hasExplicitVersion = !isAutoVer || dv > 0;
+  const cleanCmds = (Array.isArray(commands) ? commands.filter(Boolean) : [])
+    .map((c) => sanitizeCommandForEdition(c, 'java', verInfo))
+    .filter((c) => c && !/^\/?gamerule\b/i.test(c));
   const dpRoot = path.join(worldPath, 'datapacks', 'brief_builder');
   const fnDirNew = path.join(dpRoot, 'data', 'brief', 'function');
   const fnDirOld = path.join(dpRoot, 'data', 'brief', 'functions');
@@ -3349,10 +3724,10 @@ async function writeJavaDatapack(worldPath, commands, mcVersion = '1.21.4', data
     targetDirs.push(fnDirOld);
   }
 
-  const mcmeta = JSON.stringify(buildPackMcmeta(mcVersion, dv), null, 2);
+  const mcmeta = JSON.stringify(buildPackMcmeta(isAutoVer && verInfo.raw !== 'auto' ? verInfo.raw : mcVersion, dv), null, 2);
   await fsp.writeFile(path.join(dpRoot, 'pack.mcmeta'), mcmeta, 'utf8');
 
-  const chunkSize = 8000;
+  const chunkSize = 5000;
   const chunkNames = [];
   const filesWritten = [];
 
@@ -3380,7 +3755,7 @@ async function writeJavaDatapack(worldPath, commands, mcVersion = '1.21.4', data
 
   // Anchor coordinates to a stationary world entity at @p so player movement never shifts chunk placement!
   const supportsMarker = verInfo.family === '26plus' || verInfo.family === '1.21plus' || verInfo.family === '1.20' || verInfo.family === '1.17_1.19';
-  const masterLines = ['gamerule maxCommandChainLength 1000000'];
+  const masterLines = [];
   if (verInfo.family !== '1.12' && verInfo.family !== 'legacy') {
     const anchorSummon = supportsMarker
       ? 'execute at @p run summon minecraft:marker ~ ~ ~ {Tags:["brief_anchor"]}'
@@ -3555,13 +3930,21 @@ async function findGameWindow(automation, edition = 'java') {
     }
     return null;
   }
-  const gameTitleRe = /minecraft|lunar client|feather|badlion|fabric|forge|neoforge|quilt|optifine|singleplayer|multiplayer|\b26\.\d|\b1\.\d{1,2}/i;
+  const gameTitleRe = /minecraft|lunar client|feather|badlion|fabric|forge|neoforge|quilt|optifine|singleplayer|multiplayer|\b(?:2[5-9]|3\d)\.\d|\b1\.\d{1,2}/i;
+  const javawMatches = [];
   for (const w of wins) {
     const t = String((w && w.title) || '');
     const proc = String((w && w.process) || '').toLowerCase();
-    if (!t) continue;
-    if (proc === 'javaw' || proc === 'java') return w;
-    if (!proc && !excludeRe.test(t) && gameTitleRe.test(t)) return w;
+    if (!t || excludeRe.test(t)) continue;
+    if ((proc === 'javaw' || proc === 'java') && gameTitleRe.test(t)) return w;
+    if (proc === 'javaw' || proc === 'java') javawMatches.push(w);
+  }
+  if (javawMatches.length) return javawMatches[0];
+  for (const w of wins) {
+    const t = String((w && w.title) || '');
+    const proc = String((w && w.process) || '').toLowerCase();
+    if (!t || excludeRe.test(t)) continue;
+    if (!proc && gameTitleRe.test(t)) return w;
   }
   return null;
 }
@@ -4313,7 +4696,7 @@ async function visionNavigateMinecraft({
 
     const resolveLiveJavaWorld = async (beforeSet) => {
       if (ed !== 'java') return activeWorld;
-      const liveGame = await detectRunningJavaMinecraft().catch(() => null);
+      const liveGame = pickPrimaryRunningJava(await detectRunningJavaMinecraft().catch(() => []));
       const scanExtras = [...(Array.isArray(extraDirs) ? extraDirs : [])];
       if (liveGame && liveGame.gameDir) scanExtras.unshift(liveGame.gameDir);
       const nowWorlds = await findJavaWorlds(scanExtras).catch(() => []);
@@ -4529,7 +4912,7 @@ async function runJavaBuild({ world, commands, automation, screenSvc, clipboard,
     buildId = (dpInfo && dpInfo.buildId) || '';
   }
 
-  const liveGame = await detectRunningJavaMinecraft().catch(() => null);
+  const liveGame = pickPrimaryRunningJava(await detectRunningJavaMinecraft().catch(() => []));
   const candidateLogs = [
     liveGame && liveGame.gameDir ? path.join(liveGame.gameDir, 'logs', 'latest.log') : '',
     path.join(world.mcRoot || path.dirname(path.dirname(world.path)), 'logs', 'latest.log')
@@ -4633,7 +5016,7 @@ async function runJavaBuild({ world, commands, automation, screenSvc, clipboard,
     }
     if (/Unknown data\s*pack 'file\/brief_builder'|Unknown function brief:build/i.test(lastDelta) && !retriedLiveWorld) {
       retriedLiveWorld = true;
-      const latestLive = await detectRunningJavaMinecraft().catch(() => null);
+      const latestLive = pickPrimaryRunningJava(await detectRunningJavaMinecraft().catch(() => []));
       const liveExtras = latestLive && latestLive.gameDir ? [latestLive.gameDir] : [];
       const liveWorlds = await findJavaWorlds(liveExtras).catch(() => []);
       const activeLiveWorld = (latestLive && latestLive.gameDir
@@ -5103,6 +5486,9 @@ module.exports = {
   parseLevelDatBuffer,
   parseLevelDat,
   detectRunningJavaMinecraft,
+  pickPrimaryRunningJava,
+  fetchLatestMinecraftManifest,
+  detectInstalledMinecraftVersion,
   inferLauncherId,
   extractRequestedLauncher,
   detectInstalledLaunchers,

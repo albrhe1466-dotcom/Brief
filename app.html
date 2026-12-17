@@ -11617,12 +11617,12 @@
       transform: scale(0.95) !important;
     }
     @keyframes briefFadeSlideIn {
-      0% { opacity: 0; transform: translateY(14px) scale(0.985); filter: blur(6px); }
-      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+      0% { opacity: 0; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
     }
     @keyframes briefFadeSlideOut {
-      0% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
-      100% { opacity: 0; transform: translateY(10px) scale(0.975); filter: blur(5px); }
+      0% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(8px); }
     }
     button:active {
       transform: scale(0.97);
@@ -11674,10 +11674,10 @@
       animation: briefFadeSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .msg-row {
-      animation: briefFadeSlideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: none;
     }
     .msg-actions > * {
-      animation: briefFadeSlideIn 0.30s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: briefFadeSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .msg-actions > *:nth-child(1) { animation-delay: 0.02s; }
     .msg-actions > *:nth-child(2) { animation-delay: 0.05s; }
@@ -11694,11 +11694,9 @@
     .msg-prose > h3,
     .msg-prose > blockquote,
     .msg-prose > pre {
-      animation: briefWordSlideFade 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-    @keyframes briefWordSlideFade {
-      0% { opacity: 0; transform: translateY(10px) translateX(-4px); filter: blur(3px); }
-      100% { opacity: 1; transform: translateY(0) translateX(0); filter: blur(0); }
+      opacity: 1;
+      filter: none;
+      animation: none;
     }
     /* Offline / No-Connection Banner & Incognito Banner */
     #network-offline-banner {
@@ -14614,7 +14612,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.4.8</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.4.9</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -14622,10 +14620,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.4.8 · Deep Link &amp; YouTube Tutor, Strict Scope, Zero Java Block Errors &amp; Smooth 3D Dots
+              Brief v2.4.9 · All-Version Auto-Detect Java/Bedrock/Pocket, Observers &amp; Pistons, 10-Stage Ultra &amp; Crisp Chat
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.4.8</strong>
+              <strong>v2.4.9</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -14650,11 +14648,11 @@
         </div>
         <div class="news-columns" style="grid-template-columns: 1fr;">
           <div class="news-col-card">
-            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.4.8</span></div>
+            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.4.9</span></div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>True YouTube &amp; Link Study + Strict Scope:</strong> Reads YouTube captions, video frames, and shared tutorials without overriding them with unrelated web searches, and builds strictly the requested contraption or structure with no unrequested wrapper buildings.</li>
-              <li><strong>Zero Java Block Errors + Automatic Version:</strong> Sanitizes invalid block IDs (like <code>iron_fence</code> &rarr; <code>iron_bars</code>) before Java datapacks run, sets Java setup to <em>Automatic</em> by default, and powers Gemini 4 Neon Ultra with 8 deep QA stages without burning quota.</li>
-              <li><strong>Silky 60fps 3D Orbital Dots &amp; Spin-Up Finale:</strong> Green, white, and brown dots orbit smoothly in 3D space while working, then align, accelerate into a fast spin, and vanish when done.</li>
+              <li><strong>Zero Java Datapack Errors + Auto-Detect All Versions (1.0 &rarr; 26.4+):</strong> Fixes the Java 26.x <code>gamerule</code> crash completely, detects Vanilla/Official/CurseForge/Lunar/Modrinth/Prism/Pocket/Bedrock versions automatically, and pulls Mojang&rsquo;s latest release numbers automatically.</li>
+              <li><strong>Working Observers, Sticky Pistons &amp; 10-Stage Deep Redstone:</strong> Fixes Java &amp; Bedrock/Pocket directional blockstates, adds a real 2-way Observer/Sticky-Piston flying-machine elevator helper, and scales flagship Ultra up to 10 real engineering QA stages.</li>
+              <li><strong>Crisp, Blur-Free Regular &amp; Work Chat Text:</strong> Removed the paragraph blur/fade animation restart during streaming so words appear bright, sharp, and glitch-free immediately.</li>
             </ul>
           </div>
         </div>
@@ -25753,8 +25751,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.4.8';
-      const BRIEF_BUILD_NUMBER = 279;
+      const BRIEF_NEWS_VERSION = '2.4.9';
+      const BRIEF_BUILD_NUMBER = 280;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -25920,7 +25918,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.8', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.9', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -32534,7 +32532,7 @@
           'Build the Eiffel Tower with steel-iron lattice legs, arches, observation decks, and warm spire lighting.'
         ];
         const Mc = {
-          edition: '', mode: 'chat', mcVersion: 'auto', wsEngine: null,
+          edition: '', mode: 'chat', mcVersion: 'auto', detectedVersion: '', latestVersion: '', wsEngine: null,
           paired: false, port: 19131, lanIp: '127.0.0.1', effort: 'low', phase: 'idle',
           voiceLevel: 0.08, messages: [], attachments: [], activeChatId: null,
           bgReady: false, micActive: false, awaitingAndroidVoice: false, ideaIdx: 0,
@@ -32911,7 +32909,7 @@
           const mId = String((sel && sel.value) || '').toLowerCase();
           const isFlag = /neon|opus|sol|hydrogen|4\.?5|6\.?2|ultra/i.test(mId);
           const isLightM = /flash-?lite|haiku|3\.5|luna/i.test(mId);
-          const patMap = isFlag ? { low: '5-8m (Light)', medium: '9-14m (4-Stage)', high: '15-21m (5-Stage QA)', extra: '20-27m (6-Stage Deep)', ultra: '25-35m (8-Stage Max)' } : (isLightM ? { low: '5-6m', medium: '6-8m', high: '8-12m', extra: '12-16m (4-Stage)', ultra: '15-20m (5-Stage)' } : { low: '5-7m', medium: '8-10m (3-Stage)', high: '12-16m (4-Stage)', extra: '16-22m (5-Stage)', ultra: '20-28m (6-Stage)' });
+          const patMap = isFlag ? { low: '6-10m (2-Stage)', medium: '12-16m (4-Stage)', high: '16-23m (6-Stage QA)', extra: '22-30m (8-Stage Deep)', ultra: '25-35m (10-Stage Max)' } : (isLightM ? { low: '5-6m', medium: '6-8m', high: '10-14m (4-Stage)', extra: '14-18m (5-Stage)', ultra: '18-24m (6-Stage)' } : { low: '5-7m', medium: '8-12m (3-Stage)', high: '14-19m (5-Stage)', extra: '18-24m (6-Stage)', ultra: '22-30m (8-Stage)' });
           const title = $('mc-effort-level-title');
           if (title) title.textContent = (EFFORT_LABELS[Mc.effort] || 'Light') + ' · ~' + (patMap[Mc.effort] || '5-6m');
           const actName = $('mc-effort-active-model-name');
@@ -33313,7 +33311,8 @@
           $('mc-edition-picker').style.display = 'none';
           $('mc-setup-wizard').style.display = 'none';
           $('mc-back-btn').style.display = 'inline-block';
-          const names = { java: 'Minecraft Java (' + (Mc.mcVersion === 'auto' ? 'Auto' : Mc.mcVersion) + ')', bedrock: 'Minecraft Bedrock', pocket: 'Minecraft Pocket' };
+          const verTag = Mc.mcVersion === 'auto' ? (Mc.detectedVersion ? 'Auto · ' + Mc.detectedVersion : 'Auto') : Mc.mcVersion;
+          const names = { java: 'Minecraft Java (' + verTag + ')', bedrock: 'Minecraft Bedrock' + (Mc.detectedVersion ? ' (' + Mc.detectedVersion + ')' : ''), pocket: 'Minecraft Pocket' + (Mc.detectedVersion ? ' (' + Mc.detectedVersion + ')' : '') };
           $('mc-edition-badge').textContent = (Mc.mode === 'workspace' ? '3D Workspace · ' : '') + (names[Mc.edition] || Mc.edition);
           if (Mc.mode === 'workspace' && window.BriefMcWorkspace3D) {
             $('mc-workspace').style.display = 'none';
@@ -33381,9 +33380,11 @@
               if (res && res.port) Mc.port = res.port;
               if (res && res.lanIp) Mc.lanIp = res.lanIp;
               if (res && res.paired) Mc.paired = true;
+              if (res && res.detectedVersion) Mc.detectedVersion = String(res.detectedVersion);
+              if (res && res.latestRelease) Mc.latestVersion = String(res.latestRelease);
             }
             window.BriefMcWorkspace3D.renderGuidedSetup($('mc-setup-wizard'), {
-              edition: Mc.edition, version: Mc.mcVersion, port: Mc.port, lanIp: Mc.lanIp, paired: Mc.paired,
+              edition: Mc.edition, version: Mc.mcVersion, detectedVersion: Mc.detectedVersion, latestRelease: Mc.latestVersion, port: Mc.port, lanIp: Mc.lanIp, paired: Mc.paired,
               onVersionChange: (v) => { Mc.mcVersion = v; },
               onLaunch: () => { if (mcApi && mcApi.launch) mcApi.launch({ edition: Mc.edition }).catch(() => {}); },
               onRefreshPair: refreshSetup,

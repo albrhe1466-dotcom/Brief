@@ -16,6 +16,7 @@ const {
   compileBlueprintOrCommands,
   parseLevelDatBuffer,
   parseMcVersion,
+  pickPrimaryRunningJava,
   sanitizeJavaBlockSpec,
   auditMinecraftBuild,
   buildPackMcmeta,
@@ -340,7 +341,7 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert(withChestRes.valid.some((c) => /\bchest\b/i.test(c)), 'furnishRoom may emit chest when allowChest is true');
   const neonUltra = getBuilderDepthProfile('gemini-4-neon', 'ultra');
   const liteLow = getBuilderDepthProfile('gemini-3.5-flash-lite', 'low');
-  assert(neonUltra.passes === 8 && neonUltra.usageWeight <= 3.5 && neonUltra.patienceLabel.includes('25-35 min'), 'Neon + Ultra depth profile mismatch');
+  assert(neonUltra.passes === 10 && neonUltra.usageWeight <= 3.0 && neonUltra.patienceLabel.includes('25-35 min'), 'Neon + Ultra depth profile mismatch');
   assert(liteLow.passes === 1 && liteLow.patienceLabel.includes('5-6 min'), 'Flash-Lite + Low depth profile mismatch');
   assert.strictEqual(extractBuildSubject('build golden gate bridge https://example.com/bridge-ref for me'), 'golden gate bridge');
   assert(wsCss.includes('#84cc16') && wsCss.includes('#f8fafc') && wsCss.includes('#8b5a2b') && wsCss.includes('mcws-panel-dots.is-gone') && wsJs.includes("dotPhase === 'finishing'") && wsJs.includes('tickDots'), '3D Studio missing Green/White/Brown stops & 60fps orbital dot finale');
@@ -399,5 +400,29 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert.strictEqual(autoMcVer.family, '26plus', 'parseMcVersion("auto") must resolve cleanly to modern 26plus family');
   assert(wsJs.includes("id: 'auto'") && wsJs.includes('Studied shared link(s):') && appHtml.includes("mcVersion: 'auto'"), 'v2.4.8 Automatic Java version default & link proof label missing');
 
-  console.log('Minecraft Builder tests passed: v2.4.8 3D Workspace, strict scope, Java block sanitizer, auto version & orbital dot finale verified.');
+  // 9. v2.4.9 regressions: zero gamerule crash, array unwrap, Redstone states (Java & Bedrock), flyingMachineElevator, future versions & crisp chat stream
+  assert.strictEqual(pickPrimaryRunningJava([{ pid: 1, gameDir: 'C:/mc' }]).gameDir, 'C:/mc', 'pickPrimaryRunningJava must unwrap arrays cleanly');
+  assert.strictEqual(sanitizeJavaBlockSpec('minecraft:observer[facing=up]'), 'minecraft:observer[facing=up]', 'sanitizeJavaBlockSpec must keep observer facing=up');
+  assert.strictEqual(sanitizeJavaBlockSpec('minecraft:sticky_piston[facing=down,extended=true]'), 'minecraft:sticky_piston[facing=down]', 'sanitizeJavaBlockSpec must strip extended=true on sticky_piston while preserving facing');
+  assert.strictEqual(sanitizeJavaBlockSpec('minecraft:repeater[facing=north,delay=3]'), 'minecraft:repeater[facing=north,delay=3]', 'sanitizeJavaBlockSpec must keep valid repeater delay');
+  const flyJava = compileBlueprintOrCommands('flyingMachineElevator(6, 0, 0, 14);', 'java', '26.4');
+  assert(flyJava.valid.some((c) => c.includes('minecraft:observer[facing=')) && flyJava.valid.some((c) => c.includes('minecraft:sticky_piston[facing=')) && flyJava.valid.some((c) => c.includes('minecraft:honey_block')), 'flyingMachineElevator Java must emit observers, sticky pistons & honey blocks');
+  const flyBedrock = compileBlueprintOrCommands('placeObserver(1, 2, 3, "up"); placePiston(1, 3, 3, "up", true);', 'bedrock', '1.21.50');
+  assert(flyBedrock.valid.some((c) => c.includes('observer ["minecraft:facing_direction"="up"]')) && flyBedrock.valid.some((c) => c.includes('sticky_piston ["facing_direction"=1]')), 'Bedrock/Pocket must translate directional observer & sticky_piston blockstates');
+  assert.strictEqual(parseMcVersion('27.0').family, '26plus', 'Future version 27.0 must map to modern 26plus family');
+  assert.strictEqual(parseMcVersion('26w14a').family, '26plus', 'Snapshot 26w14a must map to modern 26plus family');
+  assert(!appHtml.includes('@keyframes briefWordSlideFade') && appHtml.includes('filter: none;'), 'app.html must NOT apply briefWordSlideFade blur to streaming .msg-prose paragraphs');
+  (async () => {
+    const tmpDp = fs.mkdtempSync(path.join(os.tmpdir(), 'brief-mc-nogr-'));
+    try {
+      const dpRes = await writeJavaDatapack(tmpDp, ['setblock ~1 ~0 ~0 minecraft:observer[facing=up]'], '26.4', 4700);
+      const buildText = fs.readFileSync(path.join(dpRes.datapackPath, 'data/brief/function', `build_${dpRes.buildId}.mcfunction`), 'utf8');
+      const chunkText = fs.readFileSync(path.join(dpRes.datapackPath, 'data/brief/function', `chunk_${dpRes.buildId}_0.mcfunction`), 'utf8');
+      assert(!/\bgamerule\b/i.test(buildText) && !/\bgamerule\b/i.test(chunkText), 'writeJavaDatapack must emit zero gamerule lines to prevent 26.x gamerule crash');
+    } finally {
+      fs.rmSync(tmpDp, { recursive: true, force: true });
+    }
+  })().catch((e) => { console.error(e); process.exit(1); });
+
+  console.log('Minecraft Builder tests passed: v2.4.9 zero gamerule crash, universal launcher detect, Redstone states, 10-stage Ultra & crisp chat verified.');
 })();

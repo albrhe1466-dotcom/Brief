@@ -44,6 +44,9 @@ const {
   extractRequestedLauncher,
   detectInstalledLaunchers,
   detectRunningJavaMinecraft,
+  pickPrimaryRunningJava,
+  detectInstalledMinecraftVersion,
+  fetchLatestMinecraftManifest,
   findGameWindow,
   extractWorldIntent,
   findBedrockWorlds,
@@ -1232,7 +1235,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 279,
+      buildNumber: 280,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1406,7 +1409,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.8'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.9'
     ]) {
       try {
         const gr = await fetch(apiUrl, {
@@ -2595,6 +2598,7 @@ function setupIpc() {
       const connectCmd = `/connect ${connectHost}:${started.port}`;
       const setup = await prepareWindowsBedrockSetup({ runUacLoopbackFix: false }).catch(() => ({ loopbackExempt: true }));
       const bedrockWorlds = findBedrockWorlds().slice(0, 18);
+      const verInfoRes = await detectInstalledMinecraftVersion(ed, settingsStore.get().customMinecraftDirs || []).catch(() => ({ detectedVersion: '', latestRelease: '26.4' }));
       return {
         ok: started.paired,
         paired: started.paired,
@@ -2603,12 +2607,15 @@ function setupIpc() {
         lanIp: started.lanIp,
         command: connectCmd,
         loopbackExempt: setup.loopbackExempt,
-        bedrockWorlds
+        bedrockWorlds,
+        detectedVersion: verInfoRes.detectedVersion || '',
+        latestRelease: verInfoRes.latestRelease || '26.4'
       };
     }
 
     const extraDirs = settingsStore.get().customMinecraftDirs || [];
     const launchers = detectInstalledLaunchers();
+    const verInfoRes = await detectInstalledMinecraftVersion(ed, extraDirs).catch(() => ({ detectedVersion: '', latestRelease: '26.4' }));
     const worlds = await findJavaWorlds(extraDirs).catch(() => []);
     if (worlds.length > 0) {
       const chosenWorld = (worldPath && worlds.find((w) => w.path === worldPath))
@@ -2622,10 +2629,19 @@ function setupIpc() {
         gameRunning: !!gameWin,
         world: chosenWorld,
         worlds: worlds.slice(0, 18),
-        launchers
+        launchers,
+        detectedVersion: (chosenWorld && chosenWorld.mcVersion) || verInfoRes.detectedVersion || '',
+        latestRelease: verInfoRes.latestRelease || '26.4'
       };
     }
-    return { ok: false, paired: false, worlds: [], launchers };
+    return {
+      ok: false,
+      paired: false,
+      worlds: [],
+      launchers,
+      detectedVersion: verInfoRes.detectedVersion || '',
+      latestRelease: verInfoRes.latestRelease || '26.4'
+    };
   });
 
   ipcMain.handle('mc:stop', () => {
@@ -2813,7 +2829,7 @@ function setupIpc() {
       let jIntent = null;
       let beforeJavaWorldPaths = new Set();
       if (ed === 'java') {
-        const liveGamePre = await detectRunningJavaMinecraft().catch(() => null);
+        const liveGamePre = pickPrimaryRunningJava(await detectRunningJavaMinecraft().catch(() => []));
         const scanPre = liveGamePre && liveGamePre.gameDir ? [liveGamePre.gameDir, ...extraDirs] : extraDirs;
         const worlds = await findJavaWorlds(scanPre).catch(() => []);
         beforeJavaWorldPaths = new Set(worlds.map((w) => w.path));
@@ -2961,7 +2977,7 @@ function setupIpc() {
           signal: ac.signal
         });
         // Re-resolve exact world from the live running Java process's `--gameDir` first so newly created/opened worlds in CurseForge/Lunar/etc. NEVER mismatch!
-        const liveGameNow = await detectRunningJavaMinecraft().catch(() => null);
+        const liveGameNow = pickPrimaryRunningJava(await detectRunningJavaMinecraft().catch(() => []));
         const liveScanDirs = liveGameNow && liveGameNow.gameDir ? [liveGameNow.gameDir, ...extraDirs] : extraDirs;
         const refreshed = await findJavaWorlds(liveScanDirs).catch(() => []);
         const inLiveGameDir = (liveGameNow && liveGameNow.gameDir)
@@ -3243,7 +3259,7 @@ function setupIpc() {
     }
   });
 
-  ipcMain.handle('mc:export', async (_e, { edition, commands, worldPath, launcher, prompt } = {}) => {
+  ipcMain.handle('mc:export', async (_e, { edition, mcVersion, commands, worldPath, launcher, prompt } = {}) => {
     const ed = String(edition || 'java').toLowerCase();
     const list = Array.isArray(commands) ? commands.filter(Boolean) : [];
     if (!list.length) return { ok: false, error: 'Nothing built in Workspace yet to export.' };
@@ -3291,7 +3307,7 @@ function setupIpc() {
         return { ok: true, edition: ed, executed: okCount, totalCommands: list.length, failed: execRes.failedCount };
       }
 
-      const liveGame = await detectRunningJavaMinecraft().catch(() => null);
+      const liveGame = pickPrimaryRunningJava(await detectRunningJavaMinecraft().catch(() => []));
       const scanDirs = liveGame && liveGame.gameDir ? [liveGame.gameDir, ...extraDirs] : extraDirs;
       const worlds = await findJavaWorlds(scanDirs).catch(() => []);
       const inLiveGameDir = (w) => liveGame && liveGame.gameDir && w && w.mcRoot && path.resolve(w.mcRoot) === path.resolve(liveGame.gameDir);
@@ -3303,6 +3319,9 @@ function setupIpc() {
         || worlds[0];
       if (!targetWorld) {
         throw new Error('No Minecraft Java world found. Open your Java world first, then click Export.');
+      }
+      if (!targetWorld.mcVersion && mcVersion && mcVersion !== 'auto') {
+        targetWorld = Object.assign({}, targetWorld, { mcVersion });
       }
       const javaRes = await runJavaBuild({
         world: targetWorld,

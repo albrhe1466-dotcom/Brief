@@ -3,8 +3,8 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.4.8
-Build Number: 279
+Latest Version: 2.4.9
+Build Number: 280
 Release Date: 2026-12-17
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
@@ -13,7 +13,12 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.4.8 (Build 279)
+## Latest Release Highlights — v2.4.9 (Build 280)
+- Zero Java Datapack Crashes + Auto-Detect All Versions & Launchers (`src/main/minecraft.js`, `src/main/main.js`, `MainActivity.kt`, `assets/mc-workspace-3d.js`): Removes camelCase `gamerule` from Java `.mcfunction` files (eliminating the `gamerule <--[HERE]` crash on Java 26.x), unwraps `detectRunningJavaMinecraft()` array callers cleanly across Vanilla/Official, CurseForge, Lunar, Modrinth, Prism, Dawn, Feather, Bedrock, and Pocket Edition, fetches Mojang's latest release automatically (`1.0` through `26.4+` and future versions), and shows detected version numbers dynamically in Guided Setup.
+- Working Redstone Observers, Sticky Pistons, Flying-Machine Elevator & 10-Stage Ultra (`src/main/minecraft.js`): Fixes Java & Bedrock/Pocket directional blockstate preservation/translation (`observer`, `sticky_piston`, `piston`, `repeater`, `comparator`, `hopper`, `note_block`, buttons), adds `flyingMachineElevator(...)` and explicit `placeObserver`/`placePiston`/`placeRepeater` helpers, and deepens flagship Ultra to 10 QA engineering stages.
+- Crisp, Blur-Free Chat & Work Streaming (`app.html`): Removes the streaming paragraph blur/fade animation reset so live replies in Regular Chat and Work mode stay sharp and readable word-by-word.
+
+## Previous Release — v2.4.8 (Build 279)
 - Deep YouTube & Tutorial Link Study + Strict Component Scope (`src/main/tools.js`, `src/main/minecraft.js`, `src/main/main.js`, `assets/mc-workspace-3d.js`, `app.html`): Extracts YouTube `ytInitialPlayerResponse` metadata, captions, and `i.ytimg.com` frames plus shared tutorial guides up to 12,000 chars, skips generic web searches whenever user links are supplied, and enforces strict component scope (`auditMinecraftBuild`, Rule 12) so contraptions never wrap in unrequested buildings.
 - Zero Java Block Errors, Automatic Version & 8-Stage Neon Ultra (`src/main/minecraft.js`, `assets/mc-workspace-3d.js`, `app.html`): Validates & sanitizes Java block specs (`iron_fence` -> `iron_bars`, `redstone_dust` -> `redstone_wire`, etc.) before writing datapacks and on build retries, sets Java world setup to Automatic by default, and runs Gemini 4 Neon Ultra across 8 deep QA stages without burning quota.
 - Silky 60fps 3D Orbital Dots & Spin-Up Disappear Finale (`assets/mc-workspace-3d.css`, `assets/mc-workspace-3d.js`): Replaces glitchy CSS keyframes with a 60fps JS `requestAnimationFrame` engine for Green/White/Brown 3D orbital dots that remain hidden on idle, animate searching/loading/rendering phases smoothly, and spin up rapidly into a clean collapse & disappear when done.

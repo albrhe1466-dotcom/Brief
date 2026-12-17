@@ -1713,19 +1713,33 @@
     el.querySelector('#mc-choose-ws-mode').addEventListener('click', () => onChoose('workspace'));
   }
 
-  function renderGuidedSetup(el, { edition, version, port, lanIp, paired, onVersionChange, onLaunch, onRefreshPair, onCopyCmd, onDone, onBack }) {
+  function renderGuidedSetup(el, { edition, version, detectedVersion, latestRelease, port, lanIp, paired, onVersionChange, onLaunch, onRefreshPair, onCopyCmd, onDone, onBack }) {
     const isJava = edition === 'java';
     const host = edition === 'pocket' ? (lanIp || '127.0.0.1') : '127.0.0.1';
     const p = port || 19131;
     const cmds = [`/connect ${host}:${p}`, `/wsserver ${host}:${p}`, ...(host !== '127.0.0.1' ? [`/connect 127.0.0.1:${p}`] : [])];
-    const verOpts = VERSIONS.map((v) => `<option value="${v.id}"${v.id === version ? ' selected' : ''}>${v.label}</option>`).join('');
+    const detVer = String(detectedVersion || '').trim();
+    const latVer = String(latestRelease || detVer || '26.4').trim();
+    const topLabelVer = latVer || '26.4';
+    const dynVersions = VERSIONS.map((v) => (
+      v.id === 'auto'
+        ? { id: 'auto', label: detVer ? `Automatic (Detected: ${detVer})` : `Automatic (Auto-Detect · Latest ${topLabelVer})` }
+        : v
+    ));
+    if (detVer && !dynVersions.some((v) => v.id === detVer)) {
+      dynVersions.splice(1, 0, { id: detVer, label: `${detVer} (Installed / Detected)` });
+    }
+    if (latVer && !dynVersions.some((v) => v.id === latVer)) {
+      dynVersions.splice(1, 0, { id: latVer, label: `${latVer} (Latest Mojang Release)` });
+    }
+    const verOpts = dynVersions.map((v) => `<option value="${v.id}"${v.id === version ? ' selected' : ''}>${v.label}</option>`).join('');
 
     el.innerHTML = `
       <div class="mc-setup-card mc-slide-in-fade">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
           <div>
             <div class="mc-pixel-title" style="font-size:12.5px;color:#bef264;">Setup · ${isJava ? 'Minecraft Java Edition' : (edition === 'pocket' ? 'Minecraft Pocket Edition' : 'Minecraft Bedrock Edition')}</div>
-            <div style="font-size:12px;color:#94a3b8;margin-top:4px;">Quick 3-step setup so Brief pairs cleanly with every block from Beta 1.0 to 26.4.</div>
+            <div style="font-size:12px;color:#94a3b8;margin-top:4px;">Automatic detection &amp; 3-step setup supporting Beta 1.0 through ${topLabelVer}+${detVer ? ` (Detected: <strong style="color:#e2e8f0;">${detVer}</strong>)` : ''}.</div>
           </div>
           <div class="mc-pair-pill${paired ? ' is-paired' : ''}" id="mc-setup-pair-badge">
             <span>${paired ? '● Connected & Paired' : (isJava ? '● Java Datapack Ready' : '● Waiting for /connect…')}</span>

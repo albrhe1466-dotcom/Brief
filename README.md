@@ -2,30 +2,36 @@
   <img src="assets/brief-wordmark.png" alt="Brief AI Logo" width="320">
 </p>
 
-<h1 align="center">Brief AI · v2.4.8 (Official Release) · #TEAMBRIEF</h1>
+<h1 align="center">Brief AI · v2.4.9 (Official Release) · #TEAMBRIEF</h1>
 
 <p align="center">
   <strong>Brief AI by ALBRHE1466 — Free, open, subscription-free multi-platform AI assistant &amp; autonomous screen agent for Windows, Linux, and Android using your own Gemini, OpenAI, Claude, or OpenRouter API keys.</strong><br>
   Real-time Live Voice &amp; Vision, autonomous desktop/phone control, Artifacts Studio (Live HTML + Console Log, Docs, Projector Slides, Infinite Canvas Design, 3D Modeling Studio), real MCP Bridge (stdio/HTTP/SSE), Ghost Incognito mode, and hardware-encrypted local API keys.
 </p>
 
-> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.4.8`, Build `279`).
+> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.4.9`, Build `280`).
 
 ---
 
-## Latest Release — Brief v2.4.8 (Build 279, December 2026)
+## Latest Release — Brief v2.4.9 (Build 280, December 2026)
 
 - **Official Website (GitHub Pages):** https://albrhe1466-dotcom.github.io/Brief/
 - **Latest GitHub Release (Always Current):** https://github.com/albrhe1466-dotcom/Brief/releases/latest
-- **Direct v2.4.8 Downloads:**
-  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Setup.exe)
-  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/brief-package.zip)
-  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.4.8.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Android-v2.4.8.apk)
+- **Direct v2.4.9 Downloads:**
+  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.9/Brief-Setup.exe)
+  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.9/brief-package.zip)
+  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.4.9.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.9/Brief-Android-v2.4.9.apk)
   - **Linux Desktop Packages (x64 &amp; ARM64):**
-    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Linux-x64.tar.gz)
-    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Linux-arm64.tar.gz)
+    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.9/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.9/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.9/Brief-Linux-x64.tar.gz)
+    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.9/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.9/Brief-Linux-arm64.tar.gz)
 
-### What's New in `v2.4.8` (Build 279 — 2026-12-17)
+### What's New in `v2.4.9` (Build 280 — 2026-12-17)
+
+- **Zero Java Datapack Crashes + Auto-Detect All Versions &amp; Launchers:** Removes camelCase `gamerule` from Java `.mcfunction` files (`gamerule &lt;--[HERE]` fix), repairs live JVM process detection for Vanilla/Official Launcher, CurseForge, Lunar, Modrinth, Prism, Dawn &amp; Feather, and auto-detects installed/latest versions across Java, Bedrock &amp; Pocket (`1.0` to `26.4+` and future releases).
+- **Working Redstone Observers, Sticky Pistons &amp; 10-Stage Deep Engineering:** Fixes Java &amp; Bedrock/Pocket directional Redstone blockstates, adds a real 2-way `flyingMachineElevator(...)` + `placeObserver`/`placePiston`/`placeRepeater` helpers, and expands Gemini 4 Neon Ultra to 10 deep engineering QA stages.
+- **Crisp, Blur-Free Regular &amp; Work Chat Streaming:** Removes paragraph blur/fade restarts while streaming so words stay bright, sharp, and glitch-free.
+
+### Previous — `v2.4.8` (Build 279 — 2026-12-17)
 
 - **Deep YouTube &amp; Tutorial Link Study + Strict Component Scope:** Extracts YouTube transcripts, video descriptions, and frames alongside webpage tutorials without ever overriding shared URLs with unrelated web searches, and strictly scopes elevator/contraption builds so zero unrequested wrapper buildings are generated.
 - **Zero Java Block Errors, Automatic Version &amp; 8-Stage Neon Ultra:** Sanitizes invalid Java block names (like `iron_fence` &rarr; `iron_bars`), defaults Java setup to `Automatic`, and runs Gemini 4 Neon Ultra across 8 deep QA stages without burning user quota.

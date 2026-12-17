@@ -1,36 +1,36 @@
 {
-  "version": "2.4.8",
-  "build": 279,
+  "version": "2.4.9",
+  "build": 280,
   "releasedAt": "2026-12-17",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Android-v2.4.8.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.8/Brief-Linux-x64.deb",
-  "headline": "Brief v2.4.8 · Deep YouTube & Link Tutor, Strict Scope, Zero Java Block Errors & Smooth 3D Dots",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.9/Brief-Android-v2.4.9.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.9/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.9/Brief-Linux-x64.deb",
+  "headline": "Brief v2.4.9 · Auto-Detect Java/Bedrock/Pocket (1.0 to 26.4+), Working Observers & Pistons, 10-Stage Ultra & Crisp Chat",
   "bullets": [
-    "Deep YouTube & Tutorial Link Study + Strict Component Scope: Reads YouTube captions, video descriptions, video frames, and webpage guides without overriding them with unrelated web searches, and builds strictly what was asked (no unrequested wrapper buildings around elevators or contraptions).",
-    "Zero Java Block Errors + Automatic Version + 8-Stage Neon Ultra: Validates & sanitizes every Java block against canonical MC registries (e.g. iron_fence -> iron_bars), defaults Java setup to Automatic, and runs Gemini 4 Neon Ultra across 8 deep QA stages without burning quota.",
-    "Silky 60fps 3D Orbital Dots & Spin-Up Finale: Green, white, and brown dots stay hidden until work begins, orbit smoothly in 3D space while searching/loading/rendering, then align, accelerate into a fast spin, and disappear when finished."
+    "Zero Java Datapack Crashes + Auto Version Detection (1.0 to 26.4+): Eliminates the Java 26.x gamerule crash completely, detects Vanilla/Official, CurseForge, Lunar, Modrinth, Prism, Dawn, Feather, Bedrock & Pocket Edition versions automatically, and supports new Mojang releases automatically.",
+    "Working Redstone Observers, Sticky Pistons & 10-Stage Deep Engineering: Preserves and translates directional Redstone blockstates on Java and Bedrock/Pocket, adds a working 2-way flying-machine elevator helper, and expands Gemini 4 Neon Ultra to 10 real QA engineering stages.",
+    "Crisp, Blur-Free Regular & Work Chat Streaming: Removes the paragraph blur/fade animation reset during streaming so words appear sharp, bright, and glitch-free in real time."
   ],
   "photos": [
     {
       "src": "assets/news-v237-mc-autopair.svg",
-      "tag": "v2.4.8",
-      "title": "Deep YouTube & Tutorial Link Study",
-      "caption": "Reads video transcripts, frames & shared guides directly with strict component-only scope."
+      "tag": "v2.4.9",
+      "title": "All-Version Auto-Detect & Zero Java Errors",
+      "caption": "Eliminates gamerule datapack errors and detects installed Java, Bedrock & Pocket versions from 1.0 to 26.4+."
     },
     {
       "src": "assets/news-v236-mc-builder.svg",
-      "tag": "Zero Errors",
-      "title": "Canonical Java Block Sanitizer & Auto Version",
-      "caption": "Eliminates IllegalArgumentException unknown block crashes, defaults Java to Automatic, and deepens Ultra QA."
+      "tag": "Redstone QA",
+      "title": "Observers, Sticky Pistons & 10-Stage Ultra",
+      "caption": "Translates directional Redstone states accurately and runs up to 10 real engineering QA stages on Ultra."
     },
     {
       "src": "assets/news-v236-mc-spectrum.svg",
-      "tag": "60fps 3D Dots",
-      "title": "Smooth Orbital Dots & Spin-Up Finale",
-      "caption": "Silky 60fps Green/White/Brown 3D orbital dots that spin up fast and vanish cleanly when finished."
+      "tag": "Crisp Chat",
+      "title": "Blur-Free Live Streaming in Chat & Work",
+      "caption": "Removes streaming paragraph blur/fading so text renders sharp and smooth word-by-word."
     }
   ]
 }
