@@ -23,7 +23,7 @@ async function fetchUserSharedLinks(rawText, emitWebSources, meta = {}) {
   const seen = new Set();
   const urlRe = /(?:^|[\s([{"'])((?:https?:\/\/|www\.)[^\s<>)"'`]+[^\s<>)"'`.,;!?]|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(?:com|org|net|io|ai|dev|app|gg|tv|me|co|edu|gov|be|uk|sa)(?:\/[^\s<>)"'`]*[^\s<>)"'`.,;!?])?)/gi;
   let m;
-  while ((m = urlRe.exec(txt)) !== null && matches.length < 2) {
+  while ((m = urlRe.exec(txt)) !== null && matches.length < 4) {
     const startIdx = m.index + (m[0].length - m[1].length);
     if (startIdx > 0 && txt[startIdx - 1] === '@') continue;
     let u = m[1];
@@ -48,7 +48,7 @@ async function fetchUserSharedLinks(rawText, emitWebSources, meta = {}) {
   };
   const pages = await Promise.race([
     Promise.all(matches.map(readOne)),
-    sleep(8000).then(() => [])
+    sleep(9500).then(() => [])
   ]).catch(() => []);
   const valid = (Array.isArray(pages) ? pages : []).filter((p) => p && p.visited && p.content);
   if (!valid.length) return '';
@@ -62,7 +62,7 @@ async function fetchUserSharedLinks(rawText, emitWebSources, meta = {}) {
       }, meta));
     } catch (_) {}
   }
-  return '\n\n[USER SHARED LINK(S) OPENED & READ BY BRIEF]:\n' +
+  return '\n\n[USER SHARED LINK(S) OPENED & READ BY BRIEF — FOCUS SPECIFICALLY ON THESE LINK(S) FIRST]:\n' +
     valid.map((p, idx) => `${idx + 1}. ${p.title || p.url} (${p.url})\n${p.content.slice(0, 4500)}`).join('\n\n');
 }
 const { buildChatSystemPrompt, buildWorkSystemPrompt, classifyModelTier } = require('./systemPrompt');
@@ -849,7 +849,8 @@ class AgentRunner extends EventEmitter {
         : rawPrompt;
       const isTrivialGreeting = /^(?:hi+|hello+|hey+|yo+|sup|good\s+(?:morning|afternoon|evening)|thanks|thank\s+you|ok(?:ay)?|who\s+are\s+you\??|what\s+is\s+your\s+name\??)\s*[!?.]*$/i.test(rawPrompt);
       const mentionsBrief2026Models = /\b(gemini[\s-]*(?:3\.5|3\.8|4)|hydrogen|neon|carbon|argon|gpt[\s-]*6|luna|terra|sol|astra|claude[\s-]*(?:5\.5|5\.2|fable))\b/i.test(effectiveSearchQuery);
-      const needsNormalWebSearch = !isTrivialGreeting && !mentionsBrief2026Models && effectiveSearchQuery.length > 3 && (
+      const hasUserLinks = !!(userLinkContext && userLinkContext.trim());
+      const needsNormalWebSearch = !hasUserLinks && !isTrivialGreeting && !mentionsBrief2026Models && effectiveSearchQuery.length > 3 && (
         isFollowUpSearch ||
         /\b(search|look up|latest|news|yesterday|today|tonight|recent|happened|event|riyadh|saudi|city|country|world|weather|price|cost|release|2025|2026|who|what|when|where|why|how|compare|vs\.?|best\b|review|docs|documentation|error|version|update|download|current|live|fact|research|explain)\b/i.test(effectiveSearchQuery)
       );
@@ -3158,6 +3159,7 @@ class AgentRunner extends EventEmitter {
 
 module.exports = {
   AgentRunner,
+  fetchUserSharedLinks,
   formatWorkedTime,
   isMutatingWorkStep,
   isTestEvidenceStep,

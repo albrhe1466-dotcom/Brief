@@ -53,6 +53,7 @@ const {
   extractBuildSubject,
   identifySubjectFromPhotos,
   researchBuildSubject,
+  readBuilderSharedLinks,
   ensureGameRunningAndFocused,
   validateCommands,
   anchorCommandsToOrigin,
@@ -1231,7 +1232,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 277,
+      buildNumber: 278,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1405,7 +1406,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.6'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.7'
     ]) {
       try {
         const gr = await fetch(apiUrl, {
@@ -2636,8 +2637,30 @@ function setupIpc() {
   });
 
   const resolvePhotoAwareResearch = async ({ cleanPrompt, userAttachments, userImgCount, chosenModel, prov, chosenEffort, signal }) => {
+    const linkData = await readBuilderSharedLinks(cleanPrompt, signal).catch(() => ({ urls: [], sources: [], notesText: '' }));
+    const linkSources = Array.isArray(linkData && linkData.sources) ? linkData.sources : [];
+    const linkNotes = (linkData && linkData.notesText) || '';
+    const linkTitleSubject = (linkSources[0] && linkSources[0].title ? String(linkSources[0].title).replace(/\s*[-|•·].*$/, '').trim() : '');
+    const mergeResearch = (r, fallbackSubj, fromPhotoSample) => {
+      const merged = Object.assign(
+        { query: fallbackSubj || '', fromPhotoSample: !!fromPhotoSample, fromUserPhotosOnly: !r && userImgCount > 0, photoCount: userImgCount, sources: [], photoPreviews: [] },
+        r || {}
+      );
+      if (linkSources.length) {
+        const seenU = new Set(linkSources.map((s) => s.url));
+        merged.sources = [...linkSources, ...(merged.sources || []).filter((s) => s && !seenU.has(s.url))].slice(0, 8);
+        if (!merged.query && linkTitleSubject) merged.query = linkTitleSubject;
+        merged.fromUserLinks = true;
+      }
+      if (linkNotes) merged.linkNotes = linkNotes;
+      return merged;
+    };
+
+    if (linkSources.length) {
+      mcController.emitProgress({ phase: 'researching', sent: 14, total: 100, failed: 0, message: `Opened & read ${linkSources.length} shared link(s)…` });
+    }
     if (userImgCount > 0) {
-      mcController.emitProgress({ phase: 'researching', sent: 12, total: 100, failed: 0, message: `Studying your ${userImgCount} attached photo(s)…` });
+      mcController.emitProgress({ phase: 'researching', sent: 16, total: 100, failed: 0, message: `Studying your ${userImgCount} attached photo(s) for 3D rendering…` });
       const sampled = await identifySubjectFromPhotos({
         router: gemini,
         provider: prov,
@@ -2646,34 +2669,46 @@ function setupIpc() {
         prompt: cleanPrompt,
         signal
       }).catch(() => '');
-      const textSubj = extractBuildSubject(cleanPrompt);
+      const textSubj = extractBuildSubject(cleanPrompt) || linkTitleSubject;
       const effectiveQuery = sampled || textSubj;
       if (effectiveQuery) {
-        mcController.emitProgress({ phase: 'researching', sent: 18, total: 100, failed: 0, message: `Identified "${effectiveQuery}" from photo — searching web guides & angles…` });
+        mcController.emitProgress({ phase: 'researching', sent: 18, total: 100, failed: 0, message: `Identified "${effectiveQuery}" from photo — searching guides & angles…` });
         const r = await researchBuildSubject(effectiveQuery, signal, chosenEffort, {
           userImageCount: userImgCount,
           directQuery: effectiveQuery,
           fromPhotoSample: !!sampled
         }).catch(() => null);
         return {
-          research: r || { query: effectiveQuery, fromPhotoSample: !!sampled, fromUserPhotosOnly: true, photoCount: userImgCount, sources: [], photoPreviews: [] },
+          research: mergeResearch(r, effectiveQuery, !!sampled),
           identifiedSubject: effectiveQuery
         };
       }
-      const directInfo = { query: '', fromUserPhotosOnly: true, photoCount: userImgCount, sources: [], photoPreviews: [] };
+      const directInfo = mergeResearch(null, '', false);
       mcController.emitProgress({
         phase: 'researching',
         sent: 22,
         total: 100,
         failed: 0,
-        message: `Studying your ${userImgCount} attached photo(s) directly…`,
+        message: `Rendering your ${userImgCount} attached photo(s) directly in 3D…`,
         research: directInfo
       });
       return { research: directInfo, identifiedSubject: '' };
     }
-    mcController.emitProgress({ phase: 'researching', sent: 12, total: 100, failed: 0, message: 'Searching web, Minecraft guides & reference photos…' });
-    const r = await researchBuildSubject(cleanPrompt, signal, chosenEffort, { userImageCount: 0 }).catch(() => null);
-    return { research: r, identifiedSubject: (r && r.query) || extractBuildSubject(cleanPrompt) || '' };
+    mcController.emitProgress({
+      phase: 'researching',
+      sent: 12,
+      total: 100,
+      failed: 0,
+      message: linkSources.length
+        ? `Focused on ${linkSources.length} shared link(s) — checking structure references…`
+        : 'Searching web, Minecraft guides & reference photos…'
+    });
+    const baseSubj = extractBuildSubject(cleanPrompt) || linkTitleSubject;
+    const r = (linkSources.length && !baseSubj)
+      ? null
+      : await researchBuildSubject(baseSubj || cleanPrompt, signal, chosenEffort, { userImageCount: 0, directQuery: baseSubj || '' }).catch(() => null);
+    const merged = mergeResearch(r, baseSubj || '', false);
+    return { research: merged, identifiedSubject: (merged && merged.query) || baseSubj || '' };
   };
 
   ipcMain.handle('mc:build', async (_e, { edition, prompt, model, effort, worldPath, launcher, attachments } = {}) => {
@@ -2974,6 +3009,8 @@ function setupIpc() {
           researched: !!(research && (research.summary || (research.images && research.images.length))),
           photoCount: research && research.images ? research.images.length : 0,
           usage: gen.usage || null,
+          usageWeight: gen.usageWeight || 1,
+          patienceLabel: gen.patienceLabel || '',
           passes: gen.passes || 1,
           sources: (research && research.sources) || []
         };
@@ -3047,6 +3084,8 @@ function setupIpc() {
         researched: !!(research && (research.summary || (research.images && research.images.length))),
         photoCount: research && research.images ? research.images.length : 0,
         usage: gen.usage || null,
+        usageWeight: gen.usageWeight || 1,
+        patienceLabel: gen.patienceLabel || '',
         passes: gen.passes || 1,
         sources: (research && research.sources) || []
       };
@@ -3163,6 +3202,8 @@ function setupIpc() {
           photoPreviews: research.photoPreviews || []
         } : null,
         usage: gen.usage || null,
+        usageWeight: gen.usageWeight || 1,
+        patienceLabel: gen.patienceLabel || '',
         passes: gen.passes || 1,
         question
       };
@@ -3225,7 +3266,10 @@ function setupIpc() {
       const liveGame = await detectRunningJavaMinecraft().catch(() => null);
       const scanDirs = liveGame && liveGame.gameDir ? [liveGame.gameDir, ...extraDirs] : extraDirs;
       const worlds = await findJavaWorlds(scanDirs).catch(() => []);
+      const inLiveGameDir = (w) => liveGame && liveGame.gameDir && w && w.mcRoot && path.resolve(w.mcRoot) === path.resolve(liveGame.gameDir);
       const targetWorld = (worldPath && worlds.find((w) => w.path === worldPath))
+        || (liveGame && liveGame.gameDir && worlds.find((w) => w.isOpen && inLiveGameDir(w)))
+        || (liveGame && liveGame.gameDir && worlds.find((w) => inLiveGameDir(w)))
         || (requestedLauncher && worlds.find((w) => inferLauncherId(w.mcRoot || w.launcher) === requestedLauncher))
         || worlds.find((w) => w.isOpen)
         || worlds[0];

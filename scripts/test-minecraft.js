@@ -331,6 +331,32 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert.strictEqual(extractBuildSubject('Replicate the attached reference photo faithfully in Minecraft'), '');
   assert.strictEqual(extractBuildSubject('build golden gate bridge for my friend city here is what a photo'), 'golden gate bridge');
   assert.strictEqual(typeof identifySubjectFromPhotos, 'function', 'minecraft.js must export identifySubjectFromPhotos');
+  const { getBuilderDepthProfile } = require('../src/main/minecraft');
+  const noChestRes = compileBlueprintOrCommands('furnishRoom(1, 0, 1, 10, 10, "bedroom"); furnishRoom(1, 0, 1, 10, 10, "living");', 'java', '26.4', { allowChest: false });
+  assert(!noChestRes.valid.some((c) => /\bchest\b/i.test(c)), 'furnishRoom must emit zero chests unless allowChest is true');
+  const withChestRes = compileBlueprintOrCommands('furnishRoom(1, 0, 1, 10, 10, "bedroom");', 'java', '26.4', { allowChest: true });
+  assert(withChestRes.valid.some((c) => /\bchest\b/i.test(c)), 'furnishRoom may emit chest when allowChest is true');
+  const neonUltra = getBuilderDepthProfile('gemini-4-neon', 'ultra');
+  const liteLow = getBuilderDepthProfile('gemini-3.5-flash-lite', 'low');
+  assert(neonUltra.passes >= 5 && neonUltra.usageWeight >= 6 && neonUltra.patienceLabel === '25-35 min', 'Neon + Ultra depth profile mismatch');
+  assert(liteLow.passes === 1 && liteLow.patienceLabel === '5-6 min', 'Flash-Lite + Low depth profile mismatch');
+  assert.strictEqual(extractBuildSubject('build golden gate bridge https://example.com/bridge-ref for me'), 'golden gate bridge');
+  assert(wsCss.includes('#84cc16') && wsCss.includes('#f8fafc') && wsCss.includes('#8b5a2b') && wsCss.includes('data-phase="searching"') && wsCss.includes('mcDotBounceSeq') && wsCss.includes('mcDotRenderShrink'), 'mc-workspace-3d.css missing Green/White/Brown stops & phase animations');
+  assert(appHtml.includes('resetAllUsageMetersOnUpdate') && appHtml.includes('mc-draft-links') && wsJs.includes('mcws-link-preview'), 'v2.4.7 update usage reset & clickable MC draft links missing');
+  (async () => {
+    const os = require('os');
+    const tmpWorld = fs.mkdtempSync(path.join(os.tmpdir(), 'brief-mc-dp-'));
+    try {
+      const staleDir = path.join(tmpWorld, 'datapacks', 'brief_builder', 'data', 'brief', 'function');
+      fs.mkdirSync(staleDir, { recursive: true });
+      fs.writeFileSync(path.join(staleDir, 'stale_old_build.mcfunction'), 'say STALE\n');
+      const dp1 = await writeJavaDatapack(tmpWorld, ['setblock ~1 ~0 ~0 minecraft:redstone_lamp'], '26.4', 4700);
+      assert(dp1.buildId && !fs.existsSync(path.join(staleDir, 'stale_old_build.mcfunction')), 'writeJavaDatapack must remove stale files cleanly');
+      assert(fs.existsSync(path.join(staleDir, `build_${dp1.buildId}.mcfunction`)), 'writeJavaDatapack must emit unique build_<id>.mcfunction');
+    } finally {
+      fs.rmSync(tmpWorld, { recursive: true, force: true });
+    }
+  })().catch((e) => { console.error(e); process.exit(1); });
   const mcBannerHtml = fs.readFileSync(path.join(ROOT, 'src/renderer/mc-banner.html'), 'utf8');
   assert(!/please don't move the mouse/i.test(mcBannerHtml), 'mc-banner.html must allow free movement while building');
   assert(wsJs.includes('openStepsPanelAnimated') && wsJs.includes('closeStepsPanelAnimated') && wsJs.includes('mcws-provider-badge is-hidden'), 'mc-workspace-3d.js missing v2.4.6 open/close arrow animations and empty-state hiding');

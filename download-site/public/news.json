@@ -1,36 +1,36 @@
 {
-  "version": "2.4.6",
-  "build": 277,
-  "releasedAt": "2026-12-16",
+  "version": "2.4.7",
+  "build": 278,
+  "releasedAt": "2026-12-17",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.6/Brief-Android-v2.4.6.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.6/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.6/Brief-Linux-x64.deb",
-  "headline": "Brief v2.4.6 · Vision Photo Sampling, Free Minecraft Movement & Arrow Open/Close Animations",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.7/Brief-Android-v2.4.7.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.7/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.4.7/Brief-Linux-x64.deb",
+  "headline": "Brief v2.4.7 · Multi-Link Reader, Photo 3D Rendering, 700+ Blocks & Fresh Update Reset",
   "bullets": [
-    "Smart Vision Photo Sampling & Clean Searches: When you attach reference photos, Brief identifies the exact subject first via Vision and searches that clean subject (or studies your photos directly) — never searching generic 'photo' or trailing 'for ...' filler words.",
-    "Free Movement While Building in Minecraft: Removes the blocking 'please don't move the mouse' banner across 3D Workspace exports and Regular Builder builds so you can move, fly, and explore freely.",
-    "Choreographed 3D Workspace Arrow & Open/Close Animations: Hides the arrow badge on empty sessions, glides left while tracing the black rectangle open, and smoothly reverses the trace when closing."
+    "Smart Multi-Link Focus & Clickable Draft Links: Pasting 1-4 links turns them blue with Brief's web icon both before and after sending, and Brief reads those exact links first without drifting into unrelated searches.",
+    "True Photo-to-3D Rendering, 700+ Blocks & Java Freshness: Deconstructs attached photos into 3D voxels with full Redstone & furniture coverage, stops unrequested chests, wipes stale Java datapack functions cleanly per build, scales build patience by model x effort (5-35 min), and resets all users' usage meters to 0% every update.",
+    "Green / White / Brown 3D Studio Dots & Slow Sketch Motion: Keeps dots still when idle, shows Claude-style orbit / bounce / shrink states while active, and slows the arrow-to-rectangle draw and close animations."
   ],
   "photos": [
     {
       "src": "assets/news-v237-mc-autopair.svg",
-      "tag": "v2.4.6",
-      "title": "Vision Photo Sampling & Clean Subject Queries",
-      "caption": "Identifies attached photos visually before searching so Brief never searches 'photo' or 'for ...'."
+      "tag": "v2.4.7",
+      "title": "Multi-Link Reader & Photo 3D Rendering",
+      "caption": "Reads up to 4 shared URLs first with live before-send blue link previews and renders attached photos into 3D voxels."
     },
     {
       "src": "assets/news-v236-mc-builder.svg",
-      "tag": "Freedom",
-      "title": "Free Movement While Brief Builds",
-      "caption": "Move, fly, and explore freely in Minecraft with zero blocking mouse-lock banners."
+      "tag": "700+ Blocks",
+      "title": "Full Redstone, Furniture & Fresh Java Builds",
+      "caption": "Expands 3D Studio to 700+ block textures, removes unrequested chests, and isolates Java builds cleanly."
     },
     {
       "src": "assets/news-v236-mc-spectrum.svg",
-      "tag": "Motion",
-      "title": "Animated Open & Close Arrow Drawer",
-      "caption": "Arrow hides on empty Studio sessions and animates both opening and closing the traced black summary panel."
+      "tag": "Studio UI",
+      "title": "Green/White/Brown Dots & Reset Every Update",
+      "caption": "Stops idle dots cleanly with Claude/bounce/shrink phases and resets all usage meters to 0% every update."
     }
   ]
 }

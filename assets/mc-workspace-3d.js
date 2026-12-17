@@ -56,35 +56,100 @@
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  // Expanded 80-tile 16x16 Minecraft block texture atlas (16 tiles/row -> 256x256 canvas)
+  // Expanded 130+ tile 16x16 Minecraft block texture atlas (16 tiles/row -> 256x256 = 256 slots) covering all 700+ block families
   const TILES = [
     'stone', 'smooth_stone', 'andesite', 'polished_andesite', 'cobblestone', 'stone_bricks', 'deepslate', 'deepslate_bricks',
-    'grass_top', 'grass_side', 'dirt', 'oak_planks', 'spruce_planks', 'birch_planks', 'dark_oak_planks', 'oak_log',
-    'spruce_log', 'oak_leaves', 'quartz', 'iron', 'gold', 'diamond', 'emerald', 'copper_block',
-    'oxidized_copper', 'nether_bricks', 'prismarine', 'dark_prismarine', 'bricks', 'sandstone', 'red_sandstone', 'obsidian',
+    'granite', 'diorite', 'tuff', 'calcite', 'mud_bricks', 'end_stone', 'purpur_block', 'blackstone',
+    'grass_top', 'grass_side', 'dirt', 'oak_planks', 'spruce_planks', 'birch_planks', 'dark_oak_planks', 'acacia_planks',
+    'jungle_planks', 'cherry_planks', 'mangrove_planks', 'bamboo_planks', 'crimson_planks', 'warped_planks', 'oak_log', 'spruce_log',
+    'oak_leaves', 'moss_block', 'hay_block', 'quartz', 'iron', 'gold', 'diamond', 'emerald',
+    'lapis_block', 'netherite_block', 'amethyst_block', 'copper_block', 'exposed_copper', 'weathered_copper', 'oxidized_copper', 'nether_bricks',
+    'prismarine', 'dark_prismarine', 'bricks', 'sandstone', 'red_sandstone', 'obsidian', 'crying_obsidian', 'bedrock',
     'white_concrete', 'light_gray', 'gray_concrete', 'black_concrete', 'brown_concrete', 'red_concrete', 'orange_concrete', 'yellow_concrete',
     'lime_concrete', 'green_concrete', 'cyan_concrete', 'light_blue_concrete', 'blue_concrete', 'purple_concrete', 'magenta_concrete', 'pink_concrete',
     'terracotta', 'brown_terracotta', 'orange_terracotta', 'red_terracotta', 'yellow_terracotta', 'white_terracotta', 'light_gray_terracotta', 'gray_terracotta',
-    'black_terracotta', 'cyan_terracotta', 'glass', 'light_blue_glass', 'blue_glass', 'white_glass', 'gray_glass', 'black_glass',
-    'iron_bars', 'water', 'soul_sand', 'magma', 'redstone_block', 'redstone_lamp', 'glowstone', 'sea_lantern',
-    'lantern', 'bookshelf', 'chest', 'crafting', 'furnace', 'wool_red', 'wool_white', 'bedrock', 'rail'
+    'black_terracotta', 'cyan_terracotta', 'blue_terracotta', 'light_blue_terracotta', 'green_terracotta', 'lime_terracotta', 'purple_terracotta', 'magenta_terracotta',
+    'pink_terracotta', 'glass', 'light_blue_glass', 'blue_glass', 'white_glass', 'gray_glass', 'black_glass', 'red_glass',
+    'orange_glass', 'yellow_glass', 'lime_glass', 'green_glass', 'cyan_glass', 'purple_glass', 'magenta_glass', 'pink_glass',
+    'brown_glass', 'tinted_glass', 'iron_bars', 'water', 'lava', 'soul_sand', 'magma', 'netherrack',
+    'redstone_block', 'redstone_wire', 'repeater', 'comparator', 'piston', 'sticky_piston', 'observer', 'hopper',
+    'dispenser', 'dropper', 'lever', 'target', 'daylight_detector', 'note_block', 'jukebox', 'sculk_sensor',
+    'redstone_lamp', 'redstone_torch', 'glowstone', 'sea_lantern', 'lantern', 'soul_lantern', 'campfire', 'bookshelf',
+    'chest', 'ender_chest', 'barrel', 'shulker_box', 'crafting', 'furnace', 'blast_furnace', 'smoker',
+    'anvil', 'enchanting_table', 'brewing_stand', 'lectern', 'bell', 'cauldron', 'wool_red', 'wool_white',
+    'rail', 'sand', 'red_sand', 'gravel', 'snow_block', 'ice', 'packed_ice', 'clay',
+    'tnt', 'sponge', 'slime_block', 'honey_block', 'honeycomb_block', 'bone_block', 'coal_ore', 'iron_ore',
+    'gold_ore', 'diamond_ore', 'emerald_ore', 'lapis_ore', 'redstone_ore', 'copper_ore', 'sculk', 'basalt'
   ];
   const TILE_INDEX = Object.fromEntries(TILES.map((n, i) => [n, i]));
 
   function resolveBlockStyle(rawBlk) {
-    const b = String(rawBlk || 'stone').toLowerCase().replace(/^minecraft:/, '').replace(/\[.*$/, '');
+    const b = String(rawBlk || 'stone').toLowerCase().replace(/^minecraft:/, '').replace(/\[.*$/, '').replace(/^waxed_/, '');
     if (b === 'grass_block' || b === 'grass') return { top: 'grass_top', side: 'grass_side', bottom: 'dirt', alpha: 1 };
-    if (b.includes('stained_glass') || b === 'tinted_glass' || b === 'glass_pane') {
+    if (b === 'tinted_glass') return { all: 'tinted_glass', alpha: 0.62 };
+    if (b.includes('stained_glass') || b === 'glass_pane') {
       if (b.includes('light_blue')) return { all: 'light_blue_glass', alpha: 0.50 };
-      if (b.includes('blue') || b.includes('cyan')) return { all: 'blue_glass', alpha: 0.52 };
+      if (b.includes('blue')) return { all: 'blue_glass', alpha: 0.52 };
+      if (b.includes('cyan')) return { all: 'cyan_glass', alpha: 0.52 };
       if (b.includes('black')) return { all: 'black_glass', alpha: 0.56 };
       if (b.includes('gray')) return { all: 'gray_glass', alpha: 0.52 };
       if (b.includes('white')) return { all: 'white_glass', alpha: 0.48 };
+      if (b.includes('red')) return { all: 'red_glass', alpha: 0.52 };
+      if (b.includes('orange')) return { all: 'orange_glass', alpha: 0.52 };
+      if (b.includes('yellow')) return { all: 'yellow_glass', alpha: 0.50 };
+      if (b.includes('lime')) return { all: 'lime_glass', alpha: 0.50 };
+      if (b.includes('green')) return { all: 'green_glass', alpha: 0.52 };
+      if (b.includes('purple')) return { all: 'purple_glass', alpha: 0.54 };
+      if (b.includes('magenta')) return { all: 'magenta_glass', alpha: 0.52 };
+      if (b.includes('pink')) return { all: 'pink_glass', alpha: 0.50 };
+      if (b.includes('brown')) return { all: 'brown_glass', alpha: 0.54 };
       return { all: 'glass', alpha: 0.45 };
     }
     if (b === 'glass') return { all: 'glass', alpha: 0.42 };
     if (b.includes('water')) return { all: 'water', alpha: 0.64 };
-    if (b.includes('iron_bars') || b.includes('chain')) return { all: 'iron_bars', alpha: 0.85 };
+    if (b.includes('lava')) return { all: 'lava', alpha: 0.96 };
+    if (b.includes('iron_bars') || b.includes('chain') || b.includes('lightning_rod')) return { all: 'iron_bars', alpha: 0.85 };
+    // Redstone components
+    if (b === 'redstone_wire') return { all: 'redstone_wire', alpha: 0.95 };
+    if (b.includes('repeater')) return { all: 'repeater', alpha: 1 };
+    if (b.includes('comparator')) return { all: 'comparator', alpha: 1 };
+    if (b.includes('sticky_piston')) return { all: 'sticky_piston', alpha: 1 };
+    if (b.includes('piston')) return { all: 'piston', alpha: 1 };
+    if (b.includes('observer')) return { all: 'observer', alpha: 1 };
+    if (b.includes('hopper')) return { all: 'hopper', alpha: 1 };
+    if (b.includes('dispenser')) return { all: 'dispenser', alpha: 1 };
+    if (b.includes('dropper')) return { all: 'dropper', alpha: 1 };
+    if (b.includes('lever')) return { all: 'lever', alpha: 1 };
+    if (b === 'target') return { all: 'target', alpha: 1 };
+    if (b.includes('daylight_detector')) return { all: 'daylight_detector', alpha: 1 };
+    if (b.includes('note_block')) return { all: 'note_block', alpha: 1 };
+    if (b.includes('jukebox')) return { all: 'jukebox', alpha: 1 };
+    if (b.includes('sculk_sensor') || b.includes('sculk_shrieker')) return { all: 'sculk_sensor', alpha: 1 };
+    if (b === 'redstone_torch' || b === 'redstone_wall_torch') return { all: 'redstone_torch', alpha: 1 };
+    if (b.includes('redstone_lamp')) return { all: 'redstone_lamp', alpha: 1 };
+    if (b.includes('redstone_ore')) return { all: 'redstone_ore', alpha: 1 };
+    if (b.includes('redstone')) return { all: 'redstone_block', alpha: 1 };
+    // Furniture & functional blocks
+    if (b.includes('ender_chest')) return { all: 'ender_chest', alpha: 1 };
+    if (b.includes('shulker_box')) return { all: 'shulker_box', alpha: 1 };
+    if (b === 'barrel') return { all: 'barrel', alpha: 1 };
+    if (b.includes('blast_furnace')) return { all: 'blast_furnace', alpha: 1 };
+    if (b === 'smoker') return { all: 'smoker', alpha: 1 };
+    if (b.includes('anvil')) return { all: 'anvil', alpha: 1 };
+    if (b.includes('enchanting_table')) return { all: 'enchanting_table', alpha: 1 };
+    if (b.includes('brewing_stand')) return { all: 'brewing_stand', alpha: 1 };
+    if (b === 'lectern') return { all: 'lectern', alpha: 1 };
+    if (b === 'bell') return { all: 'bell', alpha: 1 };
+    if (b.includes('cauldron')) return { all: 'cauldron', alpha: 1 };
+    if (b.includes('soul_campfire')) return { all: 'soul_lantern', alpha: 1 };
+    if (b.includes('campfire')) return { all: 'campfire', alpha: 1 };
+    if (b.includes('soul_lantern')) return { all: 'soul_lantern', alpha: 1 };
+    if (b === 'lantern' || b === 'torch' || b === 'wall_torch' || b.includes('candle')) return { all: 'lantern', alpha: 1 };
+    if (b.includes('bookshelf')) return { top: 'oak_planks', side: 'bookshelf', bottom: 'oak_planks', alpha: 1 };
+    if (b.includes('chest')) return { all: 'chest', alpha: 1 };
+    if (b.includes('crafting') || b.includes('loom') || b.includes('cartography') || b.includes('fletching')) return { all: 'crafting', alpha: 1 };
+    if (b.includes('furnace') || b.includes('stonecutter') || b.includes('smithing_table') || b.includes('grindstone')) return { all: 'furnace', alpha: 1 };
+    // Terracotta / glazed terracotta
     if (b.includes('terracotta') || b === 'hardened_clay' || b.includes('stained_hardened_clay')) {
       if (b.includes('brown')) return { all: 'brown_terracotta', alpha: 1 };
       if (b.includes('orange')) return { all: 'orange_terracotta', alpha: 1 };
@@ -94,10 +159,17 @@
       if (b.includes('gray')) return { all: 'gray_terracotta', alpha: 1 };
       if (b.includes('black')) return { all: 'black_terracotta', alpha: 1 };
       if (b.includes('cyan')) return { all: 'cyan_terracotta', alpha: 1 };
+      if (b.includes('light_blue')) return { all: 'light_blue_terracotta', alpha: 1 };
+      if (b.includes('blue')) return { all: 'blue_terracotta', alpha: 1 };
+      if (b.includes('lime')) return { all: 'lime_terracotta', alpha: 1 };
+      if (b.includes('green')) return { all: 'green_terracotta', alpha: 1 };
+      if (b.includes('purple')) return { all: 'purple_terracotta', alpha: 1 };
+      if (b.includes('magenta')) return { all: 'magenta_terracotta', alpha: 1 };
+      if (b.includes('pink')) return { all: 'pink_terracotta', alpha: 1 };
       if (b.includes('white')) return { all: 'white_terracotta', alpha: 1 };
       return { all: 'terracotta', alpha: 1 };
     }
-    if (b.includes('concrete') || b.includes('wool') || b.includes('carpet')) {
+    if (b.includes('concrete') || b.includes('wool') || b.includes('carpet') || b.includes('bed') || b.includes('banner')) {
       if (b.includes('brown')) return { all: 'brown_concrete', alpha: 1 };
       if (b.includes('orange')) return { all: 'orange_concrete', alpha: 1 };
       if (b.includes('lime')) return { all: 'lime_concrete', alpha: 1 };
@@ -112,49 +184,87 @@
       if (b.includes('cyan')) return { all: 'cyan_concrete', alpha: 1 };
       if (b.includes('blue')) return { all: 'blue_concrete', alpha: 1 };
       if (b.includes('yellow')) return { all: 'yellow_concrete', alpha: 1 };
-      if (b.includes('red')) return { all: b.includes('wool') || b.includes('carpet') ? 'wool_red' : 'red_concrete', alpha: 1 };
+      if (b.includes('red')) return { all: b.includes('wool') || b.includes('carpet') || b.includes('bed') ? 'wool_red' : 'red_concrete', alpha: 1 };
       if (b.includes('white')) return { all: b.includes('wool') ? 'wool_white' : 'white_concrete', alpha: 1 };
     }
-    if (b.includes('oxidized_copper') || b.includes('weathered_copper')) return { all: 'oxidized_copper', alpha: 1 };
+    // Copper oxidation stages & ores
+    if (b.includes('oxidized_copper')) return { all: 'oxidized_copper', alpha: 1 };
+    if (b.includes('weathered_copper')) return { all: 'weathered_copper', alpha: 1 };
+    if (b.includes('exposed_copper')) return { all: 'exposed_copper', alpha: 1 };
+    if (b.includes('copper_ore')) return { all: 'copper_ore', alpha: 1 };
     if (b.includes('copper')) return { all: 'copper_block', alpha: 1 };
+    if (b.includes('coal_ore')) return { all: 'coal_ore', alpha: 1 };
+    if (b.includes('iron_ore')) return { all: 'iron_ore', alpha: 1 };
+    if (b.includes('gold_ore')) return { all: 'gold_ore', alpha: 1 };
+    if (b.includes('diamond_ore')) return { all: 'diamond_ore', alpha: 1 };
+    if (b.includes('emerald_ore')) return { all: 'emerald_ore', alpha: 1 };
+    if (b.includes('lapis_ore')) return { all: 'lapis_ore', alpha: 1 };
+    if (b.includes('lapis')) return { all: 'lapis_block', alpha: 1 };
+    if (b.includes('netherite') || b.includes('ancient_debris')) return { all: 'netherite_block', alpha: 1 };
+    if (b.includes('amethyst')) return { all: 'amethyst_block', alpha: 1 };
+    // Building stones, nether, end, woods, nature
     if (b.includes('dark_prismarine')) return { all: 'dark_prismarine', alpha: 1 };
     if (b.includes('prismarine')) return { all: 'prismarine', alpha: 1 };
     if (b.includes('nether_brick')) return { all: 'nether_bricks', alpha: 1 };
+    if (b.includes('netherrack')) return { all: 'netherrack', alpha: 1 };
+    if (b.includes('crying_obsidian') || b.includes('respawn_anchor')) return { all: 'crying_obsidian', alpha: 1 };
+    if (b.includes('obsidian')) return { all: 'obsidian', alpha: 1 };
     if (b.includes('quartz')) return { all: 'quartz', alpha: 1 };
     if (b.includes('iron')) return { all: 'iron', alpha: 1 };
     if (b.includes('gold') && !b.includes('rail')) return { all: 'gold', alpha: 1 };
     if (b.includes('emerald')) return { all: 'emerald', alpha: 1 };
     if (b.includes('diamond')) return { all: 'diamond', alpha: 1 };
-    if (b.includes('obsidian')) return { all: 'obsidian', alpha: 1 };
     if (b.includes('sea_lantern')) return { all: 'sea_lantern', alpha: 1 };
-    if (b === 'lantern' || b.includes('soul_lantern')) return { all: 'lantern', alpha: 1 };
-    if (b.includes('glowstone') || b.includes('shroomlight')) return { all: 'glowstone', alpha: 1 };
-    if (b.includes('redstone_lamp')) return { all: 'redstone_lamp', alpha: 1 };
-    if (b.includes('redstone')) return { all: 'redstone_block', alpha: 1 };
+    if (b.includes('glowstone') || b.includes('shroomlight') || b.includes('ochre_froglight') || b.includes('pearlescent_froglight') || b.includes('verdant_froglight')) return { all: 'glowstone', alpha: 1 };
     if (b.includes('soul_sand') || b.includes('soul_soil')) return { all: 'soul_sand', alpha: 1 };
     if (b.includes('magma')) return { all: 'magma', alpha: 1 };
-    if (b.includes('bookshelf')) return { top: 'oak_planks', side: 'bookshelf', bottom: 'oak_planks', alpha: 1 };
-    if (b.includes('chest')) return { all: 'chest', alpha: 1 };
-    if (b.includes('crafting')) return { all: 'crafting', alpha: 1 };
-    if (b.includes('furnace')) return { all: 'furnace', alpha: 1 };
-    if (b.includes('leaves')) return { all: 'oak_leaves', alpha: 0.94 };
-    if (b.includes('dark_oak')) return { all: 'dark_oak_planks', alpha: 1 };
-    if (b.includes('birch')) return { all: 'birch_planks', alpha: 1 };
+    if (b.includes('sculk')) return { all: 'sculk', alpha: 1 };
+    if (b.includes('basalt')) return { all: 'basalt', alpha: 1 };
+    if (b.includes('blackstone')) return { all: 'blackstone', alpha: 1 };
+    if (b.includes('end_stone')) return { all: 'end_stone', alpha: 1 };
+    if (b.includes('purpur')) return { all: 'purpur_block', alpha: 1 };
+    if (b.includes('tuff')) return { all: 'tuff', alpha: 1 };
+    if (b.includes('calcite')) return { all: 'calcite', alpha: 1 };
+    if (b.includes('mud')) return { all: 'mud_bricks', alpha: 1 };
+    if (b.includes('granite')) return { all: 'granite', alpha: 1 };
+    if (b.includes('diorite')) return { all: 'diorite', alpha: 1 };
+    if (b.includes('leaves') || b.includes('vine') || b.includes('hedge')) return { all: 'oak_leaves', alpha: 0.94 };
+    if (b.includes('moss') || b.includes('azalea')) return { all: 'moss_block', alpha: 1 };
+    if (b.includes('hay') || b.includes('wheat')) return { all: 'hay_block', alpha: 1 };
+    if (b.includes('honeycomb')) return { all: 'honeycomb_block', alpha: 1 };
+    if (b.includes('honey_block')) return { all: 'honey_block', alpha: 0.88 };
+    if (b.includes('slime')) return { all: 'slime_block', alpha: 0.85 };
+    if (b === 'tnt') return { all: 'tnt', alpha: 1 };
+    if (b.includes('sponge')) return { all: 'sponge', alpha: 1 };
+    if (b.includes('bone_block')) return { all: 'bone_block', alpha: 1 };
+    if (b.includes('ice') && b.includes('packed')) return { all: 'packed_ice', alpha: 1 };
+    if (b.includes('ice')) return { all: 'ice', alpha: 0.72 };
+    if (b.includes('snow')) return { all: 'snow_block', alpha: 1 };
+    if (b.includes('clay')) return { all: 'clay', alpha: 1 };
+    if (b.includes('gravel')) return { all: 'gravel', alpha: 1 };
+    if (b.includes('red_sand')) return { all: 'red_sand', alpha: 1 };
+    if (b.includes('sandstone')) return { all: b.includes('red_') ? 'red_sandstone' : 'sandstone', alpha: 1 };
+    if (b === 'sand') return { all: 'sand', alpha: 1 };
+    if (b.includes('brick')) return { all: b.includes('stone_brick') ? 'stone_bricks' : (b.includes('deepslate') ? 'deepslate_bricks' : 'bricks'), alpha: 1 };
     if (b.includes('spruce') && (b.includes('log') || b.includes('wood'))) return { all: 'spruce_log', alpha: 1 };
-    if (b.includes('spruce') || b.includes('oak_fence') || b.includes('fence_gate')) return { all: 'spruce_planks', alpha: 1 };
-    if (b.includes('log') || b.includes('wood')) return { all: 'oak_log', alpha: 1 };
-    if (b.includes('planks') || b.includes('stairs') || b.includes('sign')) return { all: 'oak_planks', alpha: 1 };
-    if (b.includes('brick') && !b.includes('stone') && !b.includes('deepslate')) return { all: 'bricks', alpha: 1 };
-    if (b.includes('deepslate_brick') || b.includes('deepslate_tile')) return { all: 'deepslate_bricks', alpha: 1 };
-    if (b.includes('deepslate')) return { all: 'deepslate', alpha: 1 };
-    if (b.includes('stone_brick') || b.includes('stonebrick')) return { all: 'stone_bricks', alpha: 1 };
+    if (b.includes('log') || b.includes('wood') || b.includes('stem') || b.includes('hyphae')) return { all: 'oak_log', alpha: 1 };
+    if (b.includes('spruce')) return { all: 'spruce_planks', alpha: 1 };
+    if (b.includes('birch')) return { all: 'birch_planks', alpha: 1 };
+    if (b.includes('dark_oak')) return { all: 'dark_oak_planks', alpha: 1 };
+    if (b.includes('acacia')) return { all: 'acacia_planks', alpha: 1 };
+    if (b.includes('jungle')) return { all: 'jungle_planks', alpha: 1 };
+    if (b.includes('cherry')) return { all: 'cherry_planks', alpha: 1 };
+    if (b.includes('mangrove')) return { all: 'mangrove_planks', alpha: 1 };
+    if (b.includes('bamboo')) return { all: 'bamboo_planks', alpha: 1 };
+    if (b.includes('crimson')) return { all: 'crimson_planks', alpha: 1 };
+    if (b.includes('warped')) return { all: 'warped_planks', alpha: 1 };
+    if (b.includes('oak') || b.includes('planks') || b.includes('slab') || b.includes('stairs') || b.includes('fence') || b.includes('door') || b.includes('trapdoor')) return { all: 'oak_planks', alpha: 1 };
+    if (b.includes('deepslate')) return { all: b.includes('brick') ? 'deepslate_bricks' : 'deepslate', alpha: 1 };
+    if (b.includes('cobble')) return { all: 'cobblestone', alpha: 1 };
     if (b.includes('polished_andesite')) return { all: 'polished_andesite', alpha: 1 };
     if (b.includes('andesite')) return { all: 'andesite', alpha: 1 };
-    if (b.includes('cobble')) return { all: 'cobblestone', alpha: 1 };
-    if (b.includes('smooth_stone') || b.includes('slab')) return { all: 'smooth_stone', alpha: 1 };
-    if (b.includes('red_sand')) return { all: 'red_sandstone', alpha: 1 };
-    if (b.includes('sand')) return { all: 'sandstone', alpha: 1 };
-    if (b.includes('dirt')) return { all: 'dirt', alpha: 1 };
+    if (b.includes('smooth_stone')) return { all: 'smooth_stone', alpha: 1 };
+    if (b.includes('dirt') || b.includes('podzol') || b.includes('mycelium')) return { all: 'dirt', alpha: 1 };
     if (b.includes('rail')) return { all: 'rail', alpha: 1 };
     if (b.includes('bedrock')) return { all: 'bedrock', alpha: 1 };
     return { all: 'stone', alpha: 1 };
@@ -271,6 +381,101 @@
     fillTile('wool_white', [228, 230, 234], 12);
     fillTile('bedrock', [64, 64, 68], 42);
     fillTile('rail', [122, 92, 52], 12, (x) => (x === 3 || x === 12) ? [220, 178, 48] : null);
+    fillTile('granite', [149, 103, 86], 24);
+    fillTile('diorite', [206, 206, 208], 34, (x, y) => ((x + y) % 5 === 0) ? [146, 146, 152] : null);
+    fillTile('tuff', [108, 109, 102], 22);
+    fillTile('calcite', [224, 224, 220], 14);
+    fillTile('mud_bricks', [137, 103, 79], 16, (x, y) => (y % 4 === 0 || x % 8 === 0) ? [94, 72, 56] : null);
+    fillTile('end_stone', [222, 226, 158], 20);
+    fillTile('purpur_block', [170, 126, 170], 14, (x, y) => (x % 8 === 0 || y % 8 === 0) ? [132, 92, 132] : null);
+    fillTile('blackstone', [44, 41, 48], 18);
+    fillTile('acacia_planks', [168, 90, 50], 16, (x, y) => (y % 4 === 0) ? [126, 66, 36] : null);
+    fillTile('jungle_planks', [160, 115, 80], 16, (x, y) => (y % 4 === 0) ? [118, 84, 58] : null);
+    fillTile('cherry_planks', [226, 178, 172], 14, (x, y) => (y % 4 === 0) ? [190, 142, 138] : null);
+    fillTile('mangrove_planks', [118, 54, 48], 16, (x, y) => (y % 4 === 0) ? [88, 38, 34] : null);
+    fillTile('bamboo_planks', [193, 173, 80], 14, (x, y) => (y % 4 === 0) ? [154, 136, 56] : null);
+    fillTile('crimson_planks', [101, 48, 70], 14, (x, y) => (y % 4 === 0) ? [72, 32, 48] : null);
+    fillTile('warped_planks', [43, 104, 99], 14, (x, y) => (y % 4 === 0) ? [28, 74, 70] : null);
+    fillTile('moss_block', [89, 118, 48], 26);
+    fillTile('hay_block', [188, 152, 44], 18, (x, y) => (y === 6 || y === 10) ? [156, 46, 38] : null);
+    fillTile('lapis_block', [30, 68, 154], 18);
+    fillTile('netherite_block', [66, 62, 66], 16, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? [42, 38, 42] : null);
+    fillTile('amethyst_block', [134, 98, 192], 24);
+    fillTile('exposed_copper', [161, 125, 103], 18, (x, y) => (x % 8 === 0 || y % 8 === 0) ? [128, 96, 78] : null);
+    fillTile('weathered_copper', [108, 153, 110], 18, (x, y) => (x % 8 === 0 || y % 8 === 0) ? [84, 122, 86] : null);
+    fillTile('crying_obsidian', [32, 22, 54], 16, (x, y) => ((x + y) % 5 === 0) ? [146, 48, 228] : null);
+    fillTile('blue_terracotta', [74, 59, 91], 12);
+    fillTile('light_blue_terracotta', [112, 108, 138], 12);
+    fillTile('green_terracotta', [76, 82, 42], 12);
+    fillTile('lime_terracotta', [103, 117, 52], 12);
+    fillTile('purple_terracotta', [118, 70, 86], 12);
+    fillTile('magenta_terracotta', [149, 88, 108], 12);
+    fillTile('pink_terracotta', [161, 78, 78], 12);
+    fillTile('red_glass', [196, 56, 54, 150], 10);
+    fillTile('orange_glass', [228, 124, 48, 150], 10);
+    fillTile('yellow_glass', [236, 206, 68, 150], 10);
+    fillTile('lime_glass', [124, 198, 56, 150], 10);
+    fillTile('green_glass', [84, 124, 54, 150], 10);
+    fillTile('cyan_glass', [68, 148, 168, 150], 10);
+    fillTile('purple_glass', [142, 68, 192, 150], 10);
+    fillTile('magenta_glass', [192, 78, 178, 150], 10);
+    fillTile('pink_glass', [236, 148, 178, 150], 10);
+    fillTile('brown_glass', [114, 78, 52, 155], 10);
+    fillTile('tinted_glass', [44, 38, 54, 175], 8);
+    fillTile('lava', [232, 92, 22, 240], 32);
+    fillTile('netherrack', [112, 44, 44], 24);
+    fillTile('redstone_wire', [224, 32, 24, 245], 14, (x, y) => (x >= 6 && x <= 9 || y >= 6 && y <= 9) ? [252, 52, 36, 255] : [0, 0, 0, 0]);
+    fillTile('repeater', [156, 156, 160], 10, (x, y) => (y === 4 || y === 11) && (x >= 5 && x <= 10) ? [216, 40, 32] : null);
+    fillTile('comparator', [156, 156, 160], 10, (x, y) => ((y === 4 || y === 12) && x % 4 === 0) ? [220, 44, 32] : null);
+    fillTile('piston', [142, 144, 148], 14, (x, y) => (y < 4) ? [178, 142, 86] : null);
+    fillTile('sticky_piston', [142, 144, 148], 14, (x, y) => (y < 4) ? [108, 178, 72] : null);
+    fillTile('observer', [98, 100, 104], 16, (x, y) => (y === 5 && (x === 4 || x === 11) || y === 10 && x >= 5 && x <= 10) ? [216, 48, 42] : null);
+    fillTile('hopper', [74, 78, 84], 12, (x, y) => (x >= 4 && x <= 11 && y <= 6) ? [48, 52, 56] : null);
+    fillTile('dispenser', [124, 126, 130], 16, (x, y) => (x >= 6 && x <= 9 && y >= 5 && y <= 9) ? [34, 36, 40] : null);
+    fillTile('dropper', [124, 126, 130], 16, (x, y) => (x >= 6 && x <= 9 && y >= 5 && y <= 9) ? [44, 46, 52] : null);
+    fillTile('lever', [118, 120, 122], 12, (x, y) => (x >= 6 && x <= 9 && y <= 9) ? [138, 104, 62] : null);
+    fillTile('target', [224, 214, 198], 12, (x, y) => ((x - 7.5) ** 2 + (y - 7.5) ** 2 < 20 && (x - 7.5) ** 2 + (y - 7.5) ** 2 > 7) ? [196, 42, 38] : null);
+    fillTile('daylight_detector', [104, 92, 74], 10, (x, y) => (y >= 4 && y <= 11 && x >= 3 && x <= 12) ? [154, 178, 212] : null);
+    fillTile('note_block', [104, 66, 44], 14, (x, y) => (x === 8 && y >= 4 && y <= 11) ? [218, 96, 48] : null);
+    fillTile('jukebox', [108, 68, 44], 14, (x, y) => (y >= 6 && y <= 9 && x >= 5 && x <= 10) ? [72, 208, 224] : null);
+    fillTile('sculk_sensor', [12, 62, 78], 14, (x, y) => (y < 4) ? [46, 212, 218] : null);
+    fillTile('redstone_torch', [128, 96, 54], 10, (x, y) => (x >= 6 && x <= 9 && y <= 6) ? [252, 62, 42] : [0, 0, 0, 0]);
+    fillTile('soul_lantern', [58, 62, 72], 10, (x, y) => (x >= 4 && x <= 11 && y >= 5 && y <= 13) ? [92, 232, 242] : null);
+    fillTile('campfire', [108, 78, 46], 14, (x, y) => (x >= 5 && x <= 10 && y <= 8) ? [252, 162, 48] : null);
+    fillTile('ender_chest', [28, 52, 54], 12, (x, y) => (y >= 5 && y <= 8 && x >= 6 && x <= 9) ? [124, 236, 208] : null);
+    fillTile('barrel', [134, 102, 62], 14, (x, y) => (y === 4 || y === 11) ? [82, 84, 88] : null);
+    fillTile('shulker_box', [146, 98, 152], 14, (x, y) => (y === 7 || y === 8) ? [112, 72, 118] : null);
+    fillTile('blast_furnace', [88, 90, 96], 14, (x, y) => (x >= 4 && x <= 11 && y >= 8 && y <= 13) ? [246, 128, 38] : null);
+    fillTile('smoker', [98, 84, 68], 14, (x, y) => (x >= 4 && x <= 11 && y >= 8 && y <= 13) ? [38, 32, 28] : null);
+    fillTile('anvil', [66, 68, 72], 10, (x, y) => (y >= 6 && y <= 10 && (x < 4 || x > 11)) ? [0, 0, 0, 0] : null);
+    fillTile('enchanting_table', [34, 24, 52], 12, (x, y) => (x >= 4 && x <= 11 && y <= 4) ? [182, 42, 48] : null);
+    fillTile('brewing_stand', [88, 86, 82], 12, (x, y) => (y <= 4 && (x < 4 || x > 11)) ? [216, 174, 62] : null);
+    fillTile('lectern', [154, 120, 72], 12, (x, y) => (y <= 4 && x >= 4 && x <= 11) ? [228, 220, 198] : null);
+    fillTile('bell', [236, 194, 48], 16, (x, y) => (x < 3 || x > 12) ? [126, 94, 54] : null);
+    fillTile('cauldron', [68, 70, 74], 12, (x, y) => (y <= 5 && x >= 3 && x <= 12) ? [52, 128, 222] : null);
+    fillTile('sand', [219, 207, 163], 18);
+    fillTile('red_sand', [190, 102, 33], 18);
+    fillTile('gravel', [132, 128, 126], 28);
+    fillTile('snow_block', [244, 248, 252], 8);
+    fillTile('ice', [148, 194, 252, 185], 12);
+    fillTile('packed_ice', [141, 180, 250], 14);
+    fillTile('clay', [160, 166, 179], 14);
+    fillTile('tnt', [198, 52, 42], 14, (x, y) => (y >= 5 && y <= 10) ? [238, 238, 238] : null);
+    fillTile('sponge', [196, 194, 72], 24);
+    fillTile('slime_block', [118, 198, 92, 215], 18);
+    fillTile('honey_block', [236, 164, 52, 220], 14);
+    fillTile('honeycomb_block', [228, 148, 36], 18);
+    fillTile('bone_block', [224, 220, 198], 14);
+    fillTile('coal_ore', [126, 128, 132], 22, (x, y) => ((x + y) % 5 === 0 && x > 2 && x < 13) ? [32, 32, 36] : null);
+    fillTile('iron_ore', [126, 128, 132], 22, (x, y) => ((x + y) % 5 === 0 && x > 2 && x < 13) ? [212, 178, 152] : null);
+    fillTile('gold_ore', [126, 128, 132], 22, (x, y) => ((x + y) % 5 === 0 && x > 2 && x < 13) ? [246, 206, 62] : null);
+    fillTile('diamond_ore', [126, 128, 132], 22, (x, y) => ((x + y) % 5 === 0 && x > 2 && x < 13) ? [88, 228, 220] : null);
+    fillTile('emerald_ore', [126, 128, 132], 22, (x, y) => ((x + y) % 5 === 0 && x > 2 && x < 13) ? [56, 214, 98] : null);
+    fillTile('lapis_ore', [126, 128, 132], 22, (x, y) => ((x + y) % 5 === 0 && x > 2 && x < 13) ? [42, 86, 198] : null);
+    fillTile('redstone_ore', [126, 128, 132], 22, (x, y) => ((x + y) % 5 === 0 && x > 2 && x < 13) ? [212, 36, 32] : null);
+    fillTile('copper_ore', [126, 128, 132], 22, (x, y) => ((x + y) % 5 === 0 && x > 2 && x < 13) ? [214, 114, 78] : null);
+    fillTile('sculk', [10, 44, 58], 20, (x, y) => ((x + y) % 4 === 0) ? [38, 196, 206] : null);
+    fillTile('basalt', [78, 78, 86], 18, (x) => (x % 3 === 0) ? [54, 54, 62] : null);
     return cvs;
   }
 
@@ -491,7 +696,7 @@
             </svg>
             <div class="mcws-panel-head">
               <span style="display:inline-flex;align-items:center;gap:7px;">
-                <span class="mcws-panel-dots"><span></span><span></span><span></span></span>
+                <span class="mcws-panel-dots" id="mcws-panel-dots" data-phase="idle"><span></span><span></span><span></span></span>
                 <span id="mcws-panel-title">Build Summary &amp; Steps</span>
               </span>
               <span id="mcws-panel-sub" style="font-size:10.5px;color:#94a3b8;font-weight:500;">3D Studio</span>
@@ -531,8 +736,9 @@
           </div>
 
           <div class="mcws-composer-card" id="mcws-composer-card">
+            <div class="mc-live-link-bar" id="mcws-link-preview"></div>
             <div class="mc-attachments-strip" id="mcws-attachments-strip" style="display:none;"></div>
-            <textarea class="mcws-composer-input" id="mcws-prompt-input" rows="1" placeholder="Describe any 3D Minecraft structure to build on the studio grid…"></textarea>
+            <textarea class="mcws-composer-input" id="mcws-prompt-input" rows="1" placeholder="Describe any 3D Minecraft structure (or paste URLs) to build on the studio grid…"></textarea>
             <div class="mcws-composer-row">
               <div class="mcws-composer-left">
                 <button class="mcws-icon-btn" id="mcws-photo-btn" type="button" title="Attach Photo or File">${photoSvg()}</button>
@@ -634,6 +840,58 @@
       }
     }
 
+    function webGlobeSvg() {
+      return '<svg viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="9" r="7"/><ellipse cx="9" cy="9" rx="3.2" ry="7"/><line x1="2" y1="9" x2="16" y2="9"/></svg>';
+    }
+
+    function extractStudioUrls(txt) {
+      const s = String(txt || '');
+      const urls = [];
+      const seen = new Set();
+      const re = /(?:^|[\s([{"'])((?:https?:\/\/|www\.)[^\s<>)"'`]+[^\s<>)"'`.,;!?]|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(?:com|org|net|io|ai|dev|app|gg|tv|me|co|edu|gov|be|uk|sa)(?:\/[^\s<>)"'`]*[^\s<>)"'`.,;!?])?)/gi;
+      let m;
+      while ((m = re.exec(s)) !== null && urls.length < 4) {
+        const idx = m.index + (m[0].length - m[1].length);
+        if (idx > 0 && s[idx - 1] === '@') continue;
+        let u = m[1];
+        if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+        if (!seen.has(u)) { seen.add(u); urls.push(u); }
+      }
+      return urls;
+    }
+
+    function renderWsLiveLinks() {
+      const bar = qs('mcws-link-preview');
+      const inp = qs('mcws-prompt-input');
+      if (!bar || !inp) return;
+      const urls = extractStudioUrls(inp.value);
+      bar.innerHTML = '';
+      if (!urls.length) { bar.classList.remove('has-links'); return; }
+      bar.classList.add('has-links');
+      urls.forEach((u) => {
+        const pill = document.createElement('a');
+        pill.href = u;
+        pill.className = 'mc-live-link-pill';
+        pill.title = 'Open ' + u;
+        let label = u;
+        try { const parsed = new URL(u); label = parsed.hostname.replace(/^www\./, '') + (parsed.pathname && parsed.pathname !== '/' ? parsed.pathname.slice(0, 22) : ''); } catch (_) {}
+        pill.innerHTML = webGlobeSvg() + '<span>' + escHtml(label) + '</span><span>↗</span>';
+        pill.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (api && api.openExternal) api.openExternal(u);
+          else window.open(u, '_blank');
+        });
+        bar.appendChild(pill);
+      });
+    }
+
+    function setPanelDotPhase(phase) {
+      const dots = qs('mcws-panel-dots');
+      if (!dots) return;
+      const p = String(phase || 'idle');
+      dots.setAttribute('data-phase', p);
+    }
+
     function openStepsPanelAnimated() {
       const panel = qs('mcws-steps-panel');
       const btn = qs('mcws-history-btn');
@@ -646,8 +904,8 @@
         panel.classList.remove('is-tracing');
         void panel.offsetWidth;
         panel.classList.add('is-tracing');
-        setTimeout(() => { if (btn) btn.classList.remove('is-gliding-left'); }, 220);
-      }, 90);
+        setTimeout(() => { if (btn) btn.classList.remove('is-gliding-left'); }, 360);
+      }, 240);
     }
 
     function closeStepsPanelAnimated() {
@@ -663,7 +921,7 @@
         panelCloseTimer = 0;
         panel.classList.remove('open', 'is-tracing', 'is-closing');
         if (btn) btn.classList.remove('is-gliding-left');
-      }, 290);
+      }, 540);
     }
 
     function triggerPanelTraceOpen(autoOpen) {
@@ -691,9 +949,15 @@
         row.className = 'mcws-step-row ' + (st.status || 'pending');
         const badge = document.createElement('span');
         badge.className = 'mcws-step-badge';
-        if (st.status === 'done') badge.textContent = '✓';
-        else if (st.status === 'failed') badge.textContent = '✕';
-        else if (st.status === 'running') badge.innerHTML = '<span class="mc-step-dots4"><span></span><span></span><span></span><span></span></span>';
+        if (st.status === 'done') {
+          badge.innerHTML = '<svg class="mcws-step-circle-svg" viewBox="0 0 18 18"><circle class="mcws-step-circle-path" cx="9" cy="9" r="7.5"/><path d="M5.5 9.2l2.3 2.4 4.8-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        } else if (st.status === 'failed') {
+          badge.textContent = '✕';
+        } else if (st.status === 'running') {
+          badge.innerHTML = '<svg class="mcws-step-circle-svg" viewBox="0 0 18 18"><circle class="mcws-step-circle-path" cx="9" cy="9" r="7.5"/><circle cx="9" cy="9" r="3" fill="currentColor"/></svg>';
+        } else {
+          badge.innerHTML = '<svg class="mcws-step-circle-svg" viewBox="0 0 18 18"><circle class="mcws-step-circle-path" cx="9" cy="9" r="7.5"/></svg>';
+        }
         const txt = document.createElement('span');
         txt.textContent = st.title;
         row.appendChild(badge);
@@ -895,6 +1159,7 @@
         if (state.revealed >= state.voxels.data.length) {
           state.building = false;
           state.steps.forEach((s) => { s.status = 'done'; });
+          setPanelDotPhase('done');
           renderStepsPanel();
           refreshBrand();
           stopGenTimer(100);
@@ -972,6 +1237,19 @@
       };
     }
 
+    function deriveStudioTopicLabel(rawPrompt, hasImgs, links) {
+      if (links && links.length) {
+        try { return new URL(links[0]).hostname.replace(/^www\./, ''); } catch (_) {}
+      }
+      let s = String(rawPrompt || '')
+        .replace(/https?:\/\/[^\s]+/gi, ' ')
+        .replace(/\b(?:build|create|construct|design|replicate|generate|spawn|make|me|a|an|the|in|minecraft|please|this|that|photo|image|using)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!s) return hasImgs ? 'Attached Photo Subject' : '3D Structure';
+      return s.split(' ').slice(0, 4).join(' ');
+    }
+
     async function runPreview(customPrompt, feedbackText) {
       const inp = qs('mcws-prompt-input');
       let prompt = String(customPrompt || (inp && inp.value) || '').trim();
@@ -979,8 +1257,11 @@
         prompt = 'Replicate the attached reference photo faithfully in Minecraft';
       }
       if (!prompt || !mcApi || !mcApi.preview) return;
-      if (!customPrompt && inp) inp.value = '';
+      if (!customPrompt && inp) { inp.value = ''; renderWsLiveLinks(); }
       const sentAtts = state.attachments.slice();
+      const hasImgs = sentAtts.some((a) => a && (a.kind === 'image' || /^image\//i.test(String(a.mime || a.mimeType || ''))));
+      const linksInPrompt = extractStudioUrls(prompt);
+      const topicLbl = deriveStudioTopicLabel(prompt, hasImgs, linksInPrompt);
       state.attachments = [];
       renderWsAttachments();
 
@@ -988,17 +1269,20 @@
       state.summary = '';
       state.research = null;
       state.steps = [
-        { phase: 'researching', title: 'Search web, tutorials & reference photos', status: 'running' },
-        { phase: 'generating', title: 'Design 3D blueprint & block palette', status: 'pending' },
-        { phase: 'building', title: 'Build blocks on 3D Studio grid', status: 'pending' },
-        { phase: 'done', title: 'Summarize build & ready to Export', status: 'pending' }
+        { phase: 'researching', title: linksInPrompt.length ? `Open & focus on ${linksInPrompt.length} shared link(s)` : (hasImgs ? `Render & analyze photo for "${topicLbl}"` : `Search guides & photos for "${topicLbl}"`), status: 'running' },
+        { phase: 'generating', title: `Design 3D blueprint & palette for "${topicLbl}"`, status: 'pending' },
+        { phase: 'building', title: `Build "${topicLbl}" on 3D Studio grid`, status: 'pending' },
+        { phase: 'done', title: `Summarize "${topicLbl}" & ready to Export`, status: 'pending' }
       ];
+      setPanelDotPhase(hasImgs ? 'rendering' : 'searching');
       renderStepsPanel();
       triggerPanelTraceOpen(true);
       startGenTimer();
 
       qs('mcws-send-btn').disabled = true;
-      qs('mcws-robot-card-desc').textContent = 'Researching reference guides & photos for "' + prompt.slice(0, 68) + '"…';
+      qs('mcws-robot-card-desc').textContent = linksInPrompt.length
+        ? `Opening & reading shared link(s) for "${topicLbl}"…`
+        : 'Researching reference guides & photos for "' + topicLbl + '"…';
       qs('mcws-question-chip').style.display = 'none';
       qs('mcws-question-pop').classList.remove('open');
       refreshBrand();
@@ -1019,11 +1303,16 @@
         state.voxels = res.voxels || commandsToVoxelsLocal(state.commands, 36000);
         state.yShift = (state.voxels && typeof state.voxels.minY === 'number' && state.voxels.minY < 0) ? -state.voxels.minY : 0;
         if (res.research) state.research = res.research;
+        const resolvedTopic = (res.identifiedSubject && String(res.identifiedSubject).trim()) || topicLbl;
+        state.steps[1].title = `Design 3D blueprint & palette for "${resolvedTopic}"`;
+        state.steps[2].title = `Build "${resolvedTopic}" on 3D Studio grid`;
+        state.steps[3].title = `Summarize "${resolvedTopic}" & ready to Export`;
         state.summary = res.summary || `Built ${state.voxels.data.length.toLocaleString()} blocks (${state.commands.length} commands) in 3D Studio.`;
         state.revealed = 0;
         frameBuildBounds(state.voxels, state.yShift);
         state.history.push({ prompt, model: res.model || getModel(), count: state.commands.length });
         state.steps.forEach((s, i) => { s.status = i < 2 ? 'done' : (i === 2 ? 'running' : 'pending'); });
+        setPanelDotPhase('loading');
         renderStepsPanel();
         qs('mcws-regen-btn').style.display = 'inline-flex';
         qs('mcws-robot-card-desc').textContent = state.summary;
@@ -1032,7 +1321,7 @@
           qs('mcws-question-text').textContent = res.question.text;
           qs('mcws-question-chip').style.display = 'inline-flex';
         }
-        if (syncUsageRing && res.usage) syncUsageRing(res.model, res.passes || 1);
+        if (syncUsageRing && res.usage) syncUsageRing(res.model, res.usageWeight || res.passes || 1);
         if (typeof onSaveHistory === 'function') {
           onSaveHistory(res.identifiedSubject || prompt, exportSnapshot());
         }
@@ -1040,6 +1329,7 @@
         showToast((err && err.message) || 'Workspace build failed', 'error');
         qs('mcws-robot-card-desc').textContent = (err && err.message) || 'Could not generate build.';
         state.steps.forEach((s) => { if (s.status === 'running') s.status = 'failed'; });
+        setPanelDotPhase('done');
         renderStepsPanel();
         stopGenTimer(0);
       } finally {
@@ -1064,10 +1354,12 @@
       if (inp && txt) inp.value = (inp.value ? inp.value + ' ' : '') + txt;
     }));
     qs('mcws-send-btn').addEventListener('click', () => runPreview());
+    qs('mcws-prompt-input').addEventListener('input', renderWsLiveLinks);
     qs('mcws-prompt-input').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); runPreview(); }
     });
     qs('mcws-prompt-input').addEventListener('paste', (e) => {
+      setTimeout(renderWsLiveLinks, 10);
       const items = (e.clipboardData && e.clipboardData.items) || [];
       for (const it of items) {
         if (it && /^image\//i.test(it.type)) {
@@ -1210,6 +1502,8 @@
         qs('mcws-regen-btn').style.display = 'none';
         if (panelCloseTimer) { clearTimeout(panelCloseTimer); panelCloseTimer = 0; }
         qs('mcws-steps-panel').classList.remove('open', 'is-tracing', 'is-closing');
+        setPanelDotPhase('idle');
+        renderWsLiveLinks();
         updateHistoryBtnVisibility();
         renderStepsPanel();
       },
@@ -1228,6 +1522,7 @@
           frameBuildBounds(state.voxels, state.yShift);
           qs('mcws-regen-btn').style.display = 'inline-flex';
         }
+        setPanelDotPhase('done');
         renderStepsPanel();
         updateHistoryBtnVisibility();
         if (state.summary || state.steps.length) openStepsPanelAnimated();
@@ -1236,12 +1531,20 @@
         if (!p || !state.running) return;
         if (p.message) qs('mcws-robot-card-desc').textContent = p.message;
         if (p.research) state.research = p.research;
-        if (p.phase === 'researching') {
+        if (p.phase === 'rendering') {
+          setPanelDotPhase('rendering');
+          const pct = Math.max(16, Math.min(34, Number(p.sent) || 22));
+          qs('mcws-gen-fill').style.width = pct + '%';
+          qs('mcws-gen-label').textContent = (p.message || 'Rendering photo to 3D spec…') + ` ${pct}%`;
+          if (state.steps[0]) state.steps[0].status = 'running';
+        } else if (p.phase === 'researching') {
+          setPanelDotPhase('searching');
           const pct = Math.max(12, Math.min(34, Number(p.sent) || 20));
           qs('mcws-gen-fill').style.width = pct + '%';
           qs('mcws-gen-label').textContent = `Searching web guides & photos… ${pct}%`;
           if (state.steps[0]) state.steps[0].status = 'running';
         } else if (p.phase === 'generating') {
+          setPanelDotPhase('loading');
           const pct = Math.max(35, Math.min(68, Number(p.sent) || 48));
           qs('mcws-gen-fill').style.width = pct + '%';
           qs('mcws-gen-label').textContent = (p.message || 'Designing 3D Minecraft blueprint…') + ` ${pct}%`;
@@ -1250,6 +1553,7 @@
         } else if (p.phase === 'done') {
           if (p.message && !state.summary) state.summary = p.message;
           state.steps.forEach((s) => { s.status = 'done'; });
+          setPanelDotPhase('done');
           stopGenTimer(100);
         }
         renderStepsPanel();

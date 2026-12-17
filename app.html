@@ -12928,6 +12928,7 @@
                 </div>
               </div>
               <div class="mc-attachments-strip" id="mc-attachments-strip" style="display:none;"></div>
+              <div class="composer-link-row" id="mc-draft-links" style="display:none;"></div>
               <textarea id="mc-prompt-input" rows="2" placeholder="Ask Brief Builder what to generate in Minecraft…"></textarea>
               <div class="mc-voice-memo" id="mc-voice-memo" aria-live="polite">
                 <div class="mc-voice-live-wrap">
@@ -14613,7 +14614,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.4.6</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.4.7</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -14621,10 +14622,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.4.6 · Vision Photo Sampling, Free Minecraft Movement &amp; Arrow Open/Close Animations
+              Brief v2.4.7 · Multi-Link Reader, Photo 3D Rendering, 700+ Blocks &amp; Fresh Update Reset
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.4.6</strong>
+              <strong>v2.4.7</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -14649,11 +14650,11 @@
         </div>
         <div class="news-columns" style="grid-template-columns: 1fr;">
           <div class="news-col-card">
-            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.4.6</span></div>
+            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.4.7</span></div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Smart Vision Photo Sampling &amp; Clean Searches:</strong> When you attach a photo, Brief visually identifies the structure first and searches that clean name (or studies the photo directly) — never searching generic &ldquo;photo&rdquo; or trailing words like &ldquo;for ...&rdquo;.</li>
-              <li><strong>Free Movement While Building in Minecraft:</strong> Removes the blocking &ldquo;please don&rsquo;t move the mouse&rdquo; banner during Minecraft builds &amp; exports so you can move, fly, and explore freely.</li>
-              <li><strong>Choreographed 3D Workspace Arrow &amp; Open/Close Animations:</strong> Hides the arrow button on empty sessions, glides left while tracing the black rectangle open, and smoothly reverses the trace on close.</li>
+              <li><strong>Smart Multi-Link Focus &amp; Clickable Draft Links:</strong> Pasting 1–4 links turns them blue with Brief&rsquo;s web icon both before &amp; after sending, and Brief reads those exact links first without drifting into unrelated searches.</li>
+              <li><strong>True Photo-to-3D Rendering, 700+ Blocks &amp; Java Freshness:</strong> Renders attached photos faithfully into 3D voxels with full Redstone &amp; furniture palettes, removes unrequested chests, isolates Java datapack builds cleanly, and scales build patience by model × effort (5–35 min) with a fresh 0% usage reset every update.</li>
+              <li><strong>Green / White / Brown 3D Studio Dots &amp; Slow Sketch Animations:</strong> Stops dots when idle, shows Claude-style orbit / sequential bounce / shrink states while active, and slows the arrow-to-rectangle draw &amp; close animations.</li>
             </ul>
           </div>
         </div>
@@ -24184,6 +24185,18 @@
         renderUsageRing();
         if (State.ui && State.ui.activeModal === 'modal-usage-limit') closeAllModals();
       }
+      function resetAllUsageMetersOnUpdate() {
+        const verTag = BRIEF_NEWS_VERSION + ':' + BRIEF_BUILD_NUMBER;
+        let seenTag = ''; try { seenTag = localStorage.getItem('brief.usage.resetVersion') || ''; } catch (_) {}
+        if (seenTag === verTag) return;
+        const now = Date.now(), winMs = usageWaitWindowFor(State.settings && State.settings.activeModel), existing = (State.settings && State.settings.usageMeters) || {};
+        const keys = Array.from(new Set(['gemini', 'anthropic', 'openai', 'openrouter', ...Object.keys(existing)]));
+        const fresh = {}; keys.forEach((k) => { fresh[k] = { percent: 0, startedAt: now, resetAt: now + winMs }; });
+        if (State.settings) State.settings.usageMeters = fresh;
+        if (api && api.updateSettings) api.updateSettings({ usageMeters: fresh }).catch(() => {});
+        try { localStorage.setItem('brief.usage.resetVersion', verTag); } catch (_) {}
+        renderUsageRing();
+      }
 
       function renderUsageRing() {
         renderPowerSavingMode();
@@ -25740,8 +25753,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.4.6';
-      const BRIEF_BUILD_NUMBER = 277;
+      const BRIEF_NEWS_VERSION = '2.4.7';
+      const BRIEF_BUILD_NUMBER = 278;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -25907,7 +25920,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.6', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.7', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -29319,6 +29332,7 @@
           DOM.sidebarMachineStatus.textContent = 'Preview Mode';
           renderKeySlots();
           setView('welcome');
+          resetAllUsageMetersOnUpdate();
           finishBootReveal();
           return;
         }
@@ -29420,6 +29434,7 @@
               setTimeout(() => { try { $('welcome-name-input').focus(); } catch (_) {} }, 120);
             }
           }
+          resetAllUsageMetersOnUpdate();
           finishBootReveal();
           if (isSignedIn) {
             if (!showOnboarding && !data.firstRunRequested && shouldShowWhatsNew()) {
@@ -29427,6 +29442,7 @@
             }
           }
         } catch (err) {
+          resetAllUsageMetersOnUpdate();
           finishBootReveal();
           showToast('Startup error: ' + err.message, 'error');
         }
@@ -32890,24 +32906,29 @@
         function renderMcEffortAnalogUI(ratioOverride) {
           const idx = Math.max(0, EFFORT_ORDER.indexOf(Mc.effort));
           const ratio = typeof ratioOverride === 'number' ? Math.max(0, Math.min(1, ratioOverride)) : (idx / (EFFORT_ORDER.length - 1));
-          const title = $('mc-effort-level-title');
-          if (title) title.textContent = EFFORT_LABELS[Mc.effort] || 'Light';
           const sel = $('mc-model-select');
           const opt = sel && sel.options[sel.selectedIndex];
+          const mId = String((sel && sel.value) || '').toLowerCase();
+          const isFlag = /neon|opus|sol|hydrogen|4\.?5|6\.?2|ultra/i.test(mId);
+          const isLightM = /flash-?lite|haiku|3\.5|luna/i.test(mId);
+          const patMap = isFlag ? { low: '6-9m', medium: '10-14m', high: '15-21m', extra: '20-27m', ultra: '25-35m' } : (isLightM ? { low: '5-6m', medium: '6-8m', high: '8-12m', extra: '12-16m', ultra: '15-20m' } : { low: '5-7m', medium: '8-10m', high: '12-16m', extra: '16-22m', ultra: '20-28m' });
+          const title = $('mc-effort-level-title');
+          if (title) title.textContent = (EFFORT_LABELS[Mc.effort] || 'Light') + ' · ~' + (patMap[Mc.effort] || '5-6m');
           const actName = $('mc-effort-active-model-name');
           if (actName) actName.textContent = opt ? opt.textContent : 'Gemini 3.5 Flash-Lite';
-          const track = $('mc-effort-analog-track');
-          const fill = $('mc-effort-analog-fill');
-          const thumb = $('mc-effort-analog-thumb');
+          const track = $('mc-effort-analog-track'), fill = $('mc-effort-analog-fill'), thumb = $('mc-effort-analog-thumb');
           if (thumb) thumb.style.left = 'calc(2px + ' + ratio + ' * (100% - 28px))';
           if (fill) fill.style.width = 'calc(28px + ' + ratio + ' * (100% - 28px))';
-          if (track) {
-            track.classList.toggle('is-light-min', ratio < 0.05);
-            track.setAttribute('aria-valuenow', String(idx));
-          }
-          if ($('mc-effort-row')) {
-            $('mc-effort-row').querySelectorAll('[data-effort]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-effort') === Mc.effort));
-          }
+          if (track) { track.classList.toggle('is-light-min', ratio < 0.05); track.setAttribute('aria-valuenow', String(idx)); }
+          if ($('mc-effort-row')) $('mc-effort-row').querySelectorAll('[data-effort]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-effort') === Mc.effort));
+        }
+        function renderMcDraftLinks() {
+          const box = $('mc-draft-links'), inp = $('mc-prompt-input');
+          if (!box || !inp) return;
+          if (!box.dataset.linkBound) { box.dataset.linkBound = '1'; box.addEventListener('click', (e) => { const a = e.target && e.target.closest ? e.target.closest('a.user-link-pill') : null; if (a) { e.preventDefault(); const u = a.getAttribute('data-ext-url'); if (u) { if (api && api.openExternal) api.openExternal(u); else window.open(u, '_blank', 'noopener'); } } }); }
+          const urls = extractDraftUrls(inp.value);
+          box.innerHTML = urls.length ? urls.map(makeUserLinkPillHtml).join('') : '';
+          box.style.display = urls.length ? 'flex' : 'none';
         }
 
         function setMcEffortTier(tier) {
@@ -33252,7 +33273,12 @@
               b.appendChild(row);
             }
             const txtSpan = document.createElement('span');
-            txtSpan.textContent = m.text;
+            if (m.role === 'user') {
+              txtSpan.innerHTML = linkifyUserHtml(m.text || '', false);
+              txtSpan.addEventListener('click', (e) => { const a = e.target && e.target.closest ? e.target.closest('a.user-link-pill') : null; if (a) { e.preventDefault(); const u = a.getAttribute('data-ext-url'); if (u) { if (api && api.openExternal) api.openExternal(u); else window.open(u, '_blank', 'noopener'); } } });
+            } else {
+              txtSpan.textContent = m.text;
+            }
             b.appendChild(txtSpan);
             feed.appendChild(b);
           });
@@ -33660,10 +33686,7 @@
             showToast('Add an API key in Settings first.', 'warn');
             return;
           }
-          const sentAttachments = Mc.attachments.slice();
-          Mc.attachments = [];
-          renderMcAttachments();
-          inp.value = '';
+          const sentAttachments = Mc.attachments.slice(); Mc.attachments = []; renderMcAttachments(); inp.value = ''; renderMcDraftLinks();
           const model = ($('mc-model-select') && $('mc-model-select').value) || '';
           const isCmdPrompt = /^\s*\/?(?:connect|wsserver)\b/i.test(prompt);
           Mc.messages.push({ role: 'user', text: prompt, attachments: sentAttachments });
@@ -33702,7 +33725,7 @@
               registerUsageAfterTask({
                 model: res.model || model,
                 thinkingLevel: Mc.effort,
-                costMultiplier: Math.max(1, Number(res.passes) || 1)
+                costMultiplier: Math.max(1, Number(res.usageWeight || res.passes) || 1)
               });
             } else {
               advanceMcPlanByPhase('error');
@@ -33756,103 +33779,46 @@
         };
 
         function closeBriefMinecraft() {
-          stopMcBuildTimer();
-          if (Mc.wsEngine) Mc.wsEngine.stop();
-          if (Mc.micActive) stopMcVoiceMemo({ discard: true });
-          const stage = $('main-area');
-          if (stage) stage.classList.remove('mc-screen-open');
+          stopMcBuildTimer(); if (Mc.wsEngine) Mc.wsEngine.stop(); if (Mc.micActive) stopMcVoiceMemo({ discard: true });
+          const stage = $('main-area'); if (stage) stage.classList.remove('mc-screen-open');
           if ($('sidebar-minecraft-btn')) $('sidebar-minecraft-btn').classList.remove('active');
           if ($('claude-minecraft-btn')) $('claude-minecraft-btn').classList.remove('active');
-          $('mc-model-popover').classList.remove('open');
-          $('mc-mic-popover').classList.remove('open');
+          $('mc-model-popover').classList.remove('open'); $('mc-mic-popover').classList.remove('open');
           if ($('mc-attach-popover')) $('mc-attach-popover').classList.remove('open');
         }
-
         $('mc-close-btn').addEventListener('click', closeBriefMinecraft);
         $('mc-back-btn').addEventListener('click', () => { Mc.edition = ''; Mc.activeChatId = null; Mc.messages = []; showWelcomeOrPicker(); });
-        $('mc-welcome-ok-btn').addEventListener('click', () => {
-          localStorage.setItem('brief.mc.welcomed', '1');
-          showWelcomeOrPicker();
-        });
+        $('mc-welcome-ok-btn').addEventListener('click', () => { localStorage.setItem('brief.mc.welcomed', '1'); showWelcomeOrPicker(); });
         $('mc-pick-java').addEventListener('click', () => selectEdition('java'));
         $('mc-pick-bedrock').addEventListener('click', () => selectEdition('bedrock'));
         $('mc-pick-pocket').addEventListener('click', () => selectEdition('pocket'));
-        $('mc-edition-pills').addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-ed-switch]');
-          if (btn) selectEdition(btn.getAttribute('data-ed-switch'));
-        });
+        $('mc-edition-pills').addEventListener('click', (e) => { const btn = e.target.closest('[data-ed-switch]'); if (btn) selectEdition(btn.getAttribute('data-ed-switch')); });
         $('mc-plus-btn').addEventListener('click', (e) => {
-          e.stopPropagation();
-          $('mc-model-popover').classList.remove('open');
-          $('mc-mic-popover').classList.remove('open');
-          const pop = $('mc-attach-popover');
-          if (!pop) return;
-          const willOpen = !pop.classList.contains('open');
-          pop.classList.toggle('open', willOpen);
-          if (willOpen) populateMcAttachPopover();
+          e.stopPropagation(); $('mc-model-popover').classList.remove('open'); $('mc-mic-popover').classList.remove('open');
+          const pop = $('mc-attach-popover'); if (!pop) return;
+          const willOpen = !pop.classList.contains('open'); pop.classList.toggle('open', willOpen); if (willOpen) populateMcAttachPopover();
         });
         $('mc-attach-opt-files').addEventListener('click', () => { $('mc-attach-popover').classList.remove('open'); pickMcAttachments(); });
-        $('mc-attach-opt-folder').addEventListener('click', async () => {
-          $('mc-attach-popover').classList.remove('open');
-          if (api && api.pickFolderAttachment) {
-            const item = await api.pickFolderAttachment().catch(() => null);
-            if (item) { Mc.attachments = Mc.attachments.concat([item]).slice(0, 6); renderMcAttachments(); }
-          }
-        });
-        $('mc-attach-opt-screenshot').addEventListener('click', async () => {
-          $('mc-attach-popover').classList.remove('open');
-          if (api && api.captureScreenAttachment) {
-            const shot = await api.captureScreenAttachment().catch(() => null);
-            if (shot) { Mc.attachments = Mc.attachments.concat([shot]).slice(0, 6); renderMcAttachments(); }
-          }
-        });
+        $('mc-attach-opt-folder').addEventListener('click', async () => { $('mc-attach-popover').classList.remove('open'); if (api && api.pickFolderAttachment) { const item = await api.pickFolderAttachment().catch(() => null); if (item) { Mc.attachments = Mc.attachments.concat([item]).slice(0, 6); renderMcAttachments(); } } });
+        $('mc-attach-opt-screenshot').addEventListener('click', async () => { $('mc-attach-popover').classList.remove('open'); if (api && api.captureScreenAttachment) { const shot = await api.captureScreenAttachment().catch(() => null); if (shot) { Mc.attachments = Mc.attachments.concat([shot]).slice(0, 6); renderMcAttachments(); } } });
         $('mc-attach-opt-3d-power').addEventListener('click', () => {
           $('mc-attach-popover').classList.remove('open');
-          const next = !(State.settings && State.settings.threeDModelingPower);
-          if (State.settings) State.settings.threeDModelingPower = next;
+          const next = !(State.settings && State.settings.threeDModelingPower); if (State.settings) State.settings.threeDModelingPower = next;
           if ($('composer-3d-power-pill')) $('composer-3d-power-pill').classList.toggle('active', next);
           if (api && api.updateSettings) api.updateSettings({ threeDModelingPower: next }).catch(() => {});
           showToast(next ? '3D Modeling Studio Power enabled.' : '3D Modeling Studio Power turned off.', 'ok');
         });
-        $('mc-attach-opt-gdrive').addEventListener('click', () => {
-          $('mc-attach-popover').classList.remove('open');
-          if (api && api.openExternal) api.openExternal('https://drive.google.com');
-        });
-        $('mc-voice-idea-btn').addEventListener('click', () => {
-          stopMcVoiceMemo({ discard: false, sendNow: false });
-          pickMcAttachments();
-        });
+        $('mc-attach-opt-gdrive').addEventListener('click', () => { $('mc-attach-popover').classList.remove('open'); if (api && api.openExternal) api.openExternal('https://drive.google.com'); });
+        $('mc-voice-idea-btn').addEventListener('click', () => { stopMcVoiceMemo({ discard: false, sendNow: false }); pickMcAttachments(); });
         $('mc-voice-send-btn').addEventListener('click', () => stopMcVoiceMemo({ discard: false, sendNow: true }));
         $('mc-voice-cancel-btn').addEventListener('click', () => stopMcVoiceMemo({ discard: true }));
         $('mc-voice-done-btn').addEventListener('click', () => stopMcVoiceMemo({ discard: false, sendNow: false }));
-        $('mc-mic-arrow-btn').addEventListener('click', async (e) => {
-          e.stopPropagation();
-          $('mc-model-popover').classList.remove('open');
-          const pop = $('mc-mic-popover');
-          pop.classList.toggle('open');
-          if (pop.classList.contains('open')) await refreshMcMicDevices();
-        });
+        $('mc-mic-arrow-btn').addEventListener('click', async (e) => { e.stopPropagation(); $('mc-model-popover').classList.remove('open'); const pop = $('mc-mic-popover'); pop.classList.toggle('open'); if (pop.classList.contains('open')) await refreshMcMicDevices(); });
         $('mc-mic-refresh-btn').addEventListener('click', (e) => { e.stopPropagation(); refreshMcMicDevices(); });
-        $('mc-model-effort-btn').addEventListener('click', (e) => {
-          e.stopPropagation();
-          $('mc-mic-popover').classList.remove('open');
-          const pop = $('mc-model-popover');
-          pop.classList.remove('is-models-view');
-          renderMcEffortAnalogUI();
-          pop.classList.toggle('open');
-        });
-        $('mc-effort-model-pill-btn').addEventListener('click', (e) => {
-          e.stopPropagation();
-          $('mc-model-popover').classList.add('is-models-view');
-        });
-        $('mc-effort-models-back-btn').addEventListener('click', (e) => {
-          e.stopPropagation();
-          $('mc-model-popover').classList.remove('is-models-view');
-        });
-        $('mc-effort-reset-btn').addEventListener('click', (e) => {
-          e.stopPropagation();
-          setMcEffortTier('low');
-        });
+        $('mc-model-effort-btn').addEventListener('click', (e) => { e.stopPropagation(); $('mc-mic-popover').classList.remove('open'); const pop = $('mc-model-popover'); pop.classList.remove('is-models-view'); renderMcEffortAnalogUI(); pop.classList.toggle('open'); });
+        $('mc-effort-model-pill-btn').addEventListener('click', (e) => { e.stopPropagation(); $('mc-model-popover').classList.add('is-models-view'); });
+        $('mc-effort-models-back-btn').addEventListener('click', (e) => { e.stopPropagation(); $('mc-model-popover').classList.remove('is-models-view'); });
+        $('mc-effort-reset-btn').addEventListener('click', (e) => { e.stopPropagation(); setMcEffortTier('low'); });
         (() => {
           const track = $('mc-effort-analog-track');
           if (!track) return;
@@ -33893,6 +33859,8 @@
         $('mc-mic-btn').addEventListener('click', startMcVoiceMemo);
         $('mc-stop-btn').addEventListener('click', () => { if (mcApi && mcApi.stop) mcApi.stop(); });
         $('mc-send-btn').addEventListener('click', sendBuildPrompt);
+        $('mc-prompt-input').addEventListener('input', renderMcDraftLinks);
+        $('mc-prompt-input').addEventListener('paste', () => setTimeout(renderMcDraftLinks, 10));
         $('mc-prompt-input').addEventListener('keydown', (e) => {
           if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendBuildPrompt(); }
         });
