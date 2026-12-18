@@ -466,5 +466,13 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert(bootSplashJs.includes('Minecraft') && bootSplashJs.includes('Roblox') && bootSplashJs.includes('Blender') && bootSplashJs.includes('Brief AI') && !/chat\s*gpt/i.test(bootSplashJs), 'boot-splash.js must run branded logo sequence without prohibited ChatGPT string');
   assert(!appHtml.includes('Challenger & Detected Models on This Key') && appHtml.includes('boot-splash.js'), 'app.html must omit Detected Models clutter and include boot-splash.js');
 
-  console.log('Minecraft Builder tests passed: v2.5.1 splash, 60fps 3D rank picker, complete castles/stairs/redstone, strict provider isolation & zero clutter verified.');
+  // 12. v2.5.2 regressions: resilient safeInvoke, 0.9x REBUILD_FULL guard, clean subject steps, 5s crack splash & animated per-step dots
+  assert(srcMcText.includes('const safeInvoke = async') && srcMcText.includes('allCommands.length * 0.9'), 'minecraft.js must define safeInvoke and 0.9x REBUILD_FULL guard');
+  const { buildDeterministicStepPlan } = require(path.join(ROOT, 'src/main/providers'));
+  const housePlan = buildDeterministicStepPlan('build here house you see and', { hasLinks: true });
+  assert(!/\b(?:you|see|and|here)\b/i.test(housePlan.cleanTitle) && /\bhouse\b/i.test(housePlan.cleanTitle), 'buildDeterministicStepPlan must strip filler words and keep house');
+  assert(bootSplashJs.includes('const LOGO_MS = 5000') && bootSplashJs.includes('stroke-dashoffset'), 'boot-splash.js must use 5000ms cycles and stroke-dashoffset cracks');
+  assert(wsCss.includes('mcws-step-dots') && wsJs.includes('mcws-step-dots') && appHtml.includes('mcws-step-dots'), 'CSS, 3D Studio, and app.html must wire animated mcws-step-dots on running steps');
+
+  console.log('Minecraft Builder tests passed: v2.5.2 resilient multi-pass, real subject steps/search, spin-crack splash & animated step dots verified.');
 })();

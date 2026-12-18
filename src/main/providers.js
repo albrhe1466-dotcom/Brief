@@ -1789,11 +1789,13 @@ function buildDeterministicStepPlan(prompt, opts = {}) {
 
   let cleanTitle = norm
     .replace(/https?:\/\/[^\s]+/gi, ' ')
-    .replace(/\b(?:please|could\s+you|can\s+you|i\s+want\s+you\s+to|i\s+need|just|make\s+sure|build|create|construct|design|replicate|generate|spawn|make|me|a|an|the|in|minecraft|aint|into|with|but|do|not|dont|don't|add|any|furniture|inside|only|this|that|photo|image|for)\b/gi, ' ')
+    .replace(/\b(?:please|could\s+you|can\s+you|i\s+want\s+you\s+to|i\s+need|just|make\s+sure|build|create|construct|design|replicate|generate|spawn|make|me|a|an|the|in|minecraft|aint|into|with|but|do|not|dont|don't|add|any|furniture|inside|only|this|that|photo|image|for|here|there|you|see|saw|look|looks|like|what|it|its|is|are|of|to|my|i|want|some|can|will|and|or|so|now|great|okay|ok|alright|exactly|same|one|link|video|tiktok|youtube|instagram|pinterest)\b/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  if (!cleanTitle || cleanTitle.length < 2) cleanTitle = hasImages ? 'Photo Subject' : (isRedstone ? 'Redstone Build' : '3D Build');
-  cleanTitle = cleanTitle.split(' ').slice(0, 5).join(' ');
+  cleanTitle = cleanTitle.split(' ').slice(0, 5).join(' ').replace(/(?:\s+\b(?:and|or|of|to|for|with)\b)+$/i, '').trim();
+  if (!cleanTitle || cleanTitle.length < 2) {
+    cleanTitle = hasImages ? 'your photo' : (hasLinks ? 'linked build' : (isRedstone ? 'Redstone build' : '3D build'));
+  }
 
   let steps;
   if (mode === 'minecraft') {
@@ -1817,10 +1819,13 @@ function buildDeterministicStepPlan(prompt, opts = {}) {
       `Preparing response for ${cleanTitle}`
     ];
   }
+  const searchQuery = (mode === 'minecraft' && /^(?:house|home|castle|tower|bridge|elevator|escalator|launcher|pyramid|mansion)$/i.test(cleanTitle))
+    ? `Minecraft ${cleanTitle}`
+    : cleanTitle;
   return {
     cleanTitle,
     normalizedPrompt: norm,
-    searchQuery: cleanTitle,
+    searchQuery,
     noFurniture,
     wantsWater,
     wantsChest,
@@ -1834,16 +1839,16 @@ async function planTaskStepsWithHiddenModel({ router, provider, key, prompt, mod
   if (!router || !key || !String(prompt || '').trim()) return fallback;
 
   const hiddenModel = getHiddenPlannerModel(provider);
-  const sys = 'You are an ultra-fast hidden query normalizer and step planner. Understand messy spelling, typos, slang, and fragments cleanly. Respond with STRICT JSON ONLY (no markdown, no explanation): {"cleanTitle":"2-5 word clean title","normalizedPrompt":"corrected English prompt preserving all constraints","searchQuery":"2-5 word concise search query","noFurniture":boolean,"wantsWater":boolean,"wantsChest":boolean,"isRedstone":boolean,"steps":["3 to 5 very short plain-English progress steps tailored directly to what the user asked"]}. Never mention "Model" or internal code. Keep each step <= 7 words.';
+  const sys = 'You are an ultra-fast hidden query normalizer and step planner. Understand messy spelling, typos, slang, and fragments cleanly. cleanTitle and searchQuery must be the real subject noun phrase (e.g. "Minecraft house", "Burj Khalifa"), never filler words, site names or link titles. If the user only says "this/here ... you see" with a photo or link, use the object type in the message (e.g. "house"). Respond with STRICT JSON ONLY (no markdown, no explanation): {"cleanTitle":"2-5 word clean title","normalizedPrompt":"corrected English prompt preserving all constraints","searchQuery":"2-5 word concise search query","noFurniture":boolean,"wantsWater":boolean,"wantsChest":boolean,"isRedstone":boolean,"steps":["3 to 5 very short plain-English progress steps tailored directly to what the user asked"]}. Never mention "Model" or internal code. Keep each step <= 7 words.';
   const payload = {
     systemInstruction: { parts: [{ text: sys }] },
     contents: [{ role: 'user', parts: [{ text: `Mode: ${mode} (images=${hasImages}, links=${hasLinks})\nUser message: ${String(prompt).slice(0, 600)}` }] }],
-    generationConfig: { temperature: 0.15, maxOutputTokens: 320 }
+    generationConfig: { temperature: 0.15, maxOutputTokens: 600, thinkingConfig: { thinkingBudget: 0 } }
   };
   try {
     const res = await Promise.race([
-      router.generate(hiddenModel, payload, { key, timeoutMs: 3200, skipUsage: true, signal }),
-      new Promise((resolve) => setTimeout(() => resolve(null), 3200))
+      router.generate(hiddenModel, payload, { key, timeoutMs: 9000, skipUsage: true, signal }),
+      new Promise((resolve) => setTimeout(() => resolve(null), 9000))
     ]);
     const txt = (res && res.text) ? String(res.text).trim() : '';
     const jsonMatch = txt.match(/\{[\s\S]*\}/);

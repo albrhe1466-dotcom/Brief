@@ -2126,7 +2126,7 @@ class AgentRunner extends EventEmitter {
             hasLinks: /https?:\/\//i.test(String(task || '')),
             signal: this.abortController ? this.abortController.signal : undefined
           }),
-          new Promise((r) => setTimeout(() => r(null), 2000))
+          new Promise((r) => setTimeout(() => r(null), 9000))
         ]);
         if (hp && Array.isArray(hp.steps) && hp.steps.length >= 3) {
           ideaPlanSteps = hp.steps.map((title, idx) => ({

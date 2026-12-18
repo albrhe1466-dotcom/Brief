@@ -1258,7 +1258,7 @@
         } else if (st.status === 'failed') {
           badge.textContent = '✕';
         } else if (st.status === 'running') {
-          badge.innerHTML = '<svg class="mcws-step-circle-svg" viewBox="0 0 18 18"><circle class="mcws-step-circle-path" cx="9" cy="9" r="7.5"/><circle cx="9" cy="9" r="3" fill="currentColor"/></svg>';
+          badge.innerHTML = '<span class="mcws-step-dots"><span></span><span></span><span></span></span>';
         } else {
           badge.innerHTML = '<svg class="mcws-step-circle-svg" viewBox="0 0 18 18"><circle class="mcws-step-circle-path" cx="9" cy="9" r="7.5"/></svg>';
         }

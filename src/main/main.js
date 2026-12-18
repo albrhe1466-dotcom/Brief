@@ -1248,7 +1248,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 282,
+      buildNumber: 283,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1422,7 +1422,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.1'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.2'
     ]) {
       try {
         const gr = await fetch(apiUrl, {
@@ -2708,13 +2708,21 @@ function setupIpc() {
     return { ok: true };
   });
 
-  const resolvePhotoAwareResearch = async ({ cleanPrompt, userAttachments, userImgCount, chosenModel, prov, chosenEffort, signal }) => {
+  const resolvePhotoAwareResearch = async ({ cleanPrompt, userAttachments, userImgCount, chosenModel, prov, chosenEffort, stepPlan, signal }) => {
     const linkData = await readBuilderSharedLinks(cleanPrompt, signal).catch(() => ({ urls: [], sources: [], notesText: '', images: [], photoPreviews: [] }));
     const linkSources = Array.isArray(linkData && linkData.sources) ? linkData.sources : [];
     const linkNotes = (linkData && linkData.notesText) || '';
     const linkImages = Array.isArray(linkData && linkData.images) ? linkData.images : [];
     const linkPreviews = Array.isArray(linkData && linkData.photoPreviews) ? linkData.photoPreviews : [];
-    const linkTitleSubject = (linkSources[0] && linkSources[0].title ? String(linkSources[0].title).replace(/\s*[-|•·—].*$/, '').trim() : '');
+    const GENERIC_SITE_TITLE_RE = /^(?:tiktok|youtube|instagram|pinterest|facebook|x|twitter|reddit)\b|make your day|log in|sign up/i;
+    const rawLinkTitle = (linkSources[0] && linkSources[0].title ? String(linkSources[0].title).replace(/\s*[-|•·—].*$/, '').trim() : '');
+    const linkTitleSubject = (rawLinkTitle && !GENERIC_SITE_TITLE_RE.test(rawLinkTitle)) ? rawLinkTitle : '';
+    const planSearchQuery = (stepPlan && stepPlan.searchQuery) ? String(stepPlan.searchQuery).trim() : '';
+    const extractedSubj = extractBuildSubject(cleanPrompt) || '';
+    const qualifiedExtract = /^(?:house|home|castle|tower|bridge|elevator|escalator|launcher|pyramid|mansion)$/i.test(extractedSubj)
+      ? `Minecraft ${extractedSubj}`
+      : extractedSubj;
+    const preferredSubjectQuery = planSearchQuery || qualifiedExtract;
     const mergeResearch = (r, fallbackSubj, fromPhotoSample) => {
       const merged = Object.assign(
         { query: fallbackSubj || '', fromPhotoSample: !!fromPhotoSample, fromUserPhotosOnly: !r && userImgCount > 0, photoCount: userImgCount, sources: [], images: [], photoPreviews: [] },
@@ -2723,7 +2731,7 @@ function setupIpc() {
       if (linkSources.length || linkNotes) {
         const seenU = new Set(linkSources.map((s) => s.url));
         merged.sources = [...linkSources, ...(merged.sources || []).filter((s) => s && !seenU.has(s.url))].slice(0, 8);
-        if (!merged.query && linkTitleSubject) merged.query = linkTitleSubject;
+        if (!merged.query) merged.query = preferredSubjectQuery || linkTitleSubject;
         merged.fromUserLinks = true;
       }
       if (linkImages.length) {
@@ -2736,26 +2744,43 @@ function setupIpc() {
       return merged;
     };
 
-    // CRITICAL FIX (v2.4.8): When the user shares link(s), NEVER run generic web search (no random buildings!) — study ONLY the user's links & any attached photos!
+    // CRITICAL FIX (v2.5.2): Step plan searchQuery wins over raw/generic social link titles ("TikTok - Make Your Day"), and if link text is short/generic we also run real subject search!
     if (linkData && Array.isArray(linkData.urls) && linkData.urls.length > 0) {
-      const linkQuery = linkTitleSubject || extractBuildSubject(cleanPrompt) || (linkSources[0] && linkSources[0].domain) || 'Shared Link Tutorial';
-      const linkResearch = mergeResearch({
+      const linkQuery = preferredSubjectQuery || linkTitleSubject || 'Minecraft Build';
+      const linkTextLen = String(linkNotes || '').trim().length;
+      const needsSubjectWebSearch = !rawLinkTitle || GENERIC_SITE_TITLE_RE.test(rawLinkTitle) || linkTextLen < 200;
+      let subjectWebRes = null;
+      if (needsSubjectWebSearch && linkQuery) {
+        mcController.emitProgress({ phase: 'researching', sent: 15, total: 100, failed: 0, message: `Searching real subject & visuals for "${linkQuery}"…` });
+        subjectWebRes = await researchBuildSubject(linkQuery, signal, chosenEffort, {
+          userImageCount: userImgCount,
+          directQuery: linkQuery
+        }).catch(() => null);
+      }
+      const linkResearch = mergeResearch(Object.assign({
         query: linkQuery,
         fromUserLinks: true,
         sources: linkSources,
         images: linkImages,
         photoPreviews: linkPreviews
-      }, linkQuery, false);
+      }, subjectWebRes ? {
+        summary: subjectWebRes.summary,
+        howToBuild: subjectWebRes.howToBuild,
+        sources: subjectWebRes.sources,
+        images: subjectWebRes.images,
+        photoPreviews: subjectWebRes.photoPreviews
+      } : {}), linkQuery, false);
+      linkResearch.query = linkQuery;
       mcController.emitProgress({
         phase: 'researching',
         sent: 18,
         total: 100,
         failed: 0,
-        message: `Studied ${linkSources.length} shared link(s) & ${linkImages.length} visual frame(s)…`,
+        message: `Studied ${linkSources.length} shared link(s) & ${(linkResearch.images || []).length} visual frame(s) for "${linkQuery}"…`,
         research: {
           query: linkResearch.query,
           fromUserLinks: true,
-          photoCount: userImgCount + linkImages.length,
+          photoCount: userImgCount + (linkResearch.images ? linkResearch.images.length : 0),
           sources: linkResearch.sources.slice(0, 6),
           photoPreviews: linkResearch.photoPreviews.slice(0, 4)
         }
@@ -2773,7 +2798,7 @@ function setupIpc() {
         prompt: cleanPrompt,
         signal
       }).catch(() => '');
-      const textSubj = extractBuildSubject(cleanPrompt) || linkTitleSubject;
+      const textSubj = preferredSubjectQuery || linkTitleSubject;
       const effectiveQuery = sampled || textSubj;
       if (effectiveQuery) {
         mcController.emitProgress({ phase: 'researching', sent: 18, total: 100, failed: 0, message: `Identified "${effectiveQuery}" from photo — searching guides & angles…` });
@@ -2805,9 +2830,10 @@ function setupIpc() {
       failed: 0,
       message: 'Searching web, Minecraft guides & reference photos…'
     });
-    const baseSubj = extractBuildSubject(cleanPrompt);
+    const baseSubj = preferredSubjectQuery || extractBuildSubject(cleanPrompt);
     const r = await researchBuildSubject(baseSubj || cleanPrompt, signal, chosenEffort, { userImageCount: 0, directQuery: baseSubj || '' }).catch(() => null);
     const merged = mergeResearch(r, baseSubj || '', false);
+    if (planSearchQuery && !merged.query) merged.query = planSearchQuery;
     return { research: merged, identifiedSubject: (merged && merged.query) || baseSubj || '' };
   };
 
@@ -2868,6 +2894,7 @@ function setupIpc() {
         chosenModel,
         prov,
         chosenEffort,
+        stepPlan,
         signal: ac.signal
       });
       if (research && research.query) {
@@ -3258,6 +3285,7 @@ function setupIpc() {
         chosenModel,
         prov,
         chosenEffort,
+        stepPlan,
         signal: ac.signal
       });
       if (research && research.query) {

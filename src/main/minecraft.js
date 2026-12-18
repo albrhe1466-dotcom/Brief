@@ -3622,6 +3622,20 @@ async function generateMinecraftCommands({
     return extractTextFromRouterResponse(res);
   };
 
+  const safeInvoke = async (sys, promptTxt, imgs, temp, max, cfg, label) => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (signal && signal.aborted) throw new Error('Stopped by user.');
+      try {
+        const out = await invokeModel(sys, promptTxt, attempt ? [] : imgs, temp, max, attempt ? null : cfg);
+        if (String(out || '').trim().length > 20) return out;
+      } catch (e) {
+        if (signal && signal.aborted) throw e;
+        console.warn('[mc] pass failed', label, e && e.message);
+      }
+    }
+    return '';
+  };
+
   const trimmedPrompt = String(prompt || '').trim();
   if (!(Array.isArray(failedCommands) && failedCommands.length) && /^\s*\/?(?:fill|setblock|clone|summon|tellraw|say)\b/i.test(trimmedPrompt)) {
     const direct = validateCommands(trimmedPrompt, edition);
@@ -3708,8 +3722,8 @@ async function generateMinecraftCommands({
     }
     emit({ phase: 'generating', sent: 56, total: 100, failed: 0, message: depth.passes === 2 ? `Stage 2/2: Building 3D blueprint (${depth.patienceLabel})…` : `Building 3D blueprint (${depth.patienceLabel})…` });
     const singleText = `${trimmedPrompt}${scopeDirective}${refContext}${draftPlanNote}\nStudy any shared links or photos carefully and output ONE complete \`\`\`briefmc blueprint implementing the exact requested build cleanly.`;
-    let rawText = await invokeModel(sysPrompt, singleText, combinedImages, 0.24, maxOut, tCfg);
-    let compiled = compileBlueprintOrCommands(rawText, edition, mcVersion, bpOpts);
+    let rawText = await safeInvoke(sysPrompt, singleText, combinedImages, 0.24, maxOut, tCfg, 'single_shell');
+    let compiled = rawText ? compileBlueprintOrCommands(rawText, edition, mcVersion, bpOpts) : { valid: [], rejected: [] };
 
     const hasPartialErr = (compiled.rejected || []).some((r) => r && r.command === 'briefmc_partial');
     const expectsTall = /\b(tower|skyscraper|burj|khalifa|kingdom|eiffel|castle|cathedral|building|mansion)\b/i.test(trimmedPrompt);
@@ -3724,15 +3738,16 @@ async function generateMinecraftCommands({
     })();
     if (!compiled.valid.length || hasPartialErr || (expectsTall && maxYSeen < 8)) {
       const errReason = (compiled.rejected && compiled.rejected[0] && compiled.rejected[0].reason) || (expectsTall && maxYSeen < 8 ? 'Structure height was truncated/incomplete' : 'No valid helper calls emitted');
-      rawText = await invokeModel(
+      rawText = await safeInvoke(
         sysPrompt,
         `Previous output was incomplete (${errReason}). Output ONE COMPLETE, UNTRUNCATED \`\`\`briefmc JavaScript block building the entire structure cleanly from Y=0 all the way to the top roof/spire for: ${trimmedPrompt}${scopeDirective}`,
         [],
         0.2,
         maxOut,
-        null
+        null,
+        'single_retry'
       );
-      const retryCompiled = compileBlueprintOrCommands(rawText, edition, mcVersion, bpOpts);
+      const retryCompiled = rawText ? compileBlueprintOrCommands(rawText, edition, mcVersion, bpOpts) : { valid: [], rejected: [] };
       if (retryCompiled.valid.length > compiled.valid.length) compiled = retryCompiled;
     }
     if (!compiled.valid.length) {
@@ -3774,37 +3789,39 @@ async function generateMinecraftCommands({
   if ((research && research.linkNotes) || combinedImages.length || totalPasses >= 5) {
     curStage += 1;
     emit({ phase: 'generating', sent: stepPct(), total: 100, failed: 0, message: `Stage ${curStage}/${totalPasses}: Studying tutorial links, Redstone mechanics & block list (${depth.patienceLabel})…` });
-    tutorialStudy = await invokeModel(
+    tutorialStudy = await safeInvoke(
       'You are a Senior Minecraft Redstone & Architecture Researcher. Read every shared link transcript/description and inspect every attached frame carefully. Extract the EXACT mechanism/design type (e.g., flying-machine honeycomb/slime piston elevator vs bubble column vs skyscraper), exact block palette, exact dimensions, and step-by-step wiring/layer build order. NEVER invent extra surrounding buildings or rooms that were not asked for! Zero code yet.',
       `User Request (${edition} ${mcVersion || ''}): ${trimmedPrompt}${scopeDirective}${refContext}\nSummarize the exact block list, exact mechanism/layers, and strict component scope in <= 600 words.`,
       combinedImages,
       0.18,
       2560,
-      tCfg
+      tCfg,
+      'tutorial_study'
     );
-    rawChunks.push(tutorialStudy);
+    if (tutorialStudy) rawChunks.push(tutorialStudy);
     if (signal && signal.aborted) throw new Error('Stopped by user.');
   }
 
   curStage += 1;
   emit({ phase: 'generating', sent: stepPct(), total: 100, failed: 0, message: `Stage ${curStage}/${totalPasses}: Designing layer-by-layer 3D engineering schematic…` });
   const planSys = 'You are a Chief Minecraft Engineer & Architect. Produce a precise coordinate-mapped 3D schematic from Y=0 upward (origin ~0 ~0 ~0). Include exact block IDs valid for Minecraft ' + (mcVersion || 'Java') + ', exact X/Y/Z placement of every structural or Redstone part, and strictly obey component scope. Do NOT write code yet.';
-  const archPlan = await invokeModel(
+  const archPlan = await safeInvoke(
     planSys,
     `Request (${edition} ${mcVersion || ''}): ${trimmedPrompt}${scopeDirective}${tutorialStudy ? '\n\nTUTORIAL STUDY:\n' + tutorialStudy : ''}${refContext}\nWrite a coordinate-exact engineering specification (< 900 words).`,
     combinedImages,
     0.2,
     4096,
-    tCfg
+    tCfg,
+    'arch_plan'
   );
-  rawChunks.push(archPlan);
+  if (archPlan) rawChunks.push(archPlan);
   if (signal && signal.aborted) throw new Error('Stopped by user.');
 
   curStage += 1;
   emit({ phase: 'generating', sent: stepPct(), total: 100, failed: 0, message: `Stage ${curStage}/${totalPasses}: Compiling core 3D voxel & Redstone blueprint…` });
-  const shellText = `${trimmedPrompt}${scopeDirective}${tutorialStudy ? '\n\nTUTORIAL STUDY:\n' + tutorialStudy : ''}\n\nMASTER ENGINEERING SCHEMATIC:\n${archPlan}\n\nOutput ONE complete, high-craft \`\`\`briefmc blueprint grounded at Y=0 implementing every detail faithfully. Every block ID must be real Minecraft syntax (never invent fake IDs like iron_fence — use iron_bars).${isStandaloneContraption ? ' Build ONLY the standalone mechanism — ZERO surrounding brick/wooden building!' : ''}`;
-  let shellRaw = await invokeModel(sysPrompt, shellText, combinedImages, 0.22, maxOut, tCfg);
-  let shellCompiled = compileBlueprintOrCommands(shellRaw, edition, mcVersion, bpOpts);
+  const shellText = `${trimmedPrompt}${scopeDirective}${tutorialStudy ? '\n\nTUTORIAL STUDY:\n' + tutorialStudy : ''}${archPlan ? '\n\nMASTER ENGINEERING SCHEMATIC:\n' + archPlan : ''}\n\nOutput ONE complete, high-craft \`\`\`briefmc blueprint grounded at Y=0 implementing every detail faithfully. Every block ID must be real Minecraft syntax (never invent fake IDs like iron_fence — use iron_bars).${isStandaloneContraption ? ' Build ONLY the standalone mechanism — ZERO surrounding brick/wooden building!' : ''}`;
+  let shellRaw = await safeInvoke(sysPrompt, shellText, combinedImages, 0.22, maxOut, tCfg, 'multi_shell');
+  let shellCompiled = shellRaw ? compileBlueprintOrCommands(shellRaw, edition, mcVersion, bpOpts) : { valid: [], rejected: [] };
   const multiPartialErr = (shellCompiled.rejected || []).some((r) => r && r.command === 'briefmc_partial');
   const multiExpectsTall = /\b(tower|skyscraper|burj|khalifa|kingdom|eiffel|castle|cathedral|building|mansion)\b/i.test(trimmedPrompt);
   const multiMaxY = (() => {
@@ -3818,20 +3835,44 @@ async function generateMinecraftCommands({
   })();
   if (!shellCompiled.valid.length || multiPartialErr || (multiExpectsTall && multiMaxY < 8)) {
     const why = !shellCompiled.valid.length ? 'had zero valid commands' : 'was incomplete or truncated';
-    shellRaw = await invokeModel(
+    const retryRaw = await safeInvoke(
       sysPrompt,
       `Previous output ${why}. Output ONE COMPLETE, UNTRUNCATED \`\`\`briefmc blueprint building the entire structure from Y=0 all the way to the top roof/spire: ${trimmedPrompt}${scopeDirective}`,
       [],
       0.2,
       maxOut,
-      null
+      null,
+      'multi_shell_retry'
     );
-    const retryMulti = compileBlueprintOrCommands(shellRaw, edition, mcVersion, bpOpts);
-    if (retryMulti.valid.length > shellCompiled.valid.length) shellCompiled = retryMulti;
+    const retryMulti = retryRaw ? compileBlueprintOrCommands(retryRaw, edition, mcVersion, bpOpts) : { valid: [], rejected: [] };
+    if (retryMulti.valid.length > shellCompiled.valid.length) {
+      shellCompiled = retryMulti;
+      shellRaw = retryRaw;
+    }
   }
-  allCommands.push(...shellCompiled.valid);
-  allRejected.push(...shellCompiled.rejected);
-  rawChunks.push(shellRaw);
+  if (shellCompiled.valid.length) {
+    allCommands.push(...shellCompiled.valid);
+    allRejected.push(...shellCompiled.rejected);
+    if (shellRaw) rawChunks.push(shellRaw);
+  }
+  if (!allCommands.length) {
+    const rawFallbackTxt = await invokeModel(
+      `You generate ONLY raw Minecraft ${edition} commands (/fill and /setblock with ~ relative coordinates). Zero JavaScript, zero prose, zero markdown.`,
+      `Generate 25 to 120 raw Minecraft fill and setblock commands (relative ~ ~ ~ starting at ~5 ~0 ~0) to build: ${trimmedPrompt}. Every line must start with fill or setblock.`,
+      [],
+      0.2,
+      8192,
+      null
+    ).catch((e) => { if (signal && signal.aborted) throw e; return ''; });
+    const fbCompiled = rawFallbackTxt ? compileBlueprintOrCommands(rawFallbackTxt, edition, mcVersion, bpOpts) : { valid: [], rejected: [] };
+    if (fbCompiled.valid.length) {
+      allCommands.push(...fbCompiled.valid);
+      allRejected.push(...fbCompiled.rejected);
+      if (rawFallbackTxt) rawChunks.push(rawFallbackTxt);
+    } else {
+      throw new Error(`Could not compile a complete ${edition} structure for "${trimmedPrompt}". Please try again or pick a lighter Thinking Effort.`);
+    }
+  }
   if (signal && signal.aborted) throw new Error('Stopped by user.');
 
   const getCommandBounds = (cmds) => {
@@ -3901,27 +3942,41 @@ async function generateMinecraftCommands({
   if (totalPasses >= 4 && !(signal && signal.aborted)) {
     curStage += 1;
     emit({ phase: 'rendering', sent: stepPct(), total: 100, failed: 0, message: `Stage ${curStage}/${totalPasses}: Auditing 3D voxels, Redstone observers/pistons & component scope…` });
-    const audit1 = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption, allowWater: userAskedWater, allowChest: userAskedChest });
-    const qaPrompt = `PROGRAMMATIC 3D AUDIT REPORT:\n${audit1.summaryText}\n\nASCII FRONT ELEVATION (.=air R=redstone G=glass W=water #=solid):\n${audit1.asciiElevation}\n\nORIGINAL REQUEST: ${trimmedPrompt}${scopeDirective}\nBOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=${shellBounds.minY}..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\n` +
-      (audit1.scopeViolation
-        ? 'CRITICAL DEFECT: A giant unrequested brick/wood building was detected around a standalone contraption! Start with REBUILD_FULL cleanly on line 1, then output ONE clean ```briefmc blueprint building ONLY the standalone requested contraption (NO building walls/roof)!'
-        : (audit1.missingRedstone
-          ? 'CRITICAL DEFECT: Zero observers or pistons were placed! Start with REBUILD_FULL cleanly on line 1, then output ONE clean ```briefmc blueprint using `flyingMachineElevator(...)` and/or `placeObserver(...)`, `placePiston(...)`, `placeRepeater(...)` with exact facing directions!'
-          : 'Review the audit & elevation above. If main structure is missing key mechanism/facade parts or is wrong, start with REBUILD_FULL and output a clean fixed ```briefmc blueprint. Otherwise output ONLY ONE small additive ```briefmc blueprint (DO NOT clear(), NO extra discs/walls/chests/furnaces/water) adding missing subtle plaza landscaping (y <= 3) or precision details!'));
-    const qaRaw = await invokeModel(sysPrompt, qaPrompt, combinedImages, 0.2, maxOut, tCfg);
-    const wantsRebuild = /^\s*REBUILD_FULL\b/im.test(qaRaw);
-    const qaCompiled = compileBlueprintOrCommands(qaRaw, edition, mcVersion, wantsRebuild ? bpOpts : Object.assign({}, bpOpts, { isAdditivePass: true }));
-    if (qaCompiled.valid.length) {
-      if (wantsRebuild) {
-        allCommands = qaCompiled.valid.slice();
-        shellBounds = getCommandBounds(allCommands);
-      } else {
-        allCommands.push(...filterSafeAdditiveCommands(qaCompiled.valid, shellBounds, isProtectedStructure, userAskedWater, userAskedChest));
+    try {
+      const audit1 = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption, allowWater: userAskedWater, allowChest: userAskedChest });
+      const qaPrompt = `PROGRAMMATIC 3D AUDIT REPORT:\n${audit1.summaryText}\n\nASCII FRONT ELEVATION (.=air R=redstone G=glass W=water #=solid):\n${audit1.asciiElevation}\n\nORIGINAL REQUEST: ${trimmedPrompt}${scopeDirective}\nBOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=${shellBounds.minY}..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\n` +
+        (audit1.scopeViolation
+          ? 'CRITICAL DEFECT: A giant unrequested brick/wood building was detected around a standalone contraption! Start with REBUILD_FULL cleanly on line 1, then output ONE clean ```briefmc blueprint building ONLY the standalone requested contraption (NO building walls/roof)!'
+          : (audit1.missingRedstone
+            ? 'CRITICAL DEFECT: Zero observers or pistons were placed! Start with REBUILD_FULL cleanly on line 1, then output ONE clean ```briefmc blueprint using `flyingMachineElevator(...)` and/or `placeObserver(...)`, `placePiston(...)`, `placeRepeater(...)` with exact facing directions!'
+            : 'Review the audit & elevation above. If main structure is missing key mechanism/facade parts or is wrong, start with REBUILD_FULL and output a clean fixed ```briefmc blueprint. Otherwise output ONLY ONE small additive ```briefmc blueprint (DO NOT clear(), NO extra discs/walls/chests/furnaces/water) adding missing subtle plaza landscaping (y <= 3) or precision details!'));
+      const qaRaw = await safeInvoke(sysPrompt, qaPrompt, combinedImages, 0.2, maxOut, tCfg, 'qa1');
+      if (qaRaw) {
+        const wantsRebuild = /^\s*REBUILD_FULL\b/im.test(qaRaw);
+        const qaCompiled = compileBlueprintOrCommands(qaRaw, edition, mcVersion, wantsRebuild ? bpOpts : Object.assign({}, bpOpts, { isAdditivePass: true }));
+        if (wantsRebuild) {
+          const hasPartialQa = (qaCompiled.rejected || []).some((r) => r && r.command === 'briefmc_partial');
+          const qaBounds = getCommandBounds(qaCompiled.valid);
+          const tallOk = !multiExpectsTall || qaBounds.maxY >= Math.round((shellBounds.maxY || 0) * 0.85);
+          const allowRebuild = audit1.scopeViolation || audit1.missingRedstone || (
+            qaCompiled.valid.length >= Math.round(allCommands.length * 0.9) && !hasPartialQa && tallOk
+          );
+          if (allowRebuild && qaCompiled.valid.length) {
+            allCommands = qaCompiled.valid.slice();
+            shellBounds = getCommandBounds(allCommands);
+            allRejected.push(...qaCompiled.rejected);
+          }
+        } else if (qaCompiled.valid.length) {
+          allCommands.push(...filterSafeAdditiveCommands(qaCompiled.valid, shellBounds, isProtectedStructure, userAskedWater, userAskedChest));
+          allRejected.push(...qaCompiled.rejected);
+        }
+        rawChunks.push(qaRaw);
       }
-      allRejected.push(...qaCompiled.rejected);
+      await deepPause(1800);
+    } catch (e) {
+      if (signal && signal.aborted) throw e;
+      console.warn('[mc] qa1 pass skipped:', e && e.message);
     }
-    rawChunks.push(qaRaw);
-    await deepPause(1800);
     if (signal && signal.aborted) throw new Error('Stopped by user.');
   }
 
@@ -3929,49 +3984,65 @@ async function generateMinecraftCommands({
   for (let sIdx = 0; sIdx < remainingAddStages; sIdx++) {
     if (signal && signal.aborted) break;
     curStage += 1;
-    const isWiring = sIdx === 0 && (userAskedElevator || userAskedRail || isStandaloneContraption);
-    const liveAudit = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption, allowWater: userAskedWater, allowChest: userAskedChest });
-    emit({
-      phase: 'generating',
-      sent: stepPct(),
-      total: 100,
-      failed: 0,
-      message: isWiring
-        ? `Stage ${curStage}/${totalPasses}: Engineering Redstone observers, sticky pistons & call circuits…`
-        : `Stage ${curStage}/${totalPasses}: Polishing proportions, plaza lighting & trim details (${sIdx + 1}/${remainingAddStages})…`
-    });
-    const refinePrompt = `ORIGINAL REQUEST: ${trimmedPrompt}${scopeDirective}\nCURRENT AUDIT: ${liveAudit.summaryText}\nCURRENT BOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=${shellBounds.minY}..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\n` +
-      (isWiring
-        ? 'Output ONE focused ```briefmc blueprint (DO NOT clear(), NO walls/boxes/chests/furnaces/water) adding/verifying precision Redstone observers (`placeObserver`), sticky pistons (`placePiston`), repeaters (`placeRepeater`), call buttons, status lamps, and signal lines.'
-        : 'Output ONE subtle additive ```briefmc blueprint (DO NOT clear(), NEVER add floating discs/platforms above y=3, ZERO chests/furnaces/water) adding ground-level plaza lamps, greenery, or delicate architectural accent lights ONLY.');
-    const addRaw = await invokeModel(sysPrompt, refinePrompt, combinedImages, 0.2, maxOut, tCfg);
-    const addCompiled = compileBlueprintOrCommands(addRaw, edition, mcVersion, Object.assign({}, bpOpts, { isAdditivePass: true }));
-    if (addCompiled.valid.length) {
-      allCommands.push(...filterSafeAdditiveCommands(addCompiled.valid, shellBounds, isProtectedStructure, userAskedWater, userAskedChest));
-      allRejected.push(...addCompiled.rejected);
+    try {
+      const isWiring = sIdx === 0 && (userAskedElevator || userAskedRail || isStandaloneContraption);
+      const liveAudit = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption, allowWater: userAskedWater, allowChest: userAskedChest });
+      emit({
+        phase: 'generating',
+        sent: stepPct(),
+        total: 100,
+        failed: 0,
+        message: isWiring
+          ? `Stage ${curStage}/${totalPasses}: Engineering Redstone observers, sticky pistons & call circuits…`
+          : `Stage ${curStage}/${totalPasses}: Polishing proportions, plaza lighting & trim details (${sIdx + 1}/${remainingAddStages})…`
+      });
+      const refinePrompt = `ORIGINAL REQUEST: ${trimmedPrompt}${scopeDirective}\nCURRENT AUDIT: ${liveAudit.summaryText}\nCURRENT BOUNDS: X=${shellBounds.minX}..${shellBounds.maxX}, Y=${shellBounds.minY}..${shellBounds.maxY}, Z=${shellBounds.minZ}..${shellBounds.maxZ}\n\n` +
+        (isWiring
+          ? 'Output ONE focused ```briefmc blueprint (DO NOT clear(), NO walls/boxes/chests/furnaces/water) adding/verifying precision Redstone observers (`placeObserver`), sticky pistons (`placePiston`), repeaters (`placeRepeater`), call buttons, status lamps, and signal lines.'
+          : 'Output ONE subtle additive ```briefmc blueprint (DO NOT clear(), NEVER add floating discs/platforms above y=3, ZERO chests/furnaces/water) adding ground-level plaza lamps, greenery, or delicate architectural accent lights ONLY.');
+      const addRaw = await safeInvoke(sysPrompt, refinePrompt, combinedImages, 0.2, maxOut, tCfg, `refine_${sIdx + 1}`);
+      if (addRaw) {
+        const addCompiled = compileBlueprintOrCommands(addRaw, edition, mcVersion, Object.assign({}, bpOpts, { isAdditivePass: true }));
+        if (addCompiled.valid.length) {
+          allCommands.push(...filterSafeAdditiveCommands(addCompiled.valid, shellBounds, isProtectedStructure, userAskedWater, userAskedChest));
+          allRejected.push(...addCompiled.rejected);
+        }
+        rawChunks.push(addRaw);
+      }
+      await deepPause(1800);
+    } catch (e) {
+      if (signal && signal.aborted) throw e;
+      console.warn('[mc] refine pass skipped:', sIdx + 1, e && e.message);
+      continue;
     }
-    rawChunks.push(addRaw);
-    await deepPause(1800);
   }
 
   if (totalPasses >= 8 && !(signal && signal.aborted)) {
     curStage += 1;
     emit({ phase: 'rendering', sent: 94, total: 100, failed: 0, message: `Stage ${curStage}/${totalPasses}: Final Chief Engineer voxel QA verification…` });
-    const audit2 = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption, allowWater: userAskedWater, allowChest: userAskedChest });
-    const qa2Raw = await invokeModel(
-      sysPrompt,
-      `FINAL QA AUDIT:\n${audit2.summaryText}\n\nASCII ELEVATION:\n${audit2.asciiElevation}\n\nRequest: ${trimmedPrompt}${scopeDirective}\nOutput ONE clean \`\`\`briefmc blueprint (DO NOT clear(), ZERO chests/furnaces/water, ZERO floating discs above y=3) fixing any minor accent light or signage polish.`,
-      combinedImages,
-      0.16,
-      maxOut,
-      tCfg
-    );
-    const qa2Comp = compileBlueprintOrCommands(qa2Raw, edition, mcVersion, Object.assign({}, bpOpts, { isAdditivePass: true }));
-    if (qa2Comp.valid.length) {
-      allCommands.push(...filterSafeAdditiveCommands(qa2Comp.valid, shellBounds, isProtectedStructure, userAskedWater, userAskedChest));
-      allRejected.push(...qa2Comp.rejected);
+    try {
+      const audit2 = auditMinecraftBuild(allCommands, null, { prompt: trimmedPrompt, isStandaloneContraption, allowWater: userAskedWater, allowChest: userAskedChest });
+      const qa2Raw = await safeInvoke(
+        sysPrompt,
+        `FINAL QA AUDIT:\n${audit2.summaryText}\n\nASCII ELEVATION:\n${audit2.asciiElevation}\n\nRequest: ${trimmedPrompt}${scopeDirective}\nOutput ONE clean \`\`\`briefmc blueprint (DO NOT clear(), ZERO chests/furnaces/water, ZERO floating discs above y=3) fixing any minor accent light or signage polish.`,
+        combinedImages,
+        0.16,
+        maxOut,
+        tCfg,
+        'qa2'
+      );
+      if (qa2Raw) {
+        const qa2Comp = compileBlueprintOrCommands(qa2Raw, edition, mcVersion, Object.assign({}, bpOpts, { isAdditivePass: true }));
+        if (qa2Comp.valid.length) {
+          allCommands.push(...filterSafeAdditiveCommands(qa2Comp.valid, shellBounds, isProtectedStructure, userAskedWater, userAskedChest));
+          allRejected.push(...qa2Comp.rejected);
+        }
+        rawChunks.push(qa2Raw);
+      }
+    } catch (e) {
+      if (signal && signal.aborted) throw e;
+      console.warn('[mc] qa2 pass skipped:', e && e.message);
     }
-    rawChunks.push(qa2Raw);
   }
 
   const certifiedCommands = sanitizeGeneratedBuildCommands(
