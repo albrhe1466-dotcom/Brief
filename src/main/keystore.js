@@ -168,6 +168,11 @@ class KeyStore {
     }
   }
 
+  clearActivePointer() {
+    this.cache = null;
+    try { if (fs.existsSync(this.file)) fs.unlinkSync(this.file); } catch (_) {}
+  }
+
   async setAuxiliary(slot, key) {
     const k = String(key || '').trim();
     const s = String(slot || '').toLowerCase().trim();

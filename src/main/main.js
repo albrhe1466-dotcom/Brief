@@ -28,7 +28,7 @@ const {
 const { JsonStore, DEFAULT_SETTINGS, DEFAULT_CHATS } = require('./store');
 const { KeyStore } = require('./keystore');
 const { stripModelPrefix } = require('./gemini');
-const { ProviderRouter, detectKeyProvider, providerMeta, matchPresetsForProvider } = require('./providers');
+const { ProviderRouter, detectKeyProvider, providerMeta, matchPresetsForProvider, planTaskStepsWithHiddenModel } = require('./providers');
 const { ScreenService } = require('./screen');
 const { createBackend, getOsPermissionsInfo } = require('./automation');
 const { AgentRunner } = require('./agent');
@@ -220,7 +220,7 @@ const authManager = new AuthManager({
   settingsStore,
   logoPath: path.join(ROOT, 'assets', 'logo.png')
 });
-const gemini = new ProviderRouter(() => keyStore.get(), () => settingsStore.get().provider || 'gemini');
+const gemini = new ProviderRouter(() => getActiveProviderKey(), () => getConfirmedProvider());
 const screenSvc = new ScreenService(() => settingsStore.get());
 const automation = createBackend((m) => console.log('[automation]', m));
 screenSvc.setAutomation(automation);
@@ -392,9 +392,21 @@ function startCursorFollow() {
 
 function getConfirmedProvider() {
   try {
-    if (keyStore && keyStore.has()) return detectKeyProvider(keyStore.get()) || (settingsStore.get().provider || 'gemini');
+    const sProv = settingsStore && settingsStore.get().provider;
+    if (sProv) return String(sProv).toLowerCase();
+    if (keyStore && keyStore.has()) return detectKeyProvider(keyStore.get()) || 'gemini';
   } catch (_) { /* ignore */ }
-  return (settingsStore.get().provider || 'gemini');
+  return 'gemini';
+}
+
+function getActiveProviderKey() {
+  try {
+    if (!keyStore) return null;
+    const p = getConfirmedProvider();
+    return keyStore.get(p);
+  } catch (_) {
+    return null;
+  }
 }
 
 let activeCursorStyle = '';
@@ -1223,26 +1235,27 @@ function chooseDefaultModelIfNeeded(match, models, provider) {
 function setupIpc() {
   ipcMain.handle('app:bootstrap', async () => {
     await keyStore.init();
-    if (keyStore.has() && !cachedModels.length && startupModelsPromise) {
-      await Promise.race([startupModelsPromise, new Promise((r) => setTimeout(r, 4500))]);
-    }
     const s = settingsStore.get();
     const c = chatsStore.get();
-    const diag = await getOsPermissionsInfo(automation, { systemPreferences });
-    const activeProv = keyStore.has() ? detectKeyProvider(keyStore.get()) : (s.provider || 'gemini');
+    const diag = await Promise.race([
+      getOsPermissionsInfo(automation, { systemPreferences }).catch(() => null),
+      new Promise((r) => setTimeout(() => r(null), 300))
+    ]);
+    const activeProv = getConfirmedProvider();
+    const activeKey = getActiveProviderKey();
     const provInfo = providerMeta(activeProv);
     const firstRunRequested = !!firstRunPending;
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 281,
+      buildNumber: 282,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
       displays: screenSvc.displays(),
       diagnostics: diag,
-      key: { has: keyStore.has(), masked: keyStore.masked(), backend: keyStore.backend(), available: await keyStore.available(), slots: keyStore.slots() },
+      key: { has: !!activeKey, masked: activeKey ? keyStore.masked(activeProv) : '', backend: keyStore.backend(), available: await keyStore.available(), slots: keyStore.slots() },
       slots: keyStore.slots(),
       provider: activeProv,
       providerInfo: provInfo,
@@ -1409,7 +1422,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.0'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.1'
     ]) {
       try {
         const gr = await fetch(apiUrl, {
@@ -1579,15 +1592,34 @@ function setupIpc() {
   ipcMain.handle('key:switch-slot', async (_e, { provider }) => {
     await keyStore.init();
     const p = String(provider || '').toLowerCase();
-    const k = await keyStore.getAsync(p);
-    if (!k) throw new Error('No key is saved in slot: ' + p);
-    await keyStore.set(k, p);
-    agent.clearModelCooldowns();
     const provInfo = providerMeta(p);
+    agent.clearModelCooldowns();
+    settingsStore.set({ provider: p });
+    const k = await keyStore.getAsync(p);
+    if (!k) {
+      keyStore.clearActivePointer();
+      cachedModels = [];
+      cachedMatch = null;
+      chooseDefaultModelIfNeeded(matchPresetsForProvider(p, []), [], p);
+      await authManager.syncCurrentAccountVault().catch(() => {});
+      const outBundle = {
+        validation: { status: 'nokey', icon: '🔑', title: `No ${provInfo.name} key saved`, message: `Add your ${provInfo.name} API key in Settings -> API Keys to run ${provInfo.name} models.`, steps: [], provider: p },
+        provider: p,
+        providerInfo: provInfo,
+        presets: provInfo.presets,
+        key: { has: false, masked: '', backend: keyStore.backend(), slots: keyStore.slots() },
+        slots: keyStore.slots(),
+        models: [],
+        match: null,
+        settings: settingsStore.get()
+      };
+      broadcast('models:updated', outBundle);
+      return outBundle;
+    }
+    await keyStore.set(k, p);
     const res = await gemini.validate(k, settingsStore.get().activeModel);
     cachedModels = res.models || [];
     cachedMatch = res.match || null;
-    settingsStore.set({ provider: p });
     if (cachedMatch) chooseDefaultModelIfNeeded(cachedMatch, cachedModels, p);
     await authManager.syncCurrentAccountVault().catch(() => {});
     settingsStore.set({
@@ -1598,7 +1630,7 @@ function setupIpc() {
       provider: p,
       providerInfo: provInfo,
       presets: provInfo.presets,
-      key: { has: keyStore.has(), masked: keyStore.masked(), backend: keyStore.backend(), slots: keyStore.slots() },
+      key: { has: keyStore.has(p), masked: keyStore.masked(p), backend: keyStore.backend(), slots: keyStore.slots() },
       slots: keyStore.slots(),
       models: cachedModels,
       match: cachedMatch,
@@ -1956,9 +1988,28 @@ function setupIpc() {
     return await screenSvc.captureSharePreview(source);
   });
 
+  ipcMain.handle('agent:plan-steps', async (_e, { prompt, mode, hasImages, hasLinks } = {}) => {
+    const prov = getConfirmedProvider();
+    const key = getActiveProviderKey();
+    return await planTaskStepsWithHiddenModel({
+      router: gemini,
+      provider: prov,
+      key,
+      prompt: String(prompt || ''),
+      mode: String(mode || 'chat'),
+      hasImages: !!hasImages,
+      hasLinks: !!hasLinks
+    });
+  });
+
   ipcMain.handle('agent:chat', async (_e, payload) => {
+    const prov = getConfirmedProvider();
+    const provInfo = providerMeta(prov);
+    if (!getActiveProviderKey()) {
+      throw new Error(`No ${provInfo.name} API key saved yet. Add your ${provInfo.name} API key in Settings -> API Keys to use ${provInfo.name} models.`);
+    }
     if (!settingsStore.get().activeModel && cachedModels.length === 0 && startupModelsPromise) {
-      await Promise.race([startupModelsPromise.catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
+      await Promise.race([startupModelsPromise.catch(() => {}), new Promise((r) => setTimeout(r, 800))]);
     }
     try {
       const res = await agent.runChat(payload);
@@ -1981,11 +2032,16 @@ function setupIpc() {
 
   ipcMain.handle('agent:work', async (_e, payload) => {
     const s = settingsStore.get();
+    const prov = getConfirmedProvider();
+    const provInfo = providerMeta(prov);
+    if (!getActiveProviderKey()) {
+      throw new Error(`No ${provInfo.name} API key saved yet. Add your ${provInfo.name} API key in Settings -> API Keys to use ${provInfo.name} models.`);
+    }
     if (s.permissionMode === 'chat' && !(payload && payload.liveApprovedControl === true)) {
       throw new Error('Permission mode is set to "Chat only". Switch to "Ask for permission" or "Full access" (or the Work tab) to let Brief work on your computer.');
     }
     if (!settingsStore.get().activeModel && cachedModels.length === 0 && startupModelsPromise) {
-      await Promise.race([startupModelsPromise.catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
+      await Promise.race([startupModelsPromise.catch(() => {}), new Promise((r) => setTimeout(r, 800))]);
     }
     const isBgMode = String((payload && payload.workVisualMode) || s.briefWorkVisualMode || '').toLowerCase() === 'background';
     const shouldMin = !isBgMode && s.showOverlay !== false && s.minimizeDuringAgent !== false && mainWindow && !mainWindow.isDestroyed();
@@ -2758,9 +2814,10 @@ function setupIpc() {
   ipcMain.handle('mc:build', async (_e, { edition, prompt, model, effort, worldPath, launcher, attachments } = {}) => {
     const ed = String(edition || 'java').toLowerCase();
     const prov = getConfirmedProvider();
-    const key = keyStore.get();
+    const provInfo = providerMeta(prov);
+    const key = getActiveProviderKey();
     if (!key) {
-      return { ok: false, error: 'Add an API key in Settings before starting Brief Builder.' };
+      return { ok: false, error: `No ${provInfo.name} API key saved yet. Add your ${provInfo.name} API key in Settings -> API Keys before starting Brief Builder.` };
     }
     if (mcController.running) {
       return { ok: false, error: 'A build is already running. Stop it first before starting another.' };
@@ -2790,8 +2847,22 @@ function setupIpc() {
     try {
       // Phase 1: Photo-Aware Background Research (samples user photo first if attached; never searches generic "photo"!)
       const userImgCount = userAttachments.filter((a) => a && (a.kind === 'image' || /^image\//i.test(String(a.mime || a.mimeType || '')))).length;
+      const stepPlan = await planTaskStepsWithHiddenModel({
+        router: gemini,
+        provider: prov,
+        key,
+        prompt: cleanPrompt,
+        mode: 'minecraft',
+        hasImages: userImgCount > 0,
+        hasLinks: /https?:\/\//i.test(cleanPrompt),
+        signal: ac.signal
+      }).catch(() => null);
+      if (stepPlan) {
+        mcController.emitProgress({ phase: 'plan', sent: 5, total: 100, failed: 0, plan: stepPlan, message: stepPlan.steps && stepPlan.steps[0] ? stepPlan.steps[0] : '' });
+      }
+      const effectivePrompt = (stepPlan && stepPlan.normalizedPrompt) ? stepPlan.normalizedPrompt : cleanPrompt;
       const { research } = await resolvePhotoAwareResearch({
-        cleanPrompt,
+        cleanPrompt: effectivePrompt,
         userAttachments,
         userImgCount,
         chosenModel,
@@ -2858,7 +2929,7 @@ function setupIpc() {
         edition: ed,
         mcVersion: targetWorld ? targetWorld.mcVersion : '',
         effort: chosenEffort,
-        prompt: cleanPrompt,
+        prompt: effectivePrompt,
         research,
         userAttachments,
         onProgress: (p) => mcController.emitProgress(p),
@@ -3149,8 +3220,9 @@ function setupIpc() {
   ipcMain.handle('mc:preview', async (_e, { edition, mcVersion, prompt, model, effort, attachments, history, feedback } = {}) => {
     const ed = String(edition || 'java').toLowerCase();
     const prov = getConfirmedProvider();
-    const key = keyStore.get();
-    if (!key) return { ok: false, error: 'Add an API key in Settings before generating a 3D Workspace preview.' };
+    const provInfo = providerMeta(prov);
+    const key = getActiveProviderKey();
+    if (!key) return { ok: false, error: `No ${provInfo.name} API key saved yet. Add your ${provInfo.name} API key in Settings -> API Keys before generating a 3D Workspace preview.` };
     if (mcController.running) return { ok: false, error: 'A build is already running. Stop it first.' };
 
     const cleanPrompt = String(prompt || '').trim();
@@ -3165,8 +3237,22 @@ function setupIpc() {
     const stopCheck = () => !mcController.running || ac.signal.aborted;
 
     try {
+      const stepPlan = await planTaskStepsWithHiddenModel({
+        router: gemini,
+        provider: prov,
+        key,
+        prompt: cleanPrompt,
+        mode: 'minecraft',
+        hasImages: userImgCount > 0,
+        hasLinks: /https?:\/\//i.test(cleanPrompt),
+        signal: ac.signal
+      }).catch(() => null);
+      if (stepPlan) {
+        mcController.emitProgress({ phase: 'plan', sent: 5, total: 100, failed: 0, plan: stepPlan, message: stepPlan.steps && stepPlan.steps[0] ? stepPlan.steps[0] : '' });
+      }
+      const effectivePrompt = (stepPlan && stepPlan.normalizedPrompt) ? stepPlan.normalizedPrompt : cleanPrompt;
       const { research, identifiedSubject } = await resolvePhotoAwareResearch({
-        cleanPrompt,
+        cleanPrompt: effectivePrompt,
         userAttachments,
         userImgCount,
         chosenModel,
@@ -3209,7 +3295,7 @@ function setupIpc() {
         edition: ed,
         mcVersion: String(mcVersion || ''),
         effort: chosenEffort,
-        prompt: cleanPrompt + fbNote + histNote,
+        prompt: effectivePrompt + fbNote + histNote,
         research,
         userAttachments,
         onProgress: (p) => mcController.emitProgress(p),
@@ -4525,11 +4611,11 @@ app.whenReady().then(async () => {
 
   // If a key is already encrypted locally, silently refresh model list (only talks to Google Gemini endpoint).
   await keyStore.init();
-  if (!IS_SELFTEST && !IS_FUNCTEST && keyStore.has()) {
-    const kNow = keyStore.get();
-    const prov = detectKeyProvider(kNow);
+  const kNow = getActiveProviderKey();
+  if (!IS_SELFTEST && !IS_FUNCTEST && kNow) {
+    const prov = getConfirmedProvider();
     const provInfo = providerMeta(prov);
-    startupModelsPromise = gemini.listModels().then((models) => {
+    startupModelsPromise = gemini.listModels(kNow).then((models) => {
       cachedModels = models;
       cachedMatch = matchPresetsForProvider(prov, models);
       settingsStore.set({ provider: prov });

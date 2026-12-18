@@ -259,13 +259,20 @@ function classifyHttpError(provider, status, parsed) {
     .replace(/\b(sk-or-[0-9A-Za-z_-]{12,})\b/g, 'sk-or-••••[COVERED]••••')
     .replace(/\b(sk-(?:proj-|live-|svcacct-)?[0-9A-Za-z_-]{18,})\b/g, 'sk-••••[COVERED]••••');
   let kind = 'error';
+  let outMsg = msg;
+  const provName = provider === 'anthropic' ? 'Claude (Anthropic)' : (provider === 'openai' ? 'OpenAI' : (provider === 'openrouter' ? 'OpenRouter' : 'Gemini'));
   if (status === 401 || /invalid.*api.?key|incorrect api key|authentication_error/i.test(msg)) kind = 'invalid';
   else if (status === 403) kind = 'noaccess';
   else if (status === 404 || /model_not_found|does not exist/i.test(msg)) kind = 'noaccess';
-  else if (status === 429 || /insufficient_quota|credit balance|billing.*limit|exceeded.*quota/i.test(msg)) kind = /insufficient_quota|billing|credit balance|quota/i.test(msg) ? 'quota' : 'rate';
+  else if (status === 429 || /insufficient_quota|credit balance|billing.*limit|exceeded.*quota/i.test(msg)) {
+    kind = /insufficient_quota|billing|credit balance|quota/i.test(msg) ? 'quota' : 'rate';
+    if (kind === 'quota' || status === 429) {
+      outMsg = `You reached your usage limit / ran out of quota on your actual ${provName} API key (reported by ${provName}). Check your ${provName} billing/quota or switch models. (${msg})`;
+    }
+  }
   else if (status >= 500 || /overloaded/i.test(msg)) kind = 'server';
   else if (status === 400) kind = 'bad_request';
-  return new ApiError({ kind, status, apiStatus: provider, message: msg, retryAfterMs: 0 });
+  return new ApiError({ kind, status, apiStatus: provider, message: outMsg, retryAfterMs: 0 });
 }
 
 async function fetchWithTimeout(url, options, timeoutMs = 55000, parentSignal) {
@@ -479,7 +486,7 @@ class OpenAIClient {
       candidatesTokenCount: json.usage.completion_tokens || 0,
       totalTokenCount: json.usage.total_tokens || 0
     } : null;
-    if (u) this.recordUsage(model, u);
+    if (u && !this._skipUsage) this.recordUsage(model, u);
     return {
       text: typeof m.content === 'string' ? m.content : '',
       thought: '',
@@ -588,14 +595,16 @@ class OpenAIClient {
     }
   }
 
-  async generate(model, payload, { signal, key, timeoutMs = 55000 } = {}) {
+  async generate(model, payload, { signal, key, timeoutMs = 55000, skipUsage = false } = {}) {
     const cands = this._orderGood(model, this.resolveRuntimeCandidates(model, payload));
     let lastErr;
     for (const cand of cands) {
       try {
         const res = await this._sendChatCandidate(cand, payload, false, { signal, key, timeoutMs });
         const json = await res.json();
-        { if (String(model).toLowerCase() !== 'auto') this._goodSet(model, cand); return this.normalizeResponse(model, json); }
+        if (String(model).toLowerCase() !== 'auto') this._goodSet(model, cand);
+        this._skipUsage = !!skipUsage;
+        try { return this.normalizeResponse(model, json); } finally { this._skipUsage = false; }
       } catch (e) {
         lastErr = e;
         if (e.kind === 'noaccess' || e.status === 404 || e.kind === 'bad_request') continue;
@@ -605,7 +614,7 @@ class OpenAIClient {
     throw lastErr;
   }
 
-  async stream(model, payload, { signal, onText, onThought, onActivity, chunkTimeoutMs = 55000, timeoutMs = 55000 } = {}) {
+  async stream(model, payload, { signal, onText, onThought, onActivity, chunkTimeoutMs = 55000, timeoutMs = 55000, skipUsage = false } = {}) {
     const cands = this._orderGood(model, this.resolveRuntimeCandidates(model, payload));
     let res;
     let lastErr;
@@ -711,7 +720,7 @@ class OpenAIClient {
       try { args = JSON.parse(tc.arguments || '{}'); } catch (_) { args = {}; }
       parts.push({ functionCall: { id: tc.id || ('call_' + Date.now()), name: tc.name, args } });
     }
-    if (usage) this.recordUsage(model, usage);
+    if (usage && !skipUsage) this.recordUsage(model, usage);
     return {
       text: full,
       thought: thoughtFull,
@@ -957,7 +966,7 @@ class AnthropicClient {
       candidatesTokenCount: json.usage.output_tokens || 0,
       totalTokenCount: (json.usage.input_tokens || 0) + (json.usage.output_tokens || 0)
     } : null;
-    if (u) this.recordUsage(model, u);
+    if (u && !this._skipUsage) this.recordUsage(model, u);
     return {
       text: fullText,
       thought: thoughtText,
@@ -980,8 +989,15 @@ class AnthropicClient {
     const live = Array.isArray(LIVE_ANTHROPIC_MODELS) ? LIVE_ANTHROPIC_MODELS : [];
     // Same-tier endpoint resolution: try exact model slug first, then same-tier live Claude endpoints so it never 404s.
     if (/haiku/.test(id)) {
+      if (/4[.-]5/.test(id)) {
+        push('claude-haiku-4-5-20251001');
+        push('claude-haiku-4-5');
+        for (const m of live) if (/haiku.*4[.-]5/i.test(m)) push(m);
+        push('claude-3-5-haiku-latest');
+      }
       for (const m of live) if (/haiku/i.test(m)) push(m);
       push('claude-haiku-5-5');
+      push('claude-haiku-4-5-20251001');
       push('claude-haiku-4-5');
       push('claude-3-5-haiku-latest');
       return out;
@@ -1013,20 +1029,24 @@ class AnthropicClient {
     return out;
   }
 
-  async generate(model, payload, { signal, key, timeoutMs = 55000 } = {}) {
+  async generate(model, payload, { signal, key, timeoutMs = 55000, skipUsage = false } = {}) {
     const cands = this._orderGood(model, this.resolveRuntimeCandidates(model));
     let lastErr;
     for (const cand of cands) {
       let body = this.buildMessagesPayload(cand, payload, false, true);
       try {
         const res = await this.raw('messages', { method: 'POST', body, signal, key, timeoutMs });
-        { this._goodSet(model, cand); return this.normalizeResponse(model, await res.json()); }
+        this._goodSet(model, cand);
+        this._skipUsage = !!skipUsage;
+        try { return this.normalizeResponse(model, await res.json()); } finally { this._skipUsage = false; }
       } catch (e) {
         if (e.kind === 'bad_request' && body.thinking) {
           try {
             body = this.buildMessagesPayload(cand, payload, false, false);
             const res = await this.raw('messages', { method: 'POST', body, signal, key, timeoutMs });
-            { this._goodSet(model, cand); return this.normalizeResponse(model, await res.json()); }
+            this._goodSet(model, cand);
+            this._skipUsage = !!skipUsage;
+            try { return this.normalizeResponse(model, await res.json()); } finally { this._skipUsage = false; }
           } catch (e2) {
             lastErr = e2;
             if (e2.kind === 'noaccess' || e2.status === 404) continue;
@@ -1041,7 +1061,7 @@ class AnthropicClient {
     throw lastErr;
   }
 
-  async stream(model, payload, { signal, onText, onThought, onActivity, chunkTimeoutMs = 55000, timeoutMs = 55000 } = {}) {
+  async stream(model, payload, { signal, onText, onThought, onActivity, chunkTimeoutMs = 55000, timeoutMs = 55000, skipUsage = false } = {}) {
     const cands = this._orderGood(model, this.resolveRuntimeCandidates(model));
     let res;
     let lastErr;
@@ -1168,7 +1188,7 @@ class AnthropicClient {
       }
     }
     const usage = { promptTokenCount: inTokens, candidatesTokenCount: outTokens, totalTokenCount: inTokens + outTokens };
-    this.recordUsage(model, usage);
+    if (!skipUsage) this.recordUsage(model, usage);
     return {
       text: full,
       thought: thoughtFull,
@@ -1312,7 +1332,7 @@ class OpenRouterClient {
       candidatesTokenCount: json.usage.completion_tokens || 0,
       totalTokenCount: json.usage.total_tokens || 0
     } : null;
-    if (u) this.recordUsage(model, u);
+    if (u && !this._skipUsage) this.recordUsage(model, u);
     return {
       text: typeof m.content === 'string' ? m.content : '',
       thought: rTxt, parts,
@@ -1439,14 +1459,16 @@ class OpenRouterClient {
     return out;
   }
 
-  async generate(model, payload, { signal, key, timeoutMs = 55000 } = {}) {
+  async generate(model, payload, { signal, key, timeoutMs = 55000, skipUsage = false } = {}) {
     const cands = this._orderGood(model, this.resolveRuntimeCandidates(model));
     let lastErr;
     for (const cand of cands) {
       try {
         const body = this.buildChatPayload(cand, payload, false);
         const res = await this.raw('chat/completions', { method: 'POST', body, signal, key, timeoutMs });
-        { this._goodSet(model, cand); return this.normalizeResponse(model, await res.json()); }
+        this._goodSet(model, cand);
+        this._skipUsage = !!skipUsage;
+        try { return this.normalizeResponse(model, await res.json()); } finally { this._skipUsage = false; }
       } catch (e) {
         lastErr = e;
         if (e.kind === 'noaccess' || e.status === 404 || e.kind === 'bad_request') continue;
@@ -1456,7 +1478,7 @@ class OpenRouterClient {
     throw lastErr;
   }
 
-  async stream(model, payload, { signal, onText, onThought, onActivity, chunkTimeoutMs = 55000, timeoutMs = 55000 } = {}) {
+  async stream(model, payload, { signal, onText, onThought, onActivity, chunkTimeoutMs = 55000, timeoutMs = 55000, skipUsage = false } = {}) {
     const cands = this._orderGood(model, this.resolveRuntimeCandidates(model));
     let res;
     let lastErr;
@@ -1539,7 +1561,7 @@ class OpenRouterClient {
       let args = {}; try { args = JSON.parse(tc.arguments || '{}'); } catch (_) { args = {}; }
       parts.push({ functionCall: { id: tc.id || ('call_' + Date.now()), name: tc.name, args } });
     }
-    if (usage) this.recordUsage(model, usage);
+    if (usage && !skipUsage) this.recordUsage(model, usage);
     return {
       text: full, thought: thoughtFull, parts,
       candidates: parts.length ? [{ content: { role: 'model', parts }, finishReason }] : [],
@@ -1653,9 +1675,11 @@ class ProviderRouter {
 
   activeProvider(overrideKey) {
     if (overrideKey) return detectKeyProvider(overrideKey);
+    const explicitProv = this.getProvider ? String(this.getProvider() || '').toLowerCase() : '';
+    if (explicitProv) return explicitProv;
     const k = this.getKey();
     if (k) return detectKeyProvider(k);
-    return this.getProvider() || 'gemini';
+    return 'gemini';
   }
 
   clientFor(provider) {
@@ -1719,6 +1743,132 @@ for (const C of [OpenAIClient, AnthropicClient, OpenRouterClient]) {
   };
 }
 
+function getHiddenPlannerModel(provider) {
+  const p = String(provider || 'gemini').toLowerCase();
+  if (p === 'anthropic') return 'claude-haiku-4-5';
+  if (p === 'openai') return 'gpt-6-luna';
+  if (p === 'openrouter') return 'google/gemini-3.5-flash-lite';
+  return 'gemini-3.5-flash-lite';
+}
+
+function normalizePromptTypos(raw) {
+  return String(raw || '')
+    .replace(/\b(?:buidl|bilud|buil|biuld|buld)\b/gi, 'build')
+    .replace(/\b(?:creeate|craete|creat)\b/gi, 'create')
+    .replace(/\b(?:replcate|repliacte|repicate)\b/gi, 'replicate')
+    .replace(/\b(?:effile|eiffle|effiel|efiel|eifel)\b/gi, 'Eiffel')
+    .replace(/\b(?:brj|burj)\b/gi, 'Burj')
+    .replace(/\b(?:kalifa|khalefa|khaliffa|klifa)\b/gi, 'Khalifa')
+    .replace(/\b(?:kingdum|kindom|kingdome)\b/gi, 'Kingdom')
+    .replace(/\b(?:faisaliya|faisalia|faisaliyah)\b/gi, 'Faisaliah')
+    .replace(/\b(?:medival|medevial|mideval)\b/gi, 'medieval')
+    .replace(/\b(?:castel|cassle|catsle)\b/gi, 'castle')
+    .replace(/\b(?:piramid|pyramyd|pyrmid)\b/gi, 'pyramid')
+    .replace(/\b(?:brige|bridg|birdge)\b/gi, 'bridge')
+    .replace(/\b(?:redston|redstne|redtsone)\b/gi, 'redstone')
+    .replace(/\b(?:elvator|elavator|elevtor|elevater)\b/gi, 'elevator')
+    .replace(/\b(?:esclator|escelator|escilator)\b/gi, 'escalator')
+    .replace(/\b(?:lanucher|launcer|lancher|luancher)\b/gi, 'launcher')
+    .replace(/\b(?:frnitre|furnitre|furneture|furnitur)\b/gi, 'furniture')
+    .replace(/\b(?:stairs?|staires|stares)\b/gi, 'stairs')
+    .replace(/\b(?:plz|pls)\b/gi, 'please')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function buildDeterministicStepPlan(prompt, opts = {}) {
+  const norm = normalizePromptTypos(prompt);
+  const low = norm.toLowerCase();
+  const mode = String(opts.mode || 'minecraft').toLowerCase();
+  const hasImages = !!opts.hasImages;
+  const hasLinks = !!opts.hasLinks;
+  const noFurniture = /\b(?:no|without|zero|skip|remove|don'?t\s+(?:add|put|include)|do\s+not\s+(?:add|put|include)|empty\s+interior)\s+(?:any\s+)?(?:interior\s+)?(?:furniture|furnishings|decor|chests?|furnaces?)\b/i.test(norm);
+  const wantsWater = /\b(water|pool|fountain|river|lake|ocean|canal|pond|moat|waterfall|aquarium|dam|swimming|bubble\s*column)\b/i.test(norm);
+  const wantsChest = /\b(chest|chests|storage|vault|warehouse|loot|furnace|furnaces|smelter|barrel|barrels|crafting\s*table|workbench|blacksmith|forge)\b/i.test(norm);
+  const isRedstone = /\b(redstone|elevator|escalator|tnt|launcher|cannon|piston|observer|rail|metro|train|farm|sorter|smelter)\b/i.test(norm);
+
+  let cleanTitle = norm
+    .replace(/https?:\/\/[^\s]+/gi, ' ')
+    .replace(/\b(?:please|could\s+you|can\s+you|i\s+want\s+you\s+to|i\s+need|just|make\s+sure|build|create|construct|design|replicate|generate|spawn|make|me|a|an|the|in|minecraft|aint|into|with|but|do|not|dont|don't|add|any|furniture|inside|only|this|that|photo|image|for)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleanTitle || cleanTitle.length < 2) cleanTitle = hasImages ? 'Photo Subject' : (isRedstone ? 'Redstone Build' : '3D Build');
+  cleanTitle = cleanTitle.split(' ').slice(0, 5).join(' ');
+
+  let steps;
+  if (mode === 'minecraft') {
+    steps = [
+      hasLinks ? `Studying link for ${cleanTitle}` : (hasImages ? `Analyzing photo for ${cleanTitle}` : `Searching for ${cleanTitle}`),
+      `Creating ${cleanTitle}${noFurniture ? ' (no furniture)' : (isRedstone ? ' Redstone wiring' : ' blueprint')}`,
+      `Rendering ${cleanTitle} into 3D`,
+      'Finishing final touches'
+    ];
+  } else if (mode === 'work') {
+    steps = [
+      `Analyzing task for ${cleanTitle}`,
+      `Checking active apps & preparing ${cleanTitle}`,
+      `Executing updates for ${cleanTitle}`,
+      `Verifying & finishing ${cleanTitle}`
+    ];
+  } else {
+    steps = [
+      `Understanding ${cleanTitle}`,
+      `Gathering details for ${cleanTitle}`,
+      `Preparing response for ${cleanTitle}`
+    ];
+  }
+  return {
+    cleanTitle,
+    normalizedPrompt: norm,
+    searchQuery: cleanTitle,
+    noFurniture,
+    wantsWater,
+    wantsChest,
+    isRedstone,
+    steps
+  };
+}
+
+async function planTaskStepsWithHiddenModel({ router, provider, key, prompt, mode = 'minecraft', hasImages = false, hasLinks = false, signal } = {}) {
+  const fallback = buildDeterministicStepPlan(prompt, { mode, hasImages, hasLinks });
+  if (!router || !key || !String(prompt || '').trim()) return fallback;
+
+  const hiddenModel = getHiddenPlannerModel(provider);
+  const sys = 'You are an ultra-fast hidden query normalizer and step planner. Understand messy spelling, typos, slang, and fragments cleanly. Respond with STRICT JSON ONLY (no markdown, no explanation): {"cleanTitle":"2-5 word clean title","normalizedPrompt":"corrected English prompt preserving all constraints","searchQuery":"2-5 word concise search query","noFurniture":boolean,"wantsWater":boolean,"wantsChest":boolean,"isRedstone":boolean,"steps":["3 to 5 very short plain-English progress steps tailored directly to what the user asked"]}. Never mention "Model" or internal code. Keep each step <= 7 words.';
+  const payload = {
+    systemInstruction: { parts: [{ text: sys }] },
+    contents: [{ role: 'user', parts: [{ text: `Mode: ${mode} (images=${hasImages}, links=${hasLinks})\nUser message: ${String(prompt).slice(0, 600)}` }] }],
+    generationConfig: { temperature: 0.15, maxOutputTokens: 320 }
+  };
+  try {
+    const res = await Promise.race([
+      router.generate(hiddenModel, payload, { key, timeoutMs: 3200, skipUsage: true, signal }),
+      new Promise((resolve) => setTimeout(() => resolve(null), 3200))
+    ]);
+    const txt = (res && res.text) ? String(res.text).trim() : '';
+    const jsonMatch = txt.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) return fallback;
+    const parsed = JSON.parse(jsonMatch[0]);
+    const cleanTitle = String(parsed.cleanTitle || fallback.cleanTitle).replace(/\s+/g, ' ').trim().slice(0, 56) || fallback.cleanTitle;
+    const normPrompt = String(parsed.normalizedPrompt || fallback.normalizedPrompt).replace(/\s+/g, ' ').trim() || fallback.normalizedPrompt;
+    const searchQ = String(parsed.searchQuery || cleanTitle).replace(/\s+/g, ' ').trim().slice(0, 64) || cleanTitle;
+    const rawSteps = Array.isArray(parsed.steps) ? parsed.steps.map((s) => String(s || '').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 6) : [];
+    return {
+      cleanTitle,
+      normalizedPrompt: normPrompt,
+      searchQuery: searchQ,
+      noFurniture: fallback.noFurniture || !!parsed.noFurniture,
+      wantsWater: fallback.wantsWater && parsed.wantsWater !== false,
+      wantsChest: fallback.wantsChest && parsed.wantsChest !== false,
+      isRedstone: fallback.isRedstone || !!parsed.isRedstone,
+      steps: rawSteps.length >= 3 ? rawSteps : fallback.steps,
+      modelUsed: hiddenModel
+    };
+  } catch (_) {
+    return fallback;
+  }
+}
+
 module.exports = {
   ProviderRouter,
   OpenAIClient,
@@ -1731,6 +1881,10 @@ module.exports = {
   detectKeyProvider,
   providerMeta,
   matchPresetsForProvider,
+  getHiddenPlannerModel,
+  normalizePromptTypos,
+  buildDeterministicStepPlan,
+  planTaskStepsWithHiddenModel,
   isModernOpenAIModelId,
   isModernAnthropicModelId,
   isModernOpenRouterModelId

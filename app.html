@@ -12380,6 +12380,7 @@
   </style>
 </head>
 <body>
+  <script src="assets/boot-splash.js"></script>
   <div id="brief-boot-veil" aria-hidden="true">
     <img src="assets/logo.png" alt="Brief">
   </div>
@@ -14612,7 +14613,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.5.0</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.5.1</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -14620,10 +14621,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.5.0 · Full-Height 3D Studio, Upgraded WebGL Shaders, Live Export Progress &amp; Clean Architecture
+              Brief v2.5.1 · Animated Startup Splash, Zero-Lag 3D Studio &amp; Authentic Blocks, Complete Castles &amp; Strict Provider Keys
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.5.0</strong>
+              <strong>v2.5.1</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -14648,11 +14649,11 @@
         </div>
         <div class="news-columns" style="grid-template-columns: 1fr;">
           <div class="news-col-card">
-            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.5.0</span></div>
+            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.5.1</span></div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Full-Height 3D Studio + Upgraded Shaders:</strong> Surface-culled 140,000-voxel packing renders complete skyscrapers without clipping, paired with smooth per-vertex ambient occlusion, 3-point lighting, specular glass/metal highlights, and emissive glow.</li>
-              <li><strong>Exact Landmarks &amp; Bridges with Zero Unrequested Clutter:</strong> Rebuilt Burj Khalifa, Kingdom Centre, and suspension/arch bridge blueprints while hard-blocking unrequested water, chests, furnaces, barrels, and late floating discs across every pass.</li>
-              <li><strong>Live Streaming Export Progress:</strong> Replaced the frozen 15% indicator with real-time command and block progress updates from start to completion.</li>
+              <li><strong>Animated Startup Splash + Dual-Pane Model Rank Picker:</strong> Smooth spring-bounce logo morph splash eliminates startup flash, alongside an animated 5-dash model rank picker (Building, Speed, 3D Models, Map Building &amp; Quota).</li>
+              <li><strong>Complete Builds, Proper Stairs &amp; True Redstone:</strong> Added full medieval castle, escalator, and TNT launcher blueprints with outward stairs + clean headroom, strict zero-furniture/storage gating, and typo-tolerant hidden step planning.</li>
+              <li><strong>Strict Provider Isolation &amp; Zero-Lag 60fps 3D Studio:</strong> Switching API providers isolates keys &amp; models across every mode with honest quota messages and single-build GPU scanline reveals.</li>
             </ul>
           </div>
         </div>
@@ -18886,38 +18887,8 @@
 
         DOM.modelAllList.innerHTML = '';
         const allHeading = $('model-all-heading');
-        const extraChallengers = genModels.filter((m) => m && m.id && !shownIds.has(m.id));
-        if (extraChallengers.length > 0) {
-          if (allHeading) {
-            allHeading.textContent = 'Challenger & Detected Models on This Key';
-            allHeading.style.display = 'block';
-          }
-          DOM.modelAllList.style.display = 'flex';
-          for (const m of extraChallengers) {
-            const isSel = active === m.id;
-            const cBtn = createElement('button', {
-              className: 'model-choice' + (isSel ? ' active' : ''),
-              type: 'button',
-              onClick: (ev) => {
-                ev.stopPropagation();
-                selectActiveModel(m.id, '', m.displayName || m.id);
-              }
-            });
-            const cLeft = createElement('div', { style: 'min-width:0;' });
-            cLeft.appendChild(createElement('div', { className: 'model-choice-title', text: m.displayName || m.id }));
-            cLeft.appendChild(createElement('div', { className: 'model-choice-sub mono', text: m.id }));
-            cBtn.appendChild(cLeft);
-            const cRight = createElement('div', { className: 'model-choice-right' });
-            const isChal = /pro|carbon|neon|astra|sol|opus|fable|o3|o4|thinking|exp|preview/i.test(m.id);
-            cRight.appendChild(createElement('span', { className: 'model-choice-tier-pill', text: isChal ? 'Challenger' : 'Fast' }));
-            cRight.appendChild(createElement('span', { className: 'model-choice-check', text: isSel ? '✓' : '' }));
-            cBtn.appendChild(cRight);
-            DOM.modelAllList.appendChild(cBtn);
-          }
-        } else {
-          if (allHeading) allHeading.style.display = 'none';
-          DOM.modelAllList.style.display = 'none';
-        }
+        if (allHeading) allHeading.style.display = 'none';
+        DOM.modelAllList.style.display = 'none';
 
         if (State.match && State.match.computerUse) {
           DOM.modelCuSummary.textContent = 'Screen vision & aligned desktop control ready';
@@ -23774,6 +23745,15 @@
         setView('chat');
         renderThread();
 
+        if (api && api.planSteps && chat.messages.length <= 2 && text) {
+          api.planSteps({ prompt: text, mode, hasImages: outgoingAttachments.some((a) => a && a.kind === 'image'), hasLinks: /https?:\/\//i.test(text) }).then((pl) => {
+            if (!pl || !pl.cleanTitle) return;
+            chat.title = pl.cleanTitle;
+            saveChatsNow();
+            renderSidebar();
+            updateHeaderTitle();
+          }).catch(() => {});
+        }
         const effectivePrompt = wantsInApp3d
           ? (safeCoveredUserText + '\n\n[3D MODELING STUDIO POWER ACTIVE — SILENT BACKGROUND EXECUTION: Output a rich, detailed multi-part procedural 3D JSON model (16–50 well-proportioned parts with accurate PBR colors, metalness, roughness, emissive accents, and optional radial/linear repeat arrays) inside `<brief_3d title="..." action="create">{...}</brief_3d>`, followed by a concise explanation.]')
           : safeCoveredUserText;
@@ -24706,6 +24686,7 @@
         State.settings.lastValidation = null;
         renderKeyHeaderIndicator();
         renderModelSelector();
+        if (window.__refreshMcModelsForProvider) window.__refreshMcModelsForProvider();
         renderWelcomeView({ triggerLogoAnim: false });
         renderSettingsTab();
         closeAllModals();
@@ -24742,20 +24723,24 @@
               title: info.has ? ('Key saved for ' + d.name + ' (' + shortMask(info.masked) + ')') : ('No key saved for ' + d.name),
               onClick: async () => {
                 if ($('settings-test-model-input')) $('settings-test-model-input').value = '';
-                if (info.has && api && api.switchKeySlot) {
+                if (api && api.switchKeySlot) {
                   try {
                     const bundle = await api.switchKeySlot(d.id);
                     applyKeyValidationBundle(bundle);
-                    showToast('Switched active provider to ' + d.name + '.', 'ok');
+                    if (window.__refreshMcModelsForProvider) window.__refreshMcModelsForProvider();
+                    showToast(info.has ? ('Switched active provider to ' + d.name + '.') : ('Switched to ' + d.name + ' — add a ' + d.name + ' API key to chat or build.'), info.has ? 'ok' : 'warn');
                     return;
                   } catch (_) { /* fall through */ }
                 }
                 State.provider = d.id;
+                State.hasKey = !!info.has;
+                State.models = [];
                 applyProviderTheme(d.id);
                 State.presets = (PROVIDER_DEFAULT_PRESETS[d.id] || PROVIDER_DEFAULT_PRESETS.gemini).slice();
                 renderModelSelector();
                 renderKeySlots();
                 renderWelcomeView({ triggerLogoAnim: true });
+                if (window.__refreshMcModelsForProvider) window.__refreshMcModelsForProvider();
                 const inp = containerId === 'gate-key-slots' ? $('gate-key-input') : $('settings-key-input');
                 if (inp) {
                   inp.placeholder = 'Paste ' + d.name + ' API key (' + d.prefix + ')…';
@@ -24821,6 +24806,7 @@
         renderKeyHeaderIndicator();
         renderKeySlots();
         renderModelSelector();
+        if (window.__refreshMcModelsForProvider) window.__refreshMcModelsForProvider();
         renderWelcomeView({ triggerLogoAnim: false });
         renderSettingsTab();
         renderAndroidControlBanner();
@@ -25751,8 +25737,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.5.0';
-      const BRIEF_BUILD_NUMBER = 281;
+      const BRIEF_NEWS_VERSION = '2.5.1';
+      const BRIEF_BUILD_NUMBER = 282;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -25918,7 +25904,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.0', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.1', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -29323,6 +29309,7 @@
 
         const finishBootReveal = () => {
           document.documentElement.classList.remove('brief-booting');
+          if (window.__briefSplashReady) window.__briefSplashReady();
         };
         setTimeout(finishBootReveal, 3200);
 
@@ -32962,22 +32949,36 @@
             sel.appendChild(opt);
           });
           if (list.some((m) => m.id === prev)) sel.value = prev;
-          list.forEach((m) => {
-            if (!popList) return;
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'mc-pop-item' + (sel.value === m.id ? ' active' : '');
-            btn.textContent = m.label || m.id;
-            btn.addEventListener('click', () => {
-              sel.value = m.id;
-              popList.querySelectorAll('.mc-pop-item').forEach((x) => x.classList.toggle('active', x === btn));
-              syncModelEffortPill();
-              $('mc-model-popover').classList.remove('is-models-view', 'open');
+          if (popList && window.BriefMcWorkspace3D && typeof window.BriefMcWorkspace3D.renderModelRankPicker === 'function') {
+            window.BriefMcWorkspace3D.renderModelRankPicker(popList, {
+              models: list,
+              activeModel: sel.value,
+              provider: prov,
+              onSelectModel: (chosen) => {
+                sel.value = chosen.id;
+                syncModelEffortPill();
+                $('mc-model-popover').classList.remove('is-models-view', 'open');
+                refreshModelsDropdown(list);
+              }
             });
-            popList.appendChild(btn);
-          });
+          } else if (popList) {
+            list.forEach((m) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'mc-pop-item' + (sel.value === m.id ? ' active' : '');
+              btn.textContent = m.label || m.id;
+              btn.addEventListener('click', () => {
+                sel.value = m.id;
+                popList.querySelectorAll('.mc-pop-item').forEach((x) => x.classList.toggle('active', x === btn));
+                syncModelEffortPill();
+                $('mc-model-popover').classList.remove('is-models-view', 'open');
+              });
+              popList.appendChild(btn);
+            });
+          }
           syncModelEffortPill();
         }
+        window.__refreshMcModelsForProvider = () => refreshModelsDropdown();
 
         function buildMcPlanSteps(prompt, edition, effort) {
           const clean = String(prompt || '').replace(/\s+/g, ' ').trim();
@@ -33374,20 +33375,12 @@
           $('mc-3d-workspace-host').style.display = 'none';
           $('mc-setup-wizard').style.display = 'block';
           $('mc-back-btn').style.display = 'inline-block';
-          const refreshSetup = async () => {
-            if (mcApi && mcApi.pair) {
-              const res = await mcApi.pair({ edition: Mc.edition }).catch(() => null);
-              if (res && res.port) Mc.port = res.port;
-              if (res && res.lanIp) Mc.lanIp = res.lanIp;
-              if (res && res.paired) Mc.paired = true;
-              if (res && res.detectedVersion) Mc.detectedVersion = String(res.detectedVersion);
-              if (res && res.latestRelease) Mc.latestVersion = String(res.latestRelease);
-            }
+          const renderSetupUi = (refreshFn) => {
             window.BriefMcWorkspace3D.renderGuidedSetup($('mc-setup-wizard'), {
               edition: Mc.edition, version: Mc.mcVersion, detectedVersion: Mc.detectedVersion, latestRelease: Mc.latestVersion, port: Mc.port, lanIp: Mc.lanIp, paired: Mc.paired,
               onVersionChange: (v) => { Mc.mcVersion = v; },
               onLaunch: () => { if (mcApi && mcApi.launch) mcApi.launch({ edition: Mc.edition }).catch(() => {}); },
-              onRefreshPair: refreshSetup,
+              onRefreshPair: refreshFn,
               onCopyCmd: async (cmd, btnEl) => {
                 let copied = false;
                 if (api && api.writeClipboard) {
@@ -33421,7 +33414,22 @@
               onDone: enterActiveMcSurface
             });
           };
-          await refreshSetup();
+          const refreshSetup = async () => {
+            if (mcApi && mcApi.pair) {
+              const res = await mcApi.pair({ edition: Mc.edition }).catch(() => null);
+              if (res && res.port) Mc.port = res.port;
+              if (res && res.lanIp) Mc.lanIp = res.lanIp;
+              if (res && res.paired) Mc.paired = true;
+              if (res && res.detectedVersion) Mc.detectedVersion = String(res.detectedVersion);
+              if (res && res.latestRelease) Mc.latestVersion = String(res.latestRelease);
+            }
+            if ($('mc-setup-wizard') && $('mc-setup-wizard').style.display !== 'none') {
+              renderSetupUi(refreshSetup);
+            }
+          };
+          // Render immediately (0ms) so edition clicks feel instant, then populate detected version/pairing in background
+          renderSetupUi(refreshSetup);
+          refreshSetup();
         }
 
         async function selectEdition(ed) {
@@ -33910,6 +33918,24 @@
               Mc.paired = false;
               const sb = $('mc-setup-wizard') ? $('mc-setup-wizard').querySelector('#mc-setup-pair-badge') : null;
               if (sb) { sb.classList.remove('is-paired'); sb.innerHTML = '<span>● Waiting for /connect…</span>'; }
+              return;
+            }
+            if (p.phase === 'plan' && p.plan) {
+              const sMsg = [...Mc.messages].reverse().find((m) => m.role === 'steps' && m.active);
+              if (sMsg && Array.isArray(p.plan.steps) && p.plan.steps.length) {
+                const phases = ['researching', 'generating', 'launching', 'building', 'repairing', 'done'];
+                sMsg.steps = p.plan.steps.slice(0, 6).map((t, i) => ({
+                  phase: phases[Math.min(i, phases.length - 1)],
+                  title: String(t),
+                  status: (sMsg.steps[i] && sMsg.steps[i].status) || (i === 0 ? 'running' : 'pending')
+                }));
+                renderMcMessages();
+              }
+              if (p.plan.cleanTitle && Mc.activeChatId) {
+                const ch = State.chats.find((c) => c.id === Mc.activeChatId);
+                if (ch) { ch.title = 'Minecraft: ' + p.plan.cleanTitle; saveChatsNow(); renderSidebar(); }
+              }
+              if (Mc.mode === 'workspace' && Mc.wsEngine) Mc.wsEngine.onProgress(p);
               return;
             }
             if (Mc.mode === 'workspace' && Mc.wsEngine) Mc.wsEngine.onProgress(p);

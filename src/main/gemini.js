@@ -231,6 +231,9 @@ function classify(status, body, context) {
     const isHardQuota = /limit:\s*0\b|per[\s_-]*day|PerDay|GenerateRequestsPerDay|generate_content_free_tier_requests|billing/i.test(msg)
       || retryAfterMs > 120000;
     kind = isHardQuota ? 'quota' : 'rate';
+    if (isHardQuota) {
+      msg = 'You reached your usage limit / ran out of quota on your actual Google Gemini API key (reported by Google). Check your Google AI billing/quota or switch models. (' + msg + ')';
+    }
   }
   else if (status >= 500) kind = 'server';
   else if (status === 400) kind = 'bad_request';
@@ -559,7 +562,7 @@ class GeminiClient {
     } catch (_) { /* ignore discovery failure on offline/restricted keys */ }
   }
 
-  async generate(model, body, { signal, key, retries = 3, onRetry, timeoutMs = 60000 } = {}) {
+  async generate(model, body, { signal, key, retries = 3, onRetry, timeoutMs = 60000, skipUsage = false } = {}) {
     let attempt = 0;
     if (!this._good) this._good = new Map();
     if (!this._useVertexExpress) this._useVertexExpress = new Set();
@@ -588,7 +591,7 @@ class GeminiClient {
           baseUrl: useVertex ? VERTEX_EXPRESS_BASE : BASE
         });
         const json = await res.json();
-        this.recordUsage(targetModel, json.usageMetadata);
+        if (!skipUsage) this.recordUsage(targetModel, json.usageMetadata);
         this._good.set(model, targetModel);
         return json;
       } catch (e) {
@@ -613,7 +616,7 @@ class GeminiClient {
             });
             const vJson = await vRes.json();
             this._useVertexExpress.add(targetModel);
-            this.recordUsage(targetModel, vJson.usageMetadata);
+            if (!skipUsage) this.recordUsage(targetModel, vJson.usageMetadata);
             this._good.set(model, targetModel);
             return vJson;
           } catch (_) { /* keep original Google error */ }
@@ -650,7 +653,7 @@ class GeminiClient {
   }
 
   /** Streams a response with Server-Sent Events. Calls onText(delta, fullText) as text arrives. */
-  async stream(model, body, { signal, onText, onThought, onActivity, chunkTimeoutMs = 55000, timeoutMs = 55000, retries = 4, onRetry } = {}) {
+  async stream(model, body, { signal, onText, onThought, onActivity, chunkTimeoutMs = 55000, timeoutMs = 55000, retries = 4, onRetry, skipUsage = false } = {}) {
     let attempt = 0;
     if (!this._good) this._good = new Map();
     if (!this._useVertexExpress) this._useVertexExpress = new Set();
@@ -839,7 +842,7 @@ class GeminiClient {
       if (e && e.name === 'AbortError') throw abortError();
       throw e;
     }
-    this.recordUsage(model, usage);
+    if (!skipUsage) this.recordUsage(model, usage);
     return {
       text: full,
       thought: thoughtFull,

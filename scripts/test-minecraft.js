@@ -345,7 +345,7 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert(neonUltra.passes === 10 && neonUltra.usageWeight <= 3.0 && neonUltra.patienceLabel.includes('25-35 min'), 'Neon + Ultra depth profile mismatch');
   assert(liteLow.passes === 1 && liteLow.patienceLabel.includes('5-6 min'), 'Flash-Lite + Low depth profile mismatch');
   assert.strictEqual(extractBuildSubject('build golden gate bridge https://example.com/bridge-ref for me'), 'golden gate bridge');
-  assert(wsCss.includes('#84cc16') && wsCss.includes('#f8fafc') && wsCss.includes('#8b5a2b') && wsCss.includes('mcws-panel-dots.is-gone') && wsJs.includes("dotPhase === 'finishing'") && wsJs.includes('tickDots'), '3D Studio missing Green/White/Brown stops & 60fps orbital dot finale');
+  assert((wsCss.includes('#22c55e') || wsCss.includes('#84cc16')) && wsCss.includes('#f8fafc') && (wsCss.includes('#a16207') || wsCss.includes('#8b5a2b')) && wsCss.includes('mcws-panel-dots.is-gone') && wsJs.includes("dotPhase === 'finishing'") && wsJs.includes('tickDots'), '3D Studio missing Green/White/Brown stops & 60fps orbital dot finale');
   assert(appHtml.includes('resetAllUsageMetersOnUpdate') && appHtml.includes('mc-draft-links') && wsJs.includes('mcws-link-preview'), 'v2.4.7 update usage reset & clickable MC draft links missing');
   (async () => {
     const os = require('os');
@@ -436,5 +436,35 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert.strictEqual(postSan.length, 1 && postSan[0].includes('quartz_block') ? 1 : -1, 'sanitizeGeneratedBuildCommands must strip unrequested water, chest, and furnace commands');
   assert(wsJs.includes('state.exporting') && wsJs.includes("p.phase === 'building'") && wsJs.includes('computeVertexAo') && wsJs.includes('uCamPos') && wsJs.includes('140000'), 'mc-workspace-3d.js missing live export bar, smooth voxel AO, 3-point rim shaders or 140k limit');
 
-  console.log('Minecraft Builder tests passed: v2.5.0 full-height 140k 3D AO shaders, clean landmarks/bridges, zero unrequested water/chests/furnaces & live export bar verified.');
+  // 11. v2.5.1 regressions: oriented stairs + headroom, castle/escalator/tntLauncher, strict furniture/chest gates, hidden planner models, single quota & 60fps 3D rank picker, boot splash & zero Detected Models
+  const { getHiddenPlannerModel } = require(path.join(ROOT, 'src/main/providers'));
+  assert.strictEqual(getHiddenPlannerModel('gemini'), 'gemini-3.5-flash-lite');
+  assert.strictEqual(getHiddenPlannerModel('anthropic'), 'claude-haiku-4-5');
+  assert.strictEqual(getHiddenPlannerModel('openai'), 'gpt-6-luna');
+  assert.strictEqual(getHiddenPlannerModel('openrouter'), 'google/gemini-3.5-flash-lite');
+
+  const v251Helpers = compileBlueprintOrCommands(
+    'stairs(2, 0, 2, 6, "+x", "oak_stairs"); spiralStairs(12, 0, 12, 10, 2); medievalCastle(40, 0, 0, 12, 10, 20); redstoneEscalator(2, 0, 24, 6, "+x"); tntLauncher(20, 0, 24, "+x");',
+    'java',
+    '26.4',
+    { allowWater: false, allowChest: false, allowFurniture: false }
+  );
+  assert(v251Helpers.valid.some((c) => c.includes('oak_stairs[facing=east')), 'stairs("+x") must emit east-facing ascending stairs');
+  assert(v251Helpers.valid.some((c) => c.includes('minecraft:air')), 'stairs & spiralStairs must carve clean headroom openings');
+  assert(v251Helpers.valid.some((c) => c.includes('dark_oak_planks')) && v251Helpers.valid.some((c) => c.includes('iron_bars')), 'medievalCastle must build complete turrets, roofs & portcullis');
+  assert(v251Helpers.valid.some((c) => c.includes('quartz_stairs[')) && v251Helpers.valid.some((c) => c.includes('repeater[')), 'redstoneEscalator must emit dual stairs & under-step repeater bus');
+  assert(v251Helpers.valid.some((c) => c.includes('dispenser[facing=west]')) && v251Helpers.valid.some((c) => c.includes('obsidian')), 'tntLauncher must emit obsidian barrel & dispenser');
+  assert(!v251Helpers.valid.some((c) => /\b(?:water|chest|furnace|crafting_table|barrel|bookshelf)\b/i.test(c)), 'Unrequested storage, water & disabled furniture must stay strictly blocked across castle & houses');
+
+  const srcMcText = fs.readFileSync(path.join(ROOT, 'src/main/minecraft.js'), 'utf8');
+  assert(/if\s*\(!isMinecraftContraption\s*&&\s*imgUrls\.length\s*<\s*maxPhotos/.test(srcMcText), 'Task F Wikimedia Commons must skip redstone contraptions');
+  assert(!wsJs.includes('id="mcws-usage-btn"'), 'mc-workspace-3d.js must remove duplicate topbar quota pill');
+  assert(wsJs.includes('renderModelRankPicker') && wsJs.includes('uRevealY') && wsJs.includes('resolveNonCubeBoxes'), 'mc-workspace-3d.js must export renderModelRankPicker and use single-build uRevealY + authentic block shapes');
+  assert(wsCss.includes('mc-rank-grid') && wsCss.includes('#22c55e') && wsCss.includes('#a16207'), 'mc-workspace-3d.css must define dual-pane rank picker & green/white/brown dots');
+
+  const bootSplashJs = fs.readFileSync(path.join(ROOT, 'assets/boot-splash.js'), 'utf8');
+  assert(bootSplashJs.includes('Minecraft') && bootSplashJs.includes('Roblox') && bootSplashJs.includes('Blender') && bootSplashJs.includes('Brief AI') && !/chat\s*gpt/i.test(bootSplashJs), 'boot-splash.js must run branded logo sequence without prohibited ChatGPT string');
+  assert(!appHtml.includes('Challenger & Detected Models on This Key') && appHtml.includes('boot-splash.js'), 'app.html must omit Detected Models clutter and include boot-splash.js');
+
+  console.log('Minecraft Builder tests passed: v2.5.1 splash, 60fps 3D rank picker, complete castles/stairs/redstone, strict provider isolation & zero clutter verified.');
 })();

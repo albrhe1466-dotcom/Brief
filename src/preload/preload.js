@@ -77,6 +77,7 @@ const bridgeApi = {
   // Chat / Work agent execution & Voice Memo Speech-to-Text
   runChat: (payload) => ipcRenderer.invoke('agent:chat', payload),
   runWork: (payload) => ipcRenderer.invoke('agent:work', payload),
+  planSteps: (payload) => ipcRenderer.invoke('agent:plan-steps', payload),
   runLiveTurn: (payload) => ipcRenderer.invoke('live:turn', payload),
   synthesizeLiveVoice: (payload) => ipcRenderer.invoke('live:tts', payload),
   abortLiveTts: () => ipcRenderer.invoke('live:tts-abort'),

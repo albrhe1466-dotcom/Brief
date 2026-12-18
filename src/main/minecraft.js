@@ -295,12 +295,13 @@ function detectRunningJavaMinecraft() {
 }
 
 let cachedMojangLatest = { latestRelease: '26.4', fetchedAt: 0 };
+const cachedInstalledVersionByEdition = new Map();
 async function fetchLatestMinecraftManifest() {
   if (cachedMojangLatest.fetchedAt && (Date.now() - cachedMojangLatest.fetchedAt) < 6 * 3600 * 1000) {
     return cachedMojangLatest.latestRelease;
   }
   const ac = new AbortController();
-  const t = setTimeout(() => ac.abort(), 4000);
+  const t = setTimeout(() => ac.abort(), 3000);
   try {
     const resp = await fetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json', { signal: ac.signal });
     if (resp.ok) {
@@ -328,7 +329,14 @@ function compareSemverTuple(a, b) {
 
 async function detectInstalledMinecraftVersion(edition = 'java', extraDirs = []) {
   const ed = String(edition || 'java').toLowerCase();
-  const latestRelease = await fetchLatestMinecraftManifest().catch(() => '26.4');
+  const cacheKey = ed + ':' + (Array.isArray(extraDirs) ? extraDirs.join('|') : '');
+  const prevCached = cachedInstalledVersionByEdition.get(cacheKey);
+  if (prevCached && (Date.now() - prevCached.ts) < 300000) {
+    return prevCached.val;
+  }
+  // Never block edition selection on Mojang's remote JSON fetch — refresh quietly in background
+  fetchLatestMinecraftManifest().catch(() => {});
+  const latestRelease = cachedMojangLatest.latestRelease || '26.4';
   let detectedVersion = '';
 
   if (ed === 'java') {
@@ -360,7 +368,7 @@ async function detectInstalledMinecraftVersion(edition = 'java', extraDirs = [])
         'powershell.exe',
         ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
           "(Get-AppxPackage -Name 'Microsoft.MinecraftUWP','Microsoft.MinecraftWindowsBeta' -ErrorAction SilentlyContinue | Select-Object -First 1).Version"],
-        { windowsHide: true, timeout: 2600 },
+        { windowsHide: true, timeout: 1200 },
         (err, stdout) => {
           if (err || !stdout) return resolve('');
           const raw = String(stdout || '').trim();
@@ -379,12 +387,14 @@ async function detectInstalledMinecraftVersion(edition = 'java', extraDirs = [])
     });
   }
 
-  return {
+  const out = {
     edition: ed,
     detectedVersion: detectedVersion || latestRelease,
     latestRelease,
     displayVersion: detectedVersion || latestRelease
   };
+  cachedInstalledVersionByEdition.set(cacheKey, { ts: Date.now(), val: out });
+  return out;
 }
 
 function inferLauncherName(mcRoot) {
@@ -1000,6 +1010,11 @@ function normalizeBlockForVersion(blockSpec, edition, verInfo) {
           const effDir = baseName === 'hopper' && fullDir === 'up' ? 'down' : fullDir;
           return `${baseName} ["facing_direction"=${dirNumMap[effDir] ?? 2}]`;
         }
+        if (baseName.endsWith('_stairs')) {
+          const bStairMap = { east: 0, west: 1, south: 2, north: 3 };
+          const upBit = stPairs.half === 'top' ? 'true' : 'false';
+          return `${baseName} ["weirdo_direction"=${bStairMap[cardDir] ?? 0},"upside_down_bit"=${upBit}]`;
+        }
         if (baseName.endsWith('fence_gate') && stPairs.open === 'true') {
           return 'fence_gate ["open_bit"=true]';
         }
@@ -1190,16 +1205,19 @@ function anchorCommandsToOrigin(commands, origin) {
 
 const LIQUID_BLOCK_RE = /\b(?:water|flowing_water|lava|flowing_lava|water_cauldron|lava_cauldron)\b/i;
 const UNREQUESTED_STORAGE_RE = /\b(?:chest|trapped_chest|ender_chest|barrel|shulker_box|furnace|blast_furnace|smoker|crafting_table|brewing_stand|anvil)\b/i;
+const UNREQUESTED_FURNITURE_RE = /\b(?:white_wool|red_wool|flower_pot|bookshelf|lectern|carpet|red_carpet|blue_carpet|yellow_carpet|light_gray_carpet)\b/i;
 
 function sanitizeGeneratedBuildCommands(commands, opts = {}) {
   const allowWater = !!(opts && opts.allowWater);
   const allowChest = !!(opts && opts.allowChest);
+  const allowFurniture = !opts || opts.allowFurniture !== false;
   return (Array.isArray(commands) ? commands : []).filter((raw) => {
     const c = String(raw || '').trim();
     if (!c) return false;
     if (/^\/?gamerule\b/i.test(c)) return false;
     if (!allowWater && LIQUID_BLOCK_RE.test(c)) return false;
     if (!allowChest && UNREQUESTED_STORAGE_RE.test(c)) return false;
+    if (!allowFurniture && UNREQUESTED_FURNITURE_RE.test(c)) return false;
     return true;
   });
 }
@@ -1341,7 +1359,7 @@ function emitVoxelMask(emitted, lx, ly, lz, hx, hy, hz, block, testFn) {
   }
 }
 
-const BLUEPRINT_HELPER_CALL_RE = /\b(?:clear|clearArea|box|cube|rect|hollowBox|hollow_box|wall|floor|platform|fill|setblock|setBlock|set|block|line|pillars|pillar|column|dome|sphere|cylinder|cone|ellipsoid|torus|circle|ring|pyramid|roofGable|roof_gable|roofHip|roof_hip|arch|stairs|tower|turret|windows|window|door|fountain|pool|tree|bridge|suspensionBridge|suspension_bridge|archBridge|arch_bridge|heartSculpture|heart_sculpture|anatomicalHeart|anatomical_heart|voxelSculpt|voxel_sculpt|sculpt|road|fence|lantern|light|torch|sign|say|railTransit|rail_transit|redstoneElevator|redstone_elevator|flyingMachineElevator|flying_machine_elevator|pistonElevator|piston_elevator|placeObserver|place_observer|placePiston|place_piston|placeRepeater|place_repeater|placeComparator|place_comparator|placeButton|place_button|placeLever|place_lever|elevator|furnishRoom|furnish_room|spiralStairs|spiral_stairs|parabolicLatticeTower|parabolic_lattice_tower|taperedSkyscraper|tapered_skyscraper|skybridgeTower|skybridge_tower|facadeWindows|facade_windows|balcony|chandelier|gabledHouse|gabled_house|cmd)\s*\(/;
+const BLUEPRINT_HELPER_CALL_RE = /\b(?:clear|clearArea|box|cube|rect|hollowBox|hollow_box|wall|floor|platform|fill|setblock|setBlock|set|block|line|pillars|pillar|column|dome|sphere|cylinder|cone|ellipsoid|torus|circle|ring|pyramid|roofGable|roof_gable|roofHip|roof_hip|arch|stairs|tower|turret|medievalCastle|medieval_castle|castle|windows|window|door|fountain|pool|tree|bridge|suspensionBridge|suspension_bridge|archBridge|arch_bridge|heartSculpture|heart_sculpture|anatomicalHeart|anatomical_heart|voxelSculpt|voxel_sculpt|sculpt|road|fence|lantern|light|torch|sign|say|railTransit|rail_transit|redstoneElevator|redstone_elevator|flyingMachineElevator|flying_machine_elevator|pistonElevator|piston_elevator|redstoneEscalator|redstone_escalator|escalator|tntLauncher|tnt_launcher|tntCannon|tnt_cannon|placeObserver|place_observer|placePiston|place_piston|placeRepeater|place_repeater|placeComparator|place_comparator|placeButton|place_button|placeLever|place_lever|elevator|furnishRoom|furnish_room|spiralStairs|spiral_stairs|parabolicLatticeTower|parabolic_lattice_tower|taperedSkyscraper|tapered_skyscraper|skybridgeTower|skybridge_tower|facadeWindows|facade_windows|balcony|chandelier|gabledHouse|gabled_house|cmd)\s*\(/;
 
 /**
  * Sandboxed Brief 3D Voxel Blueprint Compiler (`briefmc`).
@@ -1356,6 +1374,7 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
   const isAdditivePass = !!(opts && opts.isAdditivePass);
   const allowWater = !opts || opts.allowWater !== false;
   const allowChest = !opts || opts.allowChest !== false;
+  const allowFurniture = !opts || opts.allowFurniture !== false;
 
   let code = '';
   const briefBlock = txt.match(/```briefmc\s*([\s\S]*?)```/i);
@@ -1567,13 +1586,25 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
     stairs(x1, y1, z1, count = 6, dir = '+x', block = 'oak_stairs') {
       const sx = ri(x1), sy = ri(y1), sz = ri(z1);
       const n = Math.max(1, Math.min(48, ri(count)));
-      const d = String(dir || '+x').toLowerCase();
-      const dx = d === '+x' ? 1 : (d === '-x' ? -1 : 0);
-      const dz = d === '+z' ? 1 : (d === '-z' ? -1 : 0);
-      const b = nb(block);
+      const d = String(dir || '+x').toLowerCase().trim();
+      const dx = (d === '+x' || d === 'east' || d === 'e') ? 1 : ((d === '-x' || d === 'west' || d === 'w') ? -1 : 0);
+      const dz = (d === '+z' || d === 'south' || d === 's') ? 1 : ((d === '-z' || d === 'north' || d === 'n') ? -1 : 0);
+      const facing = dx > 0 ? 'east' : (dx < 0 ? 'west' : (dz > 0 ? 'south' : 'north'));
+      const rawBase = String(block || 'oak_stairs').replace(/\[[^\]]*\]/g, '').trim() || 'oak_stairs';
+      const b = nb(`${rawBase}[facing=${facing},half=bottom]`);
       for (let i = 0; i < n; i++) {
-        emitted.push(`setblock ~${sx + dx * i} ~${sy + i} ~${sz + dz * i} ${b}`);
+        const px = sx + dx * i;
+        const py = sy + i;
+        const pz = sz + dz * i;
+        // Clean compact 3-block headroom tunnel so upper floors have a walkable hole (never blocked or oversized)
+        emitted.push(...makeFillChunks(px, py + 1, pz, px, py + 3, pz, air));
+        emitted.push(`setblock ~${px} ~${py} ~${pz} ${b}`);
       }
+      // Clean landing step clearance past the top tread
+      const tx = sx + dx * n;
+      const ty = sy + n;
+      const tz = sz + dz * n;
+      emitted.push(...makeFillChunks(tx, ty, tz, tx, ty + 2, tz, air));
     },
     tower(cx, yb, cz, r = 4, h = 14, wallBlock = 'stone_bricks', roofBlock = 'dark_oak_planks') {
       const rad = Math.max(2, Math.min(16, ri(r)));
@@ -1857,6 +1888,7 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       helpers.sign(ox + 4, topY + 1, oz - 1, 'Top Landing', 'Call Return', 'Press Button', 'DOWN');
     },
     furnishRoom(x1, y, z1, x2, z2, style = 'living') {
+      if (!allowFurniture) return;
       const lx = Math.min(ri(x1), ri(x2));
       const hx = Math.max(ri(x1), ri(x2));
       const lz = Math.min(ri(z1), ri(z2));
@@ -1876,7 +1908,8 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       const furn = nb('furnace');
       const fence = nb('oak_fence');
       const slab = nb('oak_slab');
-      const stair = nb('oak_stairs');
+      const sofaEast = nb('oak_stairs[facing=west,half=bottom]');
+      const sofaWest = nb('oak_stairs[facing=east,half=bottom]');
 
       // Corner ambient lighting on floor
       emitted.push(`setblock ~${lx} ~${fy} ~${lz} ${lantern}`);
@@ -1884,7 +1917,7 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       emitted.push(`setblock ~${lx} ~${fy} ~${hz} ${lantern}`);
       emitted.push(`setblock ~${hx} ~${fy} ~${hz} ${lantern}`);
 
-      // Center carpet & furniture based on room size & style
+      // Center carpet & furniture with properly oriented inward-facing sofa stairs
       const cx = Math.floor((lx + hx) / 2);
       const cz = Math.floor((lz + hz) / 2);
       if (iw >= 5 && id >= 5) {
@@ -1892,13 +1925,12 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
         emitted.push(`setblock ~${cx} ~${fy} ~${cz} ${fence}`);
         emitted.push(`setblock ~${cx} ~${fy + 1} ~${cz} ${slab}`);
         if (iw >= 6) {
-          emitted.push(`setblock ~${cx - 1} ~${fy} ~${cz} ${stair}`);
-          emitted.push(`setblock ~${cx + 1} ~${fy} ~${cz} ${stair}`);
+          emitted.push(`setblock ~${cx - 1} ~${fy} ~${cz} ${sofaEast}`);
+          emitted.push(`setblock ~${cx + 1} ~${fy} ~${cz} ${sofaWest}`);
         }
       }
 
       if (st === 'bedroom') {
-        // Real wool bed with pillow + nightstand + storage chest
         emitted.push(`setblock ~${lx + 1} ~${fy} ~${hz} ${nb('white_wool')}`);
         emitted.push(`setblock ~${lx + 1} ~${fy} ~${hz - 1} ${nb('red_wool')}`);
         if (iw >= 5) {
@@ -1914,11 +1946,10 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       } else if (st === 'throne') {
         emitted.push(...makeFillChunks(cx - 1, fy, cz - 1, cx + 1, fy, hz, nb('gold_block')));
         emitted.push(...makeFillChunks(cx, fy, lz, cx, fy, hz - 1, rug));
-        emitted.push(`setblock ~${cx} ~${fy + 1} ~${hz - 1} ${nb('quartz_stairs')}`);
+        emitted.push(`setblock ~${cx} ~${fy + 1} ~${hz - 1} ${nb('quartz_stairs[facing=south,half=bottom]')}`);
         emitted.push(`setblock ~${cx - 1} ~${fy + 1} ~${hz - 1} ${nb('quartz_block')}`);
         emitted.push(`setblock ~${cx + 1} ~${fy + 1} ~${hz - 1} ${nb('quartz_block')}`);
       } else {
-        // Living / Lobby / Workroom furnishing along back & side walls (chests & furnaces strictly gated by allowChest!)
         emitted.push(`setblock ~${lx + 1} ~${fy} ~${hz} ${shelf}`);
         emitted.push(`setblock ~${lx + 2} ~${fy} ~${hz} ${shelf}`);
         if (allowChest) {
@@ -1932,7 +1963,7 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       const ox = ri(cx), oy = ri(yb), oz = ri(cz);
       const ht = Math.max(4, Math.min(64, ri(h)));
       const rad = Math.max(1, Math.min(4, ri(r)));
-      const sb = nb(block);
+      const rawStair = String(block || 'stone_brick_stairs').replace(/\[[^\]]*\]/g, '').trim() || 'stone_brick_stairs';
       const cb = nb(coreBlock);
       const offsets = [];
       for (let a = 0; a < 8; a++) {
@@ -1942,8 +1973,11 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       emitted.push(...makeFillChunks(ox, oy, oz, ox, oy + ht, oz, cb));
       for (let dy = 0; dy < ht; dy++) {
         const [dx, dz] = offsets[dy % offsets.length];
-        emitted.push(`setblock ~${ox + dx} ~${oy + dy + 1} ~${oz + dz} ${air}`);
-        emitted.push(`setblock ~${ox + dx} ~${oy + dy + 2} ~${oz + dz} ${air}`);
+        const [ndx, ndz] = offsets[(dy + 1) % offsets.length];
+        const vx = ndx - dx, vz = ndz - dz;
+        const stepDir = Math.abs(vx) >= Math.abs(vz) ? (vx >= 0 ? 'east' : 'west') : (vz >= 0 ? 'south' : 'north');
+        const sb = nb(`${rawStair}[facing=${stepDir},half=bottom]`);
+        emitted.push(...makeFillChunks(ox + dx, oy + dy + 1, oz + dz, ox + dx, oy + dy + 3, oz + dz, air));
         emitted.push(`setblock ~${ox + dx} ~${oy + dy} ~${oz + dz} ${sb}`);
       }
     },
@@ -2434,10 +2468,139 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
       });
       helpers.cylinder(ox - Math.max(2, Math.round(rad * 0.18)), yTop - 2, oz, 2, Math.max(4, Math.round(rad * 0.4)), ch, false);
       helpers.cylinder(ox + Math.max(2, Math.round(rad * 0.25)), yTop - 3, oz, 2, Math.max(4, Math.round(rad * 0.35)), vb, false);
+    },
+    medievalCastle(cx = 22, yb = 0, cz = 0, halfW = 16, wallH = 12, keepH = 26, wallBlock = 'stone_bricks', accentBlock = 'deepslate_bricks', roofBlock = 'dark_oak_planks') {
+      const ox = ri(cx), oy = Math.max(0, ri(yb)), oz = ri(cz);
+      const hw = Math.max(10, Math.min(24, ri(halfW)));
+      const wh = Math.max(8, Math.min(18, ri(wallH)));
+      const kh = Math.max(wh + 8, Math.min(38, ri(keepH)));
+      const wb = nb(wallBlock), ab = nb(accentBlock), rb = nb(roofBlock);
+      const cob = nb('cobblestone'), sm = nb('smooth_stone'), gl = nb('cyan_stained_glass'), lt = nb('lantern'), ib = nb('iron_bars'), logB = nb('dark_oak_log');
+      // Grounded stone courtyard plinth at y = 0 (ZERO water/moat unless requested)
+      emitted.push(...makeFillChunks(ox - hw - 3, oy - 1, oz - hw - 3, ox + hw + 3, oy, oz + hw + 3, cob));
+      emitted.push(...makeFillChunks(ox - hw + 2, oy, oz - hw + 2, ox + hw - 2, oy, oz + hw - 2, sm));
+      // Thick 2-block curtain walls + hollow walkway + battlements + merlons
+      emitted.push(...makeFillChunks(ox - hw, oy + 1, oz - hw, ox + hw, oy + wh, oz - hw + 1, wb));
+      emitted.push(...makeFillChunks(ox - hw, oy + 1, oz + hw - 1, ox + hw, oy + wh, oz + hw, wb));
+      emitted.push(...makeFillChunks(ox - hw, oy + 1, oz - hw, ox - hw + 1, oy + wh, oz + hw, wb));
+      emitted.push(...makeFillChunks(ox + hw - 1, oy + 1, oz - hw, ox + hw, oy + wh, oz + hw, wb));
+      for (let i = -hw; i <= hw; i += 2) {
+        emitted.push(`setblock ~${ox + i} ~${oy + wh + 1} ~${oz - hw} ${ab}`);
+        emitted.push(`setblock ~${ox + i} ~${oy + wh + 1} ~${oz + hw} ${ab}`);
+        emitted.push(`setblock ~${ox - hw} ~${oy + wh + 1} ~${oz + i} ${ab}`);
+        emitted.push(`setblock ~${ox + hw} ~${oy + wh + 1} ~${oz + i} ${ab}`);
+      }
+      // Front arched gatehouse + portcullis (facing -X toward player)
+      const gx = ox - hw;
+      emitted.push(...makeFillChunks(gx - 2, oy + 1, oz - 5, gx + 2, oy + wh + 5, oz - 3, ab));
+      emitted.push(...makeFillChunks(gx - 2, oy + 1, oz + 3, gx + 2, oy + wh + 5, oz + 5, ab));
+      emitted.push(...makeFillChunks(gx - 2, oy + 6, oz - 5, gx + 2, oy + wh + 5, oz + 5, wb));
+      emitted.push(...makeFillChunks(gx - 2, oy + 1, oz - 2, gx + 2, oy + 5, oz + 2, air));
+      emitted.push(...makeFillChunks(gx, oy + 4, oz - 2, gx, oy + 5, oz + 2, ib));
+      emitted.push(`setblock ~${gx - 2} ~${oy + 5} ~${oz - 3} ${lt}`);
+      emitted.push(`setblock ~${gx - 2} ~${oy + 5} ~${oz + 3} ${lt}`);
+      // 4 majestic corner turrets with conical roofs + lanterns
+      const turH = wh + 7;
+      for (const [tx, tz] of [[ox - hw, oz - hw], [ox + hw, oz - hw], [ox - hw, oz + hw], [ox + hw, oz + hw]]) {
+        helpers.tower(tx, oy, tz, 4, turH, wb, rb);
+        emitted.push(`setblock ~${tx} ~${oy + turH + 7} ~${tz} ${lt}`);
+      }
+      // Central grand Keep with arched windows, multiple floors & clean spiralStairs headroom
+      const kw = Math.max(6, Math.round(hw * 0.42));
+      emitted.push(...makeFillChunks(ox - kw, oy + 1, oz - kw, ox + kw, oy + kh, oz + kw, wb));
+      emitted.push(...makeFillChunks(ox - kw + 1, oy + 1, oz - kw + 1, ox + kw - 1, oy + kh - 1, oz + kw - 1, air));
+      emitted.push(...makeFillChunks(ox - kw, oy + 1, oz - kw, ox - kw, oy + kh, oz - kw, ab));
+      emitted.push(...makeFillChunks(ox + kw, oy + 1, oz - kw, ox + kw, oy + kh, oz - kw, ab));
+      emitted.push(...makeFillChunks(ox - kw, oy + 1, oz + kw, ox - kw, oy + kh, oz + kw, ab));
+      emitted.push(...makeFillChunks(ox + kw, oy + 1, oz + kw, ox + kw, oy + kh, oz + kw, ab));
+      // Keep entrance archway facing front courtyard
+      emitted.push(...makeFillChunks(ox - kw, oy + 1, oz - 1, ox - kw, oy + 4, oz + 1, air));
+      for (let fy = oy + 6; fy < oy + kh - 3; fy += 6) {
+        emitted.push(...makeFillChunks(ox - kw + 1, fy, oz - kw + 1, ox + kw - 1, fy, oz + kw - 1, logB));
+        emitted.push(...makeFillChunks(ox - kw, fy + 2, oz - 1, ox - kw, fy + 4, oz + 1, gl));
+        emitted.push(...makeFillChunks(ox + kw, fy + 2, oz - 1, ox + kw, fy + 4, oz + 1, gl));
+        emitted.push(...makeFillChunks(ox - 1, fy + 2, oz - kw, ox + 1, fy + 4, oz - kw, gl));
+        emitted.push(...makeFillChunks(ox - 1, fy + 2, oz + kw, ox + 1, fy + 4, oz + kw, gl));
+      }
+      helpers.spiralStairs(ox, oy + 1, oz, kh - 2, 2, 'stone_brick_stairs', 'stone_bricks');
+      for (let b = -kw; b <= kw; b += 2) {
+        emitted.push(`setblock ~${ox + b} ~${oy + kh + 1} ~${oz - kw} ${ab}`);
+        emitted.push(`setblock ~${ox + b} ~${oy + kh + 1} ~${oz + kw} ${ab}`);
+        emitted.push(`setblock ~${ox - kw} ~${oy + kh + 1} ~${oz + b} ${ab}`);
+        emitted.push(`setblock ~${ox + kw} ~${oy + kh + 1} ~${oz + b} ${ab}`);
+      }
+      helpers.cone(ox, oy + kh + 1, oz, Math.max(4, kw - 1), Math.max(5, Math.round(kw * 0.85)), rb, false);
+      if (allowFurniture) helpers.furnishRoom(ox - kw + 2, oy + 1, oz - kw + 2, ox + kw - 2, oz + kw - 2, 'throne');
+    },
+    redstoneEscalator(x = 6, yb = 0, z = 0, height = 8, dir = '+x', stairBlock = 'quartz_stairs') {
+      const ox = ri(x), oy = Math.max(0, ri(yb)), oz = ri(z);
+      const steps = Math.max(4, Math.min(20, ri(height)));
+      const d = String(dir || '+x').toLowerCase().trim();
+      const dx = d === '-x' || d === 'west' ? -1 : 1;
+      const facingUp = dx > 0 ? 'east' : 'west';
+      const facingDown = dx > 0 ? 'west' : 'east';
+      const sbRaw = String(stairBlock || 'quartz_stairs').replace(/\[[^\]]*\]/g, '').trim() || 'quartz_stairs';
+      const upSt = nb(`${sbRaw}[facing=${facingUp},half=bottom]`);
+      const dnSt = nb(`${sbRaw}[facing=${facingDown},half=bottom]`);
+      const qz = nb('smooth_quartz'), gr = nb('gray_concrete'), lamp = nb('sea_lantern'), gl = nb('light_blue_stained_glass');
+      emitted.push(...makeFillChunks(ox - 2, oy - 1, oz - 3, ox + dx * (steps + 3), oy - 1, oz + 3, gr));
+      for (let i = 0; i < steps; i++) {
+        const px = ox + dx * i, py = oy + i;
+        emitted.push(...makeFillChunks(px, oy, oz - 2, px, py - 1, oz + 2, gr));
+        // Balustrades + glass handrails
+        emitted.push(`setblock ~${px} ~${py + 1} ~${oz - 2} ${qz}`);
+        emitted.push(`setblock ~${px} ~${py + 2} ~${oz - 2} ${gl}`);
+        emitted.push(`setblock ~${px} ~${py + 1} ~${oz} ${qz}`);
+        emitted.push(`setblock ~${px} ~${py + 1} ~${oz + 2} ${qz}`);
+        emitted.push(`setblock ~${px} ~${py + 2} ~${oz + 2} ${gl}`);
+        // Dual tracks (Up + Down) + Redstone drive bus underneath
+        emitted.push(...makeFillChunks(px, py + 1, oz - 1, px, py + 4, oz - 1, air));
+        emitted.push(...makeFillChunks(px, py + 1, oz + 1, px, py + 4, oz + 1, air));
+        emitted.push(`setblock ~${px} ~${py} ~${oz - 1} ${upSt}`);
+        emitted.push(`setblock ~${px} ~${py} ~${oz + 1} ${dnSt}`);
+        if (i > 0 && i % 2 === 0) helpers.placeRepeater(px, Math.max(oy, py - 1), oz, facingUp, 2);
+        else emitted.push(`setblock ~${px} ~${Math.max(oy, py - 1)} ~${oz} ${nb('redstone_wire')}`);
+        if (i % 3 === 0) {
+          emitted.push(`setblock ~${px} ~${py + 1} ~${oz - 2} ${lamp}`);
+          emitted.push(`setblock ~${px} ~${py + 1} ~${oz + 2} ${lamp}`);
+        }
+      }
+      helpers.placeObserver(ox, oy, oz, facingUp);
+      helpers.placeButton(ox - dx, oy + 1, oz - 2, 'up', 'floor');
+      helpers.placePiston(ox + dx * steps, oy + steps - 1, oz, facingUp, true);
+    },
+    tntLauncher(x = 6, yb = 0, z = 0, dir = '+x', block = 'obsidian') {
+      const ox = ri(x), oy = Math.max(0, ri(yb)), oz = ri(z);
+      const len = 9;
+      const obs = nb(block), slab = nb('smooth_stone_slab'), wire = nb('redstone_wire'), blkR = nb('redstone_block');
+      emitted.push(...makeFillChunks(ox - 1, oy - 1, oz - 3, ox + len + 1, oy - 1, oz + 3, nb('polished_andesite')));
+      // Obsidian launch channel walls & floor
+      emitted.push(...makeFillChunks(ox, oy, oz - 1, ox + len - 1, oy + 1, oz + 1, obs));
+      emitted.push(...makeFillChunks(ox + 1, oy + 1, oz, ox + len - 1, oy + 1, oz, air));
+      emitted.push(`setblock ~${ox + len} ~${oy + 1} ~${oz} ${slab}`);
+      // Flanking repeater delay timer track + redstone dust + propellant dispensers + trigger button
+      for (let i = 1; i <= len - 2; i++) {
+        if (i <= 5) helpers.placeRepeater(ox + i, oy + 1, oz + 2, 'east', 4);
+        else emitted.push(`setblock ~${ox + i} ~${oy + 1} ~${oz + 2} ${wire}`);
+        emitted.push(`setblock ~${ox + i} ~${oy + 2} ~${oz - 1} ${wire}`);
+      }
+      helpers.cmd(`setblock ~${ox + len - 1} ~${oy + 2} ~${oz + 1} ${nb('dispenser[facing=west]')}`);
+      helpers.cmd(`setblock ~${ox + 2} ~${oy + 2} ~${oz} ${nb('tnt')}`);
+      helpers.cmd(`setblock ~${ox + 4} ~${oy + 2} ~${oz} ${nb('tnt')}`);
+      emitted.push(`setblock ~${ox} ~${oy + 2} ~${oz} ${blkR}`);
+      helpers.placeButton(ox - 1, oy + 1, oz, 'west', 'wall');
+      helpers.sign(ox + 1, oy + 1, oz - 2, 'TNT Launcher', '4-Tick Delay', 'Press Button', 'FIRE');
     }
   };
   helpers.voxel_sculpt = helpers.voxelSculpt;
   helpers.sculpt = helpers.voxelSculpt;
+  helpers.medieval_castle = helpers.medievalCastle;
+  helpers.castle = helpers.medievalCastle;
+  helpers.redstone_escalator = helpers.redstoneEscalator;
+  helpers.escalator = helpers.redstoneEscalator;
+  helpers.tnt_launcher = helpers.tntLauncher;
+  helpers.tntCannon = helpers.tntLauncher;
+  helpers.tnt_cannon = helpers.tntLauncher;
   helpers.suspension_bridge = helpers.suspensionBridge;
   helpers.arch_bridge = helpers.archBridge;
   helpers.heart_sculpture = helpers.heartSculpture;
@@ -2454,7 +2617,8 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
   helpers.place_comparator = helpers.placeComparator;
   helpers.place_button = helpers.placeButton;
   helpers.place_lever = helpers.placeLever;
-  helpers.furnish_room = helpers.furnishRoom;
+  helpers.furnish_room = allowFurniture ? helpers.furnishRoom : () => {};
+  if (!allowFurniture) helpers.furnishRoom = () => {};
   helpers.spiral_stairs = helpers.spiralStairs;
   helpers.parabolic_lattice_tower = helpers.parabolicLatticeTower;
   helpers.tapered_skyscraper = helpers.taperedSkyscraper;
@@ -2617,13 +2781,23 @@ function validateCommands(rawText, edition = 'java', mcVersion = '26.4') {
 
 function normalizeBuildTypos(txt) {
   return String(txt || '')
+    .replace(/\b(?:buidl|bilud|buil|biuld|buld)\b/gi, 'build')
+    .replace(/\b(?:creeate|craete|creat)\b/gi, 'create')
+    .replace(/\b(?:replcate|repliacte|repicate)\b/gi, 'replicate')
     .replace(/\b(?:effile|eiffle|effiel|efiel|eifel)\b/gi, 'Eiffel')
-    .replace(/\b(?:kalifa|khalefa|khaliffa)\b/gi, 'Khalifa')
+    .replace(/\b(?:brj|burj)\b/gi, 'Burj')
+    .replace(/\b(?:kalifa|khalefa|khaliffa|klifa)\b/gi, 'Khalifa')
     .replace(/\b(?:kingdum|kindom|kingdome)\b/gi, 'Kingdom')
     .replace(/\b(?:faisaliya|faisalia|faisaliyah)\b/gi, 'Faisaliah')
-    .replace(/\b(?:piramid|pyramyd)\b/gi, 'Pyramid')
-    .replace(/\b(?:castel|cassle)\b/gi, 'Castle')
-    .replace(/\b(?:brige|bridg)\b/gi, 'Bridge')
+    .replace(/\b(?:piramid|pyramyd|pyrmid)\b/gi, 'Pyramid')
+    .replace(/\b(?:medival|medevial|mideval)\b/gi, 'medieval')
+    .replace(/\b(?:castel|cassle|catsle)\b/gi, 'Castle')
+    .replace(/\b(?:brige|bridg|birdge)\b/gi, 'Bridge')
+    .replace(/\b(?:redston|redstne|redtsone)\b/gi, 'redstone')
+    .replace(/\b(?:elvator|elavator|elevtor|elevater)\b/gi, 'elevator')
+    .replace(/\b(?:esclator|escelator|escilator)\b/gi, 'escalator')
+    .replace(/\b(?:lanucher|launcer|lancher|luancher)\b/gi, 'launcher')
+    .replace(/\b(?:frnitre|furnitre|furneture|furnitur)\b/gi, 'furniture')
     .replace(/\b(?:airplaine|airoplane|aeroplane)\b/gi, 'Airplane')
     .replace(/\beiffel\s+tower\b/gi, 'Eiffel Tower')
     .replace(/\bkingdom\s+tower\b/gi, 'Kingdom Tower');
@@ -2681,7 +2855,7 @@ function extractBuildSubject(prompt) {
 const MC_SEARCH_STOP = new Set(['with', 'from', 'that', 'this', 'build', 'minecraft', 'game', 'city', 'world', 'structure', 'model', 'create', 'make', 'for', 'now', 'the', 'and', 'replica']);
 const GENERIC_ARCH_WORDS = new Set(['tower', 'building', 'house', 'home', 'castle', 'bridge', 'station', 'center', 'centre', 'palace', 'hotel', 'mall', 'city', 'street', 'park', 'museum', 'stadium', 'school', 'mosque', 'church', 'temple', 'modern', 'large', 'giant', 'tall', 'mini', 'real', 'replica', 'metro', 'train', 'rail']);
 const DOC_SCAN_IMG_RE = /\b(?:archive|document|historic|pdf|page|scan|letter|report|memorandum|diagram|chart|coat_of_arms|flag|seal|signature|icon|stub|placeholder|sprite)\b|\.(?:svg|tiff?|gif)(?:$|\?)/i;
-const BAD_WEB_RESULT_RE = /\b(?:coffee\s*machine|espresso|cappuccino|latte|x-?ray|radiograph|mri\s*scan|ct\s*scan|skeleton|skull|anatomy|dentist|film|movie|novel|trailer|lyrics|recipe|amazon\.com|ebay\.com|walmart\.com|aliexpress|etsy\.com|pinterest\.com)\b/i;
+const BAD_WEB_RESULT_RE = /\b(?:coffee\s*machine|espresso|cappuccino|latte|x-?ray|radiograph|mri\s*scan|ct\s*scan|skeleton|skull|anatomy|dentist|film|movie|novel|trailer|lyrics|recipe|redstone_building|san\s*francisco|thyssenkrupp|mansionglobal|bdcnetwork|haute.?residence|amazon\.com|ebay\.com|walmart\.com|aliexpress|etsy\.com|pinterest\.com)\b/i;
 
 function fuzzyTokenMatch(haystackStr, kw) {
   const low = String(haystackStr || '').toLowerCase();
@@ -2739,7 +2913,7 @@ async function researchBuildSubject(prompt, signal, effort = 'medium', opts = {}
   const promptLower = String(prompt || '').toLowerCase();
 
   const isBioEducational = /\b(heart|organ|organs|anatomy|anatomical|medical|biology|body|brain|lungs?|liver|kidney|stomach|skeleton|skull|spine|ribcage|cell|dna|human\s+body|science\s+game)\b/i.test(promptLower);
-  const isMinecraftContraption = /\b(redstone|piston|sticky\s*piston|slime\s*block|honey\s*block|observer|comparator|repeater|hopper|dispenser|dropper|flying\s*machine|elevator|lift|bubble\s*column|mob\s*farm|iron\s*farm|xp\s*farm|item\s*sorter|auto\s*smelter|piston\s*door|jeb\s*door|tnt\s*cannon|secret\s*door|vending\s*machine)\b/i.test(promptLower);
+  const isMinecraftContraption = /\b(redstone|piston|sticky\s*piston|slime\s*block|honey\s*block|observer|comparator|repeater|hopper|dispenser|dropper|flying\s*machine|elevator|escalator|lift|bubble\s*column|mob\s*farm|iron\s*farm|xp\s*farm|item\s*sorter|auto\s*smelter|piston\s*door|jeb\s*door|tnt\s*(?:cannon|launcher)|cannon|launcher|secret\s*door|vending\s*machine)\b/i.test(promptLower);
   const isNonArchSubject = isBioEducational || isMinecraftContraption || /\b(bridge|airplane|plane|jet|helicopter|ship|boat|car|truck|train|tank|rocket|spaceship|dragon|statue|robot|guitar|piano|tree|animal|dinosaur)\b/i.test(promptLower);
 
   const isRelevantText = (txt) => {
@@ -2949,8 +3123,8 @@ async function researchBuildSubject(prompt, signal, effort = 'medium', opts = {}
 
     await Promise.all([archWebTask, tutorialTask, bingImgTask, deepTask, wikiTask]);
 
-    // Task F: Strictly title-verified Wikimedia Commons fallback only if Bing/web found too few clean photos
-    if (imgUrls.length < maxPhotos && !(signal && signal.aborted)) {
+    // Task F: Strictly title-verified Wikimedia Commons fallback ONLY for real-world non-Redstone architecture/subjects!
+    if (!isMinecraftContraption && imgUrls.length < maxPhotos && !(signal && signal.aborted)) {
       const cUrl = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=' +
         encodeURIComponent(subject) + '&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json';
       const cJson = await fetchJsonQuick(cUrl);
@@ -3138,11 +3312,14 @@ function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
     '- door(x,y,z, h, w) | chandelier(cx,ceilingY,cz, drop, lightBlock) | furnishRoom(x1,y,z1, x2,z2, "living"|"bedroom"|"library"|"throne"|"lobby")',
     '- redstoneElevator(x,yBot,z, floors, floorH, wallBlock, glassBlock) // Soul Sand UP + Magma DOWN bubble-column water elevator',
     '- flyingMachineElevator(x,yBot,z, height, cabinBlock) // REAL working 2-way Observer + Sticky Piston + Honey/Slime flying-machine elevator (zero unrequested building wrapper)',
+    '- redstoneEscalator(x,yBot,z, height, dir, stairBlock) // Dual ascending/descending escalator with glass balustrades, sea_lantern trim & under-step repeater/observer bus',
+    '- tntLauncher(x,yBot,z, dir, block) // Working Minecraft TNT cannon with obsidian barrel, slab muzzle, 4-tick repeater delay line, dispenser & launch button',
     '- placeObserver(x,y,z, "up"|"down"|"north"|"south"|"east"|"west") | placePiston(x,y,z, facing, sticky) | placeRepeater(x,y,z, facing, delay) | placeComparator(x,y,z, facing, mode) | placeButton(x,y,z, facing, face) | placeLever(x,y,z, facing, face)',
     '- parabolicLatticeTower(cx,yBot,cz, baseHalf, height, block, accentBlock, lightBlock) // Authentic Eiffel Tower curved 4-leg arches, observation decks & spire',
-    '- taperedSkyscraper(cx,yBot,cz, baseR, height, wallBlock, glassBlock, floors) // Authentic Burj Khalifa Y-wing spiraling setback tower + furnished lobby + spire',
+    '- taperedSkyscraper(cx,yBot,cz, baseR, height, wallBlock, glassBlock, floors) // Authentic Burj Khalifa Y-wing spiraling setback tower + lobby + spire',
     '- skybridgeTower(cx,yBot,cz, halfW, halfD, height, wallBlock, glassBlock) // Authentic Kingdom Centre / parabolic skybridge arch tower + reflective blue/silver facade + skybridge + lobby',
-    '- gabledHouse(x1,yBot,z1, x2,z2, wallH, wallBlock, roofBlock, trimBlock) // Complete furnished house — ONLY use when user asks for a house/cabin/cottage!',
+    '- medievalCastle(cx,yBot,cz, halfW, wallH, keepH, wallBlock, accentBlock, roofBlock) // Grand authentic stone-brick fortress with 4 corner turrets, conical roofs, gatehouse portcullis, battlement walls & keep',
+    '- gabledHouse(x1,yBot,z1, x2,z2, wallH, wallBlock, roofBlock, trimBlock) // Complete house — ONLY use when user asks for a house/cabin/cottage!',
     '- suspensionBridge(x1,yBot,z1, length, width, towerH, deckBlock, towerBlock, cableBlock) // Anchored piers, approach ramps, twin H-towers, parabolic cables & suspenders',
     '- archBridge(x1,yBot,z1, length, width, archH, deckBlock, archBlock, railBlock) // Anchored stone abutments, smooth parabolic arch, spandrels, roadway & lanterns',
     '- heartSculpture(cx,yBot,cz, scale, outerBlock, chamberBlock, vesselBlock) // High-craft 3D sculptural/anatomical heart on museum pedestal with vessels (great for anatomy/medical learning!)',
@@ -3161,8 +3338,8 @@ function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
     '8. ZERO GENERIC HOUSE FALLBACK: NEVER call `gabledHouse(...)` or build a basic wooden box/house unless the user explicitly asked for a house/cabin/cottage! Always match the exact requested subject (bridges -> `suspensionBridge`/`archBridge`, airplanes/ships/vehicles -> curved fuselage/wings/hull via `ellipsoid`/`cylinder`/`voxelSculpt`, monuments/towers -> dedicated helpers or custom geometry, sculptures/organs -> `heartSculpture`/`voxelSculpt`).',
     '9. EDUCATIONAL ANATOMY & SCIENCE MODELS WELCOME: Educational, medical, biological, and anatomy 3D Minecraft models (human heart, brain, lungs, skeleton, organs, cells, DNA for kids learning games) are 100% welcome and safe. Build them faithfully with vivid color-coded concrete/terracotta detail on a museum pedestal — NEVER refuse or substitute a house!',
     '10. STRICT PHOTO & SUBJECT FIDELITY: When the user attaches photo(s), replicate the EXACT silhouette, bridge/arch geometry, vehicles, facade materials, and colors shown in the photo(s). ZERO unrequested water, pools, rivers, or fountains unless the user explicitly asks for water!',
-    '11. ZERO UNREQUESTED CHESTS, FURNACES, WORKBENCHES OR WATER + FULL PALETTE: NEVER spawn `chest`, `trapped_chest`, `ender_chest`, `barrel`, `shulker_box`, `furnace`, `blast_furnace`, `smoker`, `crafting_table`, `water`, or `lava` unless explicitly requested by the user (NEVER put chests/furnaces/water in towers, monuments, bridges, or skylines)! Make active use of authentic architectural & Redstone blocks (`redstone_wire`, `repeater`, `comparator`, `redstone_torch`, `redstone_lamp`, `piston`, `sticky_piston`, `observer`, `hopper`, `dispenser`, `dropper`, `lever`, `stone_pressure_plate`, `target`, `daylight_detector`, `note_block`, `sculk_sensor`, `lectern`, `enchanting_table`, `bell`, `jukebox`, `lantern`, `soul_lantern`, `tinted_glass`, `quartz_pillar`, copper stages, waxed/oxidized blocks, deepslate variants) whenever they fit!',
-    '12. STRICT COMPONENT SCOPE — BUILD ONLY WHAT WAS ASKED: If the user asks for an elevator, Redstone contraption, piston door, farm, cannon, bridge, fountain, or single mechanism ONLY, build ONLY that exact standalone contraption cleanly on a neat compact base pad — NEVER wrap it inside an unrequested brick building, office block, mansion, or house!'
+    '11. ZERO UNREQUESTED CHESTS, FURNACES, WORKBENCHES OR WATER + FULL PALETTE: NEVER spawn `chest`, `trapped_chest`, `ender_chest`, `barrel`, `shulker_box`, `furnace`, `blast_furnace`, `smoker`, `crafting_table`, `water`, or `lava` unless explicitly requested by the user (NEVER put chests/furnaces/water in houses, castles, towers, monuments, bridges, or skylines unless explicitly asked!). Orient all stairs cleanly with `[facing=...]` and leave proper 3-block headroom openings (`stairs`/`spiralStairs`). If the user says "no furniture" or "do not add furniture", skip ALL furniture/carpets/bookshelves completely!',
+    '12. COMPLETE BUILDS + BAD-SPELLING TOLERANCE + STRICT SCOPE: Interpret messy spelling, typos, or fragments gracefully and build the COMPLETE full-height structure from ground (`Y=0`) to roof/spire (never stop halfway!). If the user asks for a standalone elevator, escalator, TNT launcher, or Redstone circuit ONLY, build ONLY that exact mechanism cleanly without an unrequested brick building wrapper!'
   ].join('\n');
 }
 
@@ -3459,13 +3636,15 @@ async function generateMinecraftCommands({
   const userAskedElevator = /\b(elevator|lift|bubble\s*column)\b/i.test(trimmedPrompt);
   const userAskedRail = /\b(rail|train|transit|track|metro|station|minecart|subway)\b/i.test(trimmedPrompt);
   const userAskedWater = /\b(water|pool|fountain|river|lake|ocean|canal|pond|moat|waterfall|aquarium|dam|swimming|bubble\s*column)\b/i.test(trimmedPrompt);
-  const userAskedChest = /\b(chest|storage|vault|warehouse|loot|furnace|smelter|kitchen|bedroom|house|home|cabin|mansion|cottage)\b/i.test(trimmedPrompt);
+  const userAskedChest = /\b(chest|chests|storage|vault|warehouse|loot|furnace|furnaces|smelter|barrel|barrels|crafting\s*table|workbench|blacksmith|forge)\b/i.test(trimmedPrompt);
+  const userForbadeFurniture = /\b(?:no|without|zero|skip|remove|don'?t\s+(?:add|put|include)|do\s+not\s+(?:add|put|include)|empty\s+interior)\s+(?:any\s+)?(?:interior\s+)?(?:furniture|furnishings|decor|chests?|furnaces?)\b/i.test(trimmedPrompt);
+  const allowFurniture = !userForbadeFurniture;
   const userAskedBuilding = /\b(building|tower|skyscraper|house|home|mansion|castle|hotel|apartment|mall|museum|stadium|city|palace|office|interior|facade|warehouse)\b/i.test(trimmedPrompt);
-  const isStandaloneContraption = !userAskedBuilding && /\b(elevator|lift|redstone|piston|door|farm|sorter|smelter|cannon|machine|trap|clock|bridge|fountain)\b/i.test(trimmedPrompt);
-  const scopeDirective = isStandaloneContraption
+  const isStandaloneContraption = !userAskedBuilding && /\b(elevator|escalator|lift|redstone|piston|door|farm|sorter|smelter|cannon|launcher|tnt|machine|trap|clock|bridge|fountain)\b/i.test(trimmedPrompt);
+  const scopeDirective = (isStandaloneContraption
     ? '\nSTRICT COMPONENT SCOPE: User asked for ONLY this standalone mechanism/contraption. Build ONLY the exact requested mechanism neatly on a compact base pad — DO NOT wrap it inside an unrequested brick building, walls, or house!'
-    : '';
-  const bpOpts = { allowElevator: userAskedElevator, allowRail: userAskedRail, allowWater: userAskedWater, allowChest: userAskedChest };
+    : '') + (userForbadeFurniture ? '\nNO FURNITURE: User explicitly said DO NOT add any furniture — omit all interiors/furniture/carpets/bookshelves/chests!' : '');
+  const bpOpts = { allowElevator: userAskedElevator, allowRail: userAskedRail, allowWater: userAskedWater, allowChest: userAskedChest, allowFurniture };
   const parsedAtt = normalizeUserAttachments(userAttachments);
   const combinedImages = [...parsedAtt.images, ...((research && Array.isArray(research.images)) ? research.images : [])].slice(0, 4);
 
@@ -3532,17 +3711,29 @@ async function generateMinecraftCommands({
     let rawText = await invokeModel(sysPrompt, singleText, combinedImages, 0.24, maxOut, tCfg);
     let compiled = compileBlueprintOrCommands(rawText, edition, mcVersion, bpOpts);
 
-    if (!compiled.valid.length) {
-      const errReason = (compiled.rejected && compiled.rejected[0] && compiled.rejected[0].reason) || 'No valid helper calls emitted';
+    const hasPartialErr = (compiled.rejected || []).some((r) => r && r.command === 'briefmc_partial');
+    const expectsTall = /\b(tower|skyscraper|burj|khalifa|kingdom|eiffel|castle|cathedral|building|mansion)\b/i.test(trimmedPrompt);
+    const maxYSeen = (() => {
+      let my = 0;
+      for (const c of compiled.valid) {
+        const mF = String(c).match(/~(-?\d+)/g);
+        if (mF && mF[1]) my = Math.max(my, parseInt(mF[1].slice(1), 10) || 0);
+        if (mF && mF[4]) my = Math.max(my, parseInt(mF[4].slice(1), 10) || 0);
+      }
+      return my;
+    })();
+    if (!compiled.valid.length || hasPartialErr || (expectsTall && maxYSeen < 8)) {
+      const errReason = (compiled.rejected && compiled.rejected[0] && compiled.rejected[0].reason) || (expectsTall && maxYSeen < 8 ? 'Structure height was truncated/incomplete' : 'No valid helper calls emitted');
       rawText = await invokeModel(
         sysPrompt,
-        `Previous output produced zero valid commands (${errReason}). Output ONLY ONE valid \`\`\`briefmc JavaScript block (no explanation) for: ${trimmedPrompt}${scopeDirective}`,
+        `Previous output was incomplete (${errReason}). Output ONE COMPLETE, UNTRUNCATED \`\`\`briefmc JavaScript block building the entire structure cleanly from Y=0 all the way to the top roof/spire for: ${trimmedPrompt}${scopeDirective}`,
         [],
         0.2,
         maxOut,
         null
       );
-      compiled = compileBlueprintOrCommands(rawText, edition, mcVersion, bpOpts);
+      const retryCompiled = compileBlueprintOrCommands(rawText, edition, mcVersion, bpOpts);
+      if (retryCompiled.valid.length > compiled.valid.length) compiled = retryCompiled;
     }
     if (!compiled.valid.length) {
       rawText = await invokeModel(
@@ -3614,16 +3805,29 @@ async function generateMinecraftCommands({
   const shellText = `${trimmedPrompt}${scopeDirective}${tutorialStudy ? '\n\nTUTORIAL STUDY:\n' + tutorialStudy : ''}\n\nMASTER ENGINEERING SCHEMATIC:\n${archPlan}\n\nOutput ONE complete, high-craft \`\`\`briefmc blueprint grounded at Y=0 implementing every detail faithfully. Every block ID must be real Minecraft syntax (never invent fake IDs like iron_fence — use iron_bars).${isStandaloneContraption ? ' Build ONLY the standalone mechanism — ZERO surrounding brick/wooden building!' : ''}`;
   let shellRaw = await invokeModel(sysPrompt, shellText, combinedImages, 0.22, maxOut, tCfg);
   let shellCompiled = compileBlueprintOrCommands(shellRaw, edition, mcVersion, bpOpts);
-  if (!shellCompiled.valid.length) {
+  const multiPartialErr = (shellCompiled.rejected || []).some((r) => r && r.command === 'briefmc_partial');
+  const multiExpectsTall = /\b(tower|skyscraper|burj|khalifa|kingdom|eiffel|castle|cathedral|building|mansion)\b/i.test(trimmedPrompt);
+  const multiMaxY = (() => {
+    let my = 0;
+    for (const c of shellCompiled.valid) {
+      const mF = String(c).match(/~(-?\d+)/g);
+      if (mF && mF[1]) my = Math.max(my, parseInt(mF[1].slice(1), 10) || 0);
+      if (mF && mF[4]) my = Math.max(my, parseInt(mF[4].slice(1), 10) || 0);
+    }
+    return my;
+  })();
+  if (!shellCompiled.valid.length || multiPartialErr || (multiExpectsTall && multiMaxY < 8)) {
+    const why = !shellCompiled.valid.length ? 'had zero valid commands' : 'was incomplete or truncated';
     shellRaw = await invokeModel(
       sysPrompt,
-      `Previous output had zero valid commands. Output ONE valid \`\`\`briefmc block building: ${trimmedPrompt}${scopeDirective}`,
+      `Previous output ${why}. Output ONE COMPLETE, UNTRUNCATED \`\`\`briefmc blueprint building the entire structure from Y=0 all the way to the top roof/spire: ${trimmedPrompt}${scopeDirective}`,
       [],
       0.2,
       maxOut,
       null
     );
-    shellCompiled = compileBlueprintOrCommands(shellRaw, edition, mcVersion, bpOpts);
+    const retryMulti = compileBlueprintOrCommands(shellRaw, edition, mcVersion, bpOpts);
+    if (retryMulti.valid.length > shellCompiled.valid.length) shellCompiled = retryMulti;
   }
   allCommands.push(...shellCompiled.valid);
   allRejected.push(...shellCompiled.rejected);
@@ -3690,8 +3894,8 @@ async function generateMinecraftCommands({
     });
   };
   let shellBounds = getCommandBounds(allCommands);
-  const isProtectedStructure = /\b(?:parabolicLatticeTower|parabolic_lattice_tower|skybridgeTower|skybridge_tower|taperedSkyscraper|tapered_skyscraper|suspensionBridge|suspension_bridge|archBridge|arch_bridge|heartSculpture|heart_sculpture|voxelSculpt|voxel_sculpt|sculpt)\s*\(/.test(shellRaw)
-    || /\b(eiff[el]+|effil[el]*|kingdom|khalifa|kalifa|faisalia|tower|bridge|airplane|plane|ship|car|heart|organ|anatomy|brain|lung|skeleton|statue|monument|pyramid|dragon|robot)\b/i.test(trimmedPrompt)
+  const isProtectedStructure = /\b(?:parabolicLatticeTower|parabolic_lattice_tower|skybridgeTower|skybridge_tower|taperedSkyscraper|tapered_skyscraper|medievalCastle|medieval_castle|castle|suspensionBridge|suspension_bridge|archBridge|arch_bridge|heartSculpture|heart_sculpture|voxelSculpt|voxel_sculpt|sculpt)\s*\(/.test(shellRaw)
+    || /\b(eiff[el]+|effil[el]*|kingdom|khalifa|kalifa|faisalia|castle|castel|tower|bridge|airplane|plane|ship|car|heart|organ|anatomy|brain|lung|skeleton|statue|monument|pyramid|dragon|robot)\b/i.test(trimmedPrompt)
     || allCommands.length >= 140;
 
   if (totalPasses >= 4 && !(signal && signal.aborted)) {

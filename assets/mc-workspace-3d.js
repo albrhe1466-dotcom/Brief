@@ -114,9 +114,9 @@
     if (b === 'redstone_wire') return { all: 'redstone_wire', alpha: 0.95 };
     if (b.includes('repeater')) return { all: 'repeater', alpha: 1 };
     if (b.includes('comparator')) return { all: 'comparator', alpha: 1 };
-    if (b.includes('sticky_piston')) return { all: 'sticky_piston', alpha: 1 };
-    if (b.includes('piston')) return { all: 'piston', alpha: 1 };
-    if (b.includes('observer')) return { all: 'observer', alpha: 1 };
+    if (b.includes('sticky_piston')) return { top: 'sticky_piston', side: 'piston', bottom: 'cobblestone', alpha: 1 };
+    if (b.includes('piston')) return { top: 'oak_planks', side: 'piston', bottom: 'cobblestone', alpha: 1 };
+    if (b.includes('observer')) return { top: 'stone', side: 'observer', bottom: 'stone', alpha: 1 };
     if (b.includes('hopper')) return { all: 'hopper', alpha: 1 };
     if (b.includes('dispenser')) return { all: 'dispenser', alpha: 1 };
     if (b.includes('dropper')) return { all: 'dropper', alpha: 1 };
@@ -235,7 +235,7 @@
     if (b.includes('honeycomb')) return { all: 'honeycomb_block', alpha: 1 };
     if (b.includes('honey_block')) return { all: 'honey_block', alpha: 0.88 };
     if (b.includes('slime')) return { all: 'slime_block', alpha: 0.85 };
-    if (b === 'tnt') return { all: 'tnt', alpha: 1 };
+    if (b === 'tnt') return { top: 'red_concrete', side: 'tnt', bottom: 'red_concrete', alpha: 1 };
     if (b.includes('sponge')) return { all: 'sponge', alpha: 1 };
     if (b.includes('bone_block')) return { all: 'bone_block', alpha: 1 };
     if (b.includes('ice') && b.includes('packed')) return { all: 'packed_ice', alpha: 1 };
@@ -247,8 +247,8 @@
     if (b.includes('sandstone')) return { all: b.includes('red_') ? 'red_sandstone' : 'sandstone', alpha: 1 };
     if (b === 'sand') return { all: 'sand', alpha: 1 };
     if (b.includes('brick')) return { all: b.includes('stone_brick') ? 'stone_bricks' : (b.includes('deepslate') ? 'deepslate_bricks' : 'bricks'), alpha: 1 };
-    if (b.includes('spruce') && (b.includes('log') || b.includes('wood'))) return { all: 'spruce_log', alpha: 1 };
-    if (b.includes('log') || b.includes('wood') || b.includes('stem') || b.includes('hyphae')) return { all: 'oak_log', alpha: 1 };
+    if (b.includes('spruce') && (b.includes('log') || b.includes('wood'))) return { top: 'spruce_planks', side: 'spruce_log', bottom: 'spruce_planks', alpha: 1 };
+    if (b.includes('log') || b.includes('wood') || b.includes('stem') || b.includes('hyphae')) return { top: 'oak_planks', side: 'oak_log', bottom: 'oak_planks', alpha: 1 };
     if (b.includes('spruce')) return { all: 'spruce_planks', alpha: 1 };
     if (b.includes('birch')) return { all: 'birch_planks', alpha: 1 };
     if (b.includes('dark_oak')) return { all: 'dark_oak_planks', alpha: 1 };
@@ -485,7 +485,20 @@
     const grid = new Map();
     const maxRawGrid = 400000;
     const parseCoord = (tok) => Math.round(Number(String(tok || '0').trim().replace(/^~/, '')) || 0);
-    const cleanBlock = (raw) => String(raw || 'stone').trim().replace(/^minecraft:/i, '').replace(/\[[^\]]*\]/g, '').replace(/\{[^}]*\}/g, '').split(/\s+/)[0].toLowerCase() || 'stone';
+    const cleanBlock = (raw) => {
+      const s = String(raw || 'stone').trim().replace(/^minecraft:/i, '').replace(/\{[^}]*\}/g, '');
+      const base = s.replace(/\[[^\]]*\]/g, '').split(/\s+/)[0].toLowerCase() || 'stone';
+      if (base.endsWith('_stairs') || base.endsWith('_slab')) {
+        const fM = s.match(/facing=([a-z]+)/i);
+        const wM = s.match(/"weirdo_direction"\s*=\s*(\d+)/i);
+        const tM = s.match(/half=(top|bottom)|type=(top|bottom|double)/i);
+        const wMap = ['east', 'west', 'south', 'north'];
+        const facing = fM ? fM[1].toLowerCase() : (wM ? (wMap[parseInt(wM[1], 10)] || 'north') : 'north');
+        const half = tM ? (tM[1] || tM[2] || 'bottom').toLowerCase() : 'bottom';
+        return `${base}[facing=${facing},half=${half}]`;
+      }
+      return base;
+    };
     const isAir = (b) => b === 'air' || b === 'cave_air' || b === 'void_air';
     const isTransparent = (b) => /(?:glass|water|ice|leaves|slime|honey|bars|fence|slab|stairs|rail|torch|lantern|button|lever|repeater|comparator|redstone_wire|carpet|sign|banner|sapling|flower|grass|fern|vine|cobweb|scaffolding|grate|chain|end_rod|bell|beacon|candle|door|trapdoor|plate)/.test(b);
     for (const rawLine of list) {
@@ -615,6 +628,38 @@
     }
   }
 
+  function resolveNonCubeBoxes(nm) {
+    const base = nm.replace(/\[.*$/, '');
+    if (base.endsWith('_stairs')) {
+      const fM = nm.match(/facing=([a-z]+)/);
+      const hM = nm.match(/half=([a-z]+)/);
+      const f = fM ? fM[1] : 'north';
+      const topHalf = hM && hM[1] === 'top';
+      const lo = topHalf ? [0, 0.5, 0, 1, 1, 1] : [0, 0, 0, 1, 0.5, 1];
+      let hi;
+      if (f === 'east') hi = topHalf ? [0.5, 0, 0, 1, 0.5, 1] : [0.5, 0.5, 0, 1, 1, 1];
+      else if (f === 'west') hi = topHalf ? [0, 0, 0, 0.5, 0.5, 1] : [0, 0.5, 0, 0.5, 1, 1];
+      else if (f === 'south') hi = topHalf ? [0, 0, 0.5, 1, 0.5, 1] : [0, 0.5, 0.5, 1, 1, 1];
+      else hi = topHalf ? [0, 0, 0, 1, 0.5, 0.5] : [0, 0.5, 0, 1, 1, 0.5];
+      return [lo, hi];
+    }
+    if (base.endsWith('_slab') && !nm.includes('type=double')) {
+      return nm.includes('type=top') || nm.includes('half=top')
+        ? [[0, 0.5, 0, 1, 1, 1]]
+        : [[0, 0, 0, 1, 0.5, 1]];
+    }
+    if (/(?:_fence$|_wall$|iron_bars|glass_pane|chain|lightning_rod|end_rod)/.test(base)) {
+      return [[0.34, 0, 0.34, 0.66, 1, 0.66]];
+    }
+    if (/(?:redstone_wire|carpet|pressure_plate|rail|repeater|comparator)/.test(base)) {
+      return [[0, 0, 0, 1, 0.14, 1]];
+    }
+    if (/(?:^torch$|^wall_torch$|redstone_torch|lantern|soul_lantern|_button$|^lever$)/.test(base)) {
+      return [[0.30, 0, 0.30, 0.70, 0.68, 0.70]];
+    }
+    return null;
+  }
+
   function buildFaceCulledBuffers(gl, voxelPayload, revealedCount, yShift) {
     const opaquePos = [], opaqueUv = [], opaqueLocUv = [], opaqueNorm = [], opaqueCol = [], opaqueMat = [];
     const transPos = [], transUv = [], transLocUv = [], transNorm = [], transCol = [], transMat = [];
@@ -624,21 +669,43 @@
     const dyShift = Number(yShift) || 0;
     const palette = voxelPayload.palette || [];
     const limit = Math.min(voxelPayload.data.length, revealedCount);
+    // Numeric hash key (no per-voxel GC string keys!) + fast typed-array occupancy mask for AO/culling
+    const keyOf = (x, y, z) => (x + 4096) * 68719476736 + (y + 2048) * 16777216 + (z + 4096);
     const map = new Map();
+    const minX = Math.floor(voxelPayload.minX || 0) - 1;
+    const minY = Math.max(0, Math.floor((voxelPayload.minY || 0) + dyShift)) - 1;
+    const minZ = Math.floor(voxelPayload.minZ || 0) - 1;
+    const maxX = Math.ceil(voxelPayload.maxX || 0) + 1;
+    const maxY = Math.ceil((voxelPayload.maxY || 0) + dyShift) + 1;
+    const maxZ = Math.ceil(voxelPayload.maxZ || 0) + 1;
+    const sx = Math.max(1, maxX - minX + 1), sy = Math.max(1, maxY - minY + 1), sz = Math.max(1, maxZ - minZ + 1);
+    const useDense = (sx * sy * sz) <= 16000000;
+    const solidGrid = useDense ? new Uint8Array(sx * sy * sz) : null;
+
     for (let i = 0; i < limit; i++) {
       const [x, rawY, z, pIdx] = voxelPayload.data[i];
       const y = rawY + dyShift;
       if (y < 0) continue;
       const nm = String(palette[pIdx] || 'stone').toLowerCase();
       const st = resolveBlockStyle(nm);
+      const subBoxes = resolveNonCubeBoxes(nm);
+      const isOpaqueFull = st.alpha >= 0.99 && !subBoxes;
       const isEmissive = /(?:sea_lantern|lantern|glowstone|redstone_lamp|torch|end_rod|shroomlight|jack_o_lantern|beacon|froglight|magma)/.test(nm);
       const isGloss = !isEmissive && /(?:glass|quartz|polished_|concrete|iron_block|gold_block|diamond|emerald|copper|terracotta|glazed|water|ice|prismarine|amethyst|slime|honey|iron_bars)/.test(nm);
-      map.set(`${x},${y},${z}`, { x, y, z, st, mat: isEmissive ? 2.0 : (isGloss ? 1.0 : 0.0) });
+      map.set(keyOf(x, y, z), { x, y, z, st, subBoxes, isOpaqueFull, mat: isEmissive ? 2.0 : (isGloss ? 1.0 : 0.0) });
+      if (solidGrid && isOpaqueFull && x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ) {
+        solidGrid[(x - minX) + sx * ((z - minZ) + sz * (y - minY))] = 1;
+      }
     }
 
+    const getOccEntry = (bx, by, bz) => map.get(keyOf(bx, by, bz));
     const isSolidForAo = (bx, by, bz) => {
-      const e = map.get(`${bx},${by},${bz}`);
-      return !!(e && e.st.alpha >= 0.99);
+      if (solidGrid) {
+        if (bx < minX || bx > maxX || by < minY || by > maxY || bz < minZ || bz > maxZ) return false;
+        return solidGrid[(bx - minX) + sx * ((bz - minZ) + sz * (by - minY))] === 1;
+      }
+      const e = getOccEntry(bx, by, bz);
+      return !!(e && e.isOpaqueFull);
     };
     const computeVertexAo = (vx, vy, vz, ax, ay, az, bx, by, bz) => {
       const s1 = isSolidForAo(vx + ax, vy + ay, vz + az);
@@ -672,6 +739,25 @@
       arrLU.push(...luvs);
     };
 
+    const pushSubBox = (x, y, z, b0, st, mat, isTrans) => {
+      const [x0, y0, z0, x1, y1, z1] = [x + b0[0], y + b0[1], z + b0[2], x + b0[3], y + b0[4], z + b0[5]];
+      const alpha = isTrans ? st.alpha : 1.0;
+      const boxFaces = [
+        { dir: [0, 1, 0], slot: 'top', v: [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]] },
+        { dir: [0, -1, 0], slot: 'bottom', v: [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]] },
+        { dir: [0, 0, 1], slot: 'side', v: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]] },
+        { dir: [0, 0, -1], slot: 'side', v: [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]] },
+        { dir: [1, 0, 0], slot: 'side', v: [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]] },
+        { dir: [-1, 0, 0], slot: 'side', v: [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]] }
+      ];
+      for (const bf of boxFaces) {
+        const tile = st.all || st[bf.slot] || 'stone';
+        const [v0, v1, v2, v3] = bf.v;
+        if (isTrans) pushFace(transPos, transUv, transLocUv, transNorm, transCol, transMat, v0, v1, v2, v3, 0.94, 0.94, 0.94, 0.94, bf.dir, tile, alpha, mat);
+        else pushFace(opaquePos, opaqueUv, opaqueLocUv, opaqueNorm, opaqueCol, opaqueMat, v0, v1, v2, v3, 0.94, 0.94, 0.94, 0.94, bf.dir, tile, 1.0, mat);
+      }
+    };
+
     const faces = [
       { dir: [0, 1, 0], slot: 'top', verts: (x, y, z) => [[x, y + 1, z + 1], [x + 1, y + 1, z + 1], [x + 1, y + 1, z], [x, y + 1, z]], tangs: [[-1, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, -1], [-1, 0, 0, 0, 0, -1]] },
       { dir: [0, -1, 0], slot: 'bottom', verts: (x, y, z) => [[x, y, z], [x + 1, y, z], [x + 1, y, z + 1], [x, y, z + 1]], tangs: [[-1, 0, 0, 0, 0, -1], [1, 0, 0, 0, 0, -1], [1, 0, 0, 0, 0, 1], [-1, 0, 0, 0, 0, 1]] },
@@ -682,13 +768,17 @@
     ];
 
     for (const entry of map.values()) {
-      const { x, y, z, st, mat } = entry;
+      const { x, y, z, st, subBoxes, mat } = entry;
       const isTrans = st.alpha < 0.99;
+      if (subBoxes) {
+        for (const sb of subBoxes) pushSubBox(x, y, z, sb, st, mat, isTrans);
+        continue;
+      }
       for (const f of faces) {
         const nx = x + f.dir[0], ny = y + f.dir[1], nz = z + f.dir[2];
-        const nb = map.get(`${nx},${ny},${nz}`);
-        if (nb && nb.st.alpha >= 0.99) continue;
-        if (isTrans && nb && nb.st.alpha < 0.99) continue;
+        if (isSolidForAo(nx, ny, nz)) continue;
+        const nb = isTrans ? getOccEntry(nx, ny, nz) : null;
+        if (isTrans && nb && nb.st.alpha < 0.99 && !nb.subBoxes) continue;
         const tile = st.all || st[f.slot] || 'stone';
         const [v0, v1, v2, v3] = f.verts(x, y, z);
         let ao0 = 1.0, ao1 = 1.0, ao2 = 1.0, ao3 = 1.0;
@@ -732,10 +822,6 @@
         <canvas class="mcws-canvas" id="mcws-gl-canvas"></canvas>
         <div class="mcws-hint-pill">Left-Drag Orbit · Scroll Forward Closer / Backward Farther · Right-Drag Pan</div>
         <div class="mcws-topbar">
-          <button class="mcws-usage-pill" id="mcws-usage-btn" type="button" title="Usage limit">
-            <svg viewBox="0 0 36 36" width="28" height="28"><circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3"></circle><circle id="mcws-usage-fill" cx="18" cy="18" r="14" fill="none" stroke="#22c55e" stroke-width="3" stroke-dasharray="87.96" stroke-dashoffset="87.96" transform="rotate(-90 18 18)"></circle></svg>
-            <span class="mcws-usage-text" id="mcws-usage-text">0%</span>
-          </button>
           <button class="mcws-top-btn" id="mcws-feedback-open-btn" type="button" title="Ask Robot or Give Live Feedback">Feedback</button>
           <button class="mcws-top-btn is-export" id="mcws-export-btn" type="button" title="Export exact 3D Studio blocks into Minecraft">${mcGrassSvg(15)}<span>Export</span></button>
           <button class="mcws-top-btn" id="mcws-chat-mode-btn" type="button" title="Switch to Regular Builder Chat">Chat</button>
@@ -851,6 +937,10 @@
       voxels: null,
       yShift: 0,
       revealed: 0,
+      revealY: 1e6,
+      revealMinY: 0,
+      revealMaxY: 1,
+      revealStartTs: 0,
       history: [],
       steps: [],
       summary: '',
@@ -873,8 +963,8 @@
       qs('mcws-loader-logo').src = info.img;
       qs('mcws-model-label').textContent = (getModelLabel ? getModelLabel() : getModel() || 'Gemini 3.5 Flash-Lite') + ' · ' + (getEffort() || 'Light');
       const pct = Math.max(0, Math.min(100, Number(getUsagePct ? getUsagePct() : 0) || 0));
-      qs('mcws-usage-text').textContent = pct + '%';
-      qs('mcws-usage-fill').setAttribute('stroke-dashoffset', String(87.96 * (1 - pct / 100)));
+      if (qs('mcws-usage-text')) qs('mcws-usage-text').textContent = pct + '%';
+      if (qs('mcws-usage-fill')) qs('mcws-usage-fill').setAttribute('stroke-dashoffset', String(87.96 * (1 - pct / 100)));
       qs('mcws-feedback-toggle-btn').textContent = (state.building || state.generating) ? 'Give feedback as you wait ›' : 'Request tweaks ›';
     }
     refreshBrand();
@@ -1287,9 +1377,10 @@
           vUv = aUv; vLocUv = aLocalUv; vNorm = aNormal; vWorld = aPos; vCol = aCol; vMat = aMat;
         }`;
       const fsTex = `precision mediump float;
-        uniform sampler2D uTex; uniform vec3 uCamPos;
+        uniform sampler2D uTex; uniform vec3 uCamPos; uniform float uRevealY; uniform float uBuildDone;
         varying vec2 vUv; varying vec2 vLocUv; varying vec3 vNorm; varying vec3 vWorld; varying vec4 vCol; varying float vMat;
         void main(){
+          if (vWorld.y > uRevealY) discard;
           vec4 t = texture2D(uTex, vUv);
           float alphaOut = t.a * vCol.a;
           if (alphaOut < 0.08) discard;
@@ -1311,6 +1402,10 @@
             baseLit += vec3(0.95, 0.98, 1.0) * spec * 0.32 * ao;
           } else if (vMat >= 1.5) {
             baseLit = max(baseLit, t.rgb * 1.18 + vec3(0.10, 0.08, 0.04));
+          }
+          if (uBuildDone < 0.5) {
+            float scanGlow = smoothstep(0.95, 0.0, uRevealY - vWorld.y);
+            baseLit += vec3(0.42, 0.92, 0.45) * scanGlow * 0.35;
           }
           float edgeDist = min(min(vLocUv.x, 1.0 - vLocUv.x), min(vLocUv.y, 1.0 - vLocUv.y));
           float bevel = smoothstep(0.0, 0.085, edgeDist);
@@ -1422,19 +1517,20 @@
       c.cy += (c.targetCy - c.cy) * 0.2;
       c.cz += (c.targetCz - c.cz) * 0.2;
 
-      // Animate voxel placement bottom-up inside studio when a new build arrives
-      if (state.voxels && state.revealed < state.voxels.data.length) {
-        state.building = true;
-        const batch = Math.max(48, Math.ceil(state.voxels.data.length / 45));
-        state.revealed = Math.min(state.voxels.data.length, state.revealed + batch);
-        const oldBufs = state.voxelBuffers;
-        state.voxelBuffers = buildFaceCulledBuffers(gl, state.voxels, state.revealed, state.yShift);
-        disposeVoxelBuffers(gl, oldBufs);
-        const buildPct = Math.min(99, 65 + Math.round((state.revealed / Math.max(1, state.voxels.data.length)) * 34));
+      // Single-upload GPU scanline reveal (zero per-frame geometry rebuilds -> 60fps smooth with zero lag!)
+      if (state.voxels && state.building) {
+        const elapsed = Math.max(0.016, (performance.now() - (state.revealStartTs || performance.now())) / 1000);
+        const tNorm = Math.min(1, elapsed / 1.35);
+        const eased = 1 - Math.pow(1 - tNorm, 2.2);
+        state.revealY = state.revealMinY + eased * Math.max(1, (state.revealMaxY - state.revealMinY + 2));
+        const shownCount = Math.min(state.voxels.data.length, Math.max(1, Math.round(eased * state.voxels.data.length)));
+        const buildPct = Math.min(99, 65 + Math.round(eased * 34));
         qs('mcws-gen-fill').style.width = buildPct + '%';
-        qs('mcws-gen-label').textContent = `Placing ${state.revealed.toLocaleString()} / ${state.voxels.data.length.toLocaleString()} visible blocks… ${buildPct}%`;
-        if (state.revealed >= state.voxels.data.length) {
+        qs('mcws-gen-label').textContent = `Placing ${shownCount.toLocaleString()} / ${state.voxels.data.length.toLocaleString()} visible blocks… ${buildPct}%`;
+        if (tNorm >= 1) {
           state.building = false;
+          state.revealY = 1e6;
+          state.revealed = state.voxels.data.length;
           state.steps.forEach((s) => { s.status = 'done'; });
           setPanelDotPhase('done');
           renderStepsPanel();
@@ -1479,6 +1575,8 @@
           gl.uniform1i(gl.getUniformLocation(progTex, 'uTex'), 0);
           gl.uniformMatrix4fv(gl.getUniformLocation(progTex, 'uMvp'), false, vp);
           gl.uniform3fv(gl.getUniformLocation(progTex, 'uCamPos'), eye);
+          gl.uniform1f(gl.getUniformLocation(progTex, 'uRevealY'), state.building ? state.revealY : 1e6);
+          gl.uniform1f(gl.getUniformLocation(progTex, 'uBuildDone'), state.building ? 0.0 : 1.0);
           const bindAttr = (name, b, size) => {
             const loc = gl.getAttribLocation(progTex, name);
             if (loc < 0 || !b) return;
@@ -1554,15 +1652,28 @@
       state.summary = '';
       state.research = null;
       state.steps = [
-        { phase: 'researching', title: linksInPrompt.length ? `Open & focus on ${linksInPrompt.length} shared link(s)` : (hasImgs ? `Render & analyze photo for "${topicLbl}"` : `Search guides & photos for "${topicLbl}"`), status: 'running' },
-        { phase: 'generating', title: `Design 3D blueprint & palette for "${topicLbl}"`, status: 'pending' },
-        { phase: 'building', title: `Build "${topicLbl}" on 3D Studio grid`, status: 'pending' },
-        { phase: 'done', title: `Summarize "${topicLbl}" & ready to Export`, status: 'pending' }
+        { phase: 'researching', title: linksInPrompt.length ? `Studying shared link(s) for ${topicLbl}` : (hasImgs ? `Analyzing photo for ${topicLbl}` : `Searching for ${topicLbl}`), status: 'running' },
+        { phase: 'generating', title: `Creating ${topicLbl}`, status: 'pending' },
+        { phase: 'building', title: `Rendering ${topicLbl} into 3D`, status: 'pending' },
+        { phase: 'done', title: `Finishing final touches`, status: 'pending' }
       ];
       setPanelDotPhase(hasImgs ? 'rendering' : 'searching');
       renderStepsPanel();
       triggerPanelTraceOpen(true);
       startGenTimer();
+
+      if (api && api.planSteps) {
+        api.planSteps({ prompt, mode: 'minecraft', hasImages: hasImgs, hasLinks: linksInPrompt.length > 0 }).then((plan) => {
+          if (!state.generating || !plan || !Array.isArray(plan.steps) || !plan.steps.length) return;
+          const prevStatus = state.steps.map((s) => s.status);
+          state.steps = plan.steps.slice(0, 6).map((t, i) => ({
+            phase: i === 0 ? 'researching' : (i === 1 ? 'generating' : (i === 2 ? 'building' : 'done')),
+            title: String(t),
+            status: prevStatus[i] || (i === 0 ? 'running' : 'pending')
+          }));
+          renderStepsPanel();
+        }).catch(() => {});
+      }
 
       qs('mcws-send-btn').disabled = true;
       qs('mcws-robot-card-desc').textContent = linksInPrompt.length
@@ -1588,11 +1699,14 @@
         state.voxels = res.voxels || commandsToVoxelsLocal(state.commands, 140000);
         state.yShift = (state.voxels && typeof state.voxels.minY === 'number' && state.voxels.minY < 0) ? -state.voxels.minY : 0;
         if (res.research) state.research = res.research;
-        const resolvedTopic = (res.identifiedSubject && String(res.identifiedSubject).trim()) || topicLbl;
-        state.steps[1].title = `Design 3D blueprint & palette for "${resolvedTopic}"`;
-        state.steps[2].title = `Build "${resolvedTopic}" on 3D Studio grid`;
-        state.steps[3].title = `Summarize "${resolvedTopic}" & ready to Export`;
         state.summary = res.summary || `Built ${state.voxels.data.length.toLocaleString()} blocks (${state.commands.length} commands) in 3D Studio.`;
+        disposeVoxelBuffers(gl, state.voxelBuffers);
+        state.voxelBuffers = gl ? buildFaceCulledBuffers(gl, state.voxels, state.voxels.data.length, state.yShift) : null;
+        state.revealMinY = Math.max(0, (state.voxels.minY || 0) + state.yShift);
+        state.revealMaxY = Math.max(state.revealMinY + 2, (state.voxels.maxY || 8) + state.yShift);
+        state.revealY = state.revealMinY;
+        state.revealStartTs = performance.now();
+        state.building = true;
         state.revealed = 0;
         frameBuildBounds(state.voxels, state.yShift);
         state.history.push({ prompt, model: res.model || getModel(), count: state.commands.length });
@@ -1832,6 +1946,16 @@
           }
           return;
         }
+        if (p.phase === 'plan' && p.plan && Array.isArray(p.plan.steps) && p.plan.steps.length) {
+          const prevSt = state.steps.map((s) => s.status);
+          state.steps = p.plan.steps.slice(0, 6).map((t, i) => ({
+            phase: i === 0 ? 'researching' : (i === 1 ? 'generating' : (i === 2 ? 'building' : 'done')),
+            title: String(t),
+            status: prevSt[i] || (i === 0 ? 'running' : 'pending')
+          }));
+          renderStepsPanel();
+          return;
+        }
         if (p.phase === 'rendering') {
           setPanelDotPhase('rendering');
           const pct = Math.max(14, Math.min(96, Number(p.sent) || 22));
@@ -1953,9 +2077,95 @@
     });
   }
 
+  function getModelRankStats(m) {
+    const id = String((m && m.id) || '').toLowerCase();
+    const spd = String((m && m.speed) || '').toLowerCase();
+    const isStrong = spd === 'strong' || /neon|opus|sol|astra|carbon/.test(id);
+    const isFast = spd === 'fast' || /flash-?lite|haiku|luna/.test(id);
+    if (isStrong) return { tierLabel: 'Flagship', building: 5, speed: 3, models3d: 5, mapBuilding: 5, quota: 5 };
+    if (isFast) return { tierLabel: 'Fast', building: 3, speed: 5, models3d: 3, mapBuilding: 3, quota: 1 };
+    return { tierLabel: 'Balanced', building: 4, speed: 4, models3d: 4, mapBuilding: 4, quota: 3 };
+  }
+
+  function renderModelRankPicker(containerEl, { models, activeModel, provider, onSelectModel }) {
+    if (!containerEl) return;
+    const list = Array.isArray(models) && models.length ? models : [];
+    const wordMap = ['', 'Bad', 'Low', 'Good', 'Great', 'Excellent'];
+    const provInfo = providerBadgeInfo(provider);
+    let previewId = (list.find((m) => m.id === activeModel) || list[0] || {}).id || '';
+
+    const draw = () => {
+      const selModel = list.find((m) => m.id === previewId) || list[0] || { id: '', label: 'Select model' };
+      const st = getModelRankStats(selModel);
+      const modelProv = /claude/i.test(selModel.id) ? 'anthropic' : (/gpt|luna|terra|sol/i.test(selModel.id) ? 'openai' : (/gemini|hydrogen|neon/.test(selModel.id) ? 'gemini' : provider));
+      const badge = providerBadgeInfo(modelProv);
+
+      const renderRow = (label, val, isQuota) => {
+        const score = Math.max(1, Math.min(5, Number(val) || 1));
+        const word = isQuota ? (score <= 1 ? 'Very Low' : (score <= 2 ? 'Low' : (score === 3 ? 'Medium' : (score === 4 ? 'High' : 'Very High')))) : (wordMap[score] || 'Good');
+        const cls = isQuota ? (score <= 2 ? 'is-good' : (score === 3 ? 'is-mid' : 'is-high-cost')) : (score >= 4 ? 'is-good' : '');
+        const dashes = [1, 2, 3, 4, 5].map((i) => `<span class="mc-rank-dash${i <= score ? ' filled ' + cls : ''}"></span>`).join('');
+        return `<div class="mc-rank-row"><span class="mc-rank-row-label">${label}</span><div class="mc-rank-dashes">${dashes}</div><span class="mc-rank-word">${word}</span></div>`;
+      };
+
+      const leftHtml = list.map((m) => {
+        const mst = getModelRankStats(m);
+        const mp = /claude/i.test(m.id) ? 'anthropic' : (/gpt|luna|terra|sol/i.test(m.id) ? 'openai' : (/gemini|hydrogen|neon/.test(m.id) ? 'gemini' : provider));
+        const bi = providerBadgeInfo(mp);
+        return `<button type="button" class="mc-rank-item${m.id === previewId ? ' previewing' : ''}" data-rank-id="${escHtml(m.id)}">
+          <span class="mc-rank-item-left"><img src="${bi.img}" alt=""/><span style="min-width:0;"><div class="mc-rank-item-name">${escHtml(m.label || m.id)}</div><div class="mc-rank-item-sub">${mst.tierLabel}</div></span></span>
+          ${m.id === activeModel ? '<span style="color:#84cc16;font-weight:800;font-size:12px;">✓</span>' : ''}
+        </button>`;
+      }).join('');
+
+      containerEl.innerHTML = `
+        <div class="mc-rank-grid">
+          <div class="mc-rank-list">${leftHtml}</div>
+          <div class="mc-rank-detail">
+            <div>
+              <div class="mc-rank-detail-head">
+                <div style="display:flex;align-items:center;gap:7px;"><img src="${badge.img}" alt="" style="width:17px;height:17px;object-fit:contain;"/><span class="mc-rank-detail-title">${escHtml(selModel.label || selModel.id)}</span></div>
+                <span class="mc-rank-detail-badge">${st.tierLabel}</span>
+              </div>
+              <div style="font-size:11px;color:#94a3b8;margin:4px 0 10px;">1=Bad · 2=Low · 3=Good · 4=Great · 5=Excellent</div>
+              <div class="mc-rank-rows">
+                ${renderRow('Building', st.building, false)}
+                ${renderRow('Speed', st.speed, false)}
+                ${renderRow('3D Models', st.models3d, false)}
+                ${renderRow('Map Building', st.mapBuilding, false)}
+                ${renderRow('Quota Usage', st.quota, true)}
+              </div>
+            </div>
+            <div class="mc-rank-foot">
+              <span style="font-size:10.5px;color:#94a3b8;">${escHtml(provInfo.name)} key</span>
+              <button type="button" class="mc-rank-select-btn" id="mc-rank-commit-btn">Select Model</button>
+            </div>
+          </div>
+        </div>`;
+
+      containerEl.querySelectorAll('[data-rank-id]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          previewId = btn.getAttribute('data-rank-id') || '';
+          draw();
+        });
+      });
+      const commitBtn = containerEl.querySelector('#mc-rank-commit-btn');
+      if (commitBtn) {
+        commitBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const chosen = list.find((m) => m.id === previewId) || list[0];
+          if (chosen && typeof onSelectModel === 'function') onSelectModel(chosen);
+        });
+      }
+    };
+    draw();
+  }
+
   window.BriefMcWorkspace3D = {
     createWorkspaceEngine,
     renderModePicker,
-    renderGuidedSetup
+    renderGuidedSetup,
+    renderModelRankPicker
   };
 })();

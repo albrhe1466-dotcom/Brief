@@ -3,9 +3,9 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.5.0
-Build Number: 281
-Release Date: 2026-12-17
+Latest Version: 2.5.1
+Build Number: 282
+Release Date: 2026-12-18
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
 Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI, Claude, or OpenRouter)
@@ -13,7 +13,12 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.5.0 (Build 281)
+## Latest Release Highlights — v2.5.1 (Build 282)
+- Animated Startup Splash, Model Rank Picker & Strict Provider Isolation (`assets/boot-splash.js`, `assets/mc-workspace-3d.js`, `src/main/providers.js`, `src/main/keystore.js`, `src/main/main.js`, `app.html`): Eliminates startup UI flash via spring-bounce logo morph splash (Brief -> Minecraft -> Roblox -> Blender -> Brief -> Gemini -> Claude -> OpenAI -> OpenRouter -> Brief AI), adds a dual-pane 5-dash Model Quality Rank Picker (`renderModelRankPicker`), enforces strict per-provider API key & model isolation with honest provider quota error messages, and removes cluttered "Detected Models" subsections.
+- Zero-Lag 60fps 3D Studio & Authentic Minecraft Block Shapes (`assets/mc-workspace-3d.js`, `assets/mc-workspace-3d.css`): Uses numeric spatial keys + typed-array occupancy masks and single-build GPU scanline reveals (`uRevealY`) for 60fps smoothness, renders oriented L-shaped stairs, half-slabs, fences, redstone components, and multi-face block textures, removes duplicate top-right quota pills, and keeps status dots strictly Green/White/Brown.
+- Complete Castles, Escalators, TNT Launchers, Oriented Stairs & Typo-Tolerant Hidden Step Planners (`src/main/providers.js`, `src/main/minecraft.js`, `src/main/agent.js`): Adds `medievalCastle`, `redstoneEscalator`, and `tntLauncher`, fixes `stairs`/`spiralStairs` facing direction + clean 3-block headroom tunnels, strictly gates unrequested furniture (`allowFurniture`) & storage (`userAskedChest`), skips Wikimedia Commons on Redstone contraptions, and wires hidden fast planners (`gemini-3.5-flash-lite`, `claude-haiku-4-5`, `gpt-6-luna`, `google/gemini-3.5-flash-lite`, `skipUsage: true`).
+
+## Previous Release — v2.5.0 (Build 281)
 - Full-Height 3D Studio + Next-Gen Shaders & Smooth AO (`assets/mc-workspace-3d.js`, `src/main/minecraft.js`, `src/main/main.js`): Upgrades `commandsToVoxels` and `commandsToVoxelsLocal` to 140k surface-culled voxels (up to 400k raw blocks) so entire 120+ block skyscrapers render completely without chopping, adds per-vertex smooth voxel Ambient Occlusion (`computeVertexAo`), 3-point golden sunlight + cool sky fill + rim light (`uCamPos`), specular highlights on glass/metals, warm emissive glow on lanterns, edge micro-bevels, and GPU buffer cleanup (`disposeVoxelBuffers`).
 - Museum-Grade Landmarks, Masterpiece Bridges & Zero Unrequested Water/Chests/Furnaces (`src/main/minecraft.js`): Rebuilds `taperedSkyscraper` (27-tier spiraling Y-wings Burj Khalifa), `skybridgeTower` (razor-clean open U-arch Kingdom Centre), `suspensionBridge` & `archBridge` (wide paved roadway, sidewalks, truss girders, H-towers, lamps), blocks unrequested water, chests, furnaces, barrels & crafting tables across EVERY pass (`sanitizeGeneratedBuildCommands`), and protects monuments from late floating disc additions.
 - Live Moving Export Progress Bar (`assets/mc-workspace-3d.js`, `src/main/minecraft.js`, `src/main/main.js`): Streams real command progress counts and percentages from 2% to 100% into `#mcws-export-fill` during Bedrock, Pocket & Java exports instead of sticking at 15%.

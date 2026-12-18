@@ -14,6 +14,7 @@
 
 const { EventEmitter } = require('events');
 const { stripModelPrefix, buildThinkingConfig, abortError, sleep } = require('./gemini');
+const { planTaskStepsWithHiddenModel } = require('./providers');
 const { sanitizeModelIdValue } = require('./store');
 const { TOOLS, CU_ACTIONS, declarations, getTool, pointsOf, isPermanentDeleteCommand, runLiveWebSearch, fetchWebPageText, stopAllTerminalSessions, pickWatchEmoji, formatWatchElapsed, analyzeWatchText, getRunningTerminalSessions } = require('./tools');
 
@@ -2113,6 +2114,28 @@ class AgentRunner extends EventEmitter {
       };
 
       let ideaPlanSteps = buildIdeaStepsForTask(task, '');
+      try {
+        const hp = await Promise.race([
+          planTaskStepsWithHiddenModel({
+            router: this.gemini,
+            provider: typeof this.gemini.activeProvider === 'function' ? this.gemini.activeProvider() : 'gemini',
+            key: typeof this.gemini.getKey === 'function' ? this.gemini.getKey() : '',
+            prompt: task,
+            mode: 'work',
+            hasImages: Array.isArray(attachments) && attachments.length > 0,
+            hasLinks: /https?:\/\//i.test(String(task || '')),
+            signal: this.abortController ? this.abortController.signal : undefined
+          }),
+          new Promise((r) => setTimeout(() => r(null), 2000))
+        ]);
+        if (hp && Array.isArray(hp.steps) && hp.steps.length >= 3) {
+          ideaPlanSteps = hp.steps.map((title, idx) => ({
+            id: 'step-' + (idx + 1),
+            title: String(title || '').slice(0, 72),
+            status: idx === 0 ? 'running' : 'pending'
+          }));
+        }
+      } catch (_) {}
       this.emit('work-plan', {
         runId,
         chatId,

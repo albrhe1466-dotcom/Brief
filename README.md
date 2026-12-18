@@ -2,30 +2,36 @@
   <img src="assets/brief-wordmark.png" alt="Brief AI Logo" width="320">
 </p>
 
-<h1 align="center">Brief AI · v2.5.0 (Official Release) · #TEAMBRIEF</h1>
+<h1 align="center">Brief AI · v2.5.1 (Official Release) · #TEAMBRIEF</h1>
 
 <p align="center">
   <strong>Brief AI by ALBRHE1466 — Free, open, subscription-free multi-platform AI assistant &amp; autonomous screen agent for Windows, Linux, and Android using your own Gemini, OpenAI, Claude, or OpenRouter API keys.</strong><br>
   Real-time Live Voice &amp; Vision, autonomous desktop/phone control, Artifacts Studio (Live HTML + Console Log, Docs, Projector Slides, Infinite Canvas Design, 3D Modeling Studio), real MCP Bridge (stdio/HTTP/SSE), Ghost Incognito mode, and hardware-encrypted local API keys.
 </p>
 
-> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.5.0`, Build `281`).
+> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.5.1`, Build `282`).
 
 ---
 
-## Latest Release — Brief v2.5.0 (Build 281, December 2026)
+## Latest Release — Brief v2.5.1 (Build 282, December 2026)
 
 - **Official Website (GitHub Pages):** https://albrhe1466-dotcom.github.io/Brief/
 - **Latest GitHub Release (Always Current):** https://github.com/albrhe1466-dotcom/Brief/releases/latest
-- **Direct v2.5.0 Downloads:**
-  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.0/Brief-Setup.exe)
-  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.0/brief-package.zip)
-  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.5.0.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.0/Brief-Android-v2.5.0.apk)
+- **Direct v2.5.1 Downloads:**
+  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.1/Brief-Setup.exe)
+  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.1/brief-package.zip)
+  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.5.1.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.1/Brief-Android-v2.5.1.apk)
   - **Linux Desktop Packages (x64 &amp; ARM64):**
-    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.0/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.0/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.0/Brief-Linux-x64.tar.gz)
-    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.0/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.0/Brief-Linux-arm64.tar.gz)
+    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.1/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.1/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.1/Brief-Linux-x64.tar.gz)
+    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.1/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.1/Brief-Linux-arm64.tar.gz)
 
-### What's New in `v2.5.0` (Build 281 — 2026-12-17)
+### What's New in `v2.5.1` (Build 282 — 2026-12-18)
+
+- **Animated Branded Splash + Dual-Pane 5-Dash Model Rank Picker:** Smooth spring-bounce logo morph splash eliminates startup UI flash, paired with an interactive two-column Builder model rank selector (Building, Speed, 3D Models, Map Building &amp; Quota Usage), single top-right usage ring, and Green/White/Brown status dots.
+- **Complete Castles, Escalators, TNT Launchers, Oriented Stairs &amp; Strict Hygiene:** Added `medievalCastle`, `redstoneEscalator` &amp; `tntLauncher`, fixed stairs &amp; spiral staircases with outward facing states + 3-block headroom openings, tightened `userAskedChest` &amp; `allowFurniture`, skipped Wikimedia Commons on Redstone searches, and wired hidden typo-tolerant step planners.
+- **Strict Provider Key Isolation &amp; 60fps 3D Studio:** Switching between Gemini, Claude, OpenAI &amp; OpenRouter isolates keys, models, and real provider quota errors across Chat, Work &amp; Builder while single-build GPU scanline reveals + authentic block shapes render smoothly at 60fps.
+
+### Previous — `v2.5.0` (Build 281 — 2026-12-17)
 
 - **Full-Height 3D Studio + Next-Gen Shaders &amp; Smooth AO:** Surface-culled `140k` voxel rendering displays towering `120+` block skyscrapers completely without chopping, with per-vertex smooth voxel Ambient Occlusion, 3-point golden sunlight + cool sky fill + rim light, specular glass/metal highlights, warm emissive glow, and crisp block micro-bevels.
 - **Museum-Grade Burj Khalifa, Kingdom Centre, Bridges &amp; Strict Hygiene:** Rebuilt `taperedSkyscraper`, `skybridgeTower`, `suspensionBridge`, and `archBridge`, strictly blocked unrequested water, chests, furnaces, barrels &amp; crafting tables across every pass, and prevented late floating disc additions onto protected landmarks.
