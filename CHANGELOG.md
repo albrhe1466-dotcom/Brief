@@ -2,6 +2,11 @@
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
 
+## v2.5.3 (Build 284) — 2026-12-18
+- **Context-Aware Step Titles, Search & Summaries (`src/main/providers.js`, `src/main/main.js`, `src/main/minecraft.js`):** Passes `previousSubject` + prior history into `planTaskStepsWithHiddenModel`, strips retry/filler phrases (`try again`, `ruined`, `uhm`, `pleas`) across steps/web-search/`summarizeMinecraftBuild`, omits `"Analyzing your photo"` unless photos are attached, and dynamically refreshes step labels from `identifiedSubject` while preserving step statuses.
+- **Load-Only Spin-Jump-Bounce-Crack Splash & 4-Dot Step Grid (`assets/boot-splash.js`, `assets/mc-workspace-3d.css`, `assets/mc-workspace-3d.js`, `app.html`):** Runs `1800ms` spin-jump-slam-crack logo cycles strictly while Brief loads (`__briefSplashReady`, `9000ms` guard) and renders a crisp 4-dot 2×2 pulsing grid on every running step across Chat, Work, and 3D Studio.
+- **Cleaner Houses, Continuous Roofs & Grounded Support (`src/main/minecraft.js`):** Enforces continuous stair roofs, filled gables, inset windows, grounded support, and 3-block tree separation while pruning isolated floating stair/slab `setblock` debris in `sanitizeGeneratedBuildCommands`.
+
 ## v2.5.2 (Build 283) — 2026-12-18
 - **Resilient Multi-Pass Minecraft Builds & Protected Complete Structures (`src/main/minecraft.js`):** Added `safeInvoke` per-pass retries & non-throwing recovery across thinking passes, raw-command fallback recovery, per-loop error isolation, and `0.9x` + `0.85x` height `REBUILD_FULL` guards so Hydrogen, Neon, Flash-Lite & Opus finish full structures reliably without stage-2 crashes or destructive QA overwrites.
 - **Real Subject Step Titles & Clean Web/Link Search (`src/main/providers.js`, `src/main/agent.js`, `src/main/main.js`):** Raised hidden planner timeouts to `9000ms` (`maxOutputTokens: 600`, `thinkingBudget: 0`), expanded deterministic stop-word filtering (`here`, `you`, `see`, `and`, `tiktok`, etc.), and ensured real structure subjects override generic social site titles (`TikTok - Make Your Day`) when researching user links.

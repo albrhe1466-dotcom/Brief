@@ -1778,7 +1778,6 @@ function normalizePromptTypos(raw) {
 
 function buildDeterministicStepPlan(prompt, opts = {}) {
   const norm = normalizePromptTypos(prompt);
-  const low = norm.toLowerCase();
   const mode = String(opts.mode || 'minecraft').toLowerCase();
   const hasImages = !!opts.hasImages;
   const hasLinks = !!opts.hasLinks;
@@ -1787,22 +1786,44 @@ function buildDeterministicStepPlan(prompt, opts = {}) {
   const wantsChest = /\b(chest|chests|storage|vault|warehouse|loot|furnace|furnaces|smelter|barrel|barrels|crafting\s*table|workbench|blacksmith|forge)\b/i.test(norm);
   const isRedstone = /\b(redstone|elevator|escalator|tnt|launcher|cannon|piston|observer|rail|metro|train|farm|sorter|smelter)\b/i.test(norm);
 
-  let cleanTitle = norm
-    .replace(/https?:\/\/[^\s]+/gi, ' ')
-    .replace(/\b(?:please|could\s+you|can\s+you|i\s+want\s+you\s+to|i\s+need|just|make\s+sure|build|create|construct|design|replicate|generate|spawn|make|me|a|an|the|in|minecraft|aint|into|with|but|do|not|dont|don't|add|any|furniture|inside|only|this|that|photo|image|for|here|there|you|see|saw|look|looks|like|what|it|its|is|are|of|to|my|i|want|some|can|will|and|or|so|now|great|okay|ok|alright|exactly|same|one|link|video|tiktok|youtube|instagram|pinterest)\b/gi, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  cleanTitle = cleanTitle.split(' ').slice(0, 5).join(' ').replace(/(?:\s+\b(?:and|or|of|to|for|with)\b)+$/i, '').trim();
-  if (!cleanTitle || cleanTitle.length < 2) {
+  const FILLER_STOP_RE = /\b(?:please|could\s+you|can\s+you|i\s+want\s+you\s+to|i\s+need|just|make\s+sure|build|create|construct|design|replicate|recreate|generate|spawn|make|me|a|an|the|in|minecraft|aint|into|with|but|do|not|dont|don't|add|any|furniture|inside|only|this|that|photo|photos|picture|pictures|pic|pics|image|images|screenshot|for|here|there|you|see|saw|look|looks|like|what|it|its|it's|is|was|are|of|to|my|i|want|some|can|will|and|or|so|now|great|okay|ok|alright|exactly|same|one|more|better|nicer|nice|good|link|video|tiktok|youtube|instagram|pinterest|uhm+|umm+|uh|hmm|try|again|ruined|ruin|broken|wrong|bad|ugly|fix|redo|retry|pleas|plz|still)\b/gi;
+  const GENERIC_OBJ_RE = /^(?:house|home|castle|tower|bridge|elevator|escalator|launcher|pyramid|mansion|cabin|cottage|villa)$/i;
+  const cleanPhrase = (rawTxt) => {
+    let t = normalizePromptTypos(rawTxt)
+      .replace(/https?:\/\/[^\s]+/gi, ' ')
+      .replace(/\bfor\s+(?!ever\b)[a-z0-9_-]{2,20}\s*$/i, ' ')
+      .replace(FILLER_STOP_RE, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .split(' ')
+      .slice(0, 5)
+      .join(' ')
+      .replace(/(?:\s+\b(?:and|or|of|to|for|with|again)\b)+$/i, '')
+      .trim();
+    const hasNoun = t.split(/\s+/).some((w) => w.length >= 3);
+    if (!t || t.length < 3 || !hasNoun) return '';
+    return (mode === 'minecraft' && GENERIC_OBJ_RE.test(t)) ? `Minecraft ${t}` : t;
+  };
+
+  let cleanTitle = cleanPhrase(norm);
+  if (!cleanTitle) {
+    cleanTitle = opts.previousSubject ? cleanPhrase(opts.previousSubject) : '';
+    if (!cleanTitle && opts.previousSubject && String(opts.previousSubject).trim().length >= 3) {
+      const prevRaw = String(opts.previousSubject).replace(/\s+/g, ' ').trim();
+      cleanTitle = (mode === 'minecraft' && GENERIC_OBJ_RE.test(prevRaw)) ? `Minecraft ${prevRaw}` : prevRaw;
+    }
+  }
+  if (!cleanTitle) {
     cleanTitle = hasImages ? 'your photo' : (hasLinks ? 'linked build' : (isRedstone ? 'Redstone build' : '3D build'));
   }
 
   let steps;
   if (mode === 'minecraft') {
+    const step1 = hasImages ? 'Analyzing your photo' : `Searching for a nice ${cleanTitle}`;
     steps = [
-      hasLinks ? `Studying link for ${cleanTitle}` : (hasImages ? `Analyzing photo for ${cleanTitle}` : `Searching for ${cleanTitle}`),
-      `Creating ${cleanTitle}${noFurniture ? ' (no furniture)' : (isRedstone ? ' Redstone wiring' : ' blueprint')}`,
-      `Rendering ${cleanTitle} into 3D`,
+      step1,
+      `Creating the ${cleanTitle}${noFurniture ? ' (no furniture)' : (isRedstone ? ' Redstone wiring' : '')}`,
+      `Rendering the ${cleanTitle} in 3D`,
       'Finishing final touches'
     ];
   } else if (mode === 'work') {
@@ -1819,7 +1840,7 @@ function buildDeterministicStepPlan(prompt, opts = {}) {
       `Preparing response for ${cleanTitle}`
     ];
   }
-  const searchQuery = (mode === 'minecraft' && /^(?:house|home|castle|tower|bridge|elevator|escalator|launcher|pyramid|mansion)$/i.test(cleanTitle))
+  const searchQuery = (mode === 'minecraft' && GENERIC_OBJ_RE.test(cleanTitle))
     ? `Minecraft ${cleanTitle}`
     : cleanTitle;
   return {
@@ -1834,15 +1855,23 @@ function buildDeterministicStepPlan(prompt, opts = {}) {
   };
 }
 
-async function planTaskStepsWithHiddenModel({ router, provider, key, prompt, mode = 'minecraft', hasImages = false, hasLinks = false, signal } = {}) {
-  const fallback = buildDeterministicStepPlan(prompt, { mode, hasImages, hasLinks });
+async function planTaskStepsWithHiddenModel({ router, provider, key, prompt, mode = 'minecraft', hasImages = false, hasLinks = false, previousSubject = '', history = [], signal } = {}) {
+  const prevSubj = String(previousSubject || '').trim();
+  const histArr = (Array.isArray(history) ? history : []).filter(Boolean).slice(-3).map((h) => String(h).slice(0, 200));
+  const fallback = buildDeterministicStepPlan(prompt, { mode, hasImages, hasLinks, previousSubject: prevSubj });
   if (!router || !key || !String(prompt || '').trim()) return fallback;
 
   const hiddenModel = getHiddenPlannerModel(provider);
-  const sys = 'You are an ultra-fast hidden query normalizer and step planner. Understand messy spelling, typos, slang, and fragments cleanly. cleanTitle and searchQuery must be the real subject noun phrase (e.g. "Minecraft house", "Burj Khalifa"), never filler words, site names or link titles. If the user only says "this/here ... you see" with a photo or link, use the object type in the message (e.g. "house"). Respond with STRICT JSON ONLY (no markdown, no explanation): {"cleanTitle":"2-5 word clean title","normalizedPrompt":"corrected English prompt preserving all constraints","searchQuery":"2-5 word concise search query","noFurniture":boolean,"wantsWater":boolean,"wantsChest":boolean,"isRedstone":boolean,"steps":["3 to 5 very short plain-English progress steps tailored directly to what the user asked"]}. Never mention "Model" or internal code. Keep each step <= 7 words.';
+  const sys = 'You are an ultra-fast hidden query normalizer and step planner. Understand messy spelling, typos, slang, and retry messages ("try again", "it\'s ruined", "here is the photo again") refer to the PREVIOUS subject! cleanTitle and searchQuery MUST be the real subject noun phrase (e.g. "Minecraft house", "Burj Khalifa"), NEVER copy raw filler/retry words, site names, or link titles into titles. If the user only says "this/here ... you see" or "try again" with a photo or link, use Previous build subject (or object noun like "Minecraft house"). Steps for Minecraft MUST be: when images=true start with "Analyzing your photo", when images=false NEVER output "Analyzing photo" and start with "Searching for a nice <subject>", then "Creating the <subject>", "Rendering the <subject> in 3D", "Finishing final touches". Respond with STRICT JSON ONLY: {"cleanTitle":"2-5 word clean title","normalizedPrompt":"corrected English prompt preserving all constraints","searchQuery":"2-5 word concise search query","noFurniture":boolean,"wantsWater":boolean,"wantsChest":boolean,"isRedstone":boolean,"steps":["3 to 5 plain-English steps"]}. Keep each step <= 8 words.';
+  const ctxLines = [
+    `Mode: ${mode} (images=${hasImages}, links=${hasLinks})`,
+    prevSubj ? `Previous build subject: ${prevSubj}` : '',
+    histArr.length ? `Earlier messages: ${histArr.join(' | ')}` : '',
+    `User message: ${String(prompt).slice(0, 600)}`
+  ].filter(Boolean).join('\n');
   const payload = {
     systemInstruction: { parts: [{ text: sys }] },
-    contents: [{ role: 'user', parts: [{ text: `Mode: ${mode} (images=${hasImages}, links=${hasLinks})\nUser message: ${String(prompt).slice(0, 600)}` }] }],
+    contents: [{ role: 'user', parts: [{ text: ctxLines }] }],
     generationConfig: { temperature: 0.15, maxOutputTokens: 600, thinkingConfig: { thinkingBudget: 0 } }
   };
   try {
@@ -1852,12 +1881,21 @@ async function planTaskStepsWithHiddenModel({ router, provider, key, prompt, mod
     ]);
     const txt = (res && res.text) ? String(res.text).trim() : '';
     const jsonMatch = txt.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) return fallback;
+    if (!jsonMatch) {
+      console.warn('[planner] hidden model failed:', provider, hiddenModel, 'null/unparseable');
+      return fallback;
+    }
     const parsed = JSON.parse(jsonMatch[0]);
     const cleanTitle = String(parsed.cleanTitle || fallback.cleanTitle).replace(/\s+/g, ' ').trim().slice(0, 56) || fallback.cleanTitle;
     const normPrompt = String(parsed.normalizedPrompt || fallback.normalizedPrompt).replace(/\s+/g, ' ').trim() || fallback.normalizedPrompt;
     const searchQ = String(parsed.searchQuery || cleanTitle).replace(/\s+/g, ' ').trim().slice(0, 64) || cleanTitle;
     const rawSteps = Array.isArray(parsed.steps) ? parsed.steps.map((s) => String(s || '').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 6) : [];
+    const BAD_STEP_COPY_RE = /\b(?:uhm+|umm+|try|again|ruined|ruin|broken|wrong|pleas|plz|here\s+is\s+the\s+photo)\b/i;
+    const stopWordsOnly = cleanTitle.toLowerCase().replace(/\b(?:here|there|you|see|try|again|ruined|uhm+|umm+|its|pleas|plz|house|for|me|a|the|and|in|on|photo|image)\b/g, '').trim();
+    if (BAD_STEP_COPY_RE.test(cleanTitle) || (!stopWordsOnly && cleanTitle.split(/\s+/).length >= 3 && !/\bminecraft\b/i.test(cleanTitle)) || rawSteps.some((s) => BAD_STEP_COPY_RE.test(s)) || (!hasImages && rawSteps.some((s) => /analyzing.*photo/i.test(s)))) {
+      console.warn('[planner] hidden model failed:', provider, hiddenModel, 'copied retry/filler words:', cleanTitle);
+      return fallback;
+    }
     return {
       cleanTitle,
       normalizedPrompt: normPrompt,
@@ -1869,7 +1907,8 @@ async function planTaskStepsWithHiddenModel({ router, provider, key, prompt, mod
       steps: rawSteps.length >= 3 ? rawSteps : fallback.steps,
       modelUsed: hiddenModel
     };
-  } catch (_) {
+  } catch (err) {
+    console.warn('[planner] hidden model failed:', provider, hiddenModel, err && err.message ? err.message : err);
     return fallback;
   }
 }

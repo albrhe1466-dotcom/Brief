@@ -1211,7 +1211,7 @@ function sanitizeGeneratedBuildCommands(commands, opts = {}) {
   const allowWater = !!(opts && opts.allowWater);
   const allowChest = !!(opts && opts.allowChest);
   const allowFurniture = !opts || opts.allowFurniture !== false;
-  return (Array.isArray(commands) ? commands : []).filter((raw) => {
+  const filtered = (Array.isArray(commands) ? commands : []).filter((raw) => {
     const c = String(raw || '').trim();
     if (!c) return false;
     if (/^\/?gamerule\b/i.test(c)) return false;
@@ -1220,6 +1220,55 @@ function sanitizeGeneratedBuildCommands(commands, opts = {}) {
     if (!allowFurniture && UNREQUESTED_FURNITURE_RE.test(c)) return false;
     return true;
   });
+
+  // Drop isolated floating stair/slab setblock debris (unsupported by any neighboring block within 1 block) unless > 15% would be removed
+  if (filtered.length >= 12) {
+    const numTok = (t) => Math.round(Number(String(t || '0').replace(/^~/, '')) || 0);
+    const packKey = (x, y, z) => (x + 2048) + ((z + 2048) * 4096) + ((y + 128) * 16777216);
+    const occupied = new Set();
+    for (const c of filtered) {
+      const mS = c.match(/^setblock\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+([^\s\[]+)/i);
+      if (mS && !/air/i.test(mS[4])) {
+        occupied.add(packKey(numTok(mS[1]), numTok(mS[2]), numTok(mS[3])));
+        continue;
+      }
+      const mF = c.match(/^fill\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+([^\s\[]+)/i);
+      if (mF && !/air/i.test(mF[7])) {
+        const lx = Math.min(numTok(mF[1]), numTok(mF[4])), hx = Math.max(numTok(mF[1]), numTok(mF[4]));
+        const ly = Math.min(numTok(mF[2]), numTok(mF[5])), hy = Math.max(numTok(mF[2]), numTok(mF[5]));
+        const lz = Math.min(numTok(mF[3]), numTok(mF[6])), hz = Math.max(numTok(mF[3]), numTok(mF[6]));
+        if ((hx - lx + 1) * (hy - ly + 1) * (hz - lz + 1) <= 4096) {
+          for (let y = ly; y <= hy && occupied.size < 180000; y++) {
+            for (let z = lz; z <= hz; z++) {
+              for (let x = lx; x <= hx; x++) occupied.add(packKey(x, y, z));
+            }
+          }
+        }
+      }
+    }
+    if (occupied.size > 0) {
+      let dropped = 0;
+      const supported = filtered.filter((c) => {
+        const mS = c.match(/^setblock\s+(~?-?\d+)\s+(~?-?\d+)\s+(~?-?\d+)\s+([^\s\[]+)/i);
+        if (!mS || !/(?:_stairs|_slab)\b/i.test(mS[4])) return true;
+        const x = numTok(mS[1]), y = numTok(mS[2]), z = numTok(mS[3]);
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dz = -1; dz <= 1; dz++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              if (!dx && !dy && !dz) continue;
+              if (occupied.has(packKey(x + dx, y + dy, z + dz))) return true;
+            }
+          }
+        }
+        dropped++;
+        return false;
+      });
+      if (dropped > 0 && dropped <= Math.floor(filtered.length * 0.15)) {
+        return supported;
+      }
+    }
+  }
+  return filtered;
 }
 
 function commandsToVoxels(commands, maxVoxels = 140000) {
@@ -2839,16 +2888,16 @@ function extractBuildSubject(prompt) {
   }
 
   s = s
-    .replace(/\b(?:game|model|shape|shaped|photo|photos|picture|pictures|image|images|pic|pics|screenshot|screenshots|attachment|attached|here\s+is|here|great|recreate|now|please)\b/gi, '')
+    .replace(/\b(?:game|model|shape|shaped|photo|photos|picture|pictures|image|images|pic|pics|screenshot|screenshots|attachment|attached|here\s+is|here|great|recreate|now|please|pleas|plz|uhm+|umm+|uh|hmm|try|again|ruined|ruin|broken|wrong|bad|ugly|fix|redo|retry|its|it's|same|one\s+more)\b/gi, '')
     .replace(/\bfor\s+me\b/gi, '')
     .replace(/^(?:this|that|these|those|the|an|a|me|it|in|minecraft)(?:\s+|$)/gi, '')
     .replace(/^[\s,.;:!?]*(?:(?:and|then|a|an|the|for\s+me|to|put|this|that|in|minecraft)\s+)+/gi, '')
-    .replace(/[\s,.;:!?]+(?:now|please|for\s+me|right\s+now|in\s+minecraft)$/gi, '')
+    .replace(/[\s,.;:!?]+(?:now|please|pleas|plz|for\s+me|right\s+now|in\s+minecraft|again)$/gi, '')
     .replace(/^[\s,.;:!?]+|[\s,.;:!?]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
   s = normalizeBuildTypos(s);
-  if (!s || s.length < 2 || /^(?:photo|photos|picture|pictures|image|images|pic|pics|screenshot|screenshots|file|attachment|this|that|it|one|something|anything|stuff|thing|model|replica|build|structure|object|shape|design|minecraft)$/i.test(s)) return '';
+  if (!s || s.length < 2 || /^(?:photo|photos|picture|pictures|image|images|pic|pics|screenshot|screenshots|file|attachment|this|that|it|one|something|anything|stuff|thing|model|replica|build|structure|object|shape|design|minecraft|try|again|ruined|broken|wrong|bad|ugly|uhm+|umm+)$/i.test(s)) return '';
   return s.split(' ').slice(0, 6).join(' ');
 }
 
@@ -3339,7 +3388,8 @@ function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
     '9. EDUCATIONAL ANATOMY & SCIENCE MODELS WELCOME: Educational, medical, biological, and anatomy 3D Minecraft models (human heart, brain, lungs, skeleton, organs, cells, DNA for kids learning games) are 100% welcome and safe. Build them faithfully with vivid color-coded concrete/terracotta detail on a museum pedestal — NEVER refuse or substitute a house!',
     '10. STRICT PHOTO & SUBJECT FIDELITY: When the user attaches photo(s), replicate the EXACT silhouette, bridge/arch geometry, vehicles, facade materials, and colors shown in the photo(s). ZERO unrequested water, pools, rivers, or fountains unless the user explicitly asks for water!',
     '11. ZERO UNREQUESTED CHESTS, FURNACES, WORKBENCHES OR WATER + FULL PALETTE: NEVER spawn `chest`, `trapped_chest`, `ender_chest`, `barrel`, `shulker_box`, `furnace`, `blast_furnace`, `smoker`, `crafting_table`, `water`, or `lava` unless explicitly requested by the user (NEVER put chests/furnaces/water in houses, castles, towers, monuments, bridges, or skylines unless explicitly asked!). Orient all stairs cleanly with `[facing=...]` and leave proper 3-block headroom openings (`stairs`/`spiralStairs`). If the user says "no furniture" or "do not add furniture", skip ALL furniture/carpets/bookshelves completely!',
-    '12. COMPLETE BUILDS + BAD-SPELLING TOLERANCE + STRICT SCOPE: Interpret messy spelling, typos, or fragments gracefully and build the COMPLETE full-height structure from ground (`Y=0`) to roof/spire (never stop halfway!). If the user asks for a standalone elevator, escalator, TNT launcher, or Redstone circuit ONLY, build ONLY that exact mechanism cleanly without an unrequested brick building wrapper!'
+    '12. COMPLETE BUILDS + BAD-SPELLING TOLERANCE + STRICT SCOPE: Interpret messy spelling, typos, or fragments gracefully and build the COMPLETE full-height structure from ground (`Y=0`) to roof/spire (never stop halfway!). If the user asks for a standalone elevator, escalator, TNT launcher, or Redstone circuit ONLY, build ONLY that exact mechanism cleanly without an unrequested brick building wrapper!',
+    '13. CLEAN HOUSES, CONTINUOUS ROOFS & GROUNDED SUPPORT: Roofs MUST be continuous stair rows where each layer steps inward by 1 and rests directly on the layer below or the wall tops (zero gaps, zero floating stair segments). Gable ends MUST be completely filled with wall blocks. Trees, bushes, and exterior decorations MUST stand at least 3 blocks away from exterior walls and never intersect the building. Windows sit cleanly inside walls. Every placed block MUST be connected to the ground through other solid blocks (except lanterns hanging directly from ceilings/blocks). When replicating a photo, match its exact color palette and roof shape faithfully.'
   ].join('\n');
 }
 

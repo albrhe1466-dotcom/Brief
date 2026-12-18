@@ -1,13 +1,14 @@
 'use strict';
 /**
  * Brief — Spin-Accelerate -> High Jump -> Slam Bounce -> Floor Crack Startup Splash
- * Renders at frame 0 before main shell paints so the user never sees an unstyled flash.
- * Sequence (5000ms each): Brief -> Minecraft -> Roblox -> Blender -> Brief -> Gemini -> Claude -> OpenAI -> OpenRouter -> Brief -> horizontal line -> "Brief AI" -> fade out.
+ * Plays smoothly while Brief finishes loading assets & runtime, then closes immediately after the active cycle finishes.
+ * Sequence (1800ms per logo, loops until app ready, max 9000ms safety): Brief -> Minecraft -> Roblox -> Blender -> Brief -> Gemini -> Claude -> OpenAI -> OpenRouter.
  */
 (function () {
   if (typeof document === 'undefined' || document.getElementById('brief-boot-splash')) return;
 
-  const LOGO_MS = 5000;
+  const LOGO_MS = 1800;
+  const SPIN_MS = Math.round(LOGO_MS * 0.65);
 
   const style = document.createElement('style');
   style.id = 'brief-boot-splash-style';
@@ -24,7 +25,6 @@
       gap: 12px;
       user-select: none;
       overflow: hidden;
-      cursor: pointer;
       transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform, opacity;
     }
@@ -34,14 +34,14 @@
       pointer-events: none;
     }
     #brief-boot-splash.is-shaking {
-      animation: briefSplashImpactShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) 3;
+      animation: briefSplashImpactShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) 2;
     }
     @keyframes briefSplashImpactShake {
       0%, 100% { transform: translate3d(0, 0, 0); }
-      18% { transform: translate3d(-6px, 6px, 0); }
-      38% { transform: translate3d(6px, -4px, 0); }
-      58% { transform: translate3d(-5px, 4px, 0); }
-      78% { transform: translate3d(4px, -2px, 0); }
+      20% { transform: translate3d(-6px, 5px, 0); }
+      42% { transform: translate3d(6px, -4px, 0); }
+      64% { transform: translate3d(-4px, 4px, 0); }
+      82% { transform: translate3d(3px, -2px, 0); }
     }
     .brief-splash-arena {
       position: relative;
@@ -66,10 +66,10 @@
       z-index: 2;
       will-change: transform, opacity;
       transform-origin: center bottom;
-      transition: box-shadow 0.35s ease, opacity 0.25s ease;
+      transition: box-shadow 0.3s ease, opacity 0.22s ease;
     }
     .brief-splash-stage.cycle-active {
-      animation: briefSplashSlamBounce 5s linear forwards;
+      animation: briefSplashSlamBounce ${LOGO_MS}ms linear forwards;
     }
     .brief-splash-icon {
       width: 60px;
@@ -81,7 +81,7 @@
       transform-origin: center center;
     }
     .brief-splash-icon.spin-active {
-      animation: briefSplashAccelSpin 1.85s cubic-bezier(0.55, 0.05, 0.9, 0.25) forwards;
+      animation: briefSplashAccelSpin ${SPIN_MS}ms cubic-bezier(0.55, 0.05, 0.9, 0.25) forwards;
     }
     .brief-splash-icon img,
     .brief-splash-icon svg {
@@ -90,17 +90,15 @@
       object-fit: contain;
       display: block;
     }
-    /* Slow 2 turns -> faster 6 turns -> hyper 14 turns */
     @keyframes briefSplashAccelSpin {
-      0%   { transform: rotate(0deg) scale(0.9); }
+      0%   { transform: rotate(0deg) scale(0.92); }
       35%  { transform: rotate(720deg) scale(1); }
       70%  { transform: rotate(2160deg) scale(1.06); }
       100% { transform: rotate(5040deg) scale(1.1); }
     }
-    /* 0-1800ms grounded spin, 1800-2300ms high jump (-120px), 2300-5000ms hard slam & 4 decaying squash bounces */
     @keyframes briefSplashSlamBounce {
       0%   { transform: translate3d(0, 0, 0) scale(0.85); opacity: 0; }
-      5%   { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+      7%   { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
       36%  { transform: translate3d(0, 0, 0) scale(1.04); opacity: 1; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
       45%  { transform: translate3d(0, -120px, 0) scale(0.96, 1.08); opacity: 1; animation-timing-function: cubic-bezier(0.75, 0, 1, 1); }
       50%  { transform: translate3d(0, 4px, 0) scale(1.15, 0.8); opacity: 1; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
@@ -123,7 +121,7 @@
       z-index: 1;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.35s ease;
+      transition: opacity 0.25s ease;
     }
     .brief-splash-cracks.is-cracked {
       opacity: 1;
@@ -140,7 +138,7 @@
       stroke-dasharray: 220;
       stroke-dashoffset: 220;
       filter: drop-shadow(0 0 6px rgba(132, 204, 22, 0.45));
-      transition: stroke-dashoffset 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: stroke-dashoffset 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .brief-splash-cracks.is-cracked polyline {
       stroke-dashoffset: 0;
@@ -164,7 +162,7 @@
       transform: scaleX(0);
       opacity: 0;
       transform-origin: center;
-      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
     }
     .brief-splash-line.active {
       transform: scaleX(1);
@@ -178,23 +176,11 @@
       color: #f8fafc;
       opacity: 0;
       transform: translateY(8px);
-      transition: opacity 0.36s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .brief-splash-title.active {
       opacity: 1;
       transform: translateY(0);
-    }
-    .brief-splash-skip {
-      position: fixed;
-      bottom: 22px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 11px;
-      font-weight: 500;
-      letter-spacing: 0.06em;
-      color: rgba(148, 163, 184, 0.72);
-      pointer-events: none;
     }
   `;
   document.head.appendChild(style);
@@ -212,8 +198,7 @@
     { label: 'Gemini', html: '<img src="assets/gemini-logo.png" alt="Gemini"/>', glow: 'rgba(56, 189, 248, 0.34)' },
     { label: 'Claude', html: '<img src="assets/claude-logo.png" alt="Claude"/>', glow: 'rgba(251, 146, 60, 0.34)' },
     { label: 'OpenAI', html: '<img src="assets/openai-logo.png" alt="OpenAI"/>', glow: 'rgba(248, 250, 252, 0.28)' },
-    { label: 'OpenRouter', html: '<img src="assets/openrouter-logo.png" alt="OpenRouter"/>', glow: 'rgba(168, 85, 247, 0.32)' },
-    { label: 'Brief', html: '<img src="assets/logo.png" alt="Brief"/>', glow: 'rgba(132, 204, 22, 0.38)' }
+    { label: 'OpenRouter', html: '<img src="assets/openrouter-logo.png" alt="OpenRouter"/>', glow: 'rgba(168, 85, 247, 0.32)' }
   ];
 
   const cracksMarkup = `
@@ -240,7 +225,6 @@
     <div class="brief-splash-tag" id="brief-splash-tag">${SEQUENCE[0].label}</div>
     <div class="brief-splash-line" id="brief-splash-line"></div>
     <div class="brief-splash-title" id="brief-splash-title">Brief AI</div>
-    <div class="brief-splash-skip" id="brief-splash-skip">Click or press any key to skip</div>
   `;
   if (document.body) document.body.appendChild(overlay);
   else document.addEventListener('DOMContentLoaded', () => document.body.appendChild(overlay), { once: true });
@@ -251,9 +235,7 @@
   const cracksEl = () => document.getElementById('brief-splash-cracks');
   const lineEl = () => document.getElementById('brief-splash-line');
   const titleEl = () => document.getElementById('brief-splash-title');
-  const skipEl = () => document.getElementById('brief-splash-skip');
 
-  let seqDone = false;
   let appReady = false;
   let closed = false;
   let activeTimers = [];
@@ -292,7 +274,6 @@
     st.classList.add('cycle-active');
     ic.classList.add('spin-active');
 
-    // Crack + container shake on hard slam impact (~2350ms into the 5000ms cycle)
     trackTimeout(() => {
       if (closed) return;
       overlay.classList.remove('is-shaking');
@@ -301,20 +282,17 @@
       if (cr) cr.classList.add('is-cracked');
     }, Math.round(LOGO_MS * 0.47));
 
-    // Fade cracks cleanly right before swapping to next logo
     trackTimeout(() => {
       if (closed) return;
       if (cr) cr.classList.add('is-fading');
       overlay.classList.remove('is-shaking');
-    }, LOGO_MS - 350);
+    }, LOGO_MS - 220);
   };
 
   const revealFinale = () => {
     if (closed) return;
     closed = true;
     clearAllTimers();
-    try { window.removeEventListener('keydown', skipSplash); } catch (_) {}
-    try { overlay.removeEventListener('pointerdown', skipSplash); } catch (_) {}
 
     const st = stageEl();
     const ic = iconEl();
@@ -328,7 +306,6 @@
       st.style.boxShadow = '0 22px 60px rgba(0, 0, 0, 0.65), 0 0 46px rgba(132, 204, 22, 0.42)';
     }
     if (tagEl()) tagEl().style.opacity = '0';
-    if (skipEl()) skipEl().style.opacity = '0';
     if (lineEl()) lineEl().classList.add('active');
 
     setTimeout(() => {
@@ -338,48 +315,33 @@
         setTimeout(() => {
           try { overlay.remove(); } catch (_) {}
           try { style.remove(); } catch (_) {}
-        }, 440);
-      }, 620);
-    }, 170);
+        }, 420);
+      }, 520);
+    }, 150);
   };
-
-  const skipSplash = () => {
-    if (closed) return;
-    appReady = true;
-    seqDone = true;
-    revealFinale();
-  };
-
-  overlay.addEventListener('pointerdown', skipSplash, { once: true });
-  window.addEventListener('keydown', skipSplash, { once: true });
 
   const runSequence = async () => {
-    for (let i = 0; i < SEQUENCE.length; i++) {
-      if (closed) return;
-      triggerCycle(SEQUENCE[i]);
+    let idx = 0;
+    while (!closed) {
+      triggerCycle(SEQUENCE[idx % SEQUENCE.length]);
       await new Promise((r) => trackTimeout(r, LOGO_MS));
-    }
-    seqDone = true;
-    if (appReady) revealFinale();
-    else {
-      // If main shell already painted, close right away rather than stalling
-      appReady = true;
-      revealFinale();
+      idx++;
+      if (appReady && idx >= 1) {
+        revealFinale();
+        return;
+      }
     }
   };
 
   window.__briefSplashReady = function () {
-    if (appReady) return;
     appReady = true;
-    if (seqDone) revealFinale();
   };
 
-  // Safety guard set to sequence duration + 3s so it never truncates the 50s spin-bounce-crack animation
+  // Hard 9000ms safety guard so slow startups still transition into Brief cleanly
   setTimeout(() => {
     appReady = true;
-    seqDone = true;
     revealFinale();
-  }, (SEQUENCE.length * LOGO_MS) + 3000);
+  }, 9000);
 
   runSequence();
 })();

@@ -466,13 +466,18 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert(bootSplashJs.includes('Minecraft') && bootSplashJs.includes('Roblox') && bootSplashJs.includes('Blender') && bootSplashJs.includes('Brief AI') && !/chat\s*gpt/i.test(bootSplashJs), 'boot-splash.js must run branded logo sequence without prohibited ChatGPT string');
   assert(!appHtml.includes('Challenger & Detected Models on This Key') && appHtml.includes('boot-splash.js'), 'app.html must omit Detected Models clutter and include boot-splash.js');
 
-  // 12. v2.5.2 regressions: resilient safeInvoke, 0.9x REBUILD_FULL guard, clean subject steps, 5s crack splash & animated per-step dots
+  // 12. v2.5.2 & v2.5.3 regressions: resilient safeInvoke, 0.9x REBUILD_FULL guard, clean subject steps, load-only crack splash, 4-dot step grid & cleaner houses
   assert(srcMcText.includes('const safeInvoke = async') && srcMcText.includes('allCommands.length * 0.9'), 'minecraft.js must define safeInvoke and 0.9x REBUILD_FULL guard');
   const { buildDeterministicStepPlan } = require(path.join(ROOT, 'src/main/providers'));
   const housePlan = buildDeterministicStepPlan('build here house you see and', { hasLinks: true });
   assert(!/\b(?:you|see|and|here)\b/i.test(housePlan.cleanTitle) && /\bhouse\b/i.test(housePlan.cleanTitle), 'buildDeterministicStepPlan must strip filler words and keep house');
-  assert(bootSplashJs.includes('const LOGO_MS = 5000') && bootSplashJs.includes('stroke-dashoffset'), 'boot-splash.js must use 5000ms cycles and stroke-dashoffset cracks');
-  assert(wsCss.includes('mcws-step-dots') && wsJs.includes('mcws-step-dots') && appHtml.includes('mcws-step-dots'), 'CSS, 3D Studio, and app.html must wire animated mcws-step-dots on running steps');
+  assert(bootSplashJs.includes('const LOGO_MS = 1800') && bootSplashJs.includes('stroke-dashoffset') && !/skip/i.test(bootSplashJs), 'boot-splash.js must use 1800ms cycles, stroke-dashoffset cracks, and no skip button/handler');
+  assert(wsCss.includes('mcws-step-dots') && wsJs.includes('<span></span><span></span><span></span><span></span>') && appHtml.includes('mcws-step-dots'), 'CSS, 3D Studio, and app.html must wire 4-dot mcws-step-dots on running steps');
 
-  console.log('Minecraft Builder tests passed: v2.5.2 resilient multi-pass, real subject steps/search, spin-crack splash & animated step dots verified.');
+  const retryPlan = buildDeterministicStepPlan('Uhmm try again its ruined here is the photo again pleas', { hasImages: true, previousSubject: 'house' });
+  assert(/house/i.test(retryPlan.cleanTitle) && !/try|again|ruined|uhm/i.test(retryPlan.cleanTitle) && retryPlan.steps[0] === 'Analyzing your photo', 'Retry prompt with image + previousSubject must keep house and start with Analyzing your photo');
+  const pinkHousePlan = buildDeterministicStepPlan('build me a nice house for pink', {});
+  assert(!pinkHousePlan.steps.some((s) => /Analyzing photo/i.test(s)) && /Searching for a nice Minecraft house/i.test(pinkHousePlan.steps[0]), 'Prompt without images must omit Analyzing photo and search for Minecraft house');
+
+  console.log('Minecraft Builder tests passed: v2.5.3 context-aware step titles, load-only splash, 4-dot grid & cleaner houses verified.');
 })();

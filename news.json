@@ -1,36 +1,36 @@
 {
-  "version": "2.5.2",
-  "build": 283,
+  "version": "2.5.3",
+  "build": 284,
   "releasedAt": "2026-12-18",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.2/Brief-Android-v2.5.2.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.2/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.2/Brief-Linux-x64.deb",
-  "headline": "Brief v2.5.2 · Resilient Multi-Pass Builds, Real Subject Steps & Search, Animated Step Dots & Spin-Crack Splash",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.3/Brief-Android-v2.5.3.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.3/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.3/Brief-Linux-x64.deb",
+  "headline": "Brief v2.5.3 · Context-Aware Step Subjects, Load-Only Splash, 4-Dot Step Grid & Cleaner Houses",
   "bullets": [
-    "Zero Stage-2 Hydrogen/Neon/Opus Failures & Complete Final Builds: Added safeInvoke retry/fallback guards across every pass, protected REBUILD_FULL from overwriting complete structures with truncated outputs, and added raw-command emergency recovery.",
-    "Real Subject Step Titles & Clean Web/Link Search: Expanded hidden planner budgets + stop-word cleanup so prompts like 'here house you see' + TikTok/YouTube links always plan and search real structures ('Minecraft house') instead of 'TikTok' or filler fragments.",
-    "5s Spin-Jump-Bounce-Crack Splash & Per-Step Dots: Added skippable 5-second spin-accelerate, high-jump, slam-bounce & SVG floor-crack startup splash plus animated Green/White/Brown dots on every active Chat, Work & 3D Studio step."
+    "Context-Aware Step Titles, Search & Summary: Follow-up retries inherit your previous build subject & photo analysis instead of copying filler phrases like 'try again ruined again', and never display 'Analyzing your photo' unless a photo is attached.",
+    "Load-Only Spin-Jump-Bounce-Crack Splash & 4-Dot Step Grid: Boot splash now runs strictly while Brief loads assets & runtime with zero overlays getting in the way, paired with the signature 4-dot 2x2 pulsing grid on every running step.",
+    "Cleaner Houses, Continuous Roofs & Grounded Support: Added strict continuous stair roof, filled gable, wall-inset window, and 3-block tree-clearance rules plus automatic pruning of isolated floating stair/slab debris."
   ],
   "photos": [
     {
       "src": "assets/news-v237-mc-autopair.svg",
-      "tag": "v2.5.2",
-      "title": "Resilient Multi-Pass Builds & Complete Castles/Houses",
-      "caption": "safeInvoke + 0.9x REBUILD_FULL guard ensures Hydrogen, Neon, Flash-Lite & Opus finish full structures every time."
+      "tag": "v2.5.3",
+      "title": "Context-Aware Subjects & Zero Retry Pollution",
+      "caption": "Keeps step titles, web search & build summaries locked onto the real Minecraft subject across follow-up retries."
     },
     {
       "src": "assets/news-v236-mc-builder.svg",
-      "tag": "Real Subject",
-      "title": "Real Subject Step Planner & Link/Web Research",
-      "caption": "Overrides generic site titles like 'TikTok' or filler fragments with the true structure query plus animated step dots."
+      "tag": "Houses & Roofs",
+      "title": "Continuous Roofs, Filled Gables & Grounded Support",
+      "caption": "Eliminates floating stair fragments and keeps trees separated cleanly from house walls and windows."
     },
     {
       "src": "assets/news-v236-mc-spectrum.svg",
-      "tag": "Splash FX",
-      "title": "5s Spin-Accelerate, Jump, Slam & Crack Splash",
-      "caption": "Skippable GPU-composited startup sequence with SVG impact cracks across all Brief workspaces & AI providers."
+      "tag": "UI & Splash",
+      "title": "Load-Only Splash & 4-Dot 2x2 Step Progress Grid",
+      "caption": "1800ms spin-jump-crack startup transitions cleanly once loaded, alongside the 4-dot pulse grid on running steps."
     }
   ]
 }

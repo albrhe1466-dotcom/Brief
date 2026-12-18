@@ -3,8 +3,8 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.5.2
-Build Number: 283
+Latest Version: 2.5.3
+Build Number: 284
 Release Date: 2026-12-18
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
@@ -13,7 +13,12 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.5.2 (Build 283)
+## Latest Release Highlights — v2.5.3 (Build 284)
+- Context-Aware Step Subjects, Search & Summaries (`src/main/providers.js`, `src/main/main.js`, `src/main/minecraft.js`): Passes `previousSubject` + history context into hidden planners, blocks raw retry filler words (`try again ruined again`, `uhm`, `pleas`) across steps/search/summary, omits `"Analyzing your photo"` unless photos are attached, and refreshes step titles smoothly when `identifiedSubject` resolves.
+- Load-Only Spin-Crack Splash & 4-Dot Step Grid (`assets/boot-splash.js`, `assets/mc-workspace-3d.css`, `assets/mc-workspace-3d.js`, `app.html`): Plays `1800ms` spin-jump-bounce-crack logo cycles only while Brief loads assets & runtime (`__briefSplashReady`, `9000ms` guard) and renders a 4-dot 2x2 pulsing grid (`mcws-step-dots`) on every active step.
+- Cleaner Houses & Roof Integrity (`src/main/minecraft.js`): Strengthens architectural rules for continuous stair roofs, filled gables, inset windows, grounded block support, and >= 3-block tree separation while pruning isolated floating stair/slab debris in `sanitizeGeneratedBuildCommands`.
+
+## Previous Release — v2.5.2 (Build 283)
 - Resilient Multi-Pass Builds & Protected Complete Structures (`src/main/minecraft.js`): Adds `safeInvoke` per-pass retries & non-throwing error recovery across thinking stages (`Hydrogen`, `Neon`, `Opus`) plus `0.9x` `REBUILD_FULL` guards and raw-command fallback recovery so buildings never drop at stage 2 or downgrade at QA.
 - Real Subject Step Titles & Link/Web Search (`src/main/providers.js`, `src/main/agent.js`, `src/main/main.js`): Expands hidden planner timeouts to `9000ms` with `thinkingBudget: 0` (`maxOutputTokens: 600`), filters filler words (`here`, `you`, `see`, `and`, `tiktok`) in deterministic fallbacks, and prioritizes real subject queries over generic social site titles (`TikTok - Make Your Day`).
 - 5s Spin-Jump-Bounce-Crack Splash & Per-Step Dots (`assets/boot-splash.js`, `assets/mc-workspace-3d.css`, `assets/mc-workspace-3d.js`, `app.html`): Upgrades the boot splash to a skippable 5-second per-logo spin-accelerate, high leap, squash-bounce, container-shake & SVG floor-crack sequence, and renders animated Green/White/Brown dots on every active Chat, Work, and 3D Studio step.

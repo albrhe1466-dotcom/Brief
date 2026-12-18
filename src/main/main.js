@@ -28,7 +28,7 @@ const {
 const { JsonStore, DEFAULT_SETTINGS, DEFAULT_CHATS } = require('./store');
 const { KeyStore } = require('./keystore');
 const { stripModelPrefix } = require('./gemini');
-const { ProviderRouter, detectKeyProvider, providerMeta, matchPresetsForProvider, planTaskStepsWithHiddenModel } = require('./providers');
+const { ProviderRouter, detectKeyProvider, providerMeta, matchPresetsForProvider, planTaskStepsWithHiddenModel, buildDeterministicStepPlan } = require('./providers');
 const { ScreenService } = require('./screen');
 const { createBackend, getOsPermissionsInfo } = require('./automation');
 const { AgentRunner } = require('./agent');
@@ -1248,7 +1248,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 283,
+      buildNumber: 284,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1422,7 +1422,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.2'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.3'
     ]) {
       try {
         const gr = await fetch(apiUrl, {
@@ -2708,6 +2708,18 @@ function setupIpc() {
     return { ok: true };
   });
 
+  const RETRY_PROMPT_RE = /\b(?:uhm+|umm+|try\s+again|ruined|ruin|broken|redo|retry|fix\s+(?:it|this)|here\s+is\s+the\s+photo\s+again|make\s+it\s+better)\b/i;
+  const pickPreviousSubject = (histArr) => {
+    const arr = Array.isArray(histArr) ? histArr : [];
+    for (let i = arr.length - 1; i >= 0; i--) {
+      const item = arr[i];
+      const txt = typeof item === 'string' ? item : String((item && (item.subject || item.prompt || item.title)) || '');
+      const sub = extractBuildSubject(txt);
+      if (sub && !RETRY_PROMPT_RE.test(sub)) return sub;
+    }
+    return '';
+  };
+
   const resolvePhotoAwareResearch = async ({ cleanPrompt, userAttachments, userImgCount, chosenModel, prov, chosenEffort, stepPlan, signal }) => {
     const linkData = await readBuilderSharedLinks(cleanPrompt, signal).catch(() => ({ urls: [], sources: [], notesText: '', images: [], photoPreviews: [] }));
     const linkSources = Array.isArray(linkData && linkData.sources) ? linkData.sources : [];
@@ -2717,8 +2729,10 @@ function setupIpc() {
     const GENERIC_SITE_TITLE_RE = /^(?:tiktok|youtube|instagram|pinterest|facebook|x|twitter|reddit)\b|make your day|log in|sign up/i;
     const rawLinkTitle = (linkSources[0] && linkSources[0].title ? String(linkSources[0].title).replace(/\s*[-|•·—].*$/, '').trim() : '');
     const linkTitleSubject = (rawLinkTitle && !GENERIC_SITE_TITLE_RE.test(rawLinkTitle)) ? rawLinkTitle : '';
-    const planSearchQuery = (stepPlan && stepPlan.searchQuery) ? String(stepPlan.searchQuery).trim() : '';
-    const extractedSubj = extractBuildSubject(cleanPrompt) || '';
+    const planRawQ = (stepPlan && stepPlan.searchQuery) ? String(stepPlan.searchQuery).trim() : '';
+    const planSearchQuery = (planRawQ && !/^(?:your photo|3d build|linked build)$/i.test(planRawQ) && !RETRY_PROMPT_RE.test(planRawQ)) ? planRawQ : '';
+    const rawExtSubj = extractBuildSubject(cleanPrompt) || '';
+    const extractedSubj = RETRY_PROMPT_RE.test(rawExtSubj) ? '' : rawExtSubj;
     const qualifiedExtract = /^(?:house|home|castle|tower|bridge|elevator|escalator|launcher|pyramid|mansion)$/i.test(extractedSubj)
       ? `Minecraft ${extractedSubj}`
       : extractedSubj;
@@ -2837,7 +2851,7 @@ function setupIpc() {
     return { research: merged, identifiedSubject: (merged && merged.query) || baseSubj || '' };
   };
 
-  ipcMain.handle('mc:build', async (_e, { edition, prompt, model, effort, worldPath, launcher, attachments } = {}) => {
+  ipcMain.handle('mc:build', async (_e, { edition, prompt, model, effort, worldPath, launcher, attachments, history } = {}) => {
     const ed = String(edition || 'java').toLowerCase();
     const prov = getConfirmedProvider();
     const provInfo = providerMeta(prov);
@@ -2873,6 +2887,8 @@ function setupIpc() {
     try {
       // Phase 1: Photo-Aware Background Research (samples user photo first if attached; never searches generic "photo"!)
       const userImgCount = userAttachments.filter((a) => a && (a.kind === 'image' || /^image\//i.test(String(a.mime || a.mimeType || '')))).length;
+      const previousSubjectBuild = pickPreviousSubject(history);
+      const histListBuild = (Array.isArray(history) ? history : []).slice(-3).map((h) => typeof h === 'string' ? h : String((h && h.prompt) || '')).filter(Boolean);
       const stepPlan = await planTaskStepsWithHiddenModel({
         router: gemini,
         provider: prov,
@@ -2881,13 +2897,15 @@ function setupIpc() {
         mode: 'minecraft',
         hasImages: userImgCount > 0,
         hasLinks: /https?:\/\//i.test(cleanPrompt),
+        previousSubject: previousSubjectBuild,
+        history: histListBuild,
         signal: ac.signal
       }).catch(() => null);
       if (stepPlan) {
         mcController.emitProgress({ phase: 'plan', sent: 5, total: 100, failed: 0, plan: stepPlan, message: stepPlan.steps && stepPlan.steps[0] ? stepPlan.steps[0] : '' });
       }
       const effectivePrompt = (stepPlan && stepPlan.normalizedPrompt) ? stepPlan.normalizedPrompt : cleanPrompt;
-      const { research } = await resolvePhotoAwareResearch({
+      const { research, identifiedSubject } = await resolvePhotoAwareResearch({
         cleanPrompt: effectivePrompt,
         userAttachments,
         userImgCount,
@@ -2897,6 +2915,16 @@ function setupIpc() {
         stepPlan,
         signal: ac.signal
       });
+      if (identifiedSubject && (!stepPlan || /^(?:your photo|3d build|linked build)$/i.test(stepPlan.cleanTitle) || stepPlan.cleanTitle.toLowerCase() !== identifiedSubject.toLowerCase())) {
+        const refPlan = buildDeterministicStepPlan('', {
+          mode: 'minecraft',
+          hasImages: userImgCount > 0,
+          hasLinks: /https?:\/\//i.test(cleanPrompt),
+          previousSubject: identifiedSubject
+        });
+        if (stepPlan && stepPlan.noFurniture) refPlan.steps[1] += ' (no furniture)';
+        mcController.emitProgress({ phase: 'plan', sent: 19, total: 100, failed: 0, plan: refPlan, message: refPlan.steps[0] || '' });
+      }
       if (research && research.query) {
         const guideCount = research.sources ? research.sources.length : 0;
         const photoCount = research.images ? research.images.length : 0;
@@ -2949,6 +2977,10 @@ function setupIpc() {
           : `Designing 3D blueprint in background with ${chosenModel}…`
       });
 
+      const buildRetrySubj = identifiedSubject || (stepPlan && !/^(?:your photo|3d build|linked build)$/i.test(stepPlan.cleanTitle) ? stepPlan.cleanTitle : '') || previousSubjectBuild;
+      const finalBuildPrompt = (RETRY_PROMPT_RE.test(cleanPrompt) && buildRetrySubj)
+        ? `Rebuild the ${buildRetrySubj} properly. User feedback: ${effectivePrompt}`
+        : effectivePrompt;
       const gen = await generateMinecraftCommands({
         router: gemini,
         provider: prov,
@@ -2956,7 +2988,7 @@ function setupIpc() {
         edition: ed,
         mcVersion: targetWorld ? targetWorld.mcVersion : '',
         effort: chosenEffort,
-        prompt: effectivePrompt,
+        prompt: finalBuildPrompt,
         research,
         userAttachments,
         onProgress: (p) => mcController.emitProgress(p),
@@ -3264,6 +3296,8 @@ function setupIpc() {
     const stopCheck = () => !mcController.running || ac.signal.aborted;
 
     try {
+      const previousSubject = pickPreviousSubject(history);
+      const histStrings = (Array.isArray(history) ? history : []).slice(-3).map((h) => typeof h === 'string' ? h : String((h && h.prompt) || '')).filter(Boolean);
       const stepPlan = await planTaskStepsWithHiddenModel({
         router: gemini,
         provider: prov,
@@ -3272,6 +3306,8 @@ function setupIpc() {
         mode: 'minecraft',
         hasImages: userImgCount > 0,
         hasLinks: /https?:\/\//i.test(cleanPrompt),
+        previousSubject,
+        history: histStrings,
         signal: ac.signal
       }).catch(() => null);
       if (stepPlan) {
@@ -3288,6 +3324,16 @@ function setupIpc() {
         stepPlan,
         signal: ac.signal
       });
+      if (identifiedSubject && (!stepPlan || /^(?:your photo|3d build|linked build)$/i.test(stepPlan.cleanTitle) || stepPlan.cleanTitle.toLowerCase() !== identifiedSubject.toLowerCase())) {
+        const refPlan = buildDeterministicStepPlan('', {
+          mode: 'minecraft',
+          hasImages: userImgCount > 0,
+          hasLinks: /https?:\/\//i.test(cleanPrompt),
+          previousSubject: identifiedSubject
+        });
+        if (stepPlan && stepPlan.noFurniture) refPlan.steps[1] += ' (no furniture)';
+        mcController.emitProgress({ phase: 'plan', sent: 19, total: 100, failed: 0, plan: refPlan, message: refPlan.steps[0] || '' });
+      }
       if (research && research.query) {
         mcController.emitProgress({
           phase: 'researching',
@@ -3315,6 +3361,10 @@ function setupIpc() {
         ? `\n\nRecent Workspace build history:\n${history.slice(-4).map((h) => '- ' + String(h).slice(0, 140)).join('\n')}`
         : '';
 
+      const effPreviewSubj = identifiedSubject || (research && research.query) || (stepPlan && !/^(?:your photo|3d build|linked build)$/i.test(stepPlan.cleanTitle) ? stepPlan.cleanTitle : '') || previousSubject;
+      const previewBasePrompt = (RETRY_PROMPT_RE.test(cleanPrompt) && effPreviewSubj)
+        ? `Rebuild the ${effPreviewSubj} properly. User feedback: ${effectivePrompt}`
+        : effectivePrompt;
       mcController.emitProgress({ phase: 'generating', sent: 35, total: 100, failed: 0, message: `Designing 3D Workspace voxels with ${chosenModel}…` });
       const gen = await generateMinecraftCommands({
         router: gemini,
@@ -3323,7 +3373,7 @@ function setupIpc() {
         edition: ed,
         mcVersion: String(mcVersion || ''),
         effort: chosenEffort,
-        prompt: effectivePrompt + fbNote + histNote,
+        prompt: previewBasePrompt + fbNote + histNote,
         research,
         userAttachments,
         onProgress: (p) => mcController.emitProgress(p),
@@ -3333,7 +3383,7 @@ function setupIpc() {
         throw new Error('Model returned zero valid build commands. Try describing the structure clearly.');
       }
       const voxels = commandsToVoxels(gen.commands, 140000);
-      const summary = summarizeMinecraftBuild(identifiedSubject || cleanPrompt, voxels, gen.commands, research);
+      const summary = summarizeMinecraftBuild(effPreviewSubj || 'Custom Structure', voxels, gen.commands, research);
       const wordCount = cleanPrompt.split(/\s+/).filter(Boolean).length;
       const question = (!feedback && wordCount <= 2 && userImgCount === 0)
         ? {
