@@ -2796,6 +2796,237 @@
       border: 1px solid rgba(132, 204, 22, 0.4);
       color: #ecfccb;
     }
+    /* Brief GPT Website Assistant */
+    .bgpt-launcher {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 950;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(132, 204, 22, 0.52);
+      background: linear-gradient(135deg, rgba(20, 26, 36, 0.96), rgba(15, 23, 20, 0.96));
+      color: #f8fafc;
+      font: 700 14px/1 "Inter", system-ui, sans-serif;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 0 0 rgba(132, 204, 22, 0.42);
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, opacity 0.2s ease;
+      animation: bgptIdlePulse 2.8s ease-in-out infinite;
+    }
+    .bgpt-launcher:hover {
+      transform: translateY(-2px) scale(1.03);
+      border-color: rgba(163, 230, 53, 0.85);
+    }
+    .bgpt-launcher.is-hidden {
+      opacity: 0;
+      transform: scale(0.86);
+      pointer-events: none;
+    }
+    .bgpt-launcher-icon {
+      width: 18px;
+      height: 18px;
+      color: #a3e635;
+      flex-shrink: 0;
+    }
+    @keyframes bgptIdlePulse {
+      0%, 100% { box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 0 0 rgba(132, 204, 22, 0.38); }
+      50% { box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 0 8px rgba(132, 204, 22, 0); }
+    }
+    .bgpt-panel {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 960;
+      width: min(380px, calc(100vw - 24px));
+      height: min(540px, 70vh);
+      display: flex;
+      flex-direction: column;
+      border-radius: 18px;
+      background: rgba(15, 19, 27, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 38px rgba(132, 204, 22, 0.08);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      overflow: hidden;
+      transform-origin: bottom right;
+      opacity: 0;
+      transform: translate3d(0, 14px, 0) scale(0.86);
+      pointer-events: none;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    }
+    .bgpt-panel.is-open {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      pointer-events: auto;
+    }
+    .bgpt-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 15px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      flex-shrink: 0;
+    }
+    .bgpt-head-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .bgpt-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: rgba(132, 204, 22, 0.16);
+      border: 1px solid rgba(132, 204, 22, 0.4);
+      color: #bef264;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .bgpt-title { font: 700 14.5px/1.2 "Inter", system-ui, sans-serif; color: #f8fafc; }
+    .bgpt-sub { font: 500 11px/1.25 "Inter", system-ui, sans-serif; color: #94a3b8; margin-top: 2px; }
+    .bgpt-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .bgpt-close:hover { background: rgba(248, 113, 113, 0.2); color: #fecaca; }
+    .bgpt-msgs {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scroll-behavior: smooth;
+    }
+    .bgpt-msg {
+      max-width: 88%;
+      padding: 10px 13px;
+      border-radius: 14px;
+      font: 400 13.5px/1.5 "Inter", system-ui, sans-serif;
+      color: #e2e8f0;
+      word-break: break-word;
+      animation: bgptMsgIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .bgpt-msg.bot {
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-bottom-left-radius: 4px;
+    }
+    .bgpt-msg.user {
+      align-self: flex-end;
+      background: rgba(132, 204, 22, 0.2);
+      border: 1px solid rgba(132, 204, 22, 0.42);
+      color: #f7fee7;
+      border-bottom-right-radius: 4px;
+    }
+    .bgpt-msg a { color: #7dd3fc; text-decoration: underline; }
+    .bgpt-msg strong { color: #f8fafc; font-weight: 600; }
+    @keyframes bgptMsgIn {
+      from { opacity: 0; transform: translate3d(0, 10px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    .bgpt-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-self: flex-start;
+      max-width: 96%;
+    }
+    .bgpt-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(132, 204, 22, 0.38);
+      background: rgba(132, 204, 22, 0.1);
+      color: #d9f99d;
+      font: 500 12px/1.25 "Inter", system-ui, sans-serif;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.16s ease;
+    }
+    .bgpt-chip:hover { background: rgba(132, 204, 22, 0.22); transform: translateY(-1px); }
+    .bgpt-typing {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 2px;
+    }
+    .bgpt-typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #a3e635;
+      animation: bgptDotBounce 0.9s ease-in-out infinite;
+    }
+    .bgpt-typing span:nth-child(2) { animation-delay: 0.15s; background: #e2e8f0; }
+    .bgpt-typing span:nth-child(3) { animation-delay: 0.3s; background: #38bdf8; }
+    @keyframes bgptDotBounce {
+      0%, 100% { transform: translateY(0); opacity: 0.4; }
+      45% { transform: translateY(-4px); opacity: 1; }
+    }
+    .bgpt-form {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      flex-shrink: 0;
+    }
+    .bgpt-input {
+      flex: 1;
+      resize: none;
+      max-height: 92px;
+      min-height: 38px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(9, 12, 18, 0.85);
+      color: #f8fafc;
+      font: 400 13.5px/1.4 "Inter", system-ui, sans-serif;
+      outline: none;
+    }
+    .bgpt-input:focus { border-color: rgba(132, 204, 22, 0.65); }
+    .bgpt-input:disabled { opacity: 0.6; }
+    .bgpt-send {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      border: none;
+      background: #84cc16;
+      color: #0b1106;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .bgpt-send:hover:not(:disabled) { transform: scale(1.05); }
+    .bgpt-send:disabled { opacity: 0.45; cursor: not-allowed; }
+    @media (max-width: 760px) {
+      .bgpt-launcher { right: 14px; bottom: 84px; padding: 11px 16px; }
+      .bgpt-panel { right: 12px; bottom: 82px; height: min(500px, 68vh); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .bgpt-launcher, .bgpt-msg, .bgpt-typing span { animation: none !important; }
+      .bgpt-panel { transition: opacity 0.12s ease !important; transform: none !important; }
+    }
     /* Force smooth animations across Windows, Linux & Samsung/Android phones (even in Power Saving mode) */
   </style>
 </head>
@@ -5878,6 +6109,356 @@ Local MCP Bridge:
       } else {
         bootstrapDownloadSite();
       }
+    })();
+  </script>
+  <!-- Brief GPT Website Assistant (Qwen 3 via Puter.js + Brief-only GitHub docs FAQ fallback) -->
+  <button class="bgpt-launcher" id="bgpt-launcher" type="button" aria-label="Open Brief GPT assistant" aria-expanded="false">
+    <svg class="bgpt-launcher-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z"/></svg>
+    <span>Brief GPT</span>
+  </button>
+
+  <section class="bgpt-panel" id="bgpt-panel" role="dialog" aria-label="Brief GPT Assistant" aria-hidden="true">
+    <div class="bgpt-head">
+      <div class="bgpt-head-info">
+        <span class="bgpt-avatar" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z"/></svg>
+        </span>
+        <div style="min-width:0;">
+          <div class="bgpt-title">Brief GPT</div>
+          <div class="bgpt-sub">Powered by Qwen 3 · Answers about Brief AI only</div>
+        </div>
+      </div>
+      <button class="bgpt-close" id="bgpt-close" type="button" aria-label="Close Brief GPT">✕</button>
+    </div>
+    <div class="bgpt-msgs" id="bgpt-msgs"></div>
+    <form class="bgpt-form" id="bgpt-form">
+      <textarea class="bgpt-input" id="bgpt-input" rows="1" placeholder="Ask anything about Brief AI..." aria-label="Message Brief GPT"></textarea>
+      <button class="bgpt-send" id="bgpt-send" type="submit" aria-label="Send message">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </form>
+  </section>
+
+  <script>
+    (function () {
+      'use strict';
+      const launcher = document.getElementById('bgpt-launcher');
+      const panel = document.getElementById('bgpt-panel');
+      const closeBtn = document.getElementById('bgpt-close');
+      const msgsEl = document.getElementById('bgpt-msgs');
+      const formEl = document.getElementById('bgpt-form');
+      const inputEl = document.getElementById('bgpt-input');
+      const sendBtn = document.getElementById('bgpt-send');
+      if (!launcher || !panel || !msgsEl || !formEl || !inputEl || !sendBtn) return;
+
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const GREETING = 'Hello, this is Brief GPT. How may I help you?';
+      const OFF_TOPIC = "I don't know about that — I can only help with questions about Brief AI.";
+      const QUICK_CHIPS = [
+        'Is Brief AI safe?',
+        'Why does Windows show a blue warning?',
+        "What's new in the latest version?"
+      ];
+      const QWEN_MODELS = ['qwen/qwen3-235b-a22b', 'qwen/qwen3-32b', 'qwen/qwen3-30b-a3b'];
+
+      const state = {
+        open: false,
+        initialized: false,
+        busy: false,
+        history: [],
+        docsLoaded: false,
+        docsPromise: null,
+        puterPromise: null,
+        llmsTxt: '',
+        llmsFullTxt: '',
+        releaseInfo: null
+      };
+
+      function escHtml(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatReplyHtml(raw) {
+        let out = escHtml(raw);
+        out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        out = out.replace(/(https?:\/\/[^\s<)]+)/g, function (u) {
+          return '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>';
+        });
+        return out.replace(/\n/g, '<br>');
+      }
+
+      function loadPuterSdk() {
+        if (window.puter && window.puter.ai && typeof window.puter.ai.chat === 'function') {
+          return Promise.resolve(true);
+        }
+        if (state.puterPromise) return state.puterPromise;
+        state.puterPromise = new Promise(function (resolve) {
+          const s = document.createElement('script');
+          s.src = 'https://js.puter.com/v2/';
+          s.async = true;
+          const timer = setTimeout(function () { resolve(false); }, 6500);
+          s.onload = function () {
+            clearTimeout(timer);
+            resolve(!!(window.puter && window.puter.ai && typeof window.puter.ai.chat === 'function'));
+          };
+          s.onerror = function () {
+            clearTimeout(timer);
+            resolve(false);
+          };
+          document.head.appendChild(s);
+        });
+        return state.puterPromise;
+      }
+
+      function loadBriefDocs() {
+        if (state.docsPromise) return state.docsPromise;
+        state.docsPromise = Promise.all([
+          fetch('llms.txt', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; }),
+          fetch('llms-full.txt', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; }),
+          fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+        ]).then(function (res) {
+          state.llmsTxt = String(res[0] || '').slice(0, 6000);
+          state.llmsFullTxt = String(res[1] || '').slice(0, 12000);
+          if (res[2] && res[2].tag_name) {
+            state.releaseInfo = {
+              tag_name: String(res[2].tag_name || ''),
+              published_at: String(res[2].published_at || ''),
+              body: String(res[2].body || '').slice(0, 1500)
+            };
+          }
+          state.docsLoaded = true;
+        });
+        return state.docsPromise;
+      }
+
+      function getMetaVersion() {
+        const m = document.querySelector('meta[name="brief:version"]');
+        return (m && m.getAttribute('content')) || 'latest';
+      }
+
+      function getLatestTag() {
+        return (state.releaseInfo && state.releaseInfo.tag_name) || ('v' + getMetaVersion());
+      }
+
+      function extractLlmsHighlights() {
+        const txt = state.llmsTxt || '';
+        const idx = txt.indexOf('## Latest Release Highlights');
+        if (idx < 0) return [];
+        const section = txt.slice(idx).split('\n## ')[0] || '';
+        return section.split('\n').filter(function (l) { return /^-\s+/.test(l.trim()); }).slice(0, 2);
+      }
+
+      function buildSystemPrompt() {
+        const relBlock = state.releaseInfo
+          ? ('Latest GitHub Release: ' + state.releaseInfo.tag_name + ' (' + state.releaseInfo.published_at + ')\n' + state.releaseInfo.body)
+          : ('Latest Version (site meta): ' + getLatestTag());
+        return [
+          'You are Brief GPT, the official assistant on the Brief AI website by ALBRHE1466 (https://github.com/albrhe1466-dotcom/Brief).',
+          'Answer ONLY questions about Brief AI: features, versions, downloads, installation, safety, supported platforms, and API keys.',
+          'Use ONLY the provided Brief documentation below. Do not invent facts or search outside Brief AI.',
+          "If the user asks about anything unrelated to Brief AI (people, trivia, other apps, etc.), reply strictly: \"" + OFF_TOPIC + '"',
+          'Greetings and brief small talk are welcome.',
+          'When asked if Brief AI is safe: confirm that Brief AI is safe, open source, and contains no malware or viruses — anyone can inspect the source code on GitHub and verify downloads with the published SHA-256 checksums in each release.',
+          'When asked about the blue "Windows protected your PC" (SmartScreen) warning: explain that this is normal for new, unsigned apps from independent developers; click **More info**, then **Run anyway**.',
+          'When asked "Is it a virus?": say No — it is an open-source AI assistant that works with popular AI models like Gemini, ChatGPT, Claude, and OpenRouter using your own API key.',
+          'Always state the exact latest version from the release data below. Keep replies concise, helpful, and friendly.',
+          '',
+          '--- BRIEF GITHUB RELEASE ---',
+          relBlock,
+          '',
+          '--- llms.txt ---',
+          state.llmsTxt || '(not loaded)',
+          '',
+          '--- llms-full.txt (excerpt) ---',
+          state.llmsFullTxt || '(not loaded)'
+        ].join('\n');
+      }
+
+      function fallbackFaq(question) {
+        const q = String(question || '').trim().toLowerCase();
+        if (/^(?:hi|hello|hey|yo|sup|good\s+(?:morning|afternoon|evening)|greetings)\b/.test(q)) {
+          return GREETING + ' Ask me about safety, Windows SmartScreen, downloads, or what is new in ' + getLatestTag() + '.';
+        }
+        if (/\b(?:windows|smartscreen|blue|protected|warning|more\s+info|run\s+anyway)\b/.test(q)) {
+          return 'The blue **"Windows protected your PC"** message is normal for new, unsigned apps from independent developers like Brief AI. Click **More info**, then click **Run anyway**. You can also verify the file against the published **SHA-256 checksums** on GitHub Releases.';
+        }
+        if (/\b(?:safe|safety|virus|malware|trojan|risk|trust|open\s*source)\b/.test(q)) {
+          return 'No — **Brief AI is not a virus**. It is safe, open source, and contains no malware or viruses. It works with popular AI models like Gemini, ChatGPT, Claude, and OpenRouter using your own API key. Anyone can inspect the code on GitHub and verify downloads with the published **SHA-256 checksums** in each release.';
+        }
+        if (/\b(?:new|latest|version|update|release|changelog)\b/.test(q)) {
+          const highlights = extractLlmsHighlights();
+          const base = 'The latest official release is **' + getLatestTag() + '** (https://github.com/albrhe1466-dotcom/Brief/releases/latest).';
+          return highlights.length ? (base + '\n\n' + highlights.join('\n')) : base;
+        }
+        if (/\b(?:download|install|setup|exe|apk|linux|deb|appimage|android)\b/.test(q)) {
+          return 'You can download **Brief AI ' + getLatestTag() + '** directly from GitHub Releases:\n' +
+            'https://github.com/albrhe1466-dotcom/Brief/releases/latest\n' +
+            '• **Windows:** Brief-Setup.exe\n' +
+            '• **Linux (x64/arm64):** Brief-Linux-x64.deb / .AppImage / .tar.gz\n' +
+            '• **Android:** Brief-Android-' + getLatestTag() + '.apk';
+        }
+        if (/\b(?:price|cost|free|subscription|paid|api\s*key|key|byok)\b/.test(q)) {
+          return '**Brief AI is completely free** with no subscriptions. You bring your own API key (Google Gemini, OpenAI, Claude, or OpenRouter), and keys are stored locally with hardware encryption.';
+        }
+        if (/\b(?:brief|albrhe|ibrahim|minecraft|workspace|agent|feature|artifacts|voice|live)\b/.test(q)) {
+          const ov = (state.llmsTxt || '').match(/## Overview\s+([\s\S]*?)(?:\n## |$)/);
+          if (ov && ov[1]) return ov[1].trim();
+          return '**Brief AI** by ALBRHE1466 is a free, open-source private AI assistant for Windows, Linux (X11), and Android using your own Gemini, OpenAI, Claude, or OpenRouter API keys.';
+        }
+        return OFF_TOPIC;
+      }
+
+      async function askQwen(userText) {
+        const ready = await loadPuterSdk();
+        if (!ready) return null;
+        const messages = [{ role: 'system', content: buildSystemPrompt() }];
+        state.history.slice(-8).forEach(function (h) {
+          messages.push({ role: h.role, content: h.content });
+        });
+        messages.push({ role: 'user', content: userText });
+
+        for (let i = 0; i < QWEN_MODELS.length; i++) {
+          try {
+            const resp = await window.puter.ai.chat(messages, { model: QWEN_MODELS[i] });
+            const txt = typeof resp === 'string'
+              ? resp
+              : (resp && resp.message && typeof resp.message.content === 'string'
+                ? resp.message.content
+                : (resp && typeof resp.text === 'string' ? resp.text : ''));
+            if (txt && txt.trim()) return txt.trim();
+          } catch (_) {
+            /* try next Qwen 3 model, then fallback FAQ */
+          }
+        }
+        return null;
+      }
+
+      function scrollBottom() {
+        msgsEl.scrollTop = msgsEl.scrollHeight;
+      }
+
+      function appendBubble(role, htmlOrText, isRawHtml) {
+        const div = document.createElement('div');
+        div.className = 'bgpt-msg ' + role;
+        if (isRawHtml) div.innerHTML = htmlOrText;
+        else div.innerHTML = formatReplyHtml(htmlOrText);
+        msgsEl.appendChild(div);
+        scrollBottom();
+        return div;
+      }
+
+      function revealWithTypewriter(el, fullText) {
+        return new Promise(function (resolve) {
+          if (reducedMotion || !fullText) {
+            el.innerHTML = formatReplyHtml(fullText);
+            scrollBottom();
+            resolve();
+            return;
+          }
+          const len = fullText.length;
+          const stepMs = 12;
+          const maxSteps = Math.max(1, Math.floor(1500 / stepMs));
+          const charsPerTick = Math.max(1, Math.ceil(len / maxSteps));
+          let idx = 0;
+          function tick() {
+            idx = Math.min(len, idx + charsPerTick);
+            el.innerHTML = formatReplyHtml(fullText.slice(0, idx));
+            scrollBottom();
+            if (idx < len) setTimeout(tick, stepMs);
+            else resolve();
+          }
+          tick();
+        });
+      }
+
+      function setBusy(v) {
+        state.busy = !!v;
+        inputEl.disabled = state.busy;
+        sendBtn.disabled = state.busy;
+      }
+
+      async function handleSend(text) {
+        const clean = String(text || '').trim();
+        if (!clean || state.busy) return;
+        setBusy(true);
+        inputEl.value = '';
+        inputEl.style.height = 'auto';
+
+        appendBubble('user', clean, false);
+        const typingEl = appendBubble('bot', '<span class="bgpt-typing" aria-label="Brief GPT is typing"><span></span><span></span><span></span></span>', true);
+
+        await loadBriefDocs();
+        let reply = await askQwen(clean);
+        if (!reply) reply = fallbackFaq(clean);
+
+        state.history.push({ role: 'user', content: clean });
+        state.history.push({ role: 'assistant', content: reply });
+        if (state.history.length > 16) state.history = state.history.slice(-16);
+
+        await revealWithTypewriter(typingEl, reply);
+        setBusy(false);
+        try { inputEl.focus(); } catch (_) {}
+      }
+
+      function initConversation() {
+        if (state.initialized) return;
+        state.initialized = true;
+        appendBubble('bot', GREETING, false);
+        const chipWrap = document.createElement('div');
+        chipWrap.className = 'bgpt-chips';
+        QUICK_CHIPS.forEach(function (label) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'bgpt-chip';
+          b.textContent = label;
+          b.addEventListener('click', function () {
+            if (chipWrap.parentNode) chipWrap.remove();
+            handleSend(label);
+          });
+          chipWrap.appendChild(b);
+        });
+        msgsEl.appendChild(chipWrap);
+        scrollBottom();
+      }
+
+      function setOpen(next) {
+        state.open = !!next;
+        panel.classList.toggle('is-open', state.open);
+        panel.setAttribute('aria-hidden', state.open ? 'false' : 'true');
+        launcher.classList.toggle('is-hidden', state.open);
+        launcher.setAttribute('aria-expanded', state.open ? 'true' : 'false');
+        if (state.open) {
+          initConversation();
+          loadBriefDocs();
+          loadPuterSdk();
+          setTimeout(function () { try { inputEl.focus(); } catch (_) {} }, 180);
+        }
+      }
+
+      launcher.addEventListener('click', function () { setOpen(true); });
+      closeBtn.addEventListener('click', function () { setOpen(false); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && state.open) setOpen(false);
+      });
+      inputEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          handleSend(inputEl.value);
+        }
+      });
+      inputEl.addEventListener('input', function () {
+        inputEl.style.height = 'auto';
+        inputEl.style.height = Math.min(92, inputEl.scrollHeight) + 'px';
+      });
+      formEl.addEventListener('submit', function (e) {
+        e.preventDefault();
+        handleSend(inputEl.value);
+      });
     })();
   </script>
 </body>
