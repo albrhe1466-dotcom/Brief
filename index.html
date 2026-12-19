@@ -6125,7 +6125,7 @@ Local MCP Bridge:
         </span>
         <div style="min-width:0;">
           <div class="bgpt-title">Brief GPT</div>
-          <div class="bgpt-sub">Powered by Qwen 3 · Answers about Brief AI only</div>
+          <div class="bgpt-sub">Answers about Brief AI only</div>
         </div>
       </div>
       <button class="bgpt-close" id="bgpt-close" type="button" aria-label="Close Brief GPT">✕</button>
@@ -6159,7 +6159,7 @@ Local MCP Bridge:
         'Why does Windows show a blue warning?',
         "What's new in the latest version?"
       ];
-      const QWEN_MODELS = ['qwen/qwen3-235b-a22b', 'qwen/qwen3-32b', 'qwen/qwen3-30b-a3b'];
+      const QWEN_MODELS = ['qwen/qwen3-30b-a3b', 'qwen/qwen3-32b'];
 
       const state = {
         open: false,
@@ -6201,7 +6201,7 @@ Local MCP Bridge:
           const s = document.createElement('script');
           s.src = 'https://js.puter.com/v2/';
           s.async = true;
-          const timer = setTimeout(function () { resolve(false); }, 6500);
+          const timer = setTimeout(function () { resolve(false); }, 3000);
           s.onload = function () {
             clearTimeout(timer);
             resolve(!!(window.puter && window.puter.ai && typeof window.puter.ai.chat === 'function'));
@@ -6222,13 +6222,13 @@ Local MCP Bridge:
           fetch('llms-full.txt', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; }),
           fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
         ]).then(function (res) {
-          state.llmsTxt = String(res[0] || '').slice(0, 6000);
-          state.llmsFullTxt = String(res[1] || '').slice(0, 12000);
+          state.llmsTxt = String(res[0] || '').slice(0, 2800);
+          state.llmsFullTxt = String(res[1] || '').slice(0, 3000);
           if (res[2] && res[2].tag_name) {
             state.releaseInfo = {
               tag_name: String(res[2].tag_name || ''),
               published_at: String(res[2].published_at || ''),
-              body: String(res[2].body || '').slice(0, 1500)
+              body: String(res[2].body || '').slice(0, 600)
             };
           }
           state.docsLoaded = true;
@@ -6272,10 +6272,7 @@ Local MCP Bridge:
           relBlock,
           '',
           '--- llms.txt ---',
-          state.llmsTxt || '(not loaded)',
-          '',
-          '--- llms-full.txt (excerpt) ---',
-          state.llmsFullTxt || '(not loaded)'
+          state.llmsTxt || '(not loaded)'
         ].join('\n');
       }
 
@@ -6313,18 +6310,27 @@ Local MCP Bridge:
         return OFF_TOPIC;
       }
 
+      function withTimeout(promise, ms) {
+        return Promise.race([
+          promise,
+          new Promise(function (_resolve, reject) {
+            setTimeout(function () { reject(new Error('timeout')); }, ms);
+          })
+        ]);
+      }
+
       async function askQwen(userText) {
         const ready = await loadPuterSdk();
         if (!ready) return null;
         const messages = [{ role: 'system', content: buildSystemPrompt() }];
-        state.history.slice(-8).forEach(function (h) {
+        state.history.slice(-6).forEach(function (h) {
           messages.push({ role: h.role, content: h.content });
         });
         messages.push({ role: 'user', content: userText });
 
         for (let i = 0; i < QWEN_MODELS.length; i++) {
           try {
-            const resp = await window.puter.ai.chat(messages, { model: QWEN_MODELS[i] });
+            const resp = await withTimeout(window.puter.ai.chat(messages, { model: QWEN_MODELS[i] }), 3500);
             const txt = typeof resp === 'string'
               ? resp
               : (resp && resp.message && typeof resp.message.content === 'string'
@@ -6332,7 +6338,7 @@ Local MCP Bridge:
                 : (resp && typeof resp.text === 'string' ? resp.text : ''));
             if (txt && txt.trim()) return txt.trim();
           } catch (_) {
-            /* try next Qwen 3 model, then fallback FAQ */
+            /* try next fast model, then instant FAQ fallback */
           }
         }
         return null;
@@ -6361,8 +6367,8 @@ Local MCP Bridge:
             return;
           }
           const len = fullText.length;
-          const stepMs = 12;
-          const maxSteps = Math.max(1, Math.floor(1500 / stepMs));
+          const stepMs = 8;
+          const maxSteps = Math.max(1, Math.floor(650 / stepMs));
           const charsPerTick = Math.max(1, Math.ceil(len / maxSteps));
           let idx = 0;
           function tick() {
@@ -6392,7 +6398,7 @@ Local MCP Bridge:
         appendBubble('user', clean, false);
         const typingEl = appendBubble('bot', '<span class="bgpt-typing" aria-label="Brief GPT is typing"><span></span><span></span><span></span></span>', true);
 
-        await loadBriefDocs();
+        await Promise.race([loadBriefDocs(), new Promise(function (r) { setTimeout(r, 1500); })]);
         let reply = await askQwen(clean);
         if (!reply) reply = fallbackFaq(clean);
 
