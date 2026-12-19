@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://albrhe1466-dotcom.github.io/Brief/sitemap.xml

@@ -1,36 +1,36 @@
 {
-  "version": "2.5.3",
-  "build": 284,
-  "releasedAt": "2026-12-18",
+  "version": "2.5.4",
+  "build": 285,
+  "releasedAt": "2026-12-19",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.3/Brief-Android-v2.5.3.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.3/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.3/Brief-Linux-x64.deb",
-  "headline": "Brief v2.5.3 · Context-Aware Step Subjects, Load-Only Splash, 4-Dot Step Grid & Cleaner Houses",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.4/Brief-Android-v2.5.4.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.4/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.4/Brief-Linux-x64.deb",
+  "headline": "Brief v2.5.4 · New Brief AI Canvas Loading Animation & AI-Readable Release Feeds (llms.txt / llms-full.txt)",
   "bullets": [
-    "Context-Aware Step Titles, Search & Summary: Follow-up retries inherit your previous build subject & photo analysis instead of copying filler phrases like 'try again ruined again', and never display 'Analyzing your photo' unless a photo is attached.",
-    "Load-Only Spin-Jump-Bounce-Crack Splash & 4-Dot Step Grid: Boot splash now runs strictly while Brief loads assets & runtime with zero overlays getting in the way, paired with the signature 4-dot 2x2 pulsing grid on every running step.",
-    "Cleaner Houses, Continuous Roofs & Grounded Support: Added strict continuous stair roof, filled gable, wall-inset window, and 3-block tree-clearance rules plus automatic pruning of isolated floating stair/slab debris."
+    "New Brief AI Canvas Loading Animation: Replaces the old splash with the smooth arc-riding Claude, OpenAI, OpenRouter, and Gemini canvas loader that illuminates logos inside the wedge, loops smoothly while assets load (ignoring taps/clicks), then stacks into a tower with Brief AI, the six-color line, and 'by Ibrahim'.",
+    "AI Discoverability & Full Release Feeds: Added llms-full.txt, robots.txt, and sitemap.xml alongside synced llms.txt and HTML meta tags so AI assistants and search crawlers can read Brief's latest official release notes directly from GitHub and GitHub Pages.",
+    "Official Public Multi-Platform Release: Published non-prerelease packages for Windows (Setup Wizard & portable zip), Linux (x64 & arm64 .deb / .AppImage / .tar.gz), and Android (Phones & Tablets APK)."
   ],
   "photos": [
     {
       "src": "assets/news-v237-mc-autopair.svg",
-      "tag": "v2.5.3",
-      "title": "Context-Aware Subjects & Zero Retry Pollution",
-      "caption": "Keeps step titles, web search & build summaries locked onto the real Minecraft subject across follow-up retries."
+      "tag": "v2.5.4",
+      "title": "New Brief AI Canvas Loading Animation",
+      "caption": "Claude, OpenAI, OpenRouter & Gemini logos ride dual arcs through a lit wedge, loop while loading, and stack into a tower."
     },
     {
       "src": "assets/news-v236-mc-builder.svg",
-      "tag": "Houses & Roofs",
-      "title": "Continuous Roofs, Filled Gables & Grounded Support",
-      "caption": "Eliminates floating stair fragments and keeps trees separated cleanly from house walls and windows."
+      "tag": "AI Feeds",
+      "title": "llms.txt, llms-full.txt, sitemap.xml & robots.txt",
+      "caption": "Public, machine-readable release notes and changelog so search crawlers and AI assistants always see the latest version."
     },
     {
       "src": "assets/news-v236-mc-spectrum.svg",
-      "tag": "UI & Splash",
-      "title": "Load-Only Splash & 4-Dot 2x2 Step Progress Grid",
-      "caption": "1800ms spin-jump-crack startup transitions cleanly once loaded, alongside the 4-dot pulse grid on running steps."
+      "tag": "Brief AI",
+      "title": "Smooth Load-Until-Ready Startup Experience",
+      "caption": "Never restarts on tap/click and transitions cleanly into Brief once runtime assets are ready."
     }
   ]
 }

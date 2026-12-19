@@ -2,6 +2,10 @@
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
 
+## v2.5.4 (Build 285) — 2026-12-19
+- **New Brief AI Canvas Loading Animation (`assets/boot-splash.js`):** Replaces the previous splash with the exact Brief AI canvas intro animation — Claude, OpenAI, OpenRouter, and Gemini logos ride dual arcs around a half-disc (dim outside the wedge, full colour inside), looping smoothly while assets load without restarting on tap/click, then stacking into a tower with **Brief AI**, the six-colour line, and *by Ibrahim* before fading into the app.
+- **AI Discoverability (`llms.txt`, `llms-full.txt`, `docs/robots.txt`, `docs/sitemap.xml`, `index.html`):** Adds full machine-readable changelog feed (`llms-full.txt`), `robots.txt` + `sitemap.xml` on GitHub Pages and `download-site`, and updated `<meta name="description">`, `brief:version`, `brief:build`, and `<link rel="alternate">` tags.
+
 ## v2.5.3 (Build 284) — 2026-12-18
 - **Context-Aware Step Titles, Search & Summaries (`src/main/providers.js`, `src/main/main.js`, `src/main/minecraft.js`):** Passes `previousSubject` + prior history into `planTaskStepsWithHiddenModel`, strips retry/filler phrases (`try again`, `ruined`, `uhm`, `pleas`) across steps/web-search/`summarizeMinecraftBuild`, omits `"Analyzing your photo"` unless photos are attached, and dynamically refreshes step labels from `identifiedSubject` while preserving step statuses.
 - **Load-Only Spin-Jump-Bounce-Crack Splash & 4-Dot Step Grid (`assets/boot-splash.js`, `assets/mc-workspace-3d.css`, `assets/mc-workspace-3d.js`, `app.html`):** Runs `1800ms` spin-jump-slam-crack logo cycles strictly while Brief loads (`__briefSplashReady`, `9000ms` guard) and renders a crisp 4-dot 2×2 pulsing grid on every running step across Chat, Work, and 3D Studio.

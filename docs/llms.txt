@@ -3,9 +3,9 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.5.3
-Build Number: 284
-Release Date: 2026-12-18
+Latest Version: 2.5.4
+Build Number: 285
+Release Date: 2026-12-19
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
 Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI, Claude, or OpenRouter)
@@ -13,7 +13,11 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.5.3 (Build 284)
+## Latest Release Highlights — v2.5.4 (Build 285)
+- New Brief AI Canvas Loading Animation (`assets/boot-splash.js`): Ports the smooth Brief AI canvas loader (Claude, OpenAI, OpenRouter, and Gemini logos riding dual arcs around a half-disc, dim outside the wedge and lit inside it, looping seamlessly while assets load with no restart on tap/click, then stacking into a tower with "Brief AI", the six-colour line, and "by Ibrahim" before fading into the app).
+- AI Discoverability (`llms.txt`, `llms-full.txt`, `docs/robots.txt`, `docs/sitemap.xml`, `index.html`): Adds full changelog feed (`llms-full.txt`), crawler `robots.txt` + `sitemap.xml`, and updated `<meta name="description">`, `brief:version`, `brief:build`, and `<link rel="alternate">` tags mirrored across GitHub Pages and download-site.
+
+## Previous Release — v2.5.3 (Build 284)
 - Context-Aware Step Subjects, Search & Summaries (`src/main/providers.js`, `src/main/main.js`, `src/main/minecraft.js`): Passes `previousSubject` + history context into hidden planners, blocks raw retry filler words (`try again ruined again`, `uhm`, `pleas`) across steps/search/summary, omits `"Analyzing your photo"` unless photos are attached, and refreshes step titles smoothly when `identifiedSubject` resolves.
 - Load-Only Spin-Crack Splash & 4-Dot Step Grid (`assets/boot-splash.js`, `assets/mc-workspace-3d.css`, `assets/mc-workspace-3d.js`, `app.html`): Plays `1800ms` spin-jump-bounce-crack logo cycles only while Brief loads assets & runtime (`__briefSplashReady`, `9000ms` guard) and renders a 4-dot 2x2 pulsing grid (`mcws-step-dots`) on every active step.
 - Cleaner Houses & Roof Integrity (`src/main/minecraft.js`): Strengthens architectural rules for continuous stair roofs, filled gables, inset windows, grounded block support, and >= 3-block tree separation while pruning isolated floating stair/slab debris in `sanitizeGeneratedBuildCommands`.

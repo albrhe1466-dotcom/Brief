@@ -2,30 +2,35 @@
   <img src="assets/brief-wordmark.png" alt="Brief AI Logo" width="320">
 </p>
 
-<h1 align="center">Brief AI · v2.5.3 (Official Release) · #TEAMBRIEF</h1>
+<h1 align="center">Brief AI · v2.5.4 (Official Release) · #TEAMBRIEF</h1>
 
 <p align="center">
   <strong>Brief AI by ALBRHE1466 — Free, open, subscription-free multi-platform AI assistant &amp; autonomous screen agent for Windows, Linux, and Android using your own Gemini, OpenAI, Claude, or OpenRouter API keys.</strong><br>
   Real-time Live Voice &amp; Vision, autonomous desktop/phone control, Artifacts Studio (Live HTML + Console Log, Docs, Projector Slides, Infinite Canvas Design, 3D Modeling Studio), real MCP Bridge (stdio/HTTP/SSE), Ghost Incognito mode, and hardware-encrypted local API keys.
 </p>
 
-> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), and [llms.txt](llms.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.5.3`, Build `284`).
+> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), [llms.txt](llms.txt), and [llms-full.txt](llms-full.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.5.4`, Build `285`).
 
 ---
 
-## Latest Release — Brief v2.5.3 (Build 284, December 2026)
+## Latest Release — Brief v2.5.4 (Build 285, December 2026)
 
 - **Official Website (GitHub Pages):** https://albrhe1466-dotcom.github.io/Brief/
 - **Latest GitHub Release (Always Current):** https://github.com/albrhe1466-dotcom/Brief/releases/latest
-- **Direct v2.5.3 Downloads:**
-  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.3/Brief-Setup.exe)
-  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.3/brief-package.zip)
-  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.5.3.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.3/Brief-Android-v2.5.3.apk)
+- **Direct v2.5.4 Downloads:**
+  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.4/Brief-Setup.exe)
+  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.4/brief-package.zip)
+  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.5.4.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.4/Brief-Android-v2.5.4.apk)
   - **Linux Desktop Packages (x64 &amp; ARM64):**
-    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.3/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.3/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.3/Brief-Linux-x64.tar.gz)
-    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.3/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.3/Brief-Linux-arm64.tar.gz)
+    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.4/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.4/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.4/Brief-Linux-x64.tar.gz)
+    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.4/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.4/Brief-Linux-arm64.tar.gz)
 
-### What's New in `v2.5.3` (Build 284 — 2026-12-18)
+### What's New in `v2.5.4` (Build 285 — 2026-12-19)
+
+- **New Brief AI Canvas Loading Animation (`assets/boot-splash.js`):** Replaces the previous splash with the smooth arc-riding Claude, OpenAI, OpenRouter &amp; Gemini canvas loader (dim outside the wedge, full colour inside it), looping seamlessly while loading with no tap restart, then stacking into a tower with **Brief AI**, the six-colour bar, and *by Ibrahim*.
+- **AI Discoverability Feeds (`llms.txt`, `llms-full.txt`, `robots.txt`, `sitemap.xml`):** Publishes full machine-readable release notes, changelog, and updated HTML meta tags so AI assistants and search crawlers always find the latest public release.
+
+### Previous — `v2.5.3` (Build 284 — 2026-12-18)
 
 - **Context-Aware Step Titles, Search &amp; Summary:** Follow-up retry prompts inherit `previousSubject` and photo identification automatically, omitting "Analyzing your photo" unless photos are attached and filtering out retry filler words (`try again`, `ruined`, `uhm`, `pleas`).
 - **Load-Only Splash &amp; 4-Dot 2×2 Step Grid:** Startup animation runs at `1800ms` purely while loading assets (closing cleanly once ready) and displays a crisp 4-dot 2×2 pulsing grid on every running step.
