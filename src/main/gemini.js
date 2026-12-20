@@ -31,8 +31,16 @@ const PRESETS = [
     label: 'Gemini 4 Hydrogen',
     hint: 'Balanced',
     desc: 'Balanced — thinks before starting and solves daily & multi-step tasks cleanly',
-    match: (m) => /(hydrogen|gemini-?4(?:\.0)?(?!(?:.*argon|.*neon|.*carbon|.*pro|.*flash-lite)))/i.test(m.id + ' ' + m.displayName + ' ' + m.description) && !/(?:argon|neon|carbon)/i.test(m.id + ' ' + m.displayName) && isGeneral(m),
+    match: (m) => /(hydrogen|gemini-?4(?:\.0)?(?!(?:.*argon|.*neon|.*carbon|.*helium|.*pro|.*flash-lite)))/i.test(m.id + ' ' + m.displayName + ' ' + m.description) && !/(?:argon|neon|carbon|helium)/i.test(m.id + ' ' + m.displayName) && isGeneral(m),
     base: 'gemini-4-hydrogen'
+  },
+  {
+    key: 'helium',
+    label: 'Gemini Helium',
+    hint: 'Advanced',
+    desc: 'Advanced — stronger reasoning & coding than Hydrogen for complex multi-step tasks',
+    match: (m) => /helium|gemini-?helium/i.test(m.id + ' ' + m.displayName + ' ' + m.description) && isGeneral(m),
+    base: 'gemini-helium'
   },
   {
     key: 'neon',
@@ -84,7 +92,7 @@ function buildThinkingConfig(modelId, level, modelsList) {
   if (!id || /computer-use|image|tts|embedding|gemini-2\.0/.test(id)) return null;
 
   const meta = Array.isArray(modelsList) ? modelsList.find((m) => m.id.toLowerCase() === id) : null;
-  if (meta && meta.thinking === false && !/pro|thinking|hydrogen|neon|carbon|gemini-3|gemini-4|gemini-2\.5/.test(id)) {
+  if (meta && meta.thinking === false && !/pro|thinking|hydrogen|helium|neon|carbon|gemini-3|gemini-4|gemini-2\.5/.test(id)) {
     return null;
   }
 
@@ -100,7 +108,7 @@ function buildThinkingConfig(modelId, level, modelsList) {
     }
     return { thinkingBudget: budget, includeThoughts: norm !== 'low' && budget > 0, extra: isExtra, ultra: isUltra };
   }
-  if (/gemini-(3|4)|hydrogen|neon|carbon|thinking/.test(id) || (meta && meta.thinking)) {
+  if (/gemini-(3|4)|hydrogen|helium|neon|carbon|thinking/.test(id) || (meta && meta.thinking)) {
     if (isFlashLite) {
       if (norm === 'low') return { thinkingLevel: 'MINIMAL', includeThoughts: false };
       if (norm === 'medium') return { thinkingLevel: 'LOW', includeThoughts: false };
@@ -262,7 +270,7 @@ function isModernGeminiModelId(id) {
   if (/^gemini-(1|2)(?:\.|$|-)/.test(clean)) return false;
   if (/argon/.test(clean)) return false;
   if (/(image|tts|audio|live|embedding|aqa|imagen|veo|native-audio|robotics|bison|gecko|learnlm)/i.test(clean)) return false;
-  return /^(gemini-(?:3|4|5)|.*hydrogen|.*neon|.*carbon)/.test(clean);
+  return /^(gemini-(?:3|4|5|helium)|.*hydrogen|.*helium|.*neon|.*carbon)/.test(clean);
 }
 
 function resolveGeminiRuntimeCandidates(model) {
@@ -301,6 +309,17 @@ function resolveGeminiRuntimeCandidates(model) {
     push('gemini-3.1-pro-preview');
     push('gemini-2.5-pro');
     push('gemini-3-flash-preview');
+    push('gemini-2.5-flash');
+    push('gemini-3.1-flash-lite-preview');
+    push('gemini-2.5-flash-lite');
+    return out;
+  }
+  if (/helium/.test(id)) {
+    for (const m of live) if (/helium|3\.1-pro|3-pro|3-flash|2\.5-pro|2\.5-flash/i.test(m) && !/lite/i.test(m)) push(m);
+    push('gemini-helium');
+    push('gemini-3.1-pro-preview');
+    push('gemini-3-flash-preview');
+    push('gemini-2.5-pro');
     push('gemini-2.5-flash');
     push('gemini-3.1-flash-lite-preview');
     push('gemini-2.5-flash-lite');
@@ -402,7 +421,7 @@ function adaptGeminiPayloadForTarget(payload, targetId) {
     }
     return copy;
   }
-  if (/gemini-(3|4)/.test(tid) && tc.thinkingBudget !== undefined && !tc.thinkingLevel) {
+  if (/gemini-(3|4)|helium|hydrogen|neon|carbon/.test(tid) && tc.thinkingBudget !== undefined && !tc.thinkingLevel) {
     const copy = JSON.parse(JSON.stringify(sigSafe));
     const b = Number(tc.thinkingBudget) || 0;
     copy.generationConfig.thinkingConfig = {
@@ -424,6 +443,7 @@ const GEMINI_ALLOWLIST = [
   { id: 'gemini-3.5-flash-lite', name: 'models/gemini-3.5-flash-lite', displayName: 'Gemini 3.5 Flash-Lite', description: 'Fastest — jumps right in and fixes issues as fast as possible', methods: ['generateContent'], inputTokenLimit: 1048576, outputTokenLimit: 65536, thinking: true },
   { id: 'gemini-3.8-flash', name: 'models/gemini-3.8-flash', displayName: 'Gemini 3.8 Flash', description: 'Balanced — analyzes the issue first, then fixes it cleanly', methods: ['generateContent'], inputTokenLimit: 1048576, outputTokenLimit: 65536, thinking: true },
   { id: 'gemini-4-hydrogen', name: 'models/gemini-4-hydrogen', displayName: 'Gemini 4 Hydrogen', description: 'Balanced — analyzes carefully first, then fixes daily & multi-step tasks', methods: ['generateContent'], inputTokenLimit: 2097152, outputTokenLimit: 65536, thinking: true },
+  { id: 'gemini-helium', name: 'models/gemini-helium', displayName: 'Gemini Helium', description: 'Advanced — stronger reasoning, planning & execution than Hydrogen', methods: ['generateContent'], inputTokenLimit: 2097152, outputTokenLimit: 65536, thinking: true },
   { id: 'gemini-4-neon', name: 'models/gemini-4-neon', displayName: 'Gemini 4 Neon', description: 'Strong (Newest) — goes deeper to inspect, scroll & solve root causes', methods: ['generateContent'], inputTokenLimit: 2097152, outputTokenLimit: 65536, thinking: true },
   { id: 'gemini-4-carbon', name: 'models/gemini-4-carbon', displayName: 'Gemini 4 Carbon', description: 'Strongest — goes the deepest of all for complex analysis & full fixes', methods: ['generateContent'], inputTokenLimit: 2097152, outputTokenLimit: 65536, thinking: true }
 ];

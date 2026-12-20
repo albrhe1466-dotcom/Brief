@@ -265,15 +265,16 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
     fs.rmSync(tmpWorld, { recursive: true, force: true });
   }
 
-  assert.strictEqual(getAllowedModels('gemini').length, 3);
+  assert.strictEqual(getAllowedModels('gemini').length, 4);
   assert.strictEqual(getAllowedModels('anthropic').length, 3);
   assert.strictEqual(getAllowedModels('openai').length, 3);
-  assert.strictEqual(MINECRAFT_MODELS.gemini[2].id, 'gemini-4-neon');
+  assert.strictEqual(MINECRAFT_MODELS.gemini[2].id, 'gemini-helium');
+  assert.strictEqual(MINECRAFT_MODELS.gemini[3].id, 'gemini-4-neon');
   assert.strictEqual(MINECRAFT_MODELS.anthropic[2].id, 'claude-opus-5-5');
   assert.strictEqual(MINECRAFT_MODELS.openai[0].id, 'gpt-6-luna');
   assert.strictEqual(MINECRAFT_MODELS.openai[1].id, 'gpt-6.1-terra');
   assert.strictEqual(MINECRAFT_MODELS.openai[2].id, 'gpt-6.2-sol');
-  assert.strictEqual(getAllowedModels('openrouter').length, 9);
+  assert.strictEqual(getAllowedModels('openrouter').length, 10);
 
   const appHtml = fs.readFileSync(path.join(ROOT, 'app.html'), 'utf8');
   const mainJs = fs.readFileSync(path.join(ROOT, 'src/main/main.js'), 'utf8');
@@ -479,5 +480,34 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   const pinkHousePlan = buildDeterministicStepPlan('build me a nice house for pink', {});
   assert(!pinkHousePlan.steps.some((s) => /Analyzing photo/i.test(s)) && /Searching for a nice Minecraft house/i.test(pinkHousePlan.steps[0]), 'Prompt without images must omit Analyzing photo and search for Minecraft house');
 
-  console.log('Minecraft Builder tests passed: v2.5.4 Brief AI canvas splash, context-aware step titles, 4-dot grid & cleaner houses verified.');
+  // 13. v2.5.5 regressions: Gemini Helium, GPT-6.3 Astra (Chat & Work only), resilient fallbacks & geometric winter snowflakes (zero emojis)
+  const { resolveGeminiRuntimeCandidates } = require(path.join(ROOT, 'src/main/gemini'));
+  const { GEMINI_PRESETS, OPENAI_PRESETS, OPENROUTER_PRESETS, OpenAIClient } = require(path.join(ROOT, 'src/main/providers'));
+  const gemHydIdx = GEMINI_PRESETS.findIndex((m) => m.key === 'hydrogen');
+  const gemHelIdx = GEMINI_PRESETS.findIndex((m) => m.key === 'helium');
+  const gemNeoIdx = GEMINI_PRESETS.findIndex((m) => m.key === 'neon');
+  assert(gemHydIdx >= 0 && gemHelIdx === gemHydIdx + 1 && gemNeoIdx === gemHelIdx + 1, 'Gemini Helium must sit immediately between Hydrogen and Neon in gemini.js');
+  assert.strictEqual(GEMINI_PRESETS[gemHelIdx].label, 'Gemini Helium', 'Gemini Helium label must have no digit number');
+  const heliumCands = resolveGeminiRuntimeCandidates('gemini-helium', GEMINI_PRESETS.map((m) => ({ id: m.base })));
+  assert(Array.isArray(heliumCands) && heliumCands.length >= 2 && heliumCands.includes('gemini-helium'), 'resolveGeminiRuntimeCandidates("gemini-helium") must return resilient fallbacks');
+
+  const orHydIdx = OPENROUTER_PRESETS.findIndex((m) => m.key === 'or_hydrogen');
+  const orHelIdx = OPENROUTER_PRESETS.findIndex((m) => m.key === 'or_helium');
+  const orNeoIdx = OPENROUTER_PRESETS.findIndex((m) => m.key === 'or_neon');
+  assert(orHydIdx >= 0 && orHelIdx === orHydIdx + 1 && orNeoIdx === orHelIdx + 1 && OPENROUTER_PRESETS[orHelIdx].base === 'google/gemini-helium', 'OpenRouter Gemini Helium must sit between Hydrogen and Neon');
+  assert(OPENAI_PRESETS.some((m) => m.key === 'gpt63astra' && m.base === 'gpt-6.3-astra') && !OPENAI_PRESETS.some((m) => m.key === 'gpt62astra'), 'providers.js must replace gpt62astra with gpt63astra');
+  assert(OPENROUTER_PRESETS.some((m) => m.base === 'openai/gpt-6.3-astra') && !OPENROUTER_PRESETS.some((m) => m.base === 'openai/gpt-6.2-astra'), 'OpenRouter must replace openai/gpt-6.2-astra with openai/gpt-6.3-astra');
+  const astraCands = new OpenAIClient('sk-test').resolveRuntimeCandidates('gpt-6.3-astra');
+  assert(Array.isArray(astraCands) && astraCands.length >= 3 && astraCands[0] === 'gpt-6.3-astra' && astraCands.includes('gpt-6.2-astra'), 'OpenAIClient.resolveRuntimeCandidates("gpt-6.3-astra") must include real fallback candidates');
+
+  const mcGemHyd = MINECRAFT_MODELS.gemini.findIndex((m) => m.id === 'gemini-helium');
+  assert(mcGemHyd === MINECRAFT_MODELS.gemini.findIndex((m) => m.id === 'gemini-4-hydrogen') + 1 && mcGemHyd + 1 === MINECRAFT_MODELS.gemini.findIndex((m) => m.id === 'gemini-4-neon'), 'minecraft.js Gemini Helium must sit between Hydrogen and Neon');
+  assert(MINECRAFT_MODELS.openrouter.some((m) => m.id === 'google/gemini-helium'), 'minecraft.js OpenRouter must include google/gemini-helium');
+  assert(!MINECRAFT_MODELS.openai.some((m) => /astra/i.test(m.id)) && !MINECRAFT_MODELS.openrouter.some((m) => /astra/i.test(m.id)), 'GPT-6.3 Astra must NOT be added to Minecraft Builder');
+
+  assert(/key:\s*'helium'/.test(appHtml) && /key:\s*'gpt63astra'/.test(appHtml) && !/key:\s*'gpt62astra'/.test(appHtml), 'app.html must add helium & replace gpt62astra with gpt63astra');
+  assert(wsJs.includes('helium') && wsJs.includes('mcws-flake-dot') && !wsJs.includes('❄'), 'mc-workspace-3d.js must rank helium (Advanced) and use geometric mcws-flake-dot SVGs with zero snowflake emojis');
+  assert(appHtml.includes('winter-flake-trio') && appHtml.includes('buildWinterFlakeTrioHtml') && !appHtml.includes('❄'), 'app.html must use winter-flake-trio / buildWinterFlakeTrioHtml with zero snowflake emojis');
+
+  console.log('Minecraft Builder tests passed: v2.5.5 Gemini Helium, GPT-6.3 Astra, resilient fallbacks & winter snowflake animations verified.');
 })();

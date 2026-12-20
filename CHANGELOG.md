@@ -2,6 +2,11 @@
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
 
+## v2.5.5 (Build 286) — 2026-12-20
+- **Gemini Helium (`gemini-helium` / `google/gemini-helium`):** Added between Gemini 4 Hydrogen and Gemini 4 Neon (no digit number) across Regular Chat, Work, Minecraft Builder (`Advanced` rank in 3D Studio's picker), OpenRouter, and Android Kotlin (`ProviderModels.kt` / `MinecraftBridge.kt`) with resilient runtime fallback chains.
+- **GPT-6.3 Astra (`gpt-6.3-astra` / `openai/gpt-6.3-astra`):** Replaced GPT-6.2 Astra exclusively in Regular Chat & Work (plus OpenRouter & Android; NOT added to Minecraft Builder) with automatic runtime fallbacks (`gpt-6.3-astra` → `gpt-6.2-astra` → `gpt-6-astra` → `gpt-5` → `o3` → `gpt-4.1` → `gpt-4o`) so it never errors as unavailable.
+- **Winter Snowflake Dots Animation (Zero Emojis):** Replaced loading dots across all 4 providers (Gemini, Claude, OpenAI, OpenRouter) and Minecraft Builder (3D Studio loader ring `#mcws-loader-overlay` & panel dots `#mcws-panel-dots`) with crisp geometric 6-pointed vector `<svg viewBox="0 0 24 24">` snowflakes featuring random single-flake self-spins (`0 → 360°` over `620ms` every `1.5–3.2s`).
+
 ## v2.5.4 (Build 285) — 2026-12-19
 - **New Brief AI Canvas Loading Animation (`assets/boot-splash.js`):** Replaces the previous splash with the exact Brief AI canvas intro animation — Claude, OpenAI, OpenRouter, and Gemini logos ride dual arcs around a half-disc (dim outside the wedge, full colour inside), looping smoothly while assets load without restarting on tap/click, then stacking into a tower with **Brief AI**, the six-colour line, and *by Ibrahim* before fading into the app.
 - **AI Discoverability (`llms.txt`, `llms-full.txt`, `docs/robots.txt`, `docs/sitemap.xml`, `index.html`):** Adds full machine-readable changelog feed (`llms-full.txt`), `robots.txt` + `sitemap.xml` on GitHub Pages and `download-site`, and updated `<meta name="description">`, `brief:version`, `brief:build`, and `<link rel="alternate">` tags.

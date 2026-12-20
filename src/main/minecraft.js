@@ -28,6 +28,7 @@ const MINECRAFT_MODELS = Object.freeze({
   gemini: Object.freeze([
     Object.freeze({ id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', speed: 'fast' }),
     Object.freeze({ id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', speed: 'balanced' }),
+    Object.freeze({ id: 'gemini-helium', label: 'Gemini Helium', speed: 'advanced' }),
     Object.freeze({ id: 'gemini-4-neon', label: 'Gemini 4 Neon', speed: 'strong' })
   ]),
   anthropic: Object.freeze([
@@ -43,6 +44,7 @@ const MINECRAFT_MODELS = Object.freeze({
   openrouter: Object.freeze([
     Object.freeze({ id: 'google/gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', speed: 'fast' }),
     Object.freeze({ id: 'google/gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', speed: 'balanced' }),
+    Object.freeze({ id: 'google/gemini-helium', label: 'Gemini Helium', speed: 'advanced' }),
     Object.freeze({ id: 'google/gemini-4-neon', label: 'Gemini 4 Neon', speed: 'strong' }),
     Object.freeze({ id: 'anthropic/claude-haiku-5-5', label: 'Claude Haiku 5.5', speed: 'fast' }),
     Object.freeze({ id: 'anthropic/claude-sonnet-5-5', label: 'Claude Sonnet 5.5', speed: 'balanced' }),
@@ -3518,7 +3520,7 @@ async function identifySubjectFromPhotos({ router, provider, model, userAttachme
 function getBuilderDepthProfile(chosenModel, effort) {
   const m = String(chosenModel || '').toLowerCase();
   const e = String(effort || 'low').toLowerCase();
-  const isFlagship = /neon|opus|4\.?5|6\.?2|sol|hydrogen|ultra/i.test(m);
+  const isFlagship = /neon|helium|opus|4\.?5|6\.?2|sol|hydrogen|ultra/i.test(m);
   const isLight = /flash-?lite|haiku|3\.5|luna/i.test(m);
   const tier = isFlagship ? 'flagship' : (isLight ? 'light' : 'standard');
   const table = {

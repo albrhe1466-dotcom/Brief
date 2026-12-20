@@ -1196,6 +1196,7 @@ function chooseDefaultModelIfNeeded(match, models, provider) {
     pick = (p.gpt61terra && p.gpt61terra.id) ||
       (p.gpt6luna && p.gpt6luna.id) ||
       (p.gpt6sol && p.gpt6sol.id) ||
+      (p.gpt63astra && p.gpt63astra.id) ||
       (p.gpt62astra && p.gpt62astra.id) ||
       (match && match.bestFlash) ||
       (match && match.fast) ||
@@ -1218,6 +1219,7 @@ function chooseDefaultModelIfNeeded(match, models, provider) {
     pick = (p.flash38 && p.flash38.id) ||
       (p.flashlite35 && p.flashlite35.id) ||
       (p.hydrogen && p.hydrogen.id) ||
+      (p.helium && p.helium.id) ||
       (p.neon && p.neon.id) ||
       (p.carbon && p.carbon.id) ||
       (match && match.bestFlash) ||
@@ -1248,7 +1250,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 285,
+      buildNumber: 286,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1422,7 +1424,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.4'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.5'
     ]) {
       try {
         const gr = await fetch(apiUrl, {

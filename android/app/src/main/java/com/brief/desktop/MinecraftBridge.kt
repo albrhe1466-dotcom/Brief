@@ -79,6 +79,7 @@ class MinecraftBridge {
             ProviderId.GEMINI -> {
                 add("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", "fast")
                 add("gemini-4-hydrogen", "Gemini 4 Hydrogen", "balanced")
+                add("gemini-helium", "Gemini Helium", "advanced")
                 add("gemini-4-neon", "Gemini 4 Neon", "ultra")
             }
             ProviderId.ANTHROPIC -> {
@@ -94,6 +95,7 @@ class MinecraftBridge {
             ProviderId.OPENROUTER -> {
                 add("google/gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", "fast")
                 add("google/gemini-4-hydrogen", "Gemini 4 Hydrogen", "balanced")
+                add("google/gemini-helium", "Gemini Helium", "advanced")
                 add("google/gemini-4-neon", "Gemini 4 Neon", "ultra")
                 add("anthropic/claude-haiku-5-5", "Claude Haiku 5.5", "fast")
                 add("anthropic/claude-sonnet-5-5", "Claude Sonnet 5.5", "balanced")

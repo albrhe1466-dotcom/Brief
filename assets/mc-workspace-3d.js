@@ -809,6 +809,9 @@
     };
   }
 
+  const WINTER_FLAKE_PATHS = '<path d="M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17M9.6 4.4L12 6.8l2.4-2.4M9.6 19.6L12 17.2l2.4 2.4M5.4 10.6L7.6 9.4 6.4 7.1M18.6 13.4L16.4 14.6l1.2 2.3M17.6 7.1L16.4 9.4l2.2 1.2M6.4 16.9L7.6 14.6 5.4 13.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+  const WINTER_FLAKE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true">' + WINTER_FLAKE_PATHS + '</svg>';
+
   function createWorkspaceEngine(hostEl, deps) {
     const {
       mcApi, api, getProvider, getModel, getEffort, getModelLabel, getUsagePct,
@@ -846,7 +849,7 @@
 
         <div class="mcws-loader-overlay" id="mcws-loader-overlay">
           <div class="mcws-orbit-stage">
-            <div class="mcws-orbit-ring"><span class="mcws-orbit-dot d1"></span><span class="mcws-orbit-dot d2"></span><span class="mcws-orbit-dot d3"></span></div>
+            <div class="mcws-orbit-ring"><span class="mcws-orbit-dot d1">${WINTER_FLAKE_SVG}</span><span class="mcws-orbit-dot d2">${WINTER_FLAKE_SVG}</span><span class="mcws-orbit-dot d3">${WINTER_FLAKE_SVG}</span></div>
             <img class="mcws-orbit-logo" id="mcws-loader-logo" src="assets/gemini-logo.png" alt="AI"/>
           </div>
           <div style="font-size:13px;font-weight:600;" id="mcws-loader-text">Initializing Dark 3D Studio Workspace…</div>
@@ -868,7 +871,7 @@
             </svg>
             <div class="mcws-panel-head">
               <span style="display:inline-flex;align-items:center;gap:7px;">
-                <span class="mcws-panel-dots is-gone" id="mcws-panel-dots" data-phase="idle"><span></span><span></span><span></span></span>
+                <span class="mcws-panel-dots is-gone" id="mcws-panel-dots" data-phase="idle"><span class="mcws-flake-dot">${WINTER_FLAKE_SVG}</span><span class="mcws-flake-dot">${WINTER_FLAKE_SVG}</span><span class="mcws-flake-dot">${WINTER_FLAKE_SVG}</span></span>
                 <span id="mcws-panel-title">Build Summary &amp; Steps</span>
               </span>
               <span id="mcws-panel-sub" style="font-size:10.5px;color:#94a3b8;font-weight:500;">3D Studio</span>
@@ -1067,6 +1070,9 @@
     let dotAngle = 0;
     let dotLastTs = 0;
     let dotRafId = 0;
+    let flakeSpinIdx = -1;
+    let flakeSpinStart = 0;
+    let flakeSpinNext = 0;
     function stopDotRaf() {
       if (dotRafId) {
         cancelAnimationFrame(dotRafId);
@@ -1086,36 +1092,54 @@
       const dt = Math.min(0.05, Math.max(0.001, (ts - dotLastTs) / 1000));
       dotLastTs = ts;
       const elapsed = Math.max(0, (ts - dotPhaseStart) / 1000);
+      if (!flakeSpinNext) flakeSpinNext = ts + 900 + Math.random() * 1400;
+      let activeSpinDeg = 0;
+      if (ts >= flakeSpinNext && flakeSpinIdx < 0) {
+        flakeSpinIdx = Math.floor(Math.random() * 3);
+        flakeSpinStart = ts;
+      }
+      if (flakeSpinIdx >= 0) {
+        const sp = Math.min(1, Math.max(0, (ts - flakeSpinStart) / 620));
+        if (sp >= 1) {
+          flakeSpinIdx = -1;
+          flakeSpinNext = ts + 1500 + Math.random() * 1700;
+        } else {
+          activeSpinDeg = (sp * sp * (3 - 2 * sp)) * 360;
+        }
+      }
 
       if (dotPhase === 'searching') {
         dotAngle += dt * 3.1;
         for (let i = 0; i < 3; i++) {
           const a = dotAngle + (i * Math.PI * 2) / 3;
-          const x = Math.cos(a) * 8.5;
+          const x = Math.cos(a) * 12;
           const depth = Math.sin(a);
-          const y = depth * 2.2;
-          const s = 0.78 + ((depth + 1) * 0.22);
-          spans[i].style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${s.toFixed(3)})`;
+          const y = depth * 2.4;
+          const s = 0.80 + ((depth + 1) * 0.16);
+          const rDeg = i === flakeSpinIdx ? activeSpinDeg : 0;
+          spans[i].style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${s.toFixed(3)}) rotate(${rDeg.toFixed(1)}deg)`;
           spans[i].style.opacity = (0.72 + ((depth + 1) * 0.14)).toFixed(3);
           spans[i].style.zIndex = depth >= 0 ? '3' : '1';
         }
       } else if (dotPhase === 'loading') {
         for (let i = 0; i < 3; i++) {
           const wave = Math.sin(elapsed * 5.2 - i * 1.15);
-          const x = (i - 1) * 8.5;
+          const x = (i - 1) * 13;
           const y = -Math.max(0, wave) * 4.5;
-          const s = 0.92 + Math.max(0, wave) * 0.25;
-          spans[i].style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${s.toFixed(3)})`;
-          spans[i].style.opacity = (0.68 + Math.max(0, wave) * 0.32).toFixed(3);
+          const s = 0.94 + Math.max(0, wave) * 0.16;
+          const rDeg = i === flakeSpinIdx ? activeSpinDeg : 0;
+          spans[i].style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${s.toFixed(3)}) rotate(${rDeg.toFixed(1)}deg)`;
+          spans[i].style.opacity = (0.72 + Math.max(0, wave) * 0.28).toFixed(3);
           spans[i].style.zIndex = '2';
         }
       } else if (dotPhase === 'rendering') {
         for (let i = 0; i < 3; i++) {
           const pulse = 0.5 + 0.5 * Math.sin(elapsed * 5.6 - i * 0.95);
-          const x = (i - 1) * 8.5;
-          const s = 0.52 + pulse * 0.65;
-          spans[i].style.transform = `translate(${x.toFixed(2)}px, 0px) scale(${s.toFixed(3)})`;
-          spans[i].style.opacity = (0.45 + pulse * 0.55).toFixed(3);
+          const x = (i - 1) * 13;
+          const s = 0.65 + pulse * 0.48;
+          const rDeg = i === flakeSpinIdx ? activeSpinDeg : 0;
+          spans[i].style.transform = `translate(${x.toFixed(2)}px, 0px) scale(${s.toFixed(3)}) rotate(${rDeg.toFixed(1)}deg)`;
+          spans[i].style.opacity = (0.50 + pulse * 0.50).toFixed(3);
           spans[i].style.zIndex = '2';
         }
       } else if (dotPhase === 'finishing') {
@@ -2081,8 +2105,10 @@
     const id = String((m && m.id) || '').toLowerCase();
     const spd = String((m && m.speed) || '').toLowerCase();
     const isStrong = spd === 'strong' || /neon|opus|sol|astra|carbon/.test(id);
+    const isAdvanced = spd === 'advanced' || /helium/.test(id);
     const isFast = spd === 'fast' || /flash-?lite|haiku|luna/.test(id);
     if (isStrong) return { tierLabel: 'Flagship', building: 5, speed: 3, models3d: 5, mapBuilding: 5, quota: 5 };
+    if (isAdvanced) return { tierLabel: 'Advanced', building: 5, speed: 4, models3d: 5, mapBuilding: 4, quota: 4 };
     if (isFast) return { tierLabel: 'Fast', building: 3, speed: 5, models3d: 3, mapBuilding: 3, quota: 1 };
     return { tierLabel: 'Balanced', building: 4, speed: 4, models3d: 4, mapBuilding: 4, quota: 3 };
   }
@@ -2097,7 +2123,7 @@
     const draw = () => {
       const selModel = list.find((m) => m.id === previewId) || list[0] || { id: '', label: 'Select model' };
       const st = getModelRankStats(selModel);
-      const modelProv = /claude/i.test(selModel.id) ? 'anthropic' : (/gpt|luna|terra|sol/i.test(selModel.id) ? 'openai' : (/gemini|hydrogen|neon/.test(selModel.id) ? 'gemini' : provider));
+      const modelProv = /claude/i.test(selModel.id) ? 'anthropic' : (/gpt|luna|terra|sol/i.test(selModel.id) ? 'openai' : (/gemini|hydrogen|helium|neon/.test(selModel.id) ? 'gemini' : provider));
       const badge = providerBadgeInfo(modelProv);
 
       const renderRow = (label, val, isQuota) => {
@@ -2110,7 +2136,7 @@
 
       const leftHtml = list.map((m) => {
         const mst = getModelRankStats(m);
-        const mp = /claude/i.test(m.id) ? 'anthropic' : (/gpt|luna|terra|sol/i.test(m.id) ? 'openai' : (/gemini|hydrogen|neon/.test(m.id) ? 'gemini' : provider));
+        const mp = /claude/i.test(m.id) ? 'anthropic' : (/gpt|luna|terra|sol/i.test(m.id) ? 'openai' : (/gemini|hydrogen|helium|neon/.test(m.id) ? 'gemini' : provider));
         const bi = providerBadgeInfo(mp);
         return `<button type="button" class="mc-rank-item${m.id === previewId ? ' previewing' : ''}" data-rank-id="${escHtml(m.id)}">
           <span class="mc-rank-item-left"><img src="${bi.img}" alt=""/><span style="min-width:0;"><div class="mc-rank-item-name">${escHtml(m.label || m.id)}</div><div class="mc-rank-item-sub">${mst.tierLabel}</div></span></span>

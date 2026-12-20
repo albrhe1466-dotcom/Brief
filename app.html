@@ -14613,7 +14613,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.5.4</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.5.5</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -14621,10 +14621,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.5.4 · New Brief AI Canvas Loading Animation &amp; AI-Readable Release Feeds (llms.txt / llms-full.txt)
+              Brief v2.5.5 · Gemini Helium, GPT-6.3 Astra &amp; Winter Snowflake Dots Animation
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.5.4</strong>
+              <strong>v2.5.5</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -14649,11 +14649,11 @@
         </div>
         <div class="news-columns" style="grid-template-columns: 1fr;">
           <div class="news-col-card">
-            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.5.4</span></div>
+            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.5.5</span></div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>New Brief AI Canvas Loading Animation:</strong> Claude, OpenAI, OpenRouter, and Gemini logos ride dual arcs through a lit wedge, loop smoothly while assets load (ignoring taps), and stack into a tower with <strong>Brief AI</strong>, the six-color line, and <em>by Ibrahim</em>.</li>
-              <li><strong>AI Discoverability &amp; Release Feeds:</strong> Added <code>llms-full.txt</code>, <code>robots.txt</code>, and <code>sitemap.xml</code> alongside updated <code>llms.txt</code> and page meta tags for public search &amp; AI assistants.</li>
-              <li><strong>Official Public Multi-Platform Release:</strong> Synced non-prerelease installers for Windows, Linux (x64 &amp; arm64), and Android APK.</li>
+              <li><strong>Gemini Helium:</strong> Added between Gemini 4 Hydrogen and Gemini 4 Neon (no digit number) across Chat, Work, Minecraft Builder (with <code>Advanced</code> rank in 3D Studio's picker), OpenRouter, and Android.</li>
+              <li><strong>GPT-6.3 Astra:</strong> Replaces GPT-6.2 Astra exclusively in Regular Chat &amp; Work (not Minecraft Builder) with automatic fallback chains so it never errors as unavailable.</li>
+              <li><strong>Winter Snowflake Dots Animation:</strong> Crisp geometric 6-pointed vector snowflakes replace loading dots across Gemini, Claude, OpenAI, OpenRouter, and Minecraft Builder with random single-flake self-spins.</li>
             </ul>
           </div>
         </div>
@@ -15585,6 +15585,7 @@
           { key: 'flashlite35', label: 'Gemini 3.5 Flash-Lite', hint: 'Fastest' },
           { key: 'flash38', label: 'Gemini 3.8 Flash', hint: 'Balanced' },
           { key: 'hydrogen', label: 'Gemini 4 Hydrogen', hint: 'Balanced' },
+          { key: 'helium', label: 'Gemini Helium', hint: 'Advanced' },
           { key: 'neon', label: 'Gemini 4 Neon', hint: 'Strong' },
           { key: 'carbon', label: 'Gemini 4 Carbon', hint: 'Flagship' }
         ],
@@ -17915,14 +17916,14 @@
         { key: 'gpt6luna',    id: 'gpt-6-luna',    label: 'GPT-6 Luna',    hint: 'Fastest',     desc: 'Fastest GPT-6 model — crisp speed for everyday chat & instant tasks' },
         { key: 'gpt61terra',  id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', hint: 'Balanced',    desc: 'Balanced GPT-6 model — crisp reasoning, coding & everyday conversation' },
         { key: 'gpt6sol',     id: 'gpt-6-sol',     label: 'GPT-6.2 Sol',   hint: 'Strong',      desc: 'Strong GPT-6.2 model — deep planning, analysis & complex problem solving' },
-        { key: 'gpt62astra',  id: 'gpt-6.2-astra', label: 'GPT-6.2 Astra', hint: 'Flagship',    desc: 'Flagship GPT-6.2 model — maximum reasoning, architecture & QA checks' }
+        { key: 'gpt63astra',  id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', hint: 'Challenger',  desc: 'Challenger GPT-6.3 model — maximum reasoning, architecture & QA checks' }
       ];
 
       const OPENAI_WORK_PRESETS = [
         { key: 'gpt6luna',    id: 'gpt-6-luna',    label: 'GPT-6 Luna',    hint: 'Fastest',  desc: 'Fastest GPT-6 work agent — rapid actions & lightweight desktop tasks' },
         { key: 'gpt61terra',  id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', hint: 'Balanced', desc: 'Balanced GPT-6 work agent — reliable coding & multi-step control' },
         { key: 'gpt6sol',     id: 'gpt-6-sol',     label: 'GPT-6.2 Sol',   hint: 'Strong',   desc: 'Strong GPT-6.2 work agent — deep planning, terminal & tool execution' },
-        { key: 'gpt62astra',  id: 'gpt-6.2-astra', label: 'GPT-6.2 Astra', hint: 'Flagship', desc: 'Flagship GPT-6.2 work agent — maximum reasoning, building & QA checks' }
+        { key: 'gpt63astra',  id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', hint: 'Challenger', desc: 'Challenger GPT-6.3 work agent — maximum reasoning, building & QA checks' }
       ];
 
       const PROVIDER_DEFAULT_PRESETS = {
@@ -17930,6 +17931,7 @@
           { key: 'flashlite35', id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', hint: 'Fastest',  desc: 'Lightest & fastest — quick, helpful answers & fast fixes right away' },
           { key: 'flash38',     id: 'gemini-3.8-flash',      label: 'Gemini 3.8 Flash',      hint: 'Balanced', desc: 'Balanced — thinks carefully before starting, then helps cleanly' },
           { key: 'hydrogen',    id: 'gemini-4-hydrogen',     label: 'Gemini 4 Hydrogen',     hint: 'Balanced', desc: 'Balanced — thinks before starting & solves daily tasks reliably' },
+          { key: 'helium',      id: 'gemini-helium',         label: 'Gemini Helium',         hint: 'Advanced', desc: 'Advanced — stronger reasoning & coding than Hydrogen for multi-step tasks' },
           { key: 'neon',        id: 'gemini-4-neon',         label: 'Gemini 4 Neon',         hint: 'Strong',   desc: 'Strong — analyzes, thinks, makes a clear plan, then executes deeply' },
           { key: 'carbon',      id: 'gemini-4-carbon',       label: 'Gemini 4 Carbon',       hint: 'Flagship', desc: 'Flagship — analyzes, critically thinks, works, tests & keeps fixing issues' }
         ],
@@ -17944,12 +17946,13 @@
           { key: 'or_flashlite35', id: 'google/gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', hint: 'Fastest',    desc: 'Google Gemini · Lightest & fastest helper' },
           { key: 'or_flash38',     id: 'google/gemini-3.8-flash',      label: 'Gemini 3.8 Flash',      hint: 'Balanced',   desc: 'Google Gemini · Balanced — thinks before starting' },
           { key: 'or_hydrogen',    id: 'google/gemini-4-hydrogen',     label: 'Gemini 4 Hydrogen',     hint: 'Balanced',   desc: 'Google Gemini · Balanced — thinks before starting' },
+          { key: 'or_helium',      id: 'google/gemini-helium',         label: 'Gemini Helium',         hint: 'Advanced',   desc: 'Google Gemini · Advanced — stronger than Hydrogen' },
           { key: 'or_neon',        id: 'google/gemini-4-neon',         label: 'Gemini 4 Neon',         hint: 'Strong',     desc: 'Google Gemini · Strong — analyzes, thinks & plans' },
           { key: 'or_carbon',      id: 'google/gemini-4-carbon',       label: 'Gemini 4 Carbon',       hint: 'Flagship',   desc: 'Google Gemini · Flagship — critically thinks, works & tests' },
           { key: 'or_gpt6luna',    id: 'openai/gpt-6-luna',            label: 'GPT-6 Luna',            hint: 'Fastest',    desc: 'OpenAI · Lightest & fastest helper' },
           { key: 'or_gpt61terra',  id: 'openai/gpt-6.1-terra',         label: 'GPT-6.1 Terra',         hint: 'Balanced',   desc: 'OpenAI · Balanced — thinks before starting' },
           { key: 'or_gpt6sol',     id: 'openai/gpt-6-sol',             label: 'GPT-6 Sol',             hint: 'Strong',     desc: 'OpenAI · Strong — analyzes, thinks & plans' },
-          { key: 'or_gpt62astra',  id: 'openai/gpt-6.2-astra',         label: 'GPT-6.2 Astra',         hint: 'Flagship',   desc: 'OpenAI · Flagship — critically thinks, works & tests' },
+          { key: 'or_gpt63astra',  id: 'openai/gpt-6.3-astra',         label: 'GPT-6.3 Astra',         hint: 'Challenger', desc: 'OpenAI · Challenger — critically thinks, works & tests' },
           { key: 'or_haiku55',     id: 'anthropic/claude-haiku-5-5',   label: 'Claude Haiku 5.5',      hint: 'Fastest',    desc: 'Anthropic · Super fast everyday assistant' },
           { key: 'or_sonnet55',    id: 'anthropic/claude-sonnet-5-5',  label: 'Claude Sonnet 5.5',     hint: 'Balanced',   desc: 'Anthropic · Balanced writing & daily work' },
           { key: 'or_opus55',      id: 'anthropic/claude-opus-5-5',    label: 'Claude Opus 5.5',       hint: 'Strong',     desc: 'Anthropic · Deep coding & complex research' },
@@ -18031,7 +18034,7 @@
         if (!m) return 'openrouter';
         if (/^(?:openai\/|gpt-|o[1345](?:-|$))|luna|terra|\bsol\b|astra/.test(m)) return 'openai';
         if (/^(?:anthropic\/|claude)|haiku|sonnet|opus|fable|mythos/.test(m)) return 'anthropic';
-        if (/^(?:google\/|gemini)|flash|hydrogen|neon|carbon/.test(m)) return 'gemini';
+        if (/^(?:google\/|gemini)|flash|hydrogen|helium|neon|carbon/.test(m)) return 'gemini';
         return 'openrouter';
       }
 
@@ -22465,18 +22468,13 @@
         }
       }
 
+      const WINTER_FLAKE_PATH = '<path d="M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17M9.6 4.4L12 6.8l2.4-2.4M9.6 19.6L12 17.2l2.4 2.4M5.4 10.6L7.6 9.4 6.4 7.1M18.6 13.4L16.4 14.6l1.2 2.3M17.6 7.1L16.4 9.4l2.2 1.2M6.4 16.9L7.6 14.6 5.4 13.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+      function buildWinterFlakeTrioHtml() { const f = '<span class="winter-flake-item"><svg viewBox="0 0 24 24">' + WINTER_FLAKE_PATH + '</svg></span>'; return '<span class="winter-flake-trio" aria-hidden="true">' + f + f + f + '</span>'; }
+      function computeRandomFlakeSpin(el, ms) { if (!el._fSpin) el._fSpin = { idx: -1, t0: 0, next: ms + 900 + Math.random() * 1400 }; const s = el._fSpin; if (ms >= s.next && s.idx < 0) { s.idx = Math.floor(Math.random() * 3); s.t0 = ms; } if (s.idx >= 0) { const p = Math.min(1, Math.max(0, (ms - s.t0) / 620)); if (p >= 1) { s.idx = -1; s.next = ms + 1500 + Math.random() * 1800; return { idx: -1, deg: 0 }; } return { idx: s.idx, deg: smoothStep01(p) * 360 }; } return { idx: -1, deg: 0 }; }
       function buildClaudeAnimSvgHtml(animKind) {
         void animKind;
-        // Unified 4-Stage #d9693f Choreography:
-        // Stage 1 (Starburst) -> Morph petals into 3 pure #d9693f balls -> Stage 2 (1.2x Faster 3D Orbit, ZERO rings/atom) -> Stage 3 (Aligned Big/Small Wave Pulse) -> Stage 4 (Jumping Wave Dots)
-        return '<span class="claude-tenor-box" aria-hidden="true">' +
-          '<img class="claude-tenor-strip" src="assets/claude-starburst-sprite.png" alt="">' +
-          '</span>' +
-          '<svg class="claude-morph-svg" viewBox="0 0 200 200" role="img" aria-label="Working">' +
-          '<circle class="claude-morph-dot" cx="100" cy="100" r="8" opacity="0"/>' +
-          '<circle class="claude-morph-dot" cx="100" cy="100" r="8" opacity="0"/>' +
-          '<circle class="claude-morph-dot" cx="100" cy="100" r="8" opacity="0"/>' +
-          '</svg>';
+        const gFlake = '<g class="claude-morph-dot" opacity="0" transform="translate(100,100) scale(0.8)"><g transform="translate(-12,-12)">' + WINTER_FLAKE_PATH + '</g></g>';
+        return '<span class="claude-tenor-box" aria-hidden="true"><img class="claude-tenor-strip" src="assets/claude-starburst-sprite.png" alt=""></span><svg class="claude-morph-svg" viewBox="0 0 200 200" role="img" aria-label="Working">' + gFlake + gFlake + gFlake + '</svg>';
       }
 
       function buildOpenAiMoonSvgHtml() {
@@ -22500,7 +22498,8 @@
       function tickProviderAnims(ms) {
         const claudeEls = document.querySelectorAll('.claude-live-anim');
         const moonEls = document.querySelectorAll('.openai-moon-svg');
-        if (!claudeEls.length && !moonEls.length) {
+        const trioEls = document.querySelectorAll('.winter-flake-trio');
+        if (!claudeEls.length && !moonEls.length && !trioEls.length) {
           providerAnimRaf = 0;
           return;
         }
@@ -22571,6 +22570,7 @@
             }
           }
 
+          const cSpin = computeRandomFlakeSpin(el, ms);
           for (let i = 0; i < dots.length && i < 3; i++) {
             const d = dots[i];
             if (dotsAppear <= 0.005) {
@@ -22634,12 +22634,12 @@
               fop = lerpNum(s3Op, s4Op, t34);
             }
 
-            d.setAttribute('cx', fx.toFixed(2));
-            d.setAttribute('cy', fy.toFixed(2));
-            d.setAttribute('r', fr.toFixed(2));
+            const degSpin = (i === cSpin.idx) ? cSpin.deg : 0;
+            d.setAttribute('transform', 'translate(' + fx.toFixed(2) + ',' + fy.toFixed(2) + ') scale(' + Math.max(0.45, fr / 8.5).toFixed(3) + ') rotate(' + degSpin.toFixed(1) + ')');
             d.setAttribute('opacity', (fop * dotsAppear).toFixed(2));
           }
         }
+        for (let tIdx = 0; tIdx < trioEls.length; tIdx++) { const tel = trioEls[tIdx]; const tSpin = computeRandomFlakeSpin(tel, ms); const fItems = tel.querySelectorAll('.winter-flake-item'); const tS = ms / 1000; for (let i = 0; i < fItems.length && i < 3; i++) { const by = -Math.max(0, Math.sin(tS * 4.8 - i * 1.05)) * 3.8; const rd = (i === tSpin.idx) ? tSpin.deg : 0; fItems[i].style.transform = 'translateY(' + by.toFixed(2) + 'px) rotate(' + rd.toFixed(1) + 'deg)'; } }
 
         // 2. Animate OpenAI inline side moon (smooth crescent phase + gentle orbital look)
         for (let mIdx = 0; mIdx < moonEls.length; mIdx++) {
@@ -22700,24 +22700,15 @@
         }
 
         if (prov === 'openai') {
-          const wrap = createElement('div', {
-            className: 'provider-live-wrap openai-side-moon-wrap' + (options.isChat ? ' is-chat-block' : '')
-          });
-          wrap.insertAdjacentHTML('beforeend', buildOpenAiMoonSvgHtml());
-          if (!options.iconOnly) {
-            wrap.appendChild(createElement('span', {
-              className: 'provider-live-label',
-              text
-            }));
-          }
+          const wrap = createElement('div', { className: 'provider-live-wrap openai-side-moon-wrap' + (options.isChat ? ' is-chat-block' : '') });
+          wrap.insertAdjacentHTML('beforeend', buildOpenAiMoonSvgHtml() + buildWinterFlakeTrioHtml());
+          if (!options.iconOnly) wrap.appendChild(createElement('span', { className: 'provider-live-label', text }));
           return wrap;
         }
-
-        // Gemini & OpenRouter: shiny bright + gray sweeping word shimmer
-        return createElement('div', {
-          className: options.isChat ? 'thinking-shimmer' : 'trace-head-shimmer',
-          text
-        });
+        const gWrap = createElement('div', { className: 'provider-live-wrap' + (options.isChat ? ' is-chat-block' : '') });
+        gWrap.insertAdjacentHTML('beforeend', buildWinterFlakeTrioHtml());
+        if (!options.iconOnly) gWrap.appendChild(createElement('span', { className: options.isChat ? 'thinking-shimmer' : 'trace-head-shimmer', text }));
+        return gWrap;
       }
 
       function syncProviderLiveIndicatorInRow(row, msg, statusText) {
@@ -22756,9 +22747,9 @@
           return;
         }
         if (cleanStatus) {
-          const shimmerHead = row.querySelector('.work-trace-head .trace-head-shimmer');
-          if (shimmerHead && shimmerHead.textContent !== cleanStatus) shimmerHead.textContent = cleanStatus;
+          row.querySelectorAll('.work-trace-head .trace-head-shimmer, .msg-prose .thinking-shimmer').forEach((sh) => { if (sh.textContent !== cleanStatus) sh.textContent = cleanStatus; });
         }
+        ensureProviderAnimLoop();
       }
 
       function buildFallbackIdeaSteps(taskPrompt, planText) {
@@ -22945,16 +22936,8 @@
           ? (msg.liveStatus || ('Working in ' + target + '…'))
           : ('Worked ' + (msg.elapsedLabel ? (msg.elapsedLabel + ' ') : '') + 'in ' + target + ' · ' + checklist.length + ' step' + (checklist.length === 1 ? '' : 's'));
         if (isLive) {
-          if (uiProv === 'anthropic' || uiProv === 'openai') {
-            title.appendChild(renderProviderLiveIndicatorEl(msg, statusText, { isChat: false }));
-            ensureProviderAnimLoop();
-          } else {
-            title.appendChild(createElement('span', { className: 'trace-live-orb' }));
-            title.appendChild(createElement('span', {
-              className: 'trace-head-shimmer',
-              text: statusText
-            }));
-          }
+          title.appendChild(renderProviderLiveIndicatorEl(msg, statusText, { isChat: false }));
+          ensureProviderAnimLoop();
         } else {
           title.appendChild(createElement('span', {
             text: statusText
@@ -25736,8 +25719,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.5.4';
-      const BRIEF_BUILD_NUMBER = 285;
+      const BRIEF_NEWS_VERSION = '2.5.5';
+      const BRIEF_BUILD_NUMBER = 286;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -25903,7 +25886,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.4', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.5', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -29006,17 +28989,8 @@
               const prose = row.querySelector('.msg-prose');
               const alreadyStreamingText = !!(activeAssistant.text || (streamMsgId === activeAssistant.id && streamTarget));
               if (prose && !alreadyStreamingText && activeAssistant.mode !== 'work' && st.stepText) {
-                const uiProvNow = getActiveUiProvider();
-                if (uiProvNow === 'anthropic' || uiProvNow === 'openai') {
-                  if (!prose.querySelector('.provider-live-wrap')) {
-                    prose.innerHTML = '';
-                    prose.appendChild(renderProviderLiveIndicatorEl(activeAssistant, st.stepText, { isChat: true }));
-                  } else {
-                    syncProviderLiveIndicatorInRow(row, activeAssistant, st.stepText);
-                  }
-                } else {
-                  prose.innerHTML = '<div class="thinking-shimmer">' + escapeHtml(st.stepText) + '</div>';
-                }
+                if (!prose.querySelector('.provider-live-wrap')) { prose.innerHTML = ''; prose.appendChild(renderProviderLiveIndicatorEl(activeAssistant, st.stepText, { isChat: true })); } else { syncProviderLiveIndicatorInRow(row, activeAssistant, st.stepText); }
+                ensureProviderAnimLoop();
               }
             }
           }
@@ -32486,6 +32460,7 @@
           gemini: [
             { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' },
             { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen' },
+            { id: 'gemini-helium', label: 'Gemini Helium' },
             { id: 'gemini-4-neon', label: 'Gemini 4 Neon' }
           ],
           anthropic: [
@@ -32501,6 +32476,7 @@
           openrouter: [
             { id: 'google/gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' },
             { id: 'google/gemini-4-hydrogen', label: 'Gemini 4 Hydrogen' },
+            { id: 'google/gemini-helium', label: 'Gemini Helium' },
             { id: 'google/gemini-4-neon', label: 'Gemini 4 Neon' },
             { id: 'anthropic/claude-haiku-5-5', label: 'Claude Haiku 5.5' },
             { id: 'anthropic/claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
@@ -32893,7 +32869,7 @@
           const sel = $('mc-model-select');
           const opt = sel && sel.options[sel.selectedIndex];
           const mId = String((sel && sel.value) || '').toLowerCase();
-          const isFlag = /neon|opus|sol|hydrogen|4\.?5|6\.?2|ultra/i.test(mId);
+          const isFlag = /neon|helium|opus|sol|hydrogen|4\.?5|6\.?2|ultra/i.test(mId);
           const isLightM = /flash-?lite|haiku|3\.5|luna/i.test(mId);
           const patMap = isFlag ? { low: '6-10m (2-Stage)', medium: '12-16m (4-Stage)', high: '16-23m (6-Stage QA)', extra: '22-30m (8-Stage Deep)', ultra: '25-35m (10-Stage Max)' } : (isLightM ? { low: '5-6m', medium: '6-8m', high: '10-14m (4-Stage)', extra: '14-18m (5-Stage)', ultra: '18-24m (6-Stage)' } : { low: '5-7m', medium: '8-12m (3-Stage)', high: '14-19m (5-Stage)', extra: '18-24m (6-Stage)', ultra: '22-30m (8-Stage)' });
           const title = $('mc-effort-level-title');

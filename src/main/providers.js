@@ -37,11 +37,11 @@ const OPENAI_PRESETS = [
     base: 'gpt-6-sol'
   },
   {
-    key: 'gpt62astra',
-    label: 'GPT-6.2 Astra',
-    hint: 'Flagship',
-    match: (m) => /gpt-?6(?:\.2)?-?astra/i.test(m.id),
-    base: 'gpt-6.2-astra'
+    key: 'gpt63astra',
+    label: 'GPT-6.3 Astra',
+    hint: 'Challenger',
+    match: (m) => /gpt-?6(?:\.[23])?-?astra/i.test(m.id),
+    base: 'gpt-6.3-astra'
   }
 ];
 
@@ -82,13 +82,14 @@ const OPENROUTER_PRESETS = [
   { key: 'or_flashlite35', label: 'Gemini 3.5 Flash-Lite', hint: 'Fastest',  base: 'google/gemini-3.5-flash-lite' },
   { key: 'or_flash38',     label: 'Gemini 3.8 Flash',      hint: 'Balanced', base: 'google/gemini-3.8-flash' },
   { key: 'or_hydrogen',    label: 'Gemini 4 Hydrogen',     hint: 'Balanced', base: 'google/gemini-4-hydrogen' },
+  { key: 'or_helium',      label: 'Gemini Helium',         hint: 'Advanced', base: 'google/gemini-helium' },
   { key: 'or_neon',        label: 'Gemini 4 Neon',         hint: 'Strong',    base: 'google/gemini-4-neon' },
   { key: 'or_carbon',      label: 'Gemini 4 Carbon',       hint: 'Flagship',  base: 'google/gemini-4-carbon' },
   // OpenAI via OpenRouter
   { key: 'or_gpt6luna',    label: 'GPT-6 Luna',            hint: 'Fastest',   base: 'openai/gpt-6-luna' },
   { key: 'or_gpt61terra',  label: 'GPT-6.1 Terra',         hint: 'Balanced',  base: 'openai/gpt-6.1-terra' },
   { key: 'or_gpt6sol',     label: 'GPT-6 Sol',             hint: 'Strong',    base: 'openai/gpt-6-sol' },
-  { key: 'or_gpt62astra',  label: 'GPT-6.2 Astra',         hint: 'Flagship',  base: 'openai/gpt-6.2-astra' },
+  { key: 'or_gpt63astra',  label: 'GPT-6.3 Astra',         hint: 'Challenger',base: 'openai/gpt-6.3-astra' },
   // Claude via OpenRouter
   { key: 'or_haiku55',     label: 'Claude Haiku 5.5',      hint: 'Fastest',  base: 'anthropic/claude-haiku-5-5' },
   { key: 'or_sonnet55',    label: 'Claude Sonnet 5.5',     hint: 'Balanced', base: 'anthropic/claude-sonnet-5-5' },
@@ -101,7 +102,7 @@ const OPENAI_ALLOWLIST = [
   { id: 'gpt-6-luna', name: 'models/gpt-6-luna', displayName: 'GPT-6 Luna', description: 'Fastest', methods: ['generateContent'], inputTokenLimit: 128000, outputTokenLimit: 16384, thinking: true },
   { id: 'gpt-6.1-terra', name: 'models/gpt-6.1-terra', displayName: 'GPT-6.1 Terra', description: 'Balanced', methods: ['generateContent'], inputTokenLimit: 128000, outputTokenLimit: 16384, thinking: true },
   { id: 'gpt-6-sol', name: 'models/gpt-6-sol', displayName: 'GPT-6.2 Sol', description: 'Strong', methods: ['generateContent'], inputTokenLimit: 128000, outputTokenLimit: 16384, thinking: true },
-  { id: 'gpt-6.2-astra', name: 'models/gpt-6.2-astra', displayName: 'GPT-6.2 Astra', description: 'Flagship', methods: ['generateContent'], inputTokenLimit: 1050000, outputTokenLimit: 128000, thinking: true }
+  { id: 'gpt-6.3-astra', name: 'models/gpt-6.3-astra', displayName: 'GPT-6.3 Astra', description: 'Challenger', methods: ['generateContent'], inputTokenLimit: 1050000, outputTokenLimit: 128000, thinking: true }
 ];
 
 const ANTHROPIC_ALLOWLIST = [
@@ -116,13 +117,14 @@ const OPENROUTER_ALLOWLIST = [
   { id: 'google/gemini-3.5-flash-lite', name: 'models/google/gemini-3.5-flash-lite', displayName: 'Gemini 3.5 Flash-Lite', description: 'Fastest', methods: ['generateContent'], inputTokenLimit: 1048576, outputTokenLimit: 65536, thinking: true },
   { id: 'google/gemini-3.8-flash', name: 'models/google/gemini-3.8-flash', displayName: 'Gemini 3.8 Flash', description: 'Balanced', methods: ['generateContent'], inputTokenLimit: 1048576, outputTokenLimit: 65536, thinking: true },
   { id: 'google/gemini-4-hydrogen', name: 'models/google/gemini-4-hydrogen', displayName: 'Gemini 4 Hydrogen', description: 'Balanced', methods: ['generateContent'], inputTokenLimit: 2097152, outputTokenLimit: 65536, thinking: true },
+  { id: 'google/gemini-helium', name: 'models/google/gemini-helium', displayName: 'Gemini Helium', description: 'Advanced', methods: ['generateContent'], inputTokenLimit: 2097152, outputTokenLimit: 65536, thinking: true },
   { id: 'google/gemini-4-neon', name: 'models/google/gemini-4-neon', displayName: 'Gemini 4 Neon', description: 'Strong', methods: ['generateContent'], inputTokenLimit: 2097152, outputTokenLimit: 65536, thinking: true },
   { id: 'google/gemini-4-carbon', name: 'models/google/gemini-4-carbon', displayName: 'Gemini 4 Carbon', description: 'Strongest', methods: ['generateContent'], inputTokenLimit: 2097152, outputTokenLimit: 65536, thinking: true },
   // OpenAI
   { id: 'openai/gpt-6-luna', name: 'models/openai/gpt-6-luna', displayName: 'GPT-6 Luna', description: 'Fastest', methods: ['generateContent'], inputTokenLimit: 128000, outputTokenLimit: 16384, thinking: true },
   { id: 'openai/gpt-6.1-terra', name: 'models/openai/gpt-6.1-terra', displayName: 'GPT-6.1 Terra', description: 'Balanced', methods: ['generateContent'], inputTokenLimit: 128000, outputTokenLimit: 16384, thinking: true },
   { id: 'openai/gpt-6-sol', name: 'models/openai/gpt-6-sol', displayName: 'GPT-6 Sol', description: 'Strong', methods: ['generateContent'], inputTokenLimit: 128000, outputTokenLimit: 16384, thinking: true },
-  { id: 'openai/gpt-6.2-astra', name: 'models/openai/gpt-6.2-astra', displayName: 'GPT-6.2 Astra', description: 'Strongest', methods: ['generateContent'], inputTokenLimit: 1050000, outputTokenLimit: 128000, thinking: true },
+  { id: 'openai/gpt-6.3-astra', name: 'models/openai/gpt-6.3-astra', displayName: 'GPT-6.3 Astra', description: 'Challenger', methods: ['generateContent'], inputTokenLimit: 1050000, outputTokenLimit: 128000, thinking: true },
   // Claude
   { id: 'anthropic/claude-haiku-5-5', name: 'models/anthropic/claude-haiku-5-5', displayName: 'Claude Haiku 5.5', description: 'Fastest', methods: ['generateContent'], inputTokenLimit: 200000, outputTokenLimit: 8192, thinking: false },
   { id: 'anthropic/claude-sonnet-5-5', name: 'models/anthropic/claude-sonnet-5-5', displayName: 'Claude Sonnet 5.5', description: 'Balanced', methods: ['generateContent'], inputTokenLimit: 200000, outputTokenLimit: 8192, thinking: true },
@@ -185,7 +187,7 @@ function matchPresetsForProvider(provider, models) {
       gpt6luna: { key: 'gpt6luna', label: 'GPT-6 Luna', hint: 'Fastest', id: 'gpt-6-luna', displayName: 'GPT-6 Luna', alternatives: [], available: true },
       gpt61terra: { key: 'gpt61terra', label: 'GPT-6.1 Terra', hint: 'Balanced', id: 'gpt-6.1-terra', displayName: 'GPT-6.1 Terra', alternatives: [], available: true },
       gpt6sol: { key: 'gpt6sol', label: 'GPT-6.2 Sol', hint: 'Strong', id: 'gpt-6-sol', displayName: 'GPT-6.2 Sol', alternatives: [], available: true },
-      gpt62astra: { key: 'gpt62astra', label: 'GPT-6.2 Astra', hint: 'Flagship', id: 'gpt-6.2-astra', displayName: 'GPT-6.2 Astra', alternatives: [], available: true }
+      gpt63astra: { key: 'gpt63astra', label: 'GPT-6.3 Astra', hint: 'Challenger', id: 'gpt-6.3-astra', displayName: 'GPT-6.3 Astra', alternatives: [], available: true }
     };
     return {
       provider: 'openai',
@@ -194,7 +196,7 @@ function matchPresetsForProvider(provider, models) {
       computerUseAll: [],
       fast: 'gpt-6-luna',
       bestFlash: 'gpt-6.1-terra',
-      bestPro: 'gpt-6.2-astra'
+      bestPro: 'gpt-6.3-astra'
     };
   }
 
@@ -571,11 +573,13 @@ class OpenAIClient {
     }
     if (/astra/.test(id)) {
       for (const m of live) if (/astra|\bgpt-5\b|\bo3\b/i.test(m)) push(m);
+      push('gpt-6.3-astra');
       push('gpt-6.2-astra');
       push('gpt-6-astra');
       push('gpt-5');
       push('o3');
       push('gpt-4.1');
+      push('gpt-4o');
       return out;
     }
     return out;
@@ -1255,7 +1259,7 @@ function isModernOpenRouterModelId(id) {
   if (!clean) return false;
   if (/gemini-(?:1|2)(?:\.|-|$)|gpt-(?:3|4(?:\.|o|-|$))|claude-(?:2|3(?:\.|-|$)|sonnet-4$|sonnet-4-)|o1|o4-mini/i.test(clean)) return false;
   if (/(image|tts|audio|embedding|moderation|realtime|whisper|dall-e|sora|:free$)/i.test(clean)) return false;
-  return /^(?:google\/gemini-(?:3|4|5)|openai\/gpt-(?:5|6|oss)|anthropic\/claude-(?:haiku|sonnet|opus|fable|mythos)-?(?:4\.[56]|5))/i.test(clean);
+  return /^(?:google\/gemini-(?:3|4|5|helium)|openai\/gpt-(?:5|6|oss)|anthropic\/claude-(?:haiku|sonnet|opus|fable|mythos)-?(?:4\.[56]|5))/i.test(clean);
 }
 
 class OpenRouterClient {
@@ -1367,6 +1371,15 @@ class OpenRouterClient {
       push('google/gemini-3-flash-preview');
       return out;
     }
+    if (/helium/.test(id)) {
+      for (const m of live) if (/google\/gemini.*(?:helium|3\.1-pro|3-flash|2\.5-pro|2\.5-flash)/i.test(m) && !/lite/i.test(m)) push(m);
+      push('google/gemini-helium');
+      push('google/gemini-3.1-pro-preview');
+      push('google/gemini-3-flash-preview');
+      push('google/gemini-2.5-pro');
+      push('google/gemini-2.5-flash');
+      return out;
+    }
     if (/hydrogen/.test(id)) {
       for (const m of live) if (/google\/gemini.*(?:hydrogen|3-flash|2\.5-flash)/i.test(m) && !/lite/i.test(m)) push(m);
       push('google/gemini-4-hydrogen');
@@ -1409,11 +1422,13 @@ class OpenRouterClient {
     }
     if (/astra/.test(id)) {
       for (const m of live) if (/openai\/(?:gpt.*astra|gpt-5|o3)/i.test(m)) push(m);
+      push('openai/gpt-6.3-astra');
       push('openai/gpt-6.2-astra');
       push('openai/gpt-6-astra');
       push('openai/gpt-5');
       push('openai/o3');
       push('openai/gpt-4.1');
+      push('openai/gpt-4o');
       return out;
     }
     if (/sol/.test(id)) {

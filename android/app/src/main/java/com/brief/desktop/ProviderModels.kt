@@ -59,6 +59,7 @@ object ProviderModels {
             ModelPreset("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", "Fastest"),
             ModelPreset("gemini-3.8-flash", "Gemini 3.8 Flash", "Balanced"),
             ModelPreset("gemini-4-hydrogen", "Gemini 4 Hydrogen", "Balanced"),
+            ModelPreset("gemini-helium", "Gemini Helium", "Advanced"),
             ModelPreset("gemini-4-neon", "Gemini 4 Neon", "Strong"),
             ModelPreset("gemini-4-carbon", "Gemini 4 Carbon", "Flagship")
         )
@@ -67,7 +68,7 @@ object ProviderModels {
             ModelPreset("gpt-6-luna", "GPT-6 Luna", "Fastest"),
             ModelPreset("gpt-6.1-terra", "GPT-6.1 Terra", "Balanced"),
             ModelPreset("gpt-6-sol", "GPT-6.2 Sol", "Strong"),
-            ModelPreset("gpt-6.2-astra", "GPT-6.2 Astra", "Flagship")
+            ModelPreset("gpt-6.3-astra", "GPT-6.3 Astra", "Challenger")
         )
         ProviderId.ANTHROPIC -> listOf(
             ModelPreset("claude-haiku-5-5", "Claude Haiku 5.5", "Fastest", false),
@@ -79,12 +80,13 @@ object ProviderModels {
             ModelPreset("google/gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", "Fastest"),
             ModelPreset("google/gemini-3.8-flash", "Gemini 3.8 Flash", "Balanced"),
             ModelPreset("google/gemini-4-hydrogen", "Gemini 4 Hydrogen", "Balanced"),
+            ModelPreset("google/gemini-helium", "Gemini Helium", "Advanced"),
             ModelPreset("google/gemini-4-neon", "Gemini 4 Neon", "Strong"),
             ModelPreset("google/gemini-4-carbon", "Gemini 4 Carbon", "Flagship"),
             ModelPreset("openai/gpt-6-luna", "GPT-6 Luna", "Fastest"),
             ModelPreset("openai/gpt-6.1-terra", "GPT-6.1 Terra", "Balanced"),
             ModelPreset("openai/gpt-6-sol", "GPT-6 Sol", "Strong"),
-            ModelPreset("openai/gpt-6.2-astra", "GPT-6.2 Astra", "Flagship"),
+            ModelPreset("openai/gpt-6.3-astra", "GPT-6.3 Astra", "Challenger"),
             ModelPreset("anthropic/claude-haiku-5-5", "Claude Haiku 5.5", "Fastest", false),
             ModelPreset("anthropic/claude-sonnet-5-5", "Claude Sonnet 5.5", "Balanced"),
             ModelPreset("anthropic/claude-opus-5-5", "Claude Opus 5.5", "Strong"),
@@ -116,6 +118,14 @@ object ProviderModels {
                         add("gemini-3.5-flash-lite")
                         add("gemini-3.1-flash-lite-preview")
                         add("gemini-2.5-flash-lite")
+                        add("gemini-2.5-flash")
+                    }
+                    id.contains("helium") -> {
+                        discovered.filter { (it.contains("helium", true) || it.contains("pro", true) || it.contains("flash", true)) && !it.contains("lite", true) }.forEach(::add)
+                        add("gemini-helium")
+                        add("gemini-3.1-pro-preview")
+                        add("gemini-3-flash-preview")
+                        add("gemini-2.5-pro")
                         add("gemini-2.5-flash")
                     }
                     id.contains("neon") || id.contains("carbon") || id.contains("argon") || id.contains("pro") -> {
@@ -151,7 +161,7 @@ object ProviderModels {
                     id.contains("luna") -> { add("gpt-6-luna"); add("gpt-5-nano"); add("gpt-5-mini"); add("gpt-4o-mini") }
                     id.contains("terra") -> { add("gpt-6.1-terra"); add("gpt-5-mini"); add("gpt-5"); add("gpt-4.1-mini") }
                     id.contains("sol") -> { add("gpt-6-sol"); add("gpt-6.2-sol"); add("gpt-5"); add("gpt-4.1") }
-                    else -> { add("gpt-6.2-astra"); add("gpt-5.2"); add("gpt-5"); add("gpt-4.1") }
+                    else -> { add("gpt-6.3-astra"); add("gpt-6.2-astra"); add("gpt-5.2"); add("gpt-5"); add("gpt-4.1") }
                 }
             }
             ProviderId.ANTHROPIC -> {
@@ -165,6 +175,12 @@ object ProviderModels {
                 when {
                     id.contains("flash-lite") -> { add("google/gemini-3.5-flash-lite"); add("google/gemini-2.5-flash-lite") }
                     id.contains("3.8-flash") -> { add("google/gemini-3.8-flash"); add("google/gemini-2.5-flash") }
+                    id.contains("helium") -> {
+                        add("google/gemini-helium")
+                        add("google/gemini-3.1-pro-preview")
+                        add("google/gemini-2.5-pro")
+                        add("google/gemini-2.5-flash")
+                    }
                     id.contains("carbon") || id.contains("argon") || id.contains("neon") -> {
                         add("google/gemini-4-carbon")
                         add("google/gemini-2.5-pro")
@@ -172,6 +188,7 @@ object ProviderModels {
                     }
                     id.contains("luna") -> { add("openai/gpt-6-luna"); add("openai/gpt-5-nano"); add("openai/gpt-4o-mini") }
                     id.contains("terra") -> { add("openai/gpt-6.1-terra"); add("openai/gpt-5-mini"); add("openai/gpt-4.1-mini") }
+                    id.contains("astra") -> { add("openai/gpt-6.3-astra"); add("openai/gpt-6.2-astra"); add("openai/gpt-5"); add("openai/o3"); add("openai/gpt-4.1") }
                     id.contains("haiku") -> { add("anthropic/claude-haiku-5-5"); add("anthropic/claude-haiku-4.5") }
                     id.contains("sonnet") -> { add("anthropic/claude-sonnet-5-5"); add("anthropic/claude-sonnet-4.6"); add("anthropic/claude-sonnet-4.5") }
                     else -> add(defaultModelFor(ProviderId.OPENROUTER))
