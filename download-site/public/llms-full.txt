@@ -3,9 +3,9 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.5.5
-Build Number: 286
-Release Date: 2026-12-20
+Latest Version: 2.5.6
+Build Number: 287
+Release Date: 2026-12-22
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
 Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI, Claude, or OpenRouter)
@@ -15,6 +15,11 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 # Brief AI Changelog
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
+
+## v2.5.6 (Build 287) — 2026-12-22
+- **Claude Sonnet 5.6 & Claude Opus 5.6 (`claude-sonnet-5-6` / `claude-opus-5-6`):** Replaced Claude Sonnet 5.5 and Claude Opus 5.5 across Regular Chat, Task / Work, Minecraft Builder, OpenRouter (`anthropic/claude-sonnet-5-6` / `anthropic/claude-opus-5-6`), and Android Kotlin (`ProviderModels.kt`, `MinecraftBridge.kt`, `BriefAiClient.kt`), keeping Claude Haiku 5.5 and Claude Fable 5.2. Added automatic settings migration (`src/main/store.js`), updated `MODEL_REALITY_NOTE` (`src/main/systemPrompt.js`), and hardened live endpoint fallback chains (`AnthropicClient` & `OpenRouterClient`).
+- **New Model & Winter Showcase Artwork (`assets/news-v256-claude56.svg`, `news-v256-models.svg`, `news-v256-snowflakes.svg`):** Replaced the old Minecraft What's New photos in `news.json`, `app.html`, and `index.html` (plus `docs/assets/` and `download-site/public/assets/`) with brand-new showcase graphics for Claude 5.6, the 2026 model families, and winter snowflake animations.
+- **Sharper Winter Snowflake Animations (`app.html`, `assets/mc-workspace-3d.css`):** Fixed subpixel snowflake scaling inside Claude's 3D orbiting/pulsing/jumping animation (`44px`/`56px` box, `flakeScale` 1.55–2.65, `stroke-width: 2.1`, crisp icy-blue tints), ensured `ensureProviderAnimLoop()` starts immediately across all 4 providers, and kept pure inline vector geometry with zero emojis.
 
 ## v2.5.5 (Build 286) — 2026-12-20
 - **Gemini Helium (`gemini-helium` / `google/gemini-helium`):** Added between Gemini 4 Hydrogen and Gemini 4 Neon (no digit number) across Regular Chat, Work, Minecraft Builder (`Advanced` rank in 3D Studio's picker), OpenRouter, and Android Kotlin (`ProviderModels.kt` / `MinecraftBridge.kt`) with resilient runtime fallback chains.

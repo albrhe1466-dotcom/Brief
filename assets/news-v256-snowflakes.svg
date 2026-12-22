@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#060c18"/>
+      <stop offset="55%" stop-color="#0b1730"/>
+      <stop offset="100%" stop-color="#050912"/>
+    </linearGradient>
+    <radialGradient id="iceGlow" cx="50%" cy="56%" r="52%">
+      <stop offset="0%" stop-color="#93b4f8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#93b4f8" stop-opacity="0"/>
+    </radialGradient>
+    <g id="flake">
+      <path d="M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17M9.6 4.4L12 6.8l2.4-2.4M9.6 19.6L12 17.2l2.4 2.4M5.4 10.6L7.6 9.4 6.4 7.1M18.6 13.4L16.4 14.6l1.2 2.3M17.6 7.1L16.4 9.4l2.2 1.2M6.4 16.9L7.6 14.6 5.4 13.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </defs>
+  <rect width="960" height="540" rx="24" fill="url(#bg)"/>
+  <rect width="960" height="540" rx="24" fill="url(#iceGlow)"/>
+  <g opacity="0.14" stroke="#93b4f8" stroke-width="1">
+    <line x1="0" y1="135" x2="960" y2="135"/><line x1="0" y1="270" x2="960" y2="270"/><line x1="0" y1="405" x2="960" y2="405"/>
+  </g>
+  <rect x="44" y="38" width="268" height="32" rx="16" fill="rgba(147,180,248,0.16)" stroke="rgba(147,180,248,0.48)" stroke-width="1.4"/>
+  <text x="178" y="59" text-anchor="middle" fill="#dbeafe" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700">WINTER ANIMATION · ZERO EMOJIS</text>
+  <text x="44" y="116" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="38" font-weight="800">Crisp Winter Snowflake Dots</text>
+  <text x="44" y="150" fill="#b4ccf9" font-family="Segoe UI, Arial, sans-serif" font-size="18">Pure geometric vector snowflakes across Claude, OpenAI, Gemini &amp; OpenRouter</text>
+
+  <!-- Card 1: Claude 3D orbiting flakes -->
+  <g transform="translate(44, 192)">
+    <rect width="278" height="266" rx="18" fill="#131015" stroke="rgba(224,122,95,0.65)" stroke-width="1.6"/>
+    <text x="24" y="38" fill="#fdba74" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="800">Claude</text>
+    <text x="24" y="58" fill="#cbd5e1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">3D orbit · pulse · jumping wave</text>
+    <ellipse cx="139" cy="148" rx="88" ry="34" fill="none" stroke="rgba(147,180,248,0.22)" stroke-dasharray="5 5" transform="rotate(-18 139 148)"/>
+    <ellipse cx="139" cy="148" rx="88" ry="34" fill="none" stroke="rgba(203,213,255,0.2)" stroke-dasharray="5 5" transform="rotate(24 139 148)"/>
+    <g transform="translate(52,118) scale(1.9)" color="#93b4f8"><use href="#flake"/></g>
+    <g transform="translate(115,102) scale(2.3) rotate(18 12 12)" color="#cbd5ff"><use href="#flake"/></g>
+    <g transform="translate(178,136) scale(1.75)" color="#7ea4f4"><use href="#flake"/></g>
+    <text x="139" y="232" text-anchor="middle" fill="#dbeafe" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="600">Enlarged crisp moving flakes</text>
+  </g>
+
+  <!-- Card 2: OpenAI Moon + Winter Flakes -->
+  <g transform="translate(341, 192)">
+    <rect width="278" height="266" rx="18" fill="#0d1322" stroke="rgba(248,250,252,0.4)" stroke-width="1.6"/>
+    <text x="24" y="38" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="800">OpenAI</text>
+    <text x="24" y="58" fill="#cbd5e1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">Crescent moon + winter flakes</text>
+    <g transform="translate(34, 114)">
+      <path d="M 32 8 A 24 24 0 1 1 32 56 A 13 24 0 1 0 32 8 Z" fill="#f5a623"/>
+      <circle cx="17" cy="18" r="3.4" fill="#fde68a"/>
+    </g>
+    <g transform="translate(106,124) scale(1.65)" color="#93b4f8"><use href="#flake"/></g>
+    <g transform="translate(152,110) scale(1.65) rotate(32 12 12)" color="#cbd5ff"><use href="#flake"/></g>
+    <g transform="translate(198,124) scale(1.65)" color="#7ea4f4"><use href="#flake"/></g>
+    <text x="139" y="232" text-anchor="middle" fill="#dbeafe" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="600">Random single-flake 360° spin</text>
+  </g>
+
+  <!-- Card 3: Gemini & OpenRouter -->
+  <g transform="translate(638, 192)">
+    <rect width="278" height="266" rx="18" fill="#0c1528" stroke="rgba(96,165,250,0.62)" stroke-width="1.6"/>
+    <text x="24" y="38" fill="#93c5fd" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="800">Gemini &amp; OpenRouter</text>
+    <text x="24" y="58" fill="#cbd5e1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">Wave bounce + self-spin flakes</text>
+    <g transform="translate(56,124) scale(1.85)" color="#93b4f8"><use href="#flake"/></g>
+    <g transform="translate(116,104) scale(1.85) rotate(45 12 12)" color="#cbd5ff"><use href="#flake"/></g>
+    <g transform="translate(176,126) scale(1.85)" color="#7ea4f4"><use href="#flake"/></g>
+    <text x="139" y="232" text-anchor="middle" fill="#dbeafe" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="600">60fps rAF · smooth easing</text>
+  </g>
+
+  <text x="480" y="492" text-anchor="middle" fill="#93b4f8" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700">BRIEF v2.5.6 · PURE INLINE VECTOR SNOWFLAKES · #TEAMBRIEF</text>
+</svg>

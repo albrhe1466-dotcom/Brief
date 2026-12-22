@@ -15,7 +15,9 @@ function sanitizeModelIdValue(val) {
   if (LEGACY_MODEL_RE.test(s)) return '';
   if (/gemini-?4-?argon/i.test(s)) return s.replace(/gemini-?4-?argon/i, 'gemini-4-carbon');
   if (/gpt-?6\.2-?sol/i.test(s)) return s.replace(/gpt-?6\.2-?sol/i, 'gpt-6-sol');
-  if (/(?:^|\/)gpt-?6-?astra$/i.test(s)) return s.replace(/gpt-?6-?astra$/i, 'gpt-6.2-astra');
+  if (/(?:^|\/)gpt-?6(?:\.2)?-?astra$/i.test(s)) return s.replace(/gpt-?6(?:\.2)?-?astra$/i, 'gpt-6.3-astra');
+  if (/(?:^|\/)claude-?sonnet-?5[.-]5$/i.test(s)) return s.replace(/claude-?sonnet-?5[.-]5$/i, 'claude-sonnet-5-6');
+  if (/(?:^|\/)claude-?opus-?5[.-]5$/i.test(s)) return s.replace(/claude-?opus-?5[.-]5$/i, 'claude-opus-5-6');
   return s;
 }
 
@@ -41,11 +43,23 @@ function sanitizeSettingsData(data) {
   } else if (/gpt62sol/i.test(ap)) {
     data.activePreset = ap.replace(/gpt62sol/i, 'gpt6sol');
     dirty = true;
-  } else if (/^gpt6astra$/i.test(ap)) {
-    data.activePreset = 'gpt62astra';
+  } else if (/^(?:gpt6astra|gpt62astra)$/i.test(ap)) {
+    data.activePreset = 'gpt63astra';
     dirty = true;
-  } else if (/^or_gpt6astra$/i.test(ap)) {
-    data.activePreset = 'or_gpt62astra';
+  } else if (/^(?:or_gpt6astra|or_gpt62astra)$/i.test(ap)) {
+    data.activePreset = 'or_gpt63astra';
+    dirty = true;
+  } else if (ap === 'claudesonnet55') {
+    data.activePreset = 'claudesonnet56';
+    dirty = true;
+  } else if (ap === 'claudeopus55') {
+    data.activePreset = 'claudeopus56';
+    dirty = true;
+  } else if (ap === 'or_sonnet55') {
+    data.activePreset = 'or_sonnet56';
+    dirty = true;
+  } else if (ap === 'or_opus55') {
+    data.activePreset = 'or_opus56';
     dirty = true;
   }
   if (data.roles && typeof data.roles === 'object') {

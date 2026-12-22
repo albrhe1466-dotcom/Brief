@@ -72,8 +72,8 @@ object ProviderModels {
         )
         ProviderId.ANTHROPIC -> listOf(
             ModelPreset("claude-haiku-5-5", "Claude Haiku 5.5", "Fastest", false),
-            ModelPreset("claude-sonnet-5-5", "Claude Sonnet 5.5", "Balanced"),
-            ModelPreset("claude-opus-5-5", "Claude Opus 5.5", "Strong"),
+            ModelPreset("claude-sonnet-5-6", "Claude Sonnet 5.6", "Balanced"),
+            ModelPreset("claude-opus-5-6", "Claude Opus 5.6", "Strong"),
             ModelPreset("claude-fable-5-2", "Claude Fable 5.2", "Reasoning")
         )
         ProviderId.OPENROUTER -> listOf(
@@ -88,8 +88,8 @@ object ProviderModels {
             ModelPreset("openai/gpt-6-sol", "GPT-6 Sol", "Strong"),
             ModelPreset("openai/gpt-6.3-astra", "GPT-6.3 Astra", "Challenger"),
             ModelPreset("anthropic/claude-haiku-5-5", "Claude Haiku 5.5", "Fastest", false),
-            ModelPreset("anthropic/claude-sonnet-5-5", "Claude Sonnet 5.5", "Balanced"),
-            ModelPreset("anthropic/claude-opus-5-5", "Claude Opus 5.5", "Strong"),
+            ModelPreset("anthropic/claude-sonnet-5-6", "Claude Sonnet 5.6", "Balanced"),
+            ModelPreset("anthropic/claude-opus-5-6", "Claude Opus 5.6", "Strong"),
             ModelPreset("anthropic/claude-fable-5-2", "Claude Fable 5.2", "Reasoning")
         )
     }
@@ -97,7 +97,7 @@ object ProviderModels {
     fun defaultModelFor(provider: ProviderId): String = when (provider) {
         ProviderId.GEMINI -> "gemini-3.8-flash"
         ProviderId.OPENAI -> "auto"
-        ProviderId.ANTHROPIC -> "claude-sonnet-5-5"
+        ProviderId.ANTHROPIC -> "claude-sonnet-5-6"
         ProviderId.OPENROUTER -> "google/gemini-3.8-flash"
     }
 
@@ -167,8 +167,8 @@ object ProviderModels {
             ProviderId.ANTHROPIC -> {
                 when {
                     id.contains("haiku") -> { add("claude-haiku-5-5"); add("claude-haiku-4-5"); add("claude-3-5-haiku-latest") }
-                    id.contains("opus") || id.contains("fable") -> { add("claude-opus-5-5"); add("claude-opus-4-6"); add("claude-opus-4-5"); add("claude-sonnet-4-6") }
-                    else -> { add("claude-sonnet-5-5"); add("claude-sonnet-4-6"); add("claude-sonnet-4-5") }
+                    id.contains("opus") || id.contains("fable") -> { add("claude-opus-5-6"); add("claude-opus-4-6"); add("claude-opus-4-5-20251101"); add("claude-opus-4-5"); add("claude-sonnet-4-6") }
+                    else -> { add("claude-sonnet-5-6"); add("claude-sonnet-4-6"); add("claude-sonnet-4-5-20250929"); add("claude-sonnet-4-5") }
                 }
             }
             ProviderId.OPENROUTER -> {
@@ -190,7 +190,8 @@ object ProviderModels {
                     id.contains("terra") -> { add("openai/gpt-6.1-terra"); add("openai/gpt-5-mini"); add("openai/gpt-4.1-mini") }
                     id.contains("astra") -> { add("openai/gpt-6.3-astra"); add("openai/gpt-6.2-astra"); add("openai/gpt-5"); add("openai/o3"); add("openai/gpt-4.1") }
                     id.contains("haiku") -> { add("anthropic/claude-haiku-5-5"); add("anthropic/claude-haiku-4.5") }
-                    id.contains("sonnet") -> { add("anthropic/claude-sonnet-5-5"); add("anthropic/claude-sonnet-4.6"); add("anthropic/claude-sonnet-4.5") }
+                    id.contains("opus") -> { add("anthropic/claude-opus-5-6"); add("anthropic/claude-opus-5.6"); add("anthropic/claude-opus-4.6"); add("anthropic/claude-opus-4.5"); add("anthropic/claude-sonnet-4.6") }
+                    id.contains("sonnet") -> { add("anthropic/claude-sonnet-5-6"); add("anthropic/claude-sonnet-5.6"); add("anthropic/claude-sonnet-4.6"); add("anthropic/claude-sonnet-4.5") }
                     else -> add(defaultModelFor(ProviderId.OPENROUTER))
                 }
             }

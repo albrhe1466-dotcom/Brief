@@ -270,7 +270,8 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert.strictEqual(getAllowedModels('openai').length, 3);
   assert.strictEqual(MINECRAFT_MODELS.gemini[2].id, 'gemini-helium');
   assert.strictEqual(MINECRAFT_MODELS.gemini[3].id, 'gemini-4-neon');
-  assert.strictEqual(MINECRAFT_MODELS.anthropic[2].id, 'claude-opus-5-5');
+  assert.strictEqual(MINECRAFT_MODELS.anthropic[1].id, 'claude-sonnet-5-6');
+  assert.strictEqual(MINECRAFT_MODELS.anthropic[2].id, 'claude-opus-5-6');
   assert.strictEqual(MINECRAFT_MODELS.openai[0].id, 'gpt-6-luna');
   assert.strictEqual(MINECRAFT_MODELS.openai[1].id, 'gpt-6.1-terra');
   assert.strictEqual(MINECRAFT_MODELS.openai[2].id, 'gpt-6.2-sol');
@@ -371,7 +372,7 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   const overlayHtml = fs.readFileSync(path.join(ROOT, 'src/renderer/cursor-overlay.html'), 'utf8');
   assert(overlayHtml.includes('data-provider="minecraft"') && overlayHtml.includes('mc-edge-particles-canvas'), 'cursor-overlay.html missing v2.4.0 green & white particle desktop aura');
   assert(appHtml.includes('mc-steps-card') && appHtml.includes('mc-step-dots4'), 'app.html missing sleek Build Steps card CSS');
-  assert(appHtml.includes('news-v236-mc-builder.svg'), 'app.html static News modal must feature Minecraft Builder Mode artwork');
+  assert(appHtml.includes('news-v256-claude56.svg') && appHtml.includes('news-v256-models.svg') && appHtml.includes('news-v256-snowflakes.svg') && !appHtml.includes('news-v236-mc-builder.svg'), 'app.html static News modal must showcase v2.5.6 model & snowflake artwork without old Minecraft news photos');
   assert(appHtml.includes('animation-play-state: paused !important'), 'Idle voxel cube animations must pause when Builder is closed');
   assert(mainJs.includes('if (!javaRes.ok || !javaRes.seenDone)'), 'main.js must never fake Java build completion without latest.log confirmation');
   assert(fs.existsSync(path.join(ROOT, 'assets/fonts/PressStart2P-Regular.ttf')), 'Bundled PressStart2P font missing');
@@ -509,5 +510,42 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   assert(wsJs.includes('helium') && wsJs.includes('mcws-flake-dot') && !wsJs.includes('❄'), 'mc-workspace-3d.js must rank helium (Advanced) and use geometric mcws-flake-dot SVGs with zero snowflake emojis');
   assert(appHtml.includes('winter-flake-trio') && appHtml.includes('buildWinterFlakeTrioHtml') && !appHtml.includes('❄'), 'app.html must use winter-flake-trio / buildWinterFlakeTrioHtml with zero snowflake emojis');
 
-  console.log('Minecraft Builder tests passed: v2.5.5 Gemini Helium, GPT-6.3 Astra, resilient fallbacks & winter snowflake animations verified.');
+  // 14. v2.5.6 regressions: Claude Sonnet 5.6 & Opus 5.6 (replacing 5.5, keeping Haiku 5.5 & Fable 5.2), migration, reality note, crisp moving snowflakes & new What's New SVG photos
+  const { ANTHROPIC_PRESETS, AnthropicClient, OpenRouterClient } = require(path.join(ROOT, 'src/main/providers'));
+  const sysPromptText = fs.readFileSync(path.join(ROOT, 'src/main/systemPrompt.js'), 'utf8');
+  const { sanitizeModelIdValue } = require(path.join(ROOT, 'src/main/store'));
+
+  assert(ANTHROPIC_PRESETS.some((m) => m.key === 'claudehaiku55' && m.base === 'claude-haiku-5-5'), 'ANTHROPIC_PRESETS must keep Claude Haiku 5.5');
+  assert(ANTHROPIC_PRESETS.some((m) => m.key === 'claudesonnet56' && m.base === 'claude-sonnet-5-6'), 'ANTHROPIC_PRESETS must include Claude Sonnet 5.6');
+  assert(ANTHROPIC_PRESETS.some((m) => m.key === 'claudeopus56' && m.base === 'claude-opus-5-6'), 'ANTHROPIC_PRESETS must include Claude Opus 5.6');
+  assert(!ANTHROPIC_PRESETS.some((m) => /5-5/.test(m.base) && /sonnet|opus/.test(m.base)), 'ANTHROPIC_PRESETS must remove Sonnet/Opus 5.5');
+  assert(OPENROUTER_PRESETS.some((m) => m.base === 'anthropic/claude-sonnet-5-6') && OPENROUTER_PRESETS.some((m) => m.base === 'anthropic/claude-opus-5-6') && !OPENROUTER_PRESETS.some((m) => /claude-(?:sonnet|opus)-5-5/.test(m.base)), 'OPENROUTER_PRESETS must replace Sonnet/Opus 5.5 with 5.6');
+  assert(MINECRAFT_MODELS.anthropic.some((m) => m.id === 'claude-sonnet-5-6') && MINECRAFT_MODELS.anthropic.some((m) => m.id === 'claude-opus-5-6') && !MINECRAFT_MODELS.anthropic.some((m) => /claude-(?:sonnet|opus)-5-5/.test(m.id)), 'MINECRAFT_MODELS must replace Sonnet/Opus 5.5 with 5.6');
+  assert(MINECRAFT_MODELS.openrouter.some((m) => m.id === 'anthropic/claude-sonnet-5-6') && MINECRAFT_MODELS.openrouter.some((m) => m.id === 'anthropic/claude-opus-5-6'), 'MINECRAFT_MODELS.openrouter must include Claude 5.6');
+
+  const ac = new AnthropicClient(() => '', () => {});
+  const orClient = new OpenRouterClient(() => '', () => {});
+  const sonnetCands = ac.resolveRuntimeCandidates('claude-sonnet-5-6');
+  const opusCands = ac.resolveRuntimeCandidates('claude-opus-5-6');
+  assert(sonnetCands[0] === 'claude-sonnet-5-6' && sonnetCands.includes('claude-sonnet-4-6') && !sonnetCands.includes('claude-sonnet-5-5'), 'AnthropicClient Sonnet 5.6 must put exact 5.6 first with real 4.x fallbacks and zero 5.5');
+  assert(opusCands[0] === 'claude-opus-5-6' && opusCands.includes('claude-opus-4-6') && !opusCands.includes('claude-opus-5-5'), 'AnthropicClient Opus 5.6 must put exact 5.6 first with real 4.x fallbacks and zero 5.5');
+  const orSonnetCands = orClient.resolveRuntimeCandidates('anthropic/claude-sonnet-5-6');
+  const orOpusCands = orClient.resolveRuntimeCandidates('anthropic/claude-opus-5-6');
+  assert(orSonnetCands[0] === 'anthropic/claude-sonnet-5-6' && orSonnetCands.includes('anthropic/claude-sonnet-4.6') && !orSonnetCands.includes('anthropic/claude-sonnet-5-5'), 'OpenRouter Sonnet 5.6 must resolve cleanly without 5.5');
+  assert(orOpusCands[0] === 'anthropic/claude-opus-5-6' && orOpusCands.includes('anthropic/claude-opus-4.6') && !orOpusCands.includes('anthropic/claude-opus-5-5'), 'OpenRouter Opus 5.6 must resolve cleanly without 5.5');
+
+  assert(sysPromptText.includes('Claude Sonnet 5.6') && sysPromptText.includes('Claude Opus 5.6') && sysPromptText.includes('Gemini Helium') && sysPromptText.includes('GPT-6.3 Astra'), 'systemPrompt.js MODEL_REALITY_NOTE must affirm all new 2026 models');
+  assert(!sysPromptText.includes('Claude Sonnet 5.5') && !sysPromptText.includes('Claude Opus 5.5'), 'systemPrompt.js MODEL_REALITY_NOTE must remove Claude Sonnet/Opus 5.5');
+  assert.strictEqual(sanitizeModelIdValue('claude-sonnet-5-5'), 'claude-sonnet-5-6');
+  assert.strictEqual(sanitizeModelIdValue('anthropic/claude-opus-5-5'), 'anthropic/claude-opus-5-6');
+
+  assert(appHtml.includes("id: 'claude-sonnet-5-6'") && appHtml.includes("id: 'claude-opus-5-6'") && !/claude-(?:sonnet|opus)-5-5/.test(appHtml), 'app.html must replace Claude Sonnet/Opus 5.5 with 5.6 everywhere');
+  assert(appHtml.includes('flakeScale') && appHtml.includes('winter-flake-trio') && !appHtml.includes('❄'), 'app.html must use enlarged crisp flakeScale for Claude moving snowflakes and zero snowflake emojis');
+  for (const svgName of ['news-v256-claude56.svg', 'news-v256-models.svg', 'news-v256-snowflakes.svg']) {
+    for (const dir of ['assets', 'docs/assets', 'download-site/public/assets']) {
+      assert(fs.existsSync(path.join(ROOT, dir, svgName)), `Missing ${dir}/${svgName}`);
+    }
+  }
+
+  console.log('Minecraft Builder tests passed: v2.5.6 Claude Sonnet/Opus 5.6, crisp winter snowflakes & new model showcase photos verified.');
 })();

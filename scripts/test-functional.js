@@ -207,10 +207,10 @@ async function runFunctionalTests(screen, automation) {
     const anthropic = new AnthropicClient(() => '', () => {});
     assert.deepStrictEqual(
       ANTHROPIC_PRESETS.map((p) => p.base),
-      ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-fable-5-2'],
-      'Claude lineup must remain untouched'
+      ['claude-haiku-5-5', 'claude-sonnet-5-6', 'claude-opus-5-6', 'claude-fable-5-2'],
+      'Claude lineup must be Haiku 5.5, Sonnet 5.6, Opus 5.6, Fable 5.2'
     );
-    for (const modelId of ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-fable-5-2']) {
+    for (const modelId of ['claude-haiku-5-5', 'claude-sonnet-5-6', 'claude-opus-5-6', 'claude-fable-5-2']) {
       const cands = anthropic.resolveRuntimeCandidates(modelId);
       assert.strictEqual(cands[0], modelId, 'Exact Claude model must come first: ' + modelId);
       const legacy = cands.filter((c) => /^claude-(?:2|instant|3|sonnet-4-20250514)/i.test(c));
@@ -231,8 +231,8 @@ async function runFunctionalTests(screen, automation) {
     assert.strictEqual(sanitizeModelIdValue('gemini-2.5-pro'), '');
     assert.strictEqual(sanitizeModelIdValue('gemini-4-argon'), 'gemini-4-carbon');
     assert.strictEqual(sanitizeModelIdValue('gpt-6.2-sol'), 'gpt-6-sol');
-    assert.strictEqual(sanitizeModelIdValue('gpt-6.2-astra'), 'gpt-6.2-astra');
-    assert.strictEqual(sanitizeModelIdValue('gpt-6-astra'), 'gpt-6.2-astra');
+    assert.strictEqual(sanitizeModelIdValue('gpt-6.2-astra'), 'gpt-6.3-astra');
+    assert.strictEqual(sanitizeModelIdValue('gpt-6-astra'), 'gpt-6.3-astra');
     assert.strictEqual(isModernOpenAIModelId('gpt-3.5-turbo'), false);
     assert.strictEqual(isModernOpenAIModelId('gpt-4o'), false);
     assert.strictEqual(isModernOpenAIModelId('gpt-6-sol'), true);
@@ -567,10 +567,10 @@ async function runFunctionalTests(screen, automation) {
     assert(!flash38Cands.some((c) => /flash-lite/i.test(c)), '3.8 Flash must NEVER demote to Flash-Lite: ' + flash38Cands.join(', '));
 
     // OpenAI, Claude, OpenRouter strict model locks
-    const oaCands = new OpenAIClient(() => '', () => {}).resolveRuntimeCandidates('gpt-6.2-astra');
-    assert(!oaCands.some((c) => /luna|terra|\bsol\b/i.test(c)), 'GPT-6.2 Astra must NEVER demote: ' + oaCands.join(', '));
-    const clCands = new AnthropicClient(() => '', () => {}).resolveRuntimeCandidates('claude-opus-5-5');
-    assert(!clCands.some((c) => /sonnet|haiku|fable/i.test(c)), 'Claude Opus 5.5 must NEVER demote: ' + clCands.join(', '));
+    const oaCands = new OpenAIClient(() => '', () => {}).resolveRuntimeCandidates('gpt-6.3-astra');
+    assert(!oaCands.some((c) => /luna|terra|\bsol\b/i.test(c)), 'GPT-6.3 Astra must NEVER demote: ' + oaCands.join(', '));
+    const clCands = new AnthropicClient(() => '', () => {}).resolveRuntimeCandidates('claude-opus-5-6');
+    assert(!clCands.some((c) => /sonnet|haiku|fable/i.test(c)), 'Claude Opus 5.6 must NEVER demote: ' + clCands.join(', '));
     const orCands = new OpenRouterClient(() => '', () => {}).resolveRuntimeCandidates('google/gemini-4-neon');
     assert(!orCands.some((c) => /hydrogen|flash-lite|argon/i.test(c)), 'OpenRouter Neon must NEVER demote: ' + orCands.join(', '));
 

@@ -1,36 +1,36 @@
 {
-  "version": "2.5.5",
-  "build": 286,
-  "releasedAt": "2026-12-20",
+  "version": "2.5.6",
+  "build": 287,
+  "releasedAt": "2026-12-22",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.5/Brief-Android-v2.5.5.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.5/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.5/Brief-Linux-x64.deb",
-  "headline": "Brief v2.5.5 · Gemini Helium, GPT-6.3 Astra & Winter Snowflake Dots Animation",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.6/Brief-Android-v2.5.6.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.6/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.6/Brief-Linux-x64.deb",
+  "headline": "Brief v2.5.6 · Claude Sonnet 5.6 & Opus 5.6, Upgraded Model Showcase & Winter Snowflake Animations",
   "bullets": [
-    "Added Gemini Helium (no digit number): Positioned immediately between Gemini 4 Hydrogen and Gemini 4 Neon across Regular Chat, Work, Minecraft Builder (including the Advanced rank in 3D Studio's picker), OpenRouter, and Android with resilient runtime fallbacks.",
-    "Replaced GPT-6.2 Astra with GPT-6.3 Astra: Upgraded the OpenAI Challenger slot exclusively in Regular Chat & Work (plus OpenRouter & Android) with automatic runtime fallback chains so it never errors as unavailable. Not added to Minecraft Builder.",
-    "Winter Snowflake Dots Animation: Replaced loading dots across all 4 providers (Gemini, Claude, OpenAI, OpenRouter) and Minecraft Builder (3D Studio loader ring & panel dots) with crisp geometric vector snowflakes (zero emojis) where one random flake smoothly self-spins at a time."
+    "Upgraded Claude Sonnet 5.6 & Claude Opus 5.6: Replaced Claude Sonnet 5.5 and Claude Opus 5.5 across Regular Chat, Task / Work, Minecraft Builder, OpenRouter, and Android (keeping Haiku 5.5 & Fable 5.2), with automatic settings migration, adaptive thinking, and real endpoint fallback routing.",
+    "Brand-New Model & Winter Visual Showcase: Replaced the old Minecraft What's New images with crisp v2.5.6 showcase artwork highlighting Claude Sonnet 5.6 & Opus 5.6, the full 2026 multi-provider model lineup, and the geometric winter snowflake animations.",
+    "Sharper Winter Snowflake Animations Across All Providers: Enlarged and sharpened Claude's 3D orbiting, pulsing & jumping snowflakes (zero blurry dots, zero emojis) alongside crisp winter flakes on OpenAI (with crescent moon), Gemini, and OpenRouter with random single-flake self-spins."
   ],
   "photos": [
     {
-      "src": "assets/news-v237-mc-autopair.svg",
-      "tag": "v2.5.5",
-      "title": "Gemini Helium & GPT-6.3 Astra",
-      "caption": "Gemini Helium sits between Hydrogen and Neon across Chat, Work & Minecraft Builder; GPT-6.3 Astra upgrades Chat & Work."
+      "src": "assets/news-v256-claude56.svg",
+      "tag": "v2.5.6",
+      "title": "Claude Sonnet 5.6 & Opus 5.6",
+      "caption": "Replaces 5.5 across Chat, Task / Work, Minecraft Builder, OpenRouter & Android with real endpoint routing and adaptive thinking."
     },
     {
-      "src": "assets/news-v236-mc-builder.svg",
+      "src": "assets/news-v256-models.svg",
+      "tag": "2026 Lineup",
+      "title": "Upgraded Multi-Provider Models",
+      "caption": "Claude Sonnet/Opus 5.6, Gemini Helium/4 Hydrogen/4 Neon/4 Carbon, and GPT-6.3 Astra/Sol/Terra/Luna — all 14 live on OpenRouter."
+    },
+    {
+      "src": "assets/news-v256-snowflakes.svg",
       "tag": "Winter UI",
-      "title": "Winter Snowflake Dots Animation",
-      "caption": "Crisp geometric vector snowflakes replace dots across Gemini, Claude, OpenAI, OpenRouter & Minecraft Builder with random single-flake spins."
-    },
-    {
-      "src": "assets/news-v236-mc-spectrum.svg",
-      "tag": "Reliability",
-      "title": "Resilient Runtime Fallback Chains",
-      "caption": "Gemini Helium and GPT-6.3 Astra automatically fall back cleanly if an API key has not yet enabled the newest model ID."
+      "title": "Crisp Winter Snowflake Animations",
+      "caption": "Enlarged geometric icy-blue vector snowflakes across Claude, OpenAI, Gemini & OpenRouter with random single-flake 360° spins."
     }
   ]
 }

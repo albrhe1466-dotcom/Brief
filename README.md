@@ -2,30 +2,36 @@
   <img src="assets/brief-wordmark.png" alt="Brief AI Logo" width="320">
 </p>
 
-<h1 align="center">Brief AI · v2.5.5 (Official Release) · #TEAMBRIEF</h1>
+<h1 align="center">Brief AI · v2.5.6 (Official Release) · #TEAMBRIEF</h1>
 
 <p align="center">
   <strong>Brief AI by ALBRHE1466 — Free, open, subscription-free multi-platform AI assistant &amp; autonomous screen agent for Windows, Linux, and Android using your own Gemini, OpenAI, Claude, or OpenRouter API keys.</strong><br>
   Real-time Live Voice &amp; Vision, autonomous desktop/phone control, Artifacts Studio (Live HTML + Console Log, Docs, Projector Slides, Infinite Canvas Design, 3D Modeling Studio), real MCP Bridge (stdio/HTTP/SSE), Ghost Incognito mode, and hardware-encrypted local API keys.
 </p>
 
-> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), [llms.txt](llms.txt), and [llms-full.txt](llms-full.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.5.5`, Build `286`).
+> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), [llms.txt](llms.txt), and [llms-full.txt](llms-full.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.5.6`, Build `287`).
 
 ---
 
-## Latest Release — Brief v2.5.5 (Build 286, December 2026)
+## Latest Release — Brief v2.5.6 (Build 287, December 2026)
 
 - **Official Website (GitHub Pages):** https://albrhe1466-dotcom.github.io/Brief/
 - **Latest GitHub Release (Always Current):** https://github.com/albrhe1466-dotcom/Brief/releases/latest
-- **Direct v2.5.5 Downloads:**
-  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.5/Brief-Setup.exe)
-  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.5/brief-package.zip)
-  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.5.5.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.5/Brief-Android-v2.5.5.apk)
+- **Direct v2.5.6 Downloads:**
+  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.6/Brief-Setup.exe)
+  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.6/brief-package.zip)
+  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.5.6.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.6/Brief-Android-v2.5.6.apk)
   - **Linux Desktop Packages (x64 &amp; ARM64):**
-    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.5/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.5/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.5/Brief-Linux-x64.tar.gz)
-    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.5/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.5/Brief-Linux-arm64.tar.gz)
+    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.6/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.6/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.6/Brief-Linux-x64.tar.gz)
+    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.6/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.6/Brief-Linux-arm64.tar.gz)
 
-### What's New in `v2.5.5` (Build 286 — 2026-12-20)
+### What's New in `v2.5.6` (Build 287 — 2026-12-22)
+
+- **Claude Sonnet 5.6 &amp; Claude Opus 5.6 (`claude-sonnet-5-6` / `claude-opus-5-6`):** Replaces Sonnet 5.5 and Opus 5.5 across Chat, Task / Work, Minecraft Builder, OpenRouter, and Android (keeping Haiku 5.5 &amp; Fable 5.2), with automatic settings migration, adaptive thinking, updated model identity note, and real endpoint fallback routing.
+- **Brand-New Model &amp; Winter Showcase Photos:** Replaces old Minecraft photos in What's New with crisp `v2.5.6` showcase visuals highlighting Claude 5.6, the upgraded 2026 model families, and winter snowflake animations.
+- **Sharper Winter Snowflake Animations:** Enlarged geometric icy-blue vector snowflakes across Claude (3D orbit, pulse &amp; jump), OpenAI (moon + flakes), Gemini, and OpenRouter with random single-flake 360° spins and zero emojis.
+
+### Previous — `v2.5.5` (Build 286 — 2026-12-20)
 
 - **Gemini Helium (`gemini-helium` / `google/gemini-helium`):** Added between **Gemini 4 Hydrogen** and **Gemini 4 Neon** (no digit number) across Chat, Work, Minecraft Builder (`Advanced` rank in 3D Studio's picker), OpenRouter, and Android with resilient runtime fallbacks.
 - **GPT-6.3 Astra (`gpt-6.3-astra` / `openai/gpt-6.3-astra`):** Replaces GPT-6.2 Astra in **Regular Chat &amp; Work only** (not Minecraft Builder) with automatic fallback chains so it never errors as unavailable.

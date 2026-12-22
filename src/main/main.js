@@ -1202,9 +1202,9 @@ function chooseDefaultModelIfNeeded(match, models, provider) {
       (match && match.fast) ||
       ((models[0] || {}).id || '');
   } else if (prov === 'anthropic') {
-    pick = (p.claudesonnet55 && p.claudesonnet55.id) ||
+    pick = (p.claudesonnet56 && p.claudesonnet56.id) ||
       (p.claudehaiku55 && p.claudehaiku55.id) ||
-      (p.claudeopus55 && p.claudeopus55.id) ||
+      (p.claudeopus56 && p.claudeopus56.id) ||
       (p.claudefable52 && p.claudefable52.id) ||
       (match && match.bestFlash) ||
       (match && match.fast) ||
@@ -1213,7 +1213,7 @@ function chooseDefaultModelIfNeeded(match, models, provider) {
     pick = (p.or_flash38 && p.or_flash38.id) ||
       (p.or_flashlite35 && p.or_flashlite35.id) ||
       (p.or_gpt61terra && p.or_gpt61terra.id) ||
-      (p.or_sonnet55 && p.or_sonnet55.id) ||
+      (p.or_sonnet56 && p.or_sonnet56.id) ||
       ((models[0] || {}).id || 'google/gemini-3.8-flash');
   } else {
     pick = (p.flash38 && p.flash38.id) ||
@@ -1250,7 +1250,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 286,
+      buildNumber: 287,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1424,7 +1424,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.5'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.6'
     ]) {
       try {
         const gr = await fetch(apiUrl, {

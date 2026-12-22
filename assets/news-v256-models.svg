@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070a12"/>
+      <stop offset="55%" stop-color="#0e1424"/>
+      <stop offset="100%" stop-color="#080b13"/>
+    </linearGradient>
+    <radialGradient id="gBlue" cx="50%" cy="22%" r="44%">
+      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gOrange" cx="16%" cy="55%" r="36%">
+      <stop offset="0%" stop-color="#e07a5f" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#e07a5f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gWhite" cx="84%" cy="58%" r="36%">
+      <stop offset="0%" stop-color="#94a3b8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#94a3b8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="540" rx="24" fill="url(#bg)"/>
+  <rect width="960" height="540" rx="24" fill="url(#gBlue)"/>
+  <rect width="960" height="540" rx="24" fill="url(#gOrange)"/>
+  <rect width="960" height="540" rx="24" fill="url(#gWhite)"/>
+  <g opacity="0.08" stroke="#93c5fd" stroke-width="1">
+    <line x1="0" y1="135" x2="960" y2="135"/><line x1="0" y1="270" x2="960" y2="270"/><line x1="0" y1="405" x2="960" y2="405"/>
+    <line x1="320" y1="0" x2="320" y2="540"/><line x1="640" y1="0" x2="640" y2="540"/>
+  </g>
+  <rect x="44" y="38" width="246" height="32" rx="16" fill="rgba(59,130,246,0.16)" stroke="rgba(147,197,253,0.45)" stroke-width="1.4"/>
+  <text x="167" y="59" text-anchor="middle" fill="#bfdbfe" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700">2026 MODEL LINEUP · v2.5.6</text>
+  <text x="44" y="116" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="800">Every Major AI Family, Upgraded</text>
+  <text x="44" y="148" fill="#9fb0ca" font-family="Segoe UI, Arial, sans-serif" font-size="17">Windows · Linux · Android · Direct API Keys or OpenRouter Unified Routing</text>
+
+  <!-- Column 1: Anthropic Claude -->
+  <g transform="translate(44, 178)">
+    <rect width="278" height="266" rx="18" fill="#171210" stroke="rgba(224,122,95,0.65)" stroke-width="1.8"/>
+    <circle cx="30" cy="34" r="9" fill="#e07a5f"/>
+    <text x="48" y="40" fill="#fdba74" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="800">Anthropic Claude</text>
+    <g transform="translate(18, 60)" font-family="Segoe UI, Arial, sans-serif" font-size="13.5">
+      <rect width="242" height="40" rx="10" fill="rgba(224,122,95,0.18)" stroke="#e07a5f"/>
+      <text x="14" y="25" fill="#fff" font-weight="700">Claude Opus 5.6</text>
+      <text x="228" y="25" text-anchor="end" fill="#fde68a" font-size="11" font-weight="700">NEW</text>
+
+      <rect y="50" width="242" height="40" rx="10" fill="rgba(224,122,95,0.18)" stroke="#e07a5f"/>
+      <text x="14" y="75" fill="#fff" font-weight="700">Claude Sonnet 5.6</text>
+      <text x="228" y="75" text-anchor="end" fill="#fde68a" font-size="11" font-weight="700">NEW</text>
+
+      <rect y="100" width="242" height="40" rx="10" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="14" y="125" fill="#e2e8f0" font-weight="600">Claude Haiku 5.5</text>
+      <text x="228" y="125" text-anchor="end" fill="#94a3b8" font-size="11">FAST</text>
+
+      <rect y="150" width="242" height="40" rx="10" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="14" y="175" fill="#e2e8f0" font-weight="600">Claude Fable 5.2</text>
+      <text x="228" y="175" text-anchor="end" fill="#94a3b8" font-size="11">REASON</text>
+    </g>
+  </g>
+
+  <!-- Column 2: Google Gemini -->
+  <g transform="translate(341, 178)">
+    <rect width="278" height="266" rx="18" fill="#0d1526" stroke="rgba(96,165,250,0.65)" stroke-width="1.8"/>
+    <path d="M30 24 L33 31 L40 34 L33 37 L30 44 L27 37 L20 34 L27 31 Z" fill="#60a5fa"/>
+    <text x="48" y="40" fill="#93c5fd" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="800">Google Gemini</text>
+    <g transform="translate(18, 60)" font-family="Segoe UI, Arial, sans-serif" font-size="13.5">
+      <rect width="242" height="40" rx="10" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="14" y="25" fill="#e2e8f0" font-weight="600">Gemini 4 Carbon</text>
+      <text x="228" y="25" text-anchor="end" fill="#93c5fd" font-size="11">FLAGSHIP</text>
+
+      <rect y="50" width="242" height="40" rx="10" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="14" y="75" fill="#e2e8f0" font-weight="600">Gemini 4 Neon</text>
+      <text x="228" y="75" text-anchor="end" fill="#94a3b8" font-size="11">STRONG</text>
+
+      <rect y="100" width="242" height="40" rx="10" fill="rgba(59,130,246,0.18)" stroke="#60a5fa"/>
+      <text x="14" y="125" fill="#fff" font-weight="700">Gemini Helium</text>
+      <text x="228" y="125" text-anchor="end" fill="#bfdbfe" font-size="11" font-weight="700">ADV</text>
+
+      <rect y="150" width="242" height="40" rx="10" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="14" y="175" fill="#e2e8f0" font-weight="600">Gemini 4 Hydrogen</text>
+      <text x="228" y="175" text-anchor="end" fill="#94a3b8" font-size="11">BAL</text>
+    </g>
+  </g>
+
+  <!-- Column 3: OpenAI -->
+  <g transform="translate(638, 178)">
+    <rect width="278" height="266" rx="18" fill="#13151b" stroke="rgba(226,232,240,0.45)" stroke-width="1.8"/>
+    <circle cx="30" cy="34" r="9" fill="none" stroke="#f8fafc" stroke-width="2.4"/>
+    <text x="48" y="40" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="800">OpenAI</text>
+    <g transform="translate(18, 60)" font-family="Segoe UI, Arial, sans-serif" font-size="13.5">
+      <rect width="242" height="40" rx="10" fill="rgba(248,250,252,0.14)" stroke="rgba(248,250,252,0.55)"/>
+      <text x="14" y="25" fill="#fff" font-weight="700">GPT-6.3 Astra</text>
+      <text x="228" y="25" text-anchor="end" fill="#fde68a" font-size="11" font-weight="700">CHALL</text>
+
+      <rect y="50" width="242" height="40" rx="10" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="14" y="75" fill="#e2e8f0" font-weight="600">GPT-6.2 Sol</text>
+      <text x="228" y="75" text-anchor="end" fill="#94a3b8" font-size="11">STRONG</text>
+
+      <rect y="100" width="242" height="40" rx="10" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="14" y="125" fill="#e2e8f0" font-weight="600">GPT-6.1 Terra</text>
+      <text x="228" y="125" text-anchor="end" fill="#94a3b8" font-size="11">BAL</text>
+
+      <rect y="150" width="242" height="40" rx="10" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="14" y="175" fill="#e2e8f0" font-weight="600">GPT-6 Luna</text>
+      <text x="228" y="175" text-anchor="end" fill="#94a3b8" font-size="11">FAST</text>
+    </g>
+  </g>
+
+  <!-- Unified OpenRouter Footer Pill -->
+  <g transform="translate(180, 464)">
+    <rect width="600" height="42" rx="21" fill="rgba(139,92,246,0.18)" stroke="rgba(167,139,250,0.58)" stroke-width="1.6"/>
+    <text x="300" y="26" text-anchor="middle" fill="#ede9fe" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700">OpenRouter Unified · All 14 Live Models Available Behind One API Key</text>
+  </g>
+</svg>

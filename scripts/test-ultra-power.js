@@ -50,13 +50,16 @@ const routerFlashLite = new OpenRouterClient(() => '', () => {}).buildChatPayloa
 });
 assert.deepStrictEqual(routerFlashLite.reasoning, { effort: 'high' }, 'OpenRouter Ultra must use high effort');
 
-const anthropicUltra = buildThinkingConfig('claude-sonnet-5-5', 'ultra', []);
+const anthropicUltra = buildThinkingConfig('claude-sonnet-5-6', 'ultra', []);
 assert.strictEqual(anthropicUltra.thinkingLevel, 'HIGH', 'The shared runner must build high reasoning for Anthropic models in Ultra');
 const anthropicPayload = Object.assign({}, payload, { generationConfig: { thinkingConfig: anthropicUltra } });
-const anthropicBody = new AnthropicClient(() => '', () => {}).buildMessagesPayload('claude-sonnet-5-5', anthropicPayload, false, true);
+const anthropicBody = new AnthropicClient(() => '', () => {}).buildMessagesPayload('claude-sonnet-5-6', anthropicPayload, false, true);
 assert.deepStrictEqual(anthropicBody.thinking, { type: 'adaptive' }, 'Modern Claude Ultra must use adaptive thinking');
 assert.deepStrictEqual(anthropicBody.output_config, { effort: 'high' }, 'Modern Claude Ultra must use high adaptive effort');
 assert.strictEqual(anthropicBody.max_tokens, 16384, 'Modern Claude Ultra must allow full complete answers');
+const opus56Body = new AnthropicClient(() => '', () => {}).buildMessagesPayload('claude-opus-5-6', anthropicPayload, false, true);
+assert.deepStrictEqual(opus56Body.thinking, { type: 'adaptive' }, 'Claude Opus 5.6 Ultra must use adaptive thinking');
+assert.deepStrictEqual(opus56Body.output_config, { effort: 'high' }, 'Claude Opus 5.6 Ultra must use high adaptive effort');
 const claude47 = new AnthropicClient(() => '', () => {}).buildMessagesPayload('claude-sonnet-4-7', anthropicPayload, false, true);
 assert.deepStrictEqual(claude47.thinking, { type: 'adaptive' }, 'Claude 4.7 and later must use adaptive thinking');
 const haiku45Ultra = buildThinkingConfig('claude-haiku-4-5', 'ultra', []);

@@ -3,9 +3,9 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.5.5
-Build Number: 286
-Release Date: 2026-12-20
+Latest Version: 2.5.6
+Build Number: 287
+Release Date: 2026-12-22
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
 Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI, Claude, or OpenRouter)
@@ -13,7 +13,12 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.5.5 (Build 286)
+## Latest Release Highlights — v2.5.6 (Build 287)
+- Upgraded Claude Sonnet 5.6 & Claude Opus 5.6 (`claude-sonnet-5-6` / `claude-opus-5-6` & `anthropic/...`): Replaced Claude Sonnet 5.5 and Claude Opus 5.5 across Regular Chat, Task / Work, Minecraft Builder, OpenRouter, and Android (keeping Haiku 5.5 and Fable 5.2), with automatic settings migration (`store.js`), adaptive thinking, updated `MODEL_REALITY_NOTE`, and real endpoint fallback routing.
+- Brand-New Model & Winter Showcase Photos (`assets/news-v256-claude56.svg`, `news-v256-models.svg`, `news-v256-snowflakes.svg`): Replaced the old Minecraft photos in What's New (`news.json`, `app.html`, `index.html`) with crisp new model and winter snowflake showcase artwork.
+- Sharper Winter Snowflake Animations (`app.html`, `assets/mc-workspace-3d.css`): Enlarged Claude's 3D orbiting, pulsing & jumping snowflakes (`flakeScale` 1.55–2.65 inside a larger `44px`/`56px` box with `2.1` stroke width) and brightened icy-blue vector snowflakes across OpenAI (with crescent moon), Gemini, and OpenRouter with random single-flake 360° spins and zero emojis.
+
+## Previous Release — v2.5.5 (Build 286)
 - Added Gemini Helium (`gemini-helium` / `google/gemini-helium`, no digit number): Positioned immediately between Gemini 4 Hydrogen and Gemini 4 Neon across Regular Chat, Work, Minecraft Builder (with `Advanced` rank in 3D Studio's picker), OpenRouter, and Android Kotlin with resilient runtime fallback chains.
 - Replaced GPT-6.2 Astra with GPT-6.3 Astra (`gpt-6.3-astra` / `openai/gpt-6.3-astra`): Upgraded the OpenAI Challenger model in Regular Chat & Work ONLY (plus OpenRouter & Android; NOT added to Minecraft Builder), with resilient runtime fallback chains so it never errors as unavailable.
 - Winter Snowflake Dots Animation (Zero Emojis): Replaced loading dots across Gemini, Claude, OpenAI, OpenRouter, and Minecraft Builder (3D Studio loader ring & panel dots) with crisp geometric 6-pointed vector `<svg>` snowflakes where one random flake smoothly self-spins at a time.

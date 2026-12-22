@@ -84,8 +84,8 @@ class MinecraftBridge {
             }
             ProviderId.ANTHROPIC -> {
                 add("claude-haiku-5-5", "Claude Haiku 5.5", "fast")
-                add("claude-sonnet-5-5", "Claude Sonnet 5.5", "balanced")
-                add("claude-opus-5-5", "Claude Opus 5.5", "ultra")
+                add("claude-sonnet-5-6", "Claude Sonnet 5.6", "balanced")
+                add("claude-opus-5-6", "Claude Opus 5.6", "ultra")
             }
             ProviderId.OPENAI -> {
                 add("gpt-6-luna", "GPT-6 Luna", "fast")
@@ -98,8 +98,8 @@ class MinecraftBridge {
                 add("google/gemini-helium", "Gemini Helium", "advanced")
                 add("google/gemini-4-neon", "Gemini 4 Neon", "ultra")
                 add("anthropic/claude-haiku-5-5", "Claude Haiku 5.5", "fast")
-                add("anthropic/claude-sonnet-5-5", "Claude Sonnet 5.5", "balanced")
-                add("anthropic/claude-opus-5-5", "Claude Opus 5.5", "ultra")
+                add("anthropic/claude-sonnet-5-6", "Claude Sonnet 5.6", "balanced")
+                add("anthropic/claude-opus-5-6", "Claude Opus 5.6", "ultra")
                 add("openai/gpt-6-luna", "GPT-6 Luna", "fast")
                 add("openai/gpt-6.1-terra", "GPT-6.1 Terra", "balanced")
                 add("openai/gpt-6.2-sol", "GPT-6.2 Sol", "ultra")

@@ -558,7 +558,7 @@ class BriefAiClient {
         val body = JSONObject().apply {
             put("model", model)
             put("system", systemPrompt)
-            val supportsThinking = Regex("(sonnet|opus|fable|mythos|5-5|5-2|4-6|4-5)", RegexOption.IGNORE_CASE).containsMatchIn(model)
+            val supportsThinking = Regex("(sonnet|opus|fable|mythos|5-[0-9]|4-6|4-5)", RegexOption.IGNORE_CASE).containsMatchIn(model)
             val adaptive = Regex("(claude-(opus|sonnet|haiku)-(5(-[0-9]+)*|4-(6|[7-9][0-9]*)(-[0-9]+)*)|fable|mythos)", RegexOption.IGNORE_CASE).containsMatchIn(model)
             val useThinking = supportsThinking && thinking in setOf(ThinkingLevel.HIGH, ThinkingLevel.EXTRA, ThinkingLevel.ULTRA)
             val thinkingBudget = when (thinking) {

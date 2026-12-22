@@ -282,7 +282,7 @@ class MainActivity : AppCompatActivity() {
                     val isApprovedAppResource = uri.scheme == "https" && when {
                         host == "raw.githubusercontent.com" -> path.startsWith("/albrhe1466-dotcom/Brief/main/")
                         host == "albrhe1466-dotcom.github.io" -> path.startsWith("/Brief/")
-                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
+                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
                         host == "fonts.googleapis.com" || host == "fonts.gstatic.com" -> true
                         host == "www.google.com" || host.endsWith(".gstatic.com") -> true
                         else -> false
@@ -336,7 +336,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(rootContainer)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=286")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=287")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -706,12 +706,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.5.5"
+        val actualVersionName = pkgInfo?.versionName ?: "2.5.6"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 286
+            pkgInfo?.versionCode ?: 287
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -929,7 +929,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.5")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.6")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()

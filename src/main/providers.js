@@ -54,18 +54,18 @@ const ANTHROPIC_PRESETS = [
     base: 'claude-haiku-5-5'
   },
   {
-    key: 'claudesonnet55',
-    label: 'Claude Sonnet 5.5',
+    key: 'claudesonnet56',
+    label: 'Claude Sonnet 5.6',
     hint: 'Balanced',
-    match: (m) => /claude-?(?:sonnet-?5\.5|5\.5-?sonnet|sonnet-?5-5|5-5-?sonnet)/i.test(m.id + ' ' + (m.displayName || '')),
-    base: 'claude-sonnet-5-5'
+    match: (m) => /claude-?(?:sonnet-?5[.-]6|5[.-]6-?sonnet)/i.test(m.id + ' ' + (m.displayName || '')),
+    base: 'claude-sonnet-5-6'
   },
   {
-    key: 'claudeopus55',
-    label: 'Claude Opus 5.5',
+    key: 'claudeopus56',
+    label: 'Claude Opus 5.6',
     hint: 'Strong',
-    match: (m) => /claude-?(?:opus-?5\.5|5\.5-?opus|opus-?5-5|5-5-?opus)/i.test(m.id + ' ' + (m.displayName || '')),
-    base: 'claude-opus-5-5'
+    match: (m) => /claude-?(?:opus-?5[.-]6|5[.-]6-?opus)/i.test(m.id + ' ' + (m.displayName || '')),
+    base: 'claude-opus-5-6'
   },
   {
     key: 'claudefable52',
@@ -92,8 +92,8 @@ const OPENROUTER_PRESETS = [
   { key: 'or_gpt63astra',  label: 'GPT-6.3 Astra',         hint: 'Challenger',base: 'openai/gpt-6.3-astra' },
   // Claude via OpenRouter
   { key: 'or_haiku55',     label: 'Claude Haiku 5.5',      hint: 'Fastest',  base: 'anthropic/claude-haiku-5-5' },
-  { key: 'or_sonnet55',    label: 'Claude Sonnet 5.5',     hint: 'Balanced', base: 'anthropic/claude-sonnet-5-5' },
-  { key: 'or_opus55',      label: 'Claude Opus 5.5',       hint: 'Strong',   base: 'anthropic/claude-opus-5-5' },
+  { key: 'or_sonnet56',    label: 'Claude Sonnet 5.6',     hint: 'Balanced', base: 'anthropic/claude-sonnet-5-6' },
+  { key: 'or_opus56',      label: 'Claude Opus 5.6',       hint: 'Strong',   base: 'anthropic/claude-opus-5-6' },
   { key: 'or_fable52',     label: 'Claude Fable 5.2',      hint: 'Reasoning',base: 'anthropic/claude-fable-5-2' }
 ];
 
@@ -107,8 +107,8 @@ const OPENAI_ALLOWLIST = [
 
 const ANTHROPIC_ALLOWLIST = [
   { id: 'claude-haiku-5-5', name: 'models/claude-haiku-5-5', displayName: 'Claude Haiku 5.5', description: 'Fastest', methods: ['generateContent'], inputTokenLimit: 200000, outputTokenLimit: 8192, thinking: false },
-  { id: 'claude-sonnet-5-5', name: 'models/claude-sonnet-5-5', displayName: 'Claude Sonnet 5.5', description: 'Balanced', methods: ['generateContent'], inputTokenLimit: 200000, outputTokenLimit: 8192, thinking: true },
-  { id: 'claude-opus-5-5', name: 'models/claude-opus-5-5', displayName: 'Claude Opus 5.5', description: 'Strong', methods: ['generateContent'], inputTokenLimit: 200000, outputTokenLimit: 8192, thinking: true },
+  { id: 'claude-sonnet-5-6', name: 'models/claude-sonnet-5-6', displayName: 'Claude Sonnet 5.6', description: 'Balanced', methods: ['generateContent'], inputTokenLimit: 200000, outputTokenLimit: 8192, thinking: true },
+  { id: 'claude-opus-5-6', name: 'models/claude-opus-5-6', displayName: 'Claude Opus 5.6', description: 'Strong', methods: ['generateContent'], inputTokenLimit: 200000, outputTokenLimit: 8192, thinking: true },
   { id: 'claude-fable-5-2', name: 'models/claude-fable-5-2', displayName: 'Claude Fable 5.2', description: 'Reasoning', methods: ['generateContent'], inputTokenLimit: 200000, outputTokenLimit: 8192, thinking: true }
 ];
 
@@ -127,8 +127,8 @@ const OPENROUTER_ALLOWLIST = [
   { id: 'openai/gpt-6.3-astra', name: 'models/openai/gpt-6.3-astra', displayName: 'GPT-6.3 Astra', description: 'Challenger', methods: ['generateContent'], inputTokenLimit: 1050000, outputTokenLimit: 128000, thinking: true },
   // Claude
   { id: 'anthropic/claude-haiku-5-5', name: 'models/anthropic/claude-haiku-5-5', displayName: 'Claude Haiku 5.5', description: 'Fastest', methods: ['generateContent'], inputTokenLimit: 200000, outputTokenLimit: 8192, thinking: false },
-  { id: 'anthropic/claude-sonnet-5-5', name: 'models/anthropic/claude-sonnet-5-5', displayName: 'Claude Sonnet 5.5', description: 'Balanced', methods: ['generateContent'], inputTokenLimit: 200000, outputTokenLimit: 8192, thinking: true },
-  { id: 'anthropic/claude-opus-5-5', name: 'models/anthropic/claude-opus-5-5', displayName: 'Claude Opus 5.5', description: 'Strong', methods: ['generateContent'], inputTokenLimit: 200000, outputTokenLimit: 8192, thinking: true },
+  { id: 'anthropic/claude-sonnet-5-6', name: 'models/anthropic/claude-sonnet-5-6', displayName: 'Claude Sonnet 5.6', description: 'Balanced', methods: ['generateContent'], inputTokenLimit: 200000, outputTokenLimit: 8192, thinking: true },
+  { id: 'anthropic/claude-opus-5-6', name: 'models/anthropic/claude-opus-5-6', displayName: 'Claude Opus 5.6', description: 'Strong', methods: ['generateContent'], inputTokenLimit: 200000, outputTokenLimit: 8192, thinking: true },
   { id: 'anthropic/claude-fable-5-2', name: 'models/anthropic/claude-fable-5-2', displayName: 'Claude Fable 5.2', description: 'Reasoning', methods: ['generateContent'], inputTokenLimit: 200000, outputTokenLimit: 8192, thinking: true }
 ];
 
@@ -927,7 +927,7 @@ class AnthropicClient {
       }
     }
     const tCfg = payload.generationConfig && payload.generationConfig.thinkingConfig;
-    const willThink = !!(includeThinking && tCfg && tCfg.thinkingLevel && /(sonnet|opus|fable|mythos|5-5|5-2|4-6|4-5)/i.test(body.model));
+    const willThink = !!(includeThinking && tCfg && tCfg.thinkingLevel && /(sonnet|opus|fable|mythos|5-[0-9]|4-6|4-5)/i.test(body.model));
     if (tools.length) {
       body.tools = tools;
       const mode = payload.toolConfig && payload.toolConfig.functionCallingConfig && payload.toolConfig.functionCallingConfig.mode;
@@ -1007,10 +1007,13 @@ class AnthropicClient {
       return out;
     }
     if (/opus/.test(id)) {
+      for (const m of live) if (/opus.*5[.-]6|5[.-]6.*opus/i.test(m)) push(m);
       for (const m of live) if (/opus/i.test(m)) push(m);
-      push('claude-opus-5-5');
+      push('claude-opus-5-6');
       push('claude-opus-4-6');
+      push('claude-opus-4-5-20251101');
       push('claude-opus-4-5');
+      push('claude-opus-4-1-20250805');
       push('claude-sonnet-4-6');
       return out;
     }
@@ -1023,9 +1026,11 @@ class AnthropicClient {
       return out;
     }
     if (/sonnet/.test(id)) {
+      for (const m of live) if (/sonnet.*5[.-]6|5[.-]6.*sonnet/i.test(m)) push(m);
       for (const m of live) if (/sonnet/i.test(m)) push(m);
-      push('claude-sonnet-5-5');
+      push('claude-sonnet-5-6');
       push('claude-sonnet-4-6');
+      push('claude-sonnet-4-5-20250929');
       push('claude-sonnet-4-5');
       push('claude-3-7-sonnet-latest');
       return out;
@@ -1053,12 +1058,12 @@ class AnthropicClient {
             try { return this.normalizeResponse(model, await res.json()); } finally { this._skipUsage = false; }
           } catch (e2) {
             lastErr = e2;
-            if (e2.kind === 'noaccess' || e2.status === 404) continue;
+            if (e2.kind === 'noaccess' || e2.status === 404 || (e2.kind === 'bad_request' && /model/i.test(String(e2.message || '')))) continue;
             throw e2;
           }
         }
         lastErr = e;
-        if (e.kind === 'noaccess' || e.status === 404) continue;
+        if (e.kind === 'noaccess' || e.status === 404 || (e.kind === 'bad_request' && /model/i.test(String(e.message || '')))) continue;
         throw e;
       }
     }
@@ -1084,12 +1089,12 @@ class AnthropicClient {
             break;
           } catch (e2) {
             lastErr = e2;
-            if (e2.kind === 'noaccess' || e2.status === 404) continue;
+            if (e2.kind === 'noaccess' || e2.status === 404 || (e2.kind === 'bad_request' && /model/i.test(String(e2.message || '')))) continue;
             throw e2;
           }
         }
         lastErr = e;
-        if (e.kind === 'noaccess' || e.status === 404) continue;
+        if (e.kind === 'noaccess' || e.status === 404 || (e.kind === 'bad_request' && /model/i.test(String(e.message || '')))) continue;
         throw e;
       }
     }
@@ -1449,7 +1454,8 @@ class OpenRouterClient {
     }
     if (/opus/.test(id)) {
       for (const m of live) if (/anthropic\/claude.*opus/i.test(m)) push(m);
-      push('anthropic/claude-opus-5-5');
+      push('anthropic/claude-opus-5-6');
+      push('anthropic/claude-opus-5.6');
       push('anthropic/claude-opus-4.6');
       push('anthropic/claude-opus-4.5');
       push('anthropic/claude-sonnet-4.6');
@@ -1465,7 +1471,8 @@ class OpenRouterClient {
     }
     if (/sonnet/.test(id)) {
       for (const m of live) if (/anthropic\/claude.*sonnet/i.test(m)) push(m);
-      push('anthropic/claude-sonnet-5-5');
+      push('anthropic/claude-sonnet-5-6');
+      push('anthropic/claude-sonnet-5.6');
       push('anthropic/claude-sonnet-4.6');
       push('anthropic/claude-sonnet-4.5');
       push('anthropic/claude-3.7-sonnet');

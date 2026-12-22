@@ -33,8 +33,8 @@ const MINECRAFT_MODELS = Object.freeze({
   ]),
   anthropic: Object.freeze([
     Object.freeze({ id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', speed: 'fast' }),
-    Object.freeze({ id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', speed: 'balanced' }),
-    Object.freeze({ id: 'claude-opus-5-5', label: 'Claude Opus 5.5', speed: 'strong' })
+    Object.freeze({ id: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6', speed: 'balanced' }),
+    Object.freeze({ id: 'claude-opus-5-6', label: 'Claude Opus 5.6', speed: 'strong' })
   ]),
   openai: Object.freeze([
     Object.freeze({ id: 'gpt-6-luna', label: 'GPT-6 Luna', speed: 'fast' }),
@@ -47,8 +47,8 @@ const MINECRAFT_MODELS = Object.freeze({
     Object.freeze({ id: 'google/gemini-helium', label: 'Gemini Helium', speed: 'advanced' }),
     Object.freeze({ id: 'google/gemini-4-neon', label: 'Gemini 4 Neon', speed: 'strong' }),
     Object.freeze({ id: 'anthropic/claude-haiku-5-5', label: 'Claude Haiku 5.5', speed: 'fast' }),
-    Object.freeze({ id: 'anthropic/claude-sonnet-5-5', label: 'Claude Sonnet 5.5', speed: 'balanced' }),
-    Object.freeze({ id: 'anthropic/claude-opus-5-5', label: 'Claude Opus 5.5', speed: 'strong' }),
+    Object.freeze({ id: 'anthropic/claude-sonnet-5-6', label: 'Claude Sonnet 5.6', speed: 'balanced' }),
+    Object.freeze({ id: 'anthropic/claude-opus-5-6', label: 'Claude Opus 5.6', speed: 'strong' }),
     Object.freeze({ id: 'openai/gpt-6-luna', label: 'GPT-6 Luna', speed: 'fast' }),
     Object.freeze({ id: 'openai/gpt-6.1-terra', label: 'GPT-6.1 Terra', speed: 'balanced' }),
     Object.freeze({ id: 'openai/gpt-6.2-sol', label: 'GPT-6.2 Sol', speed: 'strong' })
