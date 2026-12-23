@@ -24,6 +24,7 @@ import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
+import java.net.URLEncoder
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -36,10 +37,12 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
 /**
- * Real Android native Brief Chat backend:
+ * Real Android native Juno AI backend:
+ * - Real Google OAuth2 PKCE support for Gmail (gmail.googleapis.com) & Google Calendar (calendar/v3)
  * - Reads real Samsung & Google Calendar events via CalendarContract (zero simulation)
  * - Reads real SMS inbox messages via Telephony.Sms.Inbox when granted
  * - Reads real WhatsApp / Messenger / Messages notifications via BriefNotificationListener
+ * - Direct WhatsApp launcher (com.whatsapp / com.whatsapp.w4b / web.whatsapp.com)
  * - Supports real Gmail TLS IMAP (imap.gmail.com:993) and real .ics calendar feeds
  * - Hidden background scanner: gemini-3.5-flash-lite (ThinkingLevel.LOW)
  * - Interactive Q&A messenger: gemini-3.7-flash (ThinkingLevel.MEDIUM)
@@ -50,6 +53,7 @@ class BriefChatBridge(
     private val context: Context,
     private val vault: ApiKeyVault,
     private val aiClient: BriefAiClient,
+    private val getOAuthCreds: () -> Pair<String, String> = { "" to "" },
     private val onEvent: (String, JSONObject) -> Unit
 ) {
     companion object {
@@ -58,6 +62,7 @@ class BriefChatBridge(
         private const val PREFS = "brief_chat_state"
         private const val KEY_STATE = "state_json"
         private const val NOTIF_CHANNEL_ID = "brief_chat_reminders"
+        private const val AUX_GOOGLE_TOKENS = "briefchat_google_tokens"
         private const val AUX_GMAIL_IMAP = "briefchat_gmail_imap"
         private const val MAX_MESSAGES = 100
         private const val MAX_REMINDERS = 60
@@ -79,10 +84,10 @@ class BriefChatBridge(
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
             val ch = NotificationChannel(
                 NOTIF_CHANNEL_ID,
-                "Brief Chat Reminders",
+                "Juno AI Reminders",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Upcoming appointments, birthdays, weddings, and reminders detected by Brief Chat."
+                description = "Upcoming appointments, birthdays, weddings, and reminders detected by Juno AI."
             }
             nm.createNotificationChannel(ch)
         }
@@ -148,6 +153,11 @@ class BriefChatBridge(
             put("notifications", JSONObject().apply {
                 put("connected", notifOk)
                 put("label", "WhatsApp, Messenger & Alerts")
+                put("itemCount", if (notifOk) BriefNotificationListener.getCapturedMessages(context, 80).length() else 0)
+            })
+            put("whatsapp", JSONObject().apply {
+                put("connected", notifOk)
+                put("label", "WhatsApp")
                 put("itemCount", if (notifOk) BriefNotificationListener.getCapturedMessages(context, 80).length() else 0)
             })
             put("phoneSync", JSONObject().apply {
@@ -227,12 +237,19 @@ class BriefChatBridge(
                 vault.clearAux(AUX_GMAIL_IMAP)
                 src.put("gmail", JSONObject().put("connected", false))
                 st.remove("cachedGmail")
+                if (src.optJSONObject("googleCalendar")?.optString("mode") != "oauth") {
+                    vault.clearAux(AUX_GOOGLE_TOKENS)
+                }
             }
             "googleCalendar" -> {
                 src.put("googleCalendar", JSONObject().put("connected", false))
                 st.remove("cachedIcs")
+                st.remove("cachedOAuthCal")
+                if (src.optJSONObject("gmail")?.optString("mode") != "oauth") {
+                    vault.clearAux(AUX_GOOGLE_TOKENS)
+                }
             }
-            "notifications" -> BriefNotificationListener.clearCaptured(context)
+            "notifications", "whatsapp" -> BriefNotificationListener.clearCaptured(context)
         }
         st.put("sources", src)
         saveState(st)
@@ -315,7 +332,7 @@ class BriefChatBridge(
                 put(CalendarContract.Events.CALENDAR_ID, calId)
                 put(CalendarContract.Events.TITLE, summary.take(120))
                 put(CalendarContract.Events.EVENT_LOCATION, location.take(160))
-                put(CalendarContract.Events.DESCRIPTION, description.ifBlank { "Added by Brief Chat" })
+                put(CalendarContract.Events.DESCRIPTION, description.ifBlank { "Added by Juno AI" })
                 put(CalendarContract.Events.DTSTART, startMs)
                 put(CalendarContract.Events.DTEND, startMs + 3600_000L)
                 put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().id)
@@ -453,6 +470,183 @@ class BriefChatBridge(
         return JSONObject().put("ok", true).put("status", pub)
     }
 
+    fun saveGoogleOAuthTokens(
+        sourceKind: String,
+        accessToken: String,
+        refreshToken: String,
+        expiresInSec: Long,
+        email: String
+    ): JSONObject {
+        val tokObj = JSONObject().apply {
+            put("access_token", accessToken)
+            put("refresh_token", refreshToken)
+            put("expiry", System.currentTimeMillis() + maxOf(60L, expiresInSec) * 1000L)
+            put("email", email)
+        }
+        vault.saveAux(AUX_GOOGLE_TOKENS, tokObj.toString())
+        val st = loadState()
+        val src = st.optJSONObject("sources") ?: JSONObject()
+        val label = email.ifBlank { if (sourceKind == "googleCalendar") "Google Calendar" else "Gmail" }
+        if (sourceKind == "gmail" || sourceKind == "both") {
+            src.put("gmail", JSONObject().apply {
+                put("connected", true)
+                put("mode", "oauth")
+                put("label", label)
+                put("email", email)
+                put("itemCount", 0)
+            })
+        }
+        if (sourceKind == "googleCalendar" || sourceKind == "both") {
+            src.put("googleCalendar", JSONObject().apply {
+                put("connected", true)
+                put("mode", "oauth")
+                put("label", label)
+                put("email", email)
+                put("itemCount", 0)
+            })
+        }
+        st.put("sources", src)
+        saveState(st)
+        val msgText = when (sourceKind) {
+            "gmail" -> "Gmail ($label) is connected with Google Auth! I can now check for upcoming appointments, bills, and reminders."
+            "googleCalendar" -> "Google Calendar ($label) is connected with Google Auth! I can now check your real upcoming events."
+            else -> "Gmail and Google Calendar ($label) are connected with Google Auth!"
+        }
+        appendMessage(st, "assistant", msgText)
+        val pub = getPublicStatus()
+        onEvent("briefchat:updated", pub)
+        return JSONObject().put("ok", true).put("email", email).put("status", pub)
+    }
+
+    private fun getValidGoogleAccessToken(): String? {
+        val raw = vault.getAux(AUX_GOOGLE_TOKENS) ?: return null
+        val tok = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+        val cur = tok.optString("access_token")
+        val refresh = tok.optString("refresh_token")
+        val expiry = tok.optLong("expiry", 0L)
+        if (cur.isNotBlank() && System.currentTimeMillis() < expiry - 60_000L) return cur
+        if (refresh.isBlank()) return cur.ifBlank { null }
+        val (cid, csec) = getOAuthCreds()
+        if (cid.isBlank()) return cur.ifBlank { null }
+        return runCatching {
+            val form = buildString {
+                append("client_id=").append(URLEncoder.encode(cid, "UTF-8"))
+                append("&refresh_token=").append(URLEncoder.encode(refresh, "UTF-8"))
+                append("&grant_type=refresh_token")
+                if (csec.isNotBlank()) append("&client_secret=").append(URLEncoder.encode(csec, "UTF-8"))
+            }
+            val req = Request.Builder()
+                .url("https://oauth2.googleapis.com/token")
+                .post(form.toRequestBody("application/x-www-form-urlencoded".toMediaType()))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
+                val j = JSONObject(resp.body?.string().orEmpty())
+                val nextTok = j.optString("access_token")
+                if (nextTok.isBlank()) return@use null
+                tok.put("access_token", nextTok)
+                if (j.optString("refresh_token").isNotBlank()) tok.put("refresh_token", j.optString("refresh_token"))
+                tok.put("expiry", System.currentTimeMillis() + (j.optLong("expires_in", 3500L)) * 1000L)
+                vault.saveAux(AUX_GOOGLE_TOKENS, tok.toString())
+                nextTok
+            }
+        }.getOrNull() ?: cur.ifBlank { null }
+    }
+
+    fun fetchRealGmailOAuth(accessToken: String, limit: Int = 20): JSONArray {
+        val out = JSONArray()
+        runCatching {
+            val listReq = Request.Builder()
+                .url("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=$limit&q=${URLEncoder.encode("newer_than:60d", "UTF-8")}")
+                .addHeader("Authorization", "Bearer $accessToken")
+                .build()
+            val ids = http.newCall(listReq).execute().use { r ->
+                if (!r.isSuccessful) return out
+                JSONObject(r.body?.string().orEmpty()).optJSONArray("messages") ?: JSONArray()
+            }
+            for (i in 0 until minOf(limit, ids.length())) {
+                val id = ids.optJSONObject(i)?.optString("id").orEmpty()
+                if (id.isBlank()) continue
+                runCatching {
+                    val mReq = Request.Builder()
+                        .url("https://gmail.googleapis.com/gmail/v1/users/me/messages/${URLEncoder.encode(id, "UTF-8")}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date")
+                        .addHeader("Authorization", "Bearer $accessToken")
+                        .build()
+                    http.newCall(mReq).execute().use { mr ->
+                        if (!mr.isSuccessful) return@use
+                        val mj = JSONObject(mr.body?.string().orEmpty())
+                        val hdrs = mj.optJSONObject("payload")?.optJSONArray("headers") ?: JSONArray()
+                        fun hdr(name: String): String {
+                            for (k in 0 until hdrs.length()) {
+                                val h = hdrs.optJSONObject(k) ?: continue
+                                if (h.optString("name").equals(name, ignoreCase = true)) return h.optString("value")
+                            }
+                            return ""
+                        }
+                        out.put(JSONObject().apply {
+                            put("source", "gmail")
+                            put("from", hdr("From").take(100))
+                            put("subject", hdr("Subject").take(160))
+                            put("date", hdr("Date").take(60))
+                            put("snippet", mj.optString("snippet").take(400))
+                        })
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    fun fetchRealGoogleCalendarOAuth(accessToken: String): JSONArray {
+        val out = JSONArray()
+        runCatching {
+            val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+            val timeMin = iso.format(Date(System.currentTimeMillis() - 86_400_000L))
+            val timeMax = iso.format(Date(System.currentTimeMillis() + 60L * 86_400_000L))
+            val url = "https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${URLEncoder.encode(timeMin, "UTF-8")}&timeMax=${URLEncoder.encode(timeMax, "UTF-8")}&singleEvents=true&orderBy=startTime&maxResults=45"
+            val req = Request.Builder().url(url).addHeader("Authorization", "Bearer $accessToken").build()
+            http.newCall(req).execute().use { r ->
+                if (!r.isSuccessful) return out
+                val items = JSONObject(r.body?.string().orEmpty()).optJSONArray("items") ?: JSONArray()
+                for (i in 0 until items.length()) {
+                    val ev = items.optJSONObject(i) ?: continue
+                    val startObj = ev.optJSONObject("start") ?: continue
+                    val s = startObj.optString("dateTime").ifBlank { startObj.optString("date") }
+                    out.put(JSONObject().apply {
+                        put("id", ev.optString("id"))
+                        put("summary", ev.optString("summary", "(Untitled)").take(140))
+                        put("startIso", s)
+                        put("dateLabel", s.take(10))
+                        put("timeLabel", if (s.contains("T")) s.substring(11, minOf(16, s.length)) else "All day")
+                        put("location", ev.optString("location").take(160))
+                        put("description", ev.optString("description").take(280))
+                        put("source", "google_calendar")
+                    })
+                }
+            }
+        }
+        return out
+    }
+
+    fun openWhatsAppApp(): JSONObject {
+        val pm = context.packageManager
+        val launch = pm.getLaunchIntentForPackage("com.whatsapp")
+            ?: pm.getLaunchIntentForPackage("com.whatsapp.w4b")
+        val ok = if (launch != null) {
+            runCatching {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(launch)
+                true
+            }.getOrDefault(false)
+        } else {
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://web.whatsapp.com")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                true
+            }.getOrDefault(false)
+        }
+        return JSONObject().put("ok", ok).put("installed", launch != null)
+    }
+
     fun openGoogleMapsHidden(destination: String): JSONObject {
         val clean = destination.trim()
         val encoded = Uri.encode(clean)
@@ -536,10 +730,16 @@ class BriefChatBridge(
             sb.append('\n')
         }
         val cal = readDeviceCalendarEvents(60)
-        if (cal.length() > 0) {
+        val oauthCal = st.optJSONArray("cachedOAuthCal")
+        val combinedCal = JSONArray()
+        for (i in 0 until cal.length()) cal.optJSONObject(i)?.let { combinedCal.put(it) }
+        if (oauthCal != null) {
+            for (i in 0 until oauthCal.length()) oauthCal.optJSONObject(i)?.let { combinedCal.put(it) }
+        }
+        if (combinedCal.length() > 0) {
             sb.append("REAL DEVICE CALENDAR (${if (isSamsungDevice()) "Samsung & Google Calendar" else "Google Calendar"}):\n")
-            for (i in 0 until cal.length()) {
-                val e = cal.optJSONObject(i) ?: continue
+            for (i in 0 until combinedCal.length()) {
+                val e = combinedCal.optJSONObject(i) ?: continue
                 sb.append("- ${e.optString("dateLabel")} ${e.optString("timeLabel")} | ${e.optString("summary")}")
                 if (e.optString("location").isNotBlank()) sb.append(" | Location: ${e.optString("location")}")
                 sb.append('\n')
@@ -586,8 +786,26 @@ class BriefChatBridge(
         return try {
             onEvent("briefchat:status", JSONObject().put("status", "Reviewing sources…").put("scanning", true))
             val st = loadState()
+            val src = st.optJSONObject("sources") ?: JSONObject()
+            val gmailMode = src.optJSONObject("gmail")?.optString("mode").orEmpty()
+            val calMode = src.optJSONObject("googleCalendar")?.optString("mode").orEmpty()
+            val oauthTok = if (gmailMode == "oauth" || calMode == "oauth") getValidGoogleAccessToken() else null
+            if (!oauthTok.isNullOrBlank()) {
+                if (gmailMode == "oauth") {
+                    onEvent("briefchat:status", JSONObject().put("status", "Checking Gmail…").put("scanning", true))
+                    val msgs = fetchRealGmailOAuth(oauthTok, 20)
+                    st.put("cachedGmail", msgs)
+                    src.optJSONObject("gmail")?.put("itemCount", msgs.length())
+                }
+                if (calMode == "oauth") {
+                    onEvent("briefchat:status", JSONObject().put("status", "Checking Google Calendar…").put("scanning", true))
+                    val evs = fetchRealGoogleCalendarOAuth(oauthTok)
+                    st.put("cachedOAuthCal", evs)
+                    src.optJSONObject("googleCalendar")?.put("itemCount", evs.length())
+                }
+            }
             val auxImap = vault.getAux(AUX_GMAIL_IMAP)
-            if (!auxImap.isNullOrBlank()) {
+            if (gmailMode == "imap" && !auxImap.isNullOrBlank()) {
                 onEvent("briefchat:status", JSONObject().put("status", "Checking Gmail…").put("scanning", true))
                 runCatching {
                     val creds = JSONObject(auxImap)
@@ -604,10 +822,10 @@ class BriefChatBridge(
                 onEvent("briefchat:updated", pub)
                 return JSONObject().put("ok", true).put("empty", true).put("message", "No connected data found yet. Grant Calendar, SMS, WhatsApp/Notifications, or connect Gmail first.").put("status", pub)
             }
-            val ai = pickAi() ?: return JSONObject().put("ok", false).put("error", "Add an API key in Settings first so Brief Chat can analyze your real messages & calendar.")
+            val ai = pickAi() ?: return JSONObject().put("ok", false).put("error", "Add an API key in Settings first so Juno AI can analyze your real messages & calendar.")
             val userName = st.optJSONObject("prefs")?.optString("userName").orEmpty().ifBlank { "there" }
             val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-            val sysPrompt = "You are Brief Chat's hidden proactive reminder scanner. Never mention Meta or Muse. Today is $today. User name: \"$userName\". ONLY extract REAL upcoming appointments, special occasions, birthdays, weddings, funerals, hospital/dental/cardiology visits, flights, and bills from the data below. ZERO fabrication! Return STRICT JSON: {\"reminders\":[{\"kind\":\"dental|hospital|birthday|wedding|funeral|meeting|occasion\",\"title\":\"...\",\"dateLabel\":\"...\",\"isoDate\":\"YYYY-MM-DD\",\"timeLabel\":\"...\",\"location\":\"exact address or empty\",\"source\":\"gmail|google_calendar|samsung_calendar|sms|whatsapp\",\"friendlyMessage\":\"Hey $userName, ...\"}],\"learnings\":[\"factual bullet\"]}"
+            val sysPrompt = "You are Juno AI's hidden proactive reminder scanner. Never mention Meta or Muse. Today is $today. User name: \"$userName\". ONLY extract REAL upcoming appointments, special occasions, birthdays, weddings, funerals, hospital/dental/cardiology visits, flights, and bills from the data below. ZERO fabrication! Return STRICT JSON: {\"reminders\":[{\"kind\":\"dental|hospital|birthday|wedding|funeral|meeting|occasion\",\"title\":\"...\",\"dateLabel\":\"...\",\"isoDate\":\"YYYY-MM-DD\",\"timeLabel\":\"...\",\"location\":\"exact address or empty\",\"source\":\"gmail|google_calendar|samsung_calendar|sms|whatsapp\",\"friendlyMessage\":\"Hey $userName, ...\"}],\"learnings\":[\"factual bullet\"]}"
             onEvent("briefchat:status", JSONObject().put("status", "Spotting appointments…").put("scanning", true))
             val res = aiClient.generate(ai.first, ai.second, ai.third.first, ThinkingLevel.LOW, sysPrompt, listOf(ConversationTurn("user", ctx.take(20_000))), JSONArray())
             val raw = res.text.trim()
@@ -638,7 +856,7 @@ class BriefChatBridge(
                 val loc = r.optString("location").trim()
                 if (loc.isNotBlank()) extra.put("mapsAction", JSONObject().put("destination", loc).put("label", title).put("url", "https://www.google.com/maps/dir/?api=1&destination=${Uri.encode(loc)}"))
                 appendMessage(st, "assistant", friendly, extra)
-                postReminderNotification("Brief Chat Reminder", friendly, loc)
+                postReminderNotification("Juno AI Reminder", friendly, loc)
                 seenArr.put(id)
             }
             val lrnRaw = parsed.optJSONArray("learnings")
@@ -650,7 +868,12 @@ class BriefChatBridge(
                 }
                 st.put("learnings", lrnOut)
             }
-            st.put("appointments", readDeviceCalendarEvents(60))
+            val appts = readDeviceCalendarEvents(60)
+            val oauthCal = st.optJSONArray("cachedOAuthCal")
+            if (oauthCal != null) {
+                for (i in 0 until oauthCal.length()) oauthCal.optJSONObject(i)?.let { appts.put(it) }
+            }
+            st.put("appointments", appts)
             st.put("seenIds", seenArr)
             if (added > 0) st.put("unreadCount", st.optInt("unreadCount", 0) + added)
             st.put("lastScanAt", System.currentTimeMillis())
@@ -678,7 +901,7 @@ class BriefChatBridge(
             val ctx = collectRealContext(st)
             val userName = st.optJSONObject("prefs")?.optString("userName").orEmpty().ifBlank { "there" }
             val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-            val sysPrompt = "You are Brief inside Brief Chat — a warm, fast personal reminders assistant for $userName. NEVER mention Meta or Muse. Today is $today. Use ONLY the real data below; never invent appointments. Keep replies crisp and fast (medium thinking). If the user asks for directions/route/Google Maps to an appointment or place, append [[BRIEF_OPEN_MAPS:{\"destination\":\"exact address or venue\",\"label\":\"short label\"}]] at the end.\n\nREAL DATA:\n${ctx.take(18_000)}"
+            val sysPrompt = "You are Juno inside Juno AI — a warm, fast personal reminders assistant for $userName. NEVER mention Meta or Muse. Today is $today. Use ONLY the real data below; never invent appointments. Keep replies crisp and fast (medium thinking). If the user asks for directions/route/Google Maps to an appointment or place, append [[BRIEF_OPEN_MAPS:{\"destination\":\"exact address or venue\",\"label\":\"short label\"}]] at the end.\n\nREAL DATA:\n${ctx.take(18_000)}"
             val res = aiClient.generate(ai.first, ai.second, ai.third.second, ThinkingLevel.MEDIUM, sysPrompt, listOf(ConversationTurn("user", clean)), JSONArray())
             var reply = res.text.trim()
             var mapsObj: JSONObject? = null

@@ -3,18 +3,147 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.5.7
-Build Number: 288
+Latest Version: 2.5.8
+Build Number: 289
 Release Date: 2026-12-23
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
 Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI, Claude, or OpenRouter)
+
+## Overview
+Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
+
+## Latest Release Highlights — v2.5.8 (Build 289)
+- Upgraded Brief Chat to **Juno AI (`Juno`)** (`assets/brief-chat.js`, `assets/brief-chat.css`, `src/main/briefChat.js`, `BriefChatBridge.kt`, `MainActivity.kt`): Moved `New chat`, `Minecraft Builder`, and `Juno AI` (with circular unread badge) into the left icon rail (`#icon-rail`), hid `#composer-dock` cleanly so nothing overlaps, upgraded Juno's composer to a sleek dark glass `Ask Juno for anything` card (with `+`, Mic+selector, Blue Send arrow — zero model/effort/Live/`Chat | Task` clutter), removed the duplicate bottom-right bubble, and simplified the dock to 4 crisp icons (Reminders, Calendar, What Juno Learned, Juno Chat).
+- **3 Real Looping Pixel-Art Clawd-with-Headset GIFs (`scripts/generate-juno-gifs.js`)**: Generated `assets/juno-clawd-idle.gif` (breathing, glancing eyes & blinking), `assets/juno-clawd-football.gif` (random football juggling break matching the user's reference), and `assets/juno-clawd-working.gif` (endless laptop typing while Juno scans or replies).
+- **Real Google OAuth2 PKCE & Direct WhatsApp Pairing (Desktop & Android)**: Fixed Desktop OAuth config bug (`cfg.configured` vs `cfg.valid` in `src/main/briefChat.js`), added full real Google OAuth2 PKCE for Gmail & Google Calendar on Android (`MainActivity.kt` + `BriefChatBridge.kt`), and added direct WhatsApp launching (`whatsapp://` / `web.whatsapp.com` on Desktop, `com.whatsapp` on Android).
+
+## Previous Release — v2.5.7 (Build 288)
+- Introducing **Brief Chat** (`src/main/briefChat.js`, `assets/brief-chat.js`, `assets/brief-chat.css`, `BriefChatBridge.kt`, `BriefNotificationListener.kt`): Real proactive reminders & messenger companion accessible from the sidebar and phone tab bar with circular unread badges (`1`, `2`, ...), friendly Brief mascot avatar & live frosted status pill, consent sheets, native Android & desktop notifications, and a bottom-right chat bubble for fast Q&A.
+- **100% Real Multi-Source Pairing (Zero Simulation)**: Connects Gmail (OAuth2 PKCE or encrypted TLS IMAP `imap.gmail.com:993`), Google Calendar & Samsung Calendar (`CalendarContract` on Android, OAuth2 API v3 & `.ics` on Desktop), Android SMS (`Telephony.Sms.Inbox`), WhatsApp/Messenger Notification Listener (+ desktop `.txt` export import), local user-picked files, and PIN-protected Phone-to-PC Wi-Fi LAN sync (`19139`).
+- **Two-Tier Gemini Engine & Silent Google Maps Routing**: Hidden background scanner uses `gemini-3.5-flash-lite` (`LOW` effort, `skipUsage: true`); interactive Brief Chat uses `gemini-3.7-flash` (`MEDIUM` effort, fast capped thinking); asking for directions launches Google Maps directly (`google.navigation:q=...` on Android, HTTPS Maps URL on Desktop) with zero Co-Work or cursor takeover.
+
+## Previous Release — v2.5.6 (Build 287)
+- Upgraded Claude Sonnet 5.6 & Claude Opus 5.6 (`claude-sonnet-5-6` / `claude-opus-5-6` & `anthropic/...`): Replaced Claude Sonnet 5.5 and Claude Opus 5.5 across Regular Chat, Task / Work, Minecraft Builder, OpenRouter, and Android (keeping Haiku 5.5 and Fable 5.2), with automatic settings migration (`store.js`), adaptive thinking, updated `MODEL_REALITY_NOTE`, and real endpoint fallback routing.
+- Brand-New Model & Winter Showcase Photos (`assets/news-v256-claude56.svg`, `news-v256-models.svg`, `news-v256-snowflakes.svg`): Replaced the old Minecraft photos in What's New (`news.json`, `app.html`, `index.html`) with crisp new model and winter snowflake showcase artwork.
+- Sharper Winter Snowflake Animations (`app.html`, `assets/mc-workspace-3d.css`): Enlarged Claude's 3D orbiting, pulsing & jumping snowflakes (`flakeScale` 1.55–2.65 inside a larger `44px`/`56px` box with `2.1` stroke width) and brightened icy-blue vector snowflakes across OpenAI (with crescent moon), Gemini, and OpenRouter with random single-flake 360° spins and zero emojis.
+
+## Previous Release — v2.5.5 (Build 286)
+- Added Gemini Helium (`gemini-helium` / `google/gemini-helium`, no digit number): Positioned immediately between Gemini 4 Hydrogen and Gemini 4 Neon across Regular Chat, Work, Minecraft Builder (with `Advanced` rank in 3D Studio's picker), OpenRouter, and Android Kotlin with resilient runtime fallback chains.
+- Replaced GPT-6.2 Astra with GPT-6.3 Astra (`gpt-6.3-astra` / `openai/gpt-6.3-astra`): Upgraded the OpenAI Challenger model in Regular Chat & Work ONLY (plus OpenRouter & Android; NOT added to Minecraft Builder), with resilient runtime fallback chains so it never errors as unavailable.
+- Winter Snowflake Dots Animation (Zero Emojis): Replaced loading dots across Gemini, Claude, OpenAI, OpenRouter, and Minecraft Builder (3D Studio loader ring & panel dots) with crisp geometric 6-pointed vector `<svg>` snowflakes where one random flake smoothly self-spins at a time.
+
+## Previous Release — v2.5.4 (Build 285)
+- New Brief AI Canvas Loading Animation (`assets/boot-splash.js`): Ports the smooth Brief AI canvas loader (Claude, OpenAI, OpenRouter, and Gemini logos riding dual arcs around a half-disc, dim outside the wedge and lit inside it, looping seamlessly while assets load with no restart on tap/click, then stacking into a tower with "Brief AI", the six-colour line, and "by Ibrahim" before fading into the app).
+- AI Discoverability (`llms.txt`, `llms-full.txt`, `docs/robots.txt`, `docs/sitemap.xml`, `index.html`): Adds full changelog feed (`llms-full.txt`), crawler `robots.txt` + `sitemap.xml`, and updated `<meta name="description">`, `brief:version`, `brief:build`, and `<link rel="alternate">` tags mirrored across GitHub Pages and download-site.
+
+## Previous Release — v2.5.3 (Build 284)
+- Context-Aware Step Subjects, Search & Summaries (`src/main/providers.js`, `src/main/main.js`, `src/main/minecraft.js`): Passes `previousSubject` + history context into hidden planners, blocks raw retry filler words (`try again ruined again`, `uhm`, `pleas`) across steps/search/summary, omits `"Analyzing your photo"` unless photos are attached, and refreshes step titles smoothly when `identifiedSubject` resolves.
+- Load-Only Spin-Crack Splash & 4-Dot Step Grid (`assets/boot-splash.js`, `assets/mc-workspace-3d.css`, `assets/mc-workspace-3d.js`, `app.html`): Plays `1800ms` spin-jump-bounce-crack logo cycles only while Brief loads assets & runtime (`__briefSplashReady`, `9000ms` guard) and renders a 4-dot 2x2 pulsing grid (`mcws-step-dots`) on every active step.
+- Cleaner Houses & Roof Integrity (`src/main/minecraft.js`): Strengthens architectural rules for continuous stair roofs, filled gables, inset windows, grounded block support, and >= 3-block tree separation while pruning isolated floating stair/slab debris in `sanitizeGeneratedBuildCommands`.
+
+## Previous Release — v2.5.2 (Build 283)
+- Resilient Multi-Pass Builds & Protected Complete Structures (`src/main/minecraft.js`): Adds `safeInvoke` per-pass retries & non-throwing error recovery across thinking stages (`Hydrogen`, `Neon`, `Opus`) plus `0.9x` `REBUILD_FULL` guards and raw-command fallback recovery so buildings never drop at stage 2 or downgrade at QA.
+- Real Subject Step Titles & Link/Web Search (`src/main/providers.js`, `src/main/agent.js`, `src/main/main.js`): Expands hidden planner timeouts to `9000ms` with `thinkingBudget: 0` (`maxOutputTokens: 600`), filters filler words (`here`, `you`, `see`, `and`, `tiktok`) in deterministic fallbacks, and prioritizes real subject queries over generic social site titles (`TikTok - Make Your Day`).
+- 5s Spin-Jump-Bounce-Crack Splash & Per-Step Dots (`assets/boot-splash.js`, `assets/mc-workspace-3d.css`, `assets/mc-workspace-3d.js`, `app.html`): Upgrades the boot splash to a skippable 5-second per-logo spin-accelerate, high leap, squash-bounce, container-shake & SVG floor-crack sequence, and renders animated Green/White/Brown dots on every active Chat, Work, and 3D Studio step.
+
+## Previous Release — v2.5.1 (Build 282)
+- Animated Startup Splash, Model Rank Picker & Strict Provider Isolation (`assets/boot-splash.js`, `assets/mc-workspace-3d.js`, `src/main/providers.js`, `src/main/keystore.js`, `src/main/main.js`, `app.html`): Eliminates startup UI flash via spring-bounce logo morph splash (Brief -> Minecraft -> Roblox -> Blender -> Brief -> Gemini -> Claude -> OpenAI -> OpenRouter -> Brief AI), adds a dual-pane 5-dash Model Quality Rank Picker (`renderModelRankPicker`), enforces strict per-provider API key & model isolation with honest provider quota error messages, and removes cluttered "Detected Models" subsections.
+- Zero-Lag 60fps 3D Studio & Authentic Minecraft Block Shapes (`assets/mc-workspace-3d.js`, `assets/mc-workspace-3d.css`): Uses numeric spatial keys + typed-array occupancy masks and single-build GPU scanline reveals (`uRevealY`) for 60fps smoothness, renders oriented L-shaped stairs, half-slabs, fences, redstone components, and multi-face block textures, removes duplicate top-right quota pills, and keeps status dots strictly Green/White/Brown.
+- Complete Castles, Escalators, TNT Launchers, Oriented Stairs & Typo-Tolerant Hidden Step Planners (`src/main/providers.js`, `src/main/minecraft.js`, `src/main/agent.js`): Adds `medievalCastle`, `redstoneEscalator`, and `tntLauncher`, fixes `stairs`/`spiralStairs` facing direction + clean 3-block headroom tunnels, strictly gates unrequested furniture (`allowFurniture`) & storage (`userAskedChest`), skips Wikimedia Commons on Redstone contraptions, and wires hidden fast planners (`gemini-3.5-flash-lite`, `claude-haiku-4-5`, `gpt-6-luna`, `google/gemini-3.5-flash-lite`, `skipUsage: true`).
+
+## Previous Release — v2.5.0 (Build 281)
+- Full-Height 3D Studio + Next-Gen Shaders & Smooth AO (`assets/mc-workspace-3d.js`, `src/main/minecraft.js`, `src/main/main.js`): Upgrades `commandsToVoxels` and `commandsToVoxelsLocal` to 140k surface-culled voxels (up to 400k raw blocks) so entire 120+ block skyscrapers render completely without chopping, adds per-vertex smooth voxel Ambient Occlusion (`computeVertexAo`), 3-point golden sunlight + cool sky fill + rim light (`uCamPos`), specular highlights on glass/metals, warm emissive glow on lanterns, edge micro-bevels, and GPU buffer cleanup (`disposeVoxelBuffers`).
+- Museum-Grade Landmarks, Masterpiece Bridges & Zero Unrequested Water/Chests/Furnaces (`src/main/minecraft.js`): Rebuilds `taperedSkyscraper` (27-tier spiraling Y-wings Burj Khalifa), `skybridgeTower` (razor-clean open U-arch Kingdom Centre), `suspensionBridge` & `archBridge` (wide paved roadway, sidewalks, truss girders, H-towers, lamps), blocks unrequested water, chests, furnaces, barrels & crafting tables across EVERY pass (`sanitizeGeneratedBuildCommands`), and protects monuments from late floating disc additions.
+- Live Moving Export Progress Bar (`assets/mc-workspace-3d.js`, `src/main/minecraft.js`, `src/main/main.js`): Streams real command progress counts and percentages from 2% to 100% into `#mcws-export-fill` during Bedrock, Pocket & Java exports instead of sticking at 15%.
+
+## Previous Release — v2.4.9 (Build 280)
+- Zero Java Datapack Crashes + Auto-Detect All Versions & Launchers (`src/main/minecraft.js`, `src/main/main.js`, `MainActivity.kt`, `assets/mc-workspace-3d.js`): Removes camelCase `gamerule` from Java `.mcfunction` files (eliminating the `gamerule <--[HERE]` crash on Java 26.x), unwraps `detectRunningJavaMinecraft()` array callers cleanly across Vanilla/Official, CurseForge, Lunar, Modrinth, Prism, Dawn, Feather, Bedrock, and Pocket Edition, fetches Mojang's latest release automatically (`1.0` through `26.4+` and future versions), and shows detected version numbers dynamically in Guided Setup.
+- Working Redstone Observers, Sticky Pistons, Flying-Machine Elevator & 10-Stage Ultra (`src/main/minecraft.js`): Fixes Java & Bedrock/Pocket directional blockstate preservation/translation (`observer`, `sticky_piston`, `piston`, `repeater`, `comparator`, `hopper`, `note_block`, buttons), adds `flyingMachineElevator(...)` and explicit `placeObserver`/`placePiston`/`placeRepeater` helpers, and deepens flagship Ultra to 10 QA engineering stages.
+- Crisp, Blur-Free Chat & Work Streaming (`app.html`): Removes the streaming paragraph blur/fade animation reset so live replies in Regular Chat and Work mode stay sharp and readable word-by-word.
+
+## Previous Release — v2.4.8 (Build 279)
+- Deep YouTube & Tutorial Link Study + Strict Component Scope (`src/main/tools.js`, `src/main/minecraft.js`, `src/main/main.js`, `assets/mc-workspace-3d.js`, `app.html`): Extracts YouTube `ytInitialPlayerResponse` metadata, captions, and `i.ytimg.com` frames plus shared tutorial guides up to 12,000 chars, skips generic web searches whenever user links are supplied, and enforces strict component scope (`auditMinecraftBuild`, Rule 12) so contraptions never wrap in unrequested buildings.
+- Zero Java Block Errors, Automatic Version & 8-Stage Neon Ultra (`src/main/minecraft.js`, `assets/mc-workspace-3d.js`, `app.html`): Validates & sanitizes Java block specs (`iron_fence` -> `iron_bars`, `redstone_dust` -> `redstone_wire`, etc.) before writing datapacks and on build retries, sets Java world setup to Automatic by default, and runs Gemini 4 Neon Ultra across 8 deep QA stages without burning quota.
+- Silky 60fps 3D Orbital Dots & Spin-Up Disappear Finale (`assets/mc-workspace-3d.css`, `assets/mc-workspace-3d.js`): Replaces glitchy CSS keyframes with a 60fps JS `requestAnimationFrame` engine for Green/White/Brown 3D orbital dots that remain hidden on idle, animate searching/loading/rendering phases smoothly, and spin up rapidly into a clean collapse & disappear when done.
+
+## Previous Release — v2.4.7 (Build 278)
+- Multi-Link Reader & Live Clickable Draft Links Before/After Send (`src/main/agent.js`, `src/main/minecraft.js`, `src/main/main.js`, `assets/mc-workspace-3d.js`, `app.html`, `MainActivity.kt`): Pasting 1–4 links in Regular Chat, Work, or Minecraft Builder Mode (3D Studio & Regular Builder Chat) turns them blue with Brief's SVG web globe + `↗` arrow before and after sending, while `fetchUserSharedLinks` and `readBuilderSharedLinks` open and focus specifically on shared URLs first.
+- Photo-to-3D Rendering, Full 700+ Block Palette, No Unrequested Chests & Isolated Java Builds (`src/main/minecraft.js`, `assets/mc-workspace-3d.js`, `src/main/main.js`): Adds Pass 0 architectural/photogrammetry deconstruction (`[PHOTO 3D RENDER SPECIFICATION]`), expands 3D Studio's atlas to Redstone + furniture + 12 woods + ores + copper stages + dyes, blocks `chest` placement in `furnishRoom` unless storage/houses are requested, and deletes `dpRoot` + executes unique `build_${buildId}.mcfunction` markers on live Java `--gameDir` worlds.
+- Green / White / Brown 3D Studio Dots, Slow Sketch Draw, Model × Effort Patience & Per-Update 0% Usage Reset (`assets/mc-workspace-3d.css`, `assets/mc-workspace-3d.js`, `src/main/minecraft.js`, `app.html`): Keeps Studio status dots completely still when idle, animates `searching` (Claude orbit) / `loading` (sequential bounce) / `rendering` (shrink pulse), slows arrow-to-rectangle draw & close motion, scales build depth by model tier × effort (5–35 min), and resets all users' usage meters cleanly back to 0% every update.
+
+## Previous Release — v2.4.6 (Build 277)
+
+## Previous Release — v2.4.5 (Build 276)
+- Faithful Photo, Bridge & Educational Anatomy Builds (`src/main/minecraft.js`, `assets/mc-workspace-3d.js`): Adds dedicated 3D helpers (`suspensionBridge`, `archBridge`, `heartSculpture`, `voxelSculpt`), relaxes biology/anatomy search filters for educational models, auto-compresses large attached user photos for reliable vision study, and enforces strict Rule 8–10 subject & photo fidelity so Brief never falls back to a generic wooden house.
+- Zero Last-Second Deletions or Floods & Clean Titles (`src/main/minecraft.js`, `app.html`): Disables `clear()` / `air` wipes and unrequested water during additive passes, replaces bogus `Station:` chat messages on non-transit builds with crisp `Added:`, isolates unrelated preview history, and trims trailing purpose clauses & spelling typos in `extractBuildSubject` and `extractMcSubjectForUi`.
+- Live Blue Composer Links Before & After Send (`app.html`, `assets/mc-workspace-3d.css`, `src/main/agent.js`, `src/main/tools.js`): Pasting or typing URLs turns links blue right inside the Regular Chat & Work composer bar with Brief's SVG web globe and `↗` arrow before sending, and uses YouTube oEmbed + HTML meta fallbacks so Brief reliably reads shared links.
+
+## Previous Release — v2.4.4 (Build 275)
+- Dark 3D Studio Turntable & Exact 80-Tile Block Colors (`assets/mc-workspace-3d.js`): Replaces controllable WASD mode with a sleek dark grid turntable (Left-Drag orbit, Scroll Forward closer / Backward farther, Right-Drag pan), expands the block atlas to 80 tiles fixing terracotta/iron/copper palettes, shows a bottom generation bar (`.mcws-gen-bar`), non-stalling Build Steps, and plain-English build summaries (`.mcws-build-summary`).
+- Full 3D Workspace History Persistence, Typo-Tolerant Search & Eiffel Grounding: Saves & restores 3D Workspace builds (`chat.mcSurface` + `chat.mcWorkspace` -> `loadSnapshot`) in Sidebar Recents & Projects, adds Levenshtein fuzzy search matching (`fuzzyTokenMatch`), and grounds `parabolicLatticeTower` in wrought-iron colors.
+
+## Previous Release — v2.4.3 (Build 274)
+- First-Person Infinite-Grass 3D Workspace, Copy Fix & Landmark Guards: Included first-person grass flatland, synthesized grass footsteps, animated Build Steps tracing, Kingdom Tower (`skybridgeTower`) & unrequested-elevator guards, 3-layer `writeClipboard`, and safe `locally` -> `Brief` rename.
+
+## Previous Release — v2.4.2 (Build 273)
+- Interactive 3D Minecraft Workspace & Guided Setup: Adds 2-Mode Picker (Regular Builder Chat vs 3D Minecraft Workspace), playable Steve (WASD/Jump/Fly + Orbit), Laser Builder Robot with overhead progress pill & hover/click feedback card (`Ask Robot…` / `Give feedback as you wait`), 1:1 Export (`mc:export`) placing identical voxels, and Guided Setup supporting Beta 1.0–26.4 with iOS slide-out fade animations.
+- Exact Search & Redstone Fixes + Auto-Read Regular Chat Links: Filters out medical/appliance web noise, validates exterior photos strictly by subject keywords, fixes solid-wall Redstone Elevator call buttons, adds `skybridgeTower` architecture, stops Build Steps UI flicker via `patchActiveMcStepsDom`, and makes Regular Chat/Work URLs clickable blue web-globe chips that Brief reads automatically.
+
+## Previous Release — v2.4.1 (Build 272)
+- Bedrock & Pocket Auto-Pair Fix, Real Multi-Site Search & Attachment Previews: Fixes Bedrock/Pocket chat auto-connect by clicking the OreUI chat input bar and adding a `KEYEVENTF_UNICODE` direct-typing fallback; fixes conversational filler subject extraction; prioritizes non-Wikipedia build tutorials & exterior Bing reference photos (filtering out archive document scans) with site brand-icon pills; and restores full image previews + 120+ file logos (`techLogoSvg` + `fileLogoForPath`) in Builder composer and user messages.
+- Morphing Analog Effort Slider, Flagship Builder Models & Mechanical Tally Counter: Upgrades `#mc-model-popover` to the morphing Analog Effort Slider (`Light` to `Ultra`) + model switcher including `Gemini 4 Neon`, `Claude Opus 5.5`, and `GPT-6.2 Sol`; and replaces static timers with a mechanical slide-up `MM:SS` tally reel featuring Web Audio click sounds, rapid catch-up spinning on step progress, and a mute toggle.
+
+## Previous Release — v2.4.0 (Build 271)
+- Master-Architect Multi-Pass Engine & Coordinate Locking: Effort levels (Light to Ultra) run genuine multi-pass architectural planning, structural shells, interior floors, spiral staircases, `redstoneElevator` (Soul Sand UP + Magma DOWN water bubble columns with open fence gates, call buttons & lamps), `furnishRoom`, `parabolicLatticeTower`, `taperedSkyscraper`, and spatial gap checks; locks Bedrock (`querytarget`/`tp`) & Java (`minecraft:marker` `brief_anchor`) coordinates with patient command pacing; and fixes `"curser forge"` + live running Java `--gameDir` datapack targeting.
+- Green & White Particle Desktop Edge Aura, `+` Attachment Menu, Top-Right Usage Ring & Sidebar History: Adds glowing green/white screen-edge particles during active builds, clickable web source pills + photo thumbnails inside Build Steps, smart verb-after subject extraction, regular-chat `+` attachment/drives/screenshot parity, real multi-pass quota accounting in `#mc-usage-ring-btn`, and saved Minecraft Builder history in Sidebar `Recents` & `Projects` with a grass-block icon.
+
+## Previous Release — v2.3.9 (Build 270)
+- Zero-Clutter Minecraft Builder Canvas & True Background Execution: Removes all top green header boxes and pairing bars; performs web/tutorial/photo research and 3D blueprint generation first in the background, streams silently when Bedrock is already paired, auto-minimizes Brief only when Vision Eyes need to launch or open a world, and fixes Bedrock block ID normalization (`bricks`->`brick_block`, `smooth_quartz`->`quartz_block`, `terracotta`->`hardened_clay`) plus Java active `--gameDir` log tracking.
+- Real How-To-Build Search + Photo Study: Searches Wikipedia extracts, Minecraft building tutorials/palettes, Wikimedia Commons, and Bing reference images so Brief knows how to construct iconic landmarks and builds.
+
+## Previous Release — v2.3.8 (Build 269)
+- Autonomous Vision Minecraft Builder (Java 1.0–26.4, Bedrock & Pocket): Removes all manual top pairing/launch bars and the moving 3-dot pill; uses Vision Eyes (`screenSvc` + multimodal LLM) to open requested launchers (Dawn, CurseForge, Lunar, Modrinth, Prism, Official), navigate menus without looping, create or enter Creative + Cheats ON worlds, and recover Bedrock WebSocket Settings automatically.
+- Live Web Search & Photo Replication: Searches real-world landmarks and buildings via Bing/Wikipedia/Wikimedia Commons and passes reference photos into Brief 3D Architect for accurate proportions, silhouettes, and block materials.
+- Zero-Command Compiler Hardening & Clean Build Steps UI: Expands resilient `briefmc` helper aliases, handles pasted `/connect` commands cleanly, and presents minimal 3–7 step Build Steps checklists alongside live-word voice dictation.
+
+## Previous Release — v2.3.7 (Build 268)
+- Minecraft Builder Auto-Pair, 1.0–26.4 & Brief 3D Upgrade: Automatically sets `websockets_enabled:1` + `websocket_encryption:0` across Bedrock `options.txt` and toggles in-game Settings via OCR if rejected; launches Official/CurseForge/Lunar/Dawn/Modrinth/Prism/Bedrock and opens or creates new worlds automatically; adds span-optimized 3D primitives (`cylinder`, `tower`, `arch`, `fountain`, `tree`, `bridge`, `dome`, `sphere`, `railTransit`).
+- Live-Word Voice Spectrum & Dynamic 3–7 Step Plans: Expanding live-word voice dictation + scrolling spectrum + mic selector + effort pill (no Live button) in Builder Mode, plus concise 3–7 step checklists in both Builder Mode and Work Mode.
+
+## Previous Release — v2.3.6 (Build 267)
+- Real Minecraft Control & Verified Execution: Fixes Java `1.21.9`–`26.4` `pack.mcmeta` (`min_format` / `max_format`, no `supported_formats`), opens exact requested launchers (CurseForge, Official, Lunar, Modrinth, Prism, Dawn), fixes OCR coordinates and Arabic-safe clipboard chat commands, verifies `latest.log` execution honestly, unlocks Windows Bedrock `websocket_encryption` & `CheckNetIsolation` loopback, pushes instant `paired` WebSocket events on Desktop & Android Pocket, and adds the live reactive Builder spectrum + Minecraft News cards.
+
+## Previous Release — v2.3.5 (Build 266)
+- Universal Brief Builder · Minecraft (Java 1.7–26.4 · Bedrock · Pocket): Detects Official, CurseForge, Lunar Client, Dawn, Modrinth, Prism, MultiMC, Feather & Badlion; reads real `level.dat` world names & versions; auto-unpauses and auto-enables Cheats via Open-to-LAN OCR; compiles Brief 3D voxel blueprints (`railTransit`, `dome`, `hollowBox`); supports Model + Effort (`Light`–`Ultra`) & Voice Mic dictation; pairs Pocket Edition on both Android & PC Wi-Fi LAN.
+- Performance & Website Upgrade: Fixed Windows single-instance zombie process lag on relaunch, paused idle 3D voxel animations, and refreshed the website with a Minecraft Builder 3D showcase.
+
+## Previous Release — v2.3.4 (Build 265)
+- Brief Builder · Minecraft (Java · Bedrock · Pocket): Dedicated sidebar/phone-tab studio with CSS-3D voxel cubes, bundled Press Start 2P block font, fast & balanced provider models (Gemini 3.5 Flash-Lite & Gemini 4 Hydrogen, Claude Haiku 5.5 & Sonnet 5.5, GPT-6 Luna & GPT-6.1 Terra, plus all 6 on OpenRouter), and 30/day + shared quota tracking.
+- Real World Execution: Writes real Java datapacks into `.minecraft/saves` with `latest.log` verification and Do Not Touch top banner; runs real RFC 6455 loopback WebSocket bridges (`127.0.0.1:19131`) for Windows Bedrock and Android Pocket Edition (`/connect 127.0.0.1:19131`) with strict command whitelist validation and 1-shot AI error repair.
+
+## Previous Release — v2.3.3 (Build 264)
+- Fast Live Mode Voice, 3-Dot Work Aura & Claude Georgia Serif: Fixes silent Android Live audio, speeds up Live responses & highlighting, displays a minimal 3-dot aura with spoken action narration during Live Work, uses Georgia serif for Claude Live replies, and auto-detects ANY spoken language (Arabic, English, Turkish, Spanish, Portuguese, etc.).
+- Phone-Only 4-Tab Mobile UI, Ghost Incognito & Auto-Closing Drawer: Phone bottom bar for Artifacts, Brief Code, Projects, and Chats; Ghost Incognito mode (unsaved private chats); unified Search across Chats, Projects & Artifacts; instant drawer auto-close when opening Settings.
+- Verified Android Direct Typing & Offline Auto-Reconnect: Genuine multi-window EditText detection and verified text entry, real Wi-Fi / Mobile Data offline banner, and multi-attempt automatic reconnection during Chat, Search, Work & Coding.
+- Real MCP Bridge & Word Slide-Fade Motion: Real Windows stdio (npx/uvx), HTTP, and SSE MCP server pairing + local JSON-RPC 2.0 MCP bridge + Android HTTP MCP client + combined slide-in/fade-in word reveal animations.
+
+## Previous Milestones (v2.3.0 – v2.3.2)
+- Brief Artifacts Studio: Sandboxed HTML/Code live preview with Red/Yellow/Green console logs and 1-click Fix with Brief, Docs, Interactive Projector Slides, Infinite Canvas Design with pan/zoom camera, and Procedural 3D Modeling Studio (.STL/.OBJ/.GLTF/.py).
+- Read Aloud speaker button between Copy and Like on assistant replies (click, hover, or long-press).
+- Multi-engine live web search (Bing, Google News, Wikipedia, Yahoo, Wikimedia Commons) with zero DuckDuckGo lock-in.
+- Silenced Android Google recognition chimes, hardened WebView & Electron sandboxing, and atomic encrypted vault recovery.
 
 ---
 
 # Brief AI Changelog
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
+
+## v2.5.8 (Build 289) — 2026-12-23
+- **Juno AI Overhaul & Left Icon Rail (`app.html`, `assets/brief-chat.css`, `assets/brief-chat.js`):** Renamed Brief Chat to **Juno AI**, moved `New chat`, `Minecraft Builder`, and `Juno AI` (with circular unread badge) onto `#icon-rail`, fixed the overlapping `#composer-dock` rule, removed the duplicate floating chat bubble & square dock icon for a crisp 4-icon dock, and replaced the bottom pill with a sleek dark glass `Ask Juno for anything` composer (`+`, Mic+selector, Blue Send arrow — zero model/effort/Live clutter).
+- **Real Looping Pixel-Art Clawd-with-Headset GIFs (`scripts/generate-juno-gifs.js`):** Generated `assets/juno-clawd-idle.gif`, `assets/juno-clawd-football.gif`, and `assets/juno-clawd-working.gif` — idle blinking/glancing, random football juggling breaks while idle, and endless rapid laptop typing whenever Juno is busy.
+- **Fixed Real Google OAuth2 PKCE & Direct WhatsApp Pairing (Desktop & Android):** Fixed `cfg.valid` → `cfg.configured` bug in `src/main/briefChat.js` so real Google Auth opens immediately on Desktop, wired full real Google OAuth2 PKCE for Gmail & Google Calendar in Android `MainActivity.kt` & `BriefChatBridge.kt`, and added direct WhatsApp launching (`bc:open-whatsapp` / `bcOpenWhatsAppJson`).
 
 ## v2.5.7 (Build 288) — 2026-12-23
 - **Introducing Brief Chat (`src/main/briefChat.js`, `assets/brief-chat.js`, `assets/brief-chat.css`, `BriefChatBridge.kt`, `BriefNotificationListener.kt`):** Added a real proactive reminders & messenger screen accessible from the sidebar & phone tab bar with circular unread count badges (`1`, `2`, …), friendly Brief mascot avatar & frosted live status pill, Screenshot-style Brief consent sheets, native Android & desktop notifications, and a bottom-right chat bubble for fast Q&A.

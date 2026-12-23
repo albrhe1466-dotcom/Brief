@@ -1,26 +1,19 @@
-/* Brief Chat — Proactive Reminders, Real Multi-Source Pairing & Fast Messenger UI */
+/* Juno AI — Proactive Reminders, Real Google OAuth & WhatsApp Pairing, Pixel Clawd GIF Mascot & Sleek Glass UI */
 (function () {
   'use strict';
 
   const FLAKE_SVG = '<svg class="bc-status-flake" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17M9.6 4.4L12 6.8l2.4-2.4M9.6 19.6L12 17.2l2.4 2.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 
-  const MASCOT_SVG =
-    '<svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true">' +
-    '<ellipse cx="32" cy="36" rx="19" ry="20" fill="#f3ebe1"/>' +
-    '<path d="M12 31a20 20 0 0 1 40 0" fill="none" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>' +
-    '<rect x="8" y="29" width="7" height="14" rx="3.5" fill="#0a84ff"/>' +
-    '<rect x="49" y="29" width="7" height="14" rx="3.5" fill="#0a84ff"/>' +
-    '<ellipse cx="32" cy="33" rx="12" ry="9" fill="#fde9d9"/>' +
-    '<circle cx="27" cy="32" r="2.1" fill="#18181b"/>' +
-    '<circle cx="37" cy="32" r="2.1" fill="#18181b"/>' +
-    '<path d="M29 37q3 2.6 6 0" fill="none" stroke="#18181b" stroke-width="1.9" stroke-linecap="round"/>' +
-    '<rect x="20" y="45" width="24" height="11" rx="2.5" fill="#cbd5e1" stroke="#475569" stroke-width="1.2"/>' +
-    '<circle cx="32" cy="50.5" r="2" fill="#0a84ff"/>' +
-    '</svg>';
+  const CLAWD_GIFS = {
+    idle: 'assets/juno-clawd-idle.gif',
+    football: 'assets/juno-clawd-football.gif',
+    working: 'assets/juno-clawd-working.gif'
+  };
 
   const ICONS = {
     gmail: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="2" y="4" width="20" height="16" rx="3" stroke="#ea4335" stroke-width="2"/><path d="M3 6l9 7 9-7" stroke="#ea4335" stroke-width="2" stroke-linejoin="round"/></svg>',
     googleCalendar: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="3" y="4" width="18" height="17" rx="3" fill="#2563eb"/><rect x="3" y="4" width="18" height="5" rx="2" fill="#60a5fa"/><text x="12" y="17.5" text-anchor="middle" fill="#fff" font-size="9" font-weight="800">31</text></svg>',
+    whatsapp: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-9 8.4 8.5 8.5 0 0 1-4-.9L3 20l1.1-4.8A8.5 8.5 0 1 1 21 11.5z"/></svg>',
     sms: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
     notifications: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
     whatsappExport: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-9 8.4 8.5 8.5 0 0 1-4-.9L3 20l1.1-4.8A8.5 8.5 0 1 1 21 11.5z"/></svg>',
@@ -37,7 +30,12 @@
     liveStatus: '',
     sending: false,
     micRec: null,
-    micOn: false
+    micOn: false,
+    selectedMicId: '',
+    micMenuOpen: false,
+    clawdMode: 'idle',
+    footballTimer: null,
+    footballEndTimer: null
   };
 
   function getApi() {
@@ -71,60 +69,114 @@
     return document.documentElement.getAttribute('data-platform') === 'android' || !!window.BriefAndroidBridge;
   }
 
+  function clearFootballTimers() {
+    if (state.footballTimer) { clearTimeout(state.footballTimer); state.footballTimer = null; }
+    if (state.footballEndTimer) { clearTimeout(state.footballEndTimer); state.footballEndTimer = null; }
+  }
+
+  function setClawdGif(mode) {
+    const img = document.getElementById('bc-clawd-gif');
+    const av = document.getElementById('bc-mascot-avatar');
+    state.clawdMode = mode;
+    if (img && CLAWD_GIFS[mode] && img.getAttribute('data-mode') !== mode) {
+      img.setAttribute('data-mode', mode);
+      img.src = CLAWD_GIFS[mode];
+    }
+    if (av) {
+      av.classList.toggle('is-busy', mode === 'working');
+      av.classList.toggle('is-football', mode === 'football');
+    }
+  }
+
+  function scheduleRandomFootball() {
+    clearFootballTimers();
+    if (!state.open) return;
+    const waitMs = 10000 + Math.floor(Math.random() * 12000);
+    state.footballTimer = setTimeout(() => {
+      state.footballTimer = null;
+      const busy = !!(state.liveStatus || state.sending || (state.data && state.data.scanning));
+      if (!state.open || busy) {
+        scheduleRandomFootball();
+        return;
+      }
+      setClawdGif('football');
+      state.footballEndTimer = setTimeout(() => {
+        state.footballEndTimer = null;
+        const stillBusy = !!(state.liveStatus || state.sending || (state.data && state.data.scanning));
+        if (state.open && !stillBusy) setClawdGif('idle');
+        scheduleRandomFootball();
+      }, 4500);
+    }, waitMs);
+  }
+
   function ensureMounted() {
     const screen = document.getElementById('brief-chat-screen');
     if (!screen || state.mounted) return screen;
     state.mounted = true;
     screen.innerHTML =
       '<div class="bc-header">' +
-        '<button class="bc-pill-btn" id="bc-sources-btn" type="button">Sources</button>' +
+        '<button class="bc-pill-btn" id="bc-sources-btn" type="button">Connectors</button>' +
         '<div class="bc-mascot-wrap">' +
-          '<div class="bc-mascot-avatar" id="bc-mascot-avatar">' + MASCOT_SVG + '</div>' +
+          '<div class="bc-mascot-avatar" id="bc-mascot-avatar">' +
+            '<img id="bc-clawd-gif" class="bc-clawd-img" data-mode="idle" src="' + CLAWD_GIFS.idle + '" alt="Juno" />' +
+          '</div>' +
           '<div class="bc-status-pill">' +
-            '<div class="bc-status-name">Brief</div>' +
+            '<div class="bc-status-name">Juno</div>' +
             '<div class="bc-status-sub" id="bc-status-sub">Ready</div>' +
           '</div>' +
         '</div>' +
-        '<button class="bc-pill-btn" id="bc-close-btn" type="button" aria-label="Close Brief Chat">Done</button>' +
+        '<button class="bc-pill-btn" id="bc-close-btn" type="button" aria-label="Close Juno AI">Done</button>' +
       '</div>' +
       '<div class="bc-body" id="bc-body"></div>' +
-      '<button class="bc-chat-fab" id="bc-chat-fab" type="button" title="Open Brief Chat" style="display:none;">' + ICONS.bubble + '</button>' +
       '<div class="bc-composer-area" id="bc-composer-area">' +
-        '<div class="bc-composer">' +
-          '<button class="bc-round-btn" id="bc-plus-btn" type="button" title="Connect source">+</button>' +
-          '<input class="bc-composer-input" id="bc-input" type="text" placeholder="Message Brief Chat…" autocomplete="off" />' +
-          '<button class="bc-round-btn" id="bc-mic-btn" type="button" title="Voice input">' +
-            '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg>' +
-          '</button>' +
-          '<button class="bc-round-btn send" id="bc-send-btn" type="button" title="Send">' +
-            '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>' +
-          '</button>' +
+        '<div class="bc-mic-popover" id="bc-mic-popover" style="display:none;"></div>' +
+        '<div class="bc-glass-composer">' +
+          '<textarea class="bc-composer-input" id="bc-input" rows="1" placeholder="Ask Juno for anything" autocomplete="off"></textarea>' +
+          '<div class="bc-composer-bar">' +
+            '<button class="bc-round-btn" id="bc-plus-btn" type="button" title="Open Connectors">+</button>' +
+            '<div class="bc-composer-right">' +
+              '<div class="bc-mic-pill">' +
+                '<button class="bc-mic-toggle" id="bc-mic-btn" type="button" title="Voice input">' +
+                  '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg>' +
+                '</button>' +
+                '<button class="bc-mic-chevron" id="bc-mic-menu-btn" type="button" title="Select microphone" aria-label="Select microphone">' +
+                  '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>' +
+                '</button>' +
+              '</div>' +
+              '<button class="bc-round-btn send" id="bc-send-btn" type="button" title="Send">' +
+                '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>' +
+              '</button>' +
+            '</div>' +
+          '</div>' +
         '</div>' +
       '</div>' +
-      '<nav class="bc-dock" aria-label="Brief Chat Tabs">' +
-        '<button class="bc-dock-btn" data-bc-tab="reminders" type="button" title="Reminders">' +
+      '<nav class="bc-dock" aria-label="Juno AI Tabs">' +
+        '<button class="bc-dock-btn" data-bc-tab="reminders" type="button" title="Reminder History">' +
           '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>' +
         '</button>' +
-        '<button class="bc-dock-btn" data-bc-tab="schedule" type="button" title="Appointments">' +
+        '<button class="bc-dock-btn" data-bc-tab="schedule" type="button" title="Calendar &amp; Appointments">' +
           '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' +
         '</button>' +
-        '<button class="bc-dock-btn" data-bc-tab="learnings" type="button" title="What Brief Learned">' +
+        '<button class="bc-dock-btn" data-bc-tab="learnings" type="button" title="What Juno Learned">' +
           '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.5 1 1.3 1 2.1V17h6v-.2c0-.8.3-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>' +
         '</button>' +
-        '<button class="bc-dock-btn" data-bc-tab="sources" type="button" title="Sources">' +
-          '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>' +
-        '</button>' +
-        '<button class="bc-dock-btn active" id="bc-tab-chat" data-bc-tab="chat" type="button" title="Brief Chat">' + ICONS.bubble + '</button>' +
+        '<button class="bc-dock-btn active" id="bc-tab-chat" data-bc-tab="chat" type="button" title="Juno AI">' + ICONS.bubble + '</button>' +
       '</nav>';
 
-    screen.querySelector('#bc-sources-btn').addEventListener('click', () => setTab('sources'));
+    screen.querySelector('#bc-sources-btn').addEventListener('click', () => {
+      setTab(state.tab === 'sources' ? 'chat' : 'sources');
+    });
     screen.querySelector('#bc-close-btn').addEventListener('click', () => window.__closeBriefChat());
     screen.querySelector('#bc-plus-btn').addEventListener('click', () => setTab('sources'));
-    screen.querySelector('#bc-chat-fab').addEventListener('click', () => setTab('chat'));
     screen.querySelectorAll('[data-bc-tab]').forEach((btn) => {
       btn.addEventListener('click', () => setTab(btn.getAttribute('data-bc-tab')));
     });
+
     const inp = screen.querySelector('#bc-input');
+    inp.addEventListener('input', () => {
+      inp.style.height = 'auto';
+      inp.style.height = Math.min(120, inp.scrollHeight) + 'px';
+    });
     screen.querySelector('#bc-send-btn').addEventListener('click', () => sendCurrentInput());
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -133,6 +185,17 @@
       }
     });
     screen.querySelector('#bc-mic-btn').addEventListener('click', toggleVoiceInput);
+    screen.querySelector('#bc-mic-menu-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleMicPopover();
+    });
+    screen.addEventListener('click', (e) => {
+      if (state.micMenuOpen && !e.target.closest('#bc-mic-popover') && !e.target.closest('#bc-mic-menu-btn')) {
+        state.micMenuOpen = false;
+        const pop = document.getElementById('bc-mic-popover');
+        if (pop) pop.style.display = 'none';
+      }
+    });
 
     const api = getApi();
     if (api) {
@@ -156,16 +219,22 @@
 
   function renderStatusPill() {
     const sub = document.getElementById('bc-status-sub');
-    const av = document.getElementById('bc-mascot-avatar');
-    if (!sub || !av) return;
+    if (!sub) return;
     const busy = !!(state.liveStatus || state.sending || (state.data && state.data.scanning));
-    av.classList.toggle('is-busy', busy);
     if (busy) {
-      sub.innerHTML = FLAKE_SVG + '<span>' + esc(state.liveStatus || 'Checking…') + '</span>';
-    } else if (state.data && state.data.hasConnectedSource) {
-      sub.textContent = 'Connected · Ready';
+      clearFootballTimers();
+      setClawdGif('working');
+      sub.innerHTML = FLAKE_SVG + '<span>' + esc(state.liveStatus || 'Working…') + '</span>';
     } else {
-      sub.textContent = 'Connect sources';
+      if (state.clawdMode === 'working') {
+        setClawdGif('idle');
+        scheduleRandomFootball();
+      }
+      if (state.data && state.data.hasConnectedSource) {
+        sub.textContent = 'Connected · Ready';
+      } else {
+        sub.textContent = 'Connect sources';
+      }
     }
   }
 
@@ -176,9 +245,9 @@
       screen.querySelectorAll('[data-bc-tab]').forEach((b) => {
         b.classList.toggle('active', b.getAttribute('data-bc-tab') === state.tab);
       });
-      const fab = screen.querySelector('#bc-chat-fab');
+      const srcBtn = screen.querySelector('#bc-sources-btn');
+      if (srcBtn) srcBtn.classList.toggle('active', state.tab === 'sources');
       const comp = screen.querySelector('#bc-composer-area');
-      if (fab) fab.style.display = state.tab === 'chat' ? 'none' : 'inline-flex';
       if (comp) comp.style.display = state.tab === 'chat' ? 'block' : 'none';
     }
     if ((state.tab === 'chat' || state.tab === 'reminders') && state.data && state.data.unreadCount > 0) {
@@ -193,18 +262,20 @@
     if (existing) existing.remove();
     const isCal = sourceKey === 'googleCalendar';
     const isGmail = sourceKey === 'gmail';
+    const isWa = sourceKey === 'whatsapp';
     const isPhoneSync = sourceKey === 'phoneSync';
     const calTitle = (state.data && state.data.isSamsung) ? 'Samsung & Google Calendar' : 'Google Calendar';
-    const metaMap = {
-      gmail: { title: 'Gmail', sub: 'Read-only appointment & reminder scanning', icon: ICONS.gmail },
-      googleCalendar: { title: calTitle, sub: 'Manage calendar events & upcoming schedules', icon: ICONS.googleCalendar },
+    const infoMap = {
+      gmail: { title: 'Gmail', sub: 'Real Google OAuth2 read-only inbox scanning', icon: ICONS.gmail },
+      googleCalendar: { title: calTitle, sub: 'Real Google OAuth2 calendar events & reminders', icon: ICONS.googleCalendar },
+      whatsapp: { title: 'WhatsApp', sub: isAndroid() ? 'Enable notification access & open WhatsApp directly' : 'Open WhatsApp directly, import chats, or sync live from phone', icon: ICONS.whatsapp },
       sms: { title: 'SMS Messages', sub: 'Detect clinic, bank & delivery reminders from your inbox', icon: ICONS.sms },
       notifications: { title: 'WhatsApp & Messenger Alerts', sub: 'Read message alerts strictly on your phone to spot dates & occasions', icon: ICONS.notifications },
       whatsappExport: { title: 'WhatsApp Chat Export (.txt)', sub: 'Import exported WhatsApp chats directly from this computer', icon: ICONS.whatsappExport },
       localFiles: { title: 'Local Files & .ics Calendars', sub: 'Scan only the files or folders you explicitly choose', icon: ICONS.localFiles },
       phoneSync: { title: isAndroid() ? 'Sync This Phone to PC' : 'Pair Your Android Phone', sub: 'Send real SMS, WhatsApp alerts & Calendar over private Wi-Fi LAN', icon: ICONS.phoneSync }
     };
-    const meta = metaMap[sourceKey] || metaMap.gmail;
+    const info = infoMap[sourceKey] || infoMap.gmail;
     const syncInfo = (state.data && state.data.phoneSyncInfo) || {};
 
     let extraFieldsHtml = '';
@@ -214,24 +285,32 @@
         '<input class="bc-sheet-field" id="bc-imap-email" type="email" placeholder="yourname@gmail.com" />' +
         '<input class="bc-sheet-field" id="bc-imap-pass" type="password" placeholder="16-char Google App Password" />' +
         '</div>';
-    } else if (isCal && !isAndroid()) {
+    } else if (isCal) {
       extraFieldsHtml =
         '<div id="bc-ics-fields" style="display:none;margin-bottom:10px;">' +
         '<input class="bc-sheet-field" id="bc-ics-url" type="url" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" />' +
         '</div>';
+    } else if (isWa && !isAndroid()) {
+      extraFieldsHtml =
+        '<div class="bc-section-card" style="margin-bottom:12px;background:#101216;">' +
+        '<div class="bc-src-sub">For live WhatsApp messages, open Brief on Android → <strong>Juno AI → Connectors → Sync This Phone to PC</strong>:</div>' +
+        '<div style="font-family:Consolas,monospace;font-size:12.5px;color:#93c5fd;">URL: ' + esc(syncInfo.url || 'http://127.0.0.1:19139') + '</div>' +
+        '<div style="font-family:Consolas,monospace;font-size:14.5px;color:#6ee7b7;font-weight:800;">PIN: ' + esc(syncInfo.pin || '------') + '</div>' +
+        '</div>';
     } else if (isPhoneSync && isAndroid()) {
       extraFieldsHtml =
         '<input class="bc-sheet-field" id="bc-sync-url" type="url" placeholder="http://192.168.1.10:19139" />' +
-        '<input class="bc-sheet-field" id="bc-sync-pin" type="text" placeholder="6-digit pairing PIN from PC Brief Chat" />';
+        '<input class="bc-sheet-field" id="bc-sync-pin" type="text" placeholder="6-digit pairing PIN from PC Juno AI" />';
     } else if (isPhoneSync && !isAndroid()) {
       extraFieldsHtml =
-        '<div class="bc-section-card" style="margin-bottom:12px;background:#111113;">' +
-        '<div class="bc-src-sub">On your Android phone, open <strong>Brief → Brief Chat → Sources → Sync This Phone to PC</strong> and enter:</div>' +
+        '<div class="bc-section-card" style="margin-bottom:12px;background:#101216;">' +
+        '<div class="bc-src-sub">On your Android phone, open <strong>Brief → Juno AI → Connectors → Sync This Phone to PC</strong> and enter:</div>' +
         '<div style="font-family:Consolas,monospace;font-size:13px;color:#93c5fd;">URL: ' + esc(syncInfo.url || 'http://127.0.0.1:19139') + '</div>' +
         '<div style="font-family:Consolas,monospace;font-size:15px;color:#6ee7b7;font-weight:800;">PIN: ' + esc(syncInfo.pin || '------') + '</div>' +
         '</div>';
     }
 
+    const ctaLabel = isPhoneSync && !isAndroid() ? 'Done' : (isWa ? 'Open WhatsApp' : 'Connect');
     const ov = document.createElement('div');
     ov.className = 'bc-consent-overlay';
     ov.id = 'bc-consent-overlay';
@@ -239,21 +318,23 @@
       '<div class="bc-consent-sheet" role="dialog" aria-modal="true">' +
         '<div class="bc-sheet-handle"></div>' +
         '<div class="bc-sheet-hero">' +
-          '<div class="bc-src-icon" style="width:52px;height:52px;border-radius:16px;">' + meta.icon + '</div>' +
-          '<div class="bc-sheet-title">' + esc(meta.title) + '</div>' +
-          '<div class="bc-sheet-sub">' + esc(meta.sub) + '</div>' +
+          '<div class="bc-src-icon" style="width:52px;height:52px;border-radius:16px;">' + info.icon + '</div>' +
+          '<div class="bc-sheet-title">' + esc(info.title) + '</div>' +
+          '<div class="bc-sheet-sub">' + esc(info.sub) + '</div>' +
         '</div>' +
         '<div class="bc-sheet-bullets">' +
-          '<div class="bc-sheet-bullet"><span class="bc-sheet-bullet-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20V10M18 20V4M6 20v-4"/></svg></span><div><div class="bc-sheet-bullet-title">Stay ahead with ' + esc(meta.title) + '</div><div class="bc-sheet-bullet-desc">Brief reads real upcoming dates, appointments, birthdays, weddings, and special occasions automatically using a hidden lightweight scanner.</div></div></div>' +
-          '<div class="bc-sheet-bullet"><span class="bc-sheet-bullet-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg></span><div><div class="bc-sheet-bullet-title">You decide what Brief can do</div><div class="bc-sheet-bullet-desc">By default, Brief asks before adding any calendar event. You can disconnect this source at any time from Sources.</div></div></div>' +
-          '<div class="bc-sheet-bullet"><span class="bc-sheet-bullet-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></span><div><div class="bc-sheet-bullet-title">Private on your device</div><div class="bc-sheet-bullet-desc">Credentials and synced notes stay encrypted inside Brief on your own device and are never shared with third-party trackers.</div></div></div>' +
+          '<div class="bc-sheet-bullet"><span class="bc-sheet-bullet-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20V10M18 20V4M6 20v-4"/></svg></span><div><div class="bc-sheet-bullet-title">Stay ahead with ' + esc(info.title) + '</div><div class="bc-sheet-bullet-desc">Juno reads real upcoming dates, appointments, birthdays, weddings, and special occasions using a hidden lightweight scanner.</div></div></div>' +
+          '<div class="bc-sheet-bullet"><span class="bc-sheet-bullet-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg></span><div><div class="bc-sheet-bullet-title">You decide what Juno can do</div><div class="bc-sheet-bullet-desc">By default, Juno asks before adding any calendar event. Disconnect any source anytime from Connectors.</div></div></div>' +
+          '<div class="bc-sheet-bullet"><span class="bc-sheet-bullet-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></span><div><div class="bc-sheet-bullet-title">Private on your device</div><div class="bc-sheet-bullet-desc">OAuth tokens and synced notes stay encrypted inside Brief on your own device and are never shared with third-party trackers.</div></div></div>' +
         '</div>' +
-        '<div class="bc-sheet-privacy">Information used by Brief Chat is processed locally with your own configured API key strictly to remind you of real events and answer your questions. Always review important appointments carefully.</div>' +
+        '<div class="bc-sheet-privacy">Information used by Juno AI is processed locally with your own configured API key strictly to remind you of real events and answer your questions. Always review important appointments carefully.</div>' +
         extraFieldsHtml +
         '<div class="bc-sheet-error" id="bc-sheet-err" style="display:none;"></div>' +
-        '<button class="bc-sheet-cta" id="bc-sheet-connect" type="button">' + (isPhoneSync && !isAndroid() ? 'Done' : 'Connect') + '</button>' +
+        '<button class="bc-sheet-cta ' + (isWa ? 'wa' : '') + '" id="bc-sheet-connect" type="button">' + ctaLabel + '</button>' +
+        (isWa && !isAndroid() ? '<button class="bc-sheet-cancel" id="bc-sheet-wa-export" type="button">Import WhatsApp Chat (.txt)</button>' : '') +
         (isGmail ? '<button class="bc-sheet-cancel" id="bc-sheet-alt" type="button">Use Gmail App Password (Direct IMAP)</button>' : '') +
-        (isCal && !isAndroid() ? '<button class="bc-sheet-cancel" id="bc-sheet-alt" type="button">Use Private .ics Calendar URL</button>' : '') +
+        (isCal ? '<button class="bc-sheet-cancel" id="bc-sheet-alt" type="button">Use Private .ics Calendar URL</button>' : '') +
+        (isCal && isAndroid() ? '<button class="bc-sheet-cancel" id="bc-sheet-device-cal" type="button">Use Device / Samsung Calendar</button>' : '') +
         '<button class="bc-sheet-cancel" id="bc-sheet-close" type="button">Cancel</button>' +
       '</div>';
     document.body.appendChild(ov);
@@ -274,27 +355,51 @@
       });
     }
 
+    const waExpBtn = ov.querySelector('#bc-sheet-wa-export');
+    if (waExpBtn) {
+      waExpBtn.addEventListener('click', async () => {
+        const api = getApi();
+        if (!api) return;
+        const res = await api.connectSource({ source: 'whatsappExport', mode: 'export' });
+        if (res && res.status) state.data = res.status;
+        if (res && res.ok) { ov.remove(); setTab('chat'); }
+      });
+    }
+
+    const devCalBtn = ov.querySelector('#bc-sheet-device-cal');
+    if (devCalBtn) {
+      devCalBtn.addEventListener('click', async () => {
+        const api = getApi();
+        if (!api) return;
+        const res = await api.connectSource({ source: 'googleCalendar', mode: 'device' });
+        if (res && res.status) state.data = res.status;
+        ov.remove();
+        render();
+      });
+    }
+
     ov.querySelector('#bc-sheet-connect').addEventListener('click', async () => {
       const api = getApi();
-      if (!api) return showErr('Brief Chat bridge unavailable.');
+      if (!api) return showErr('Juno AI bridge unavailable.');
       if (isPhoneSync && !isAndroid()) { ov.remove(); return; }
       const btn = ov.querySelector('#bc-sheet-connect');
       btn.disabled = true;
-      btn.textContent = 'Connecting…';
+      btn.textContent = isWa ? 'Opening WhatsApp…' : 'Opening Google Auth…';
       try {
         let res;
-        if (isPhoneSync && isAndroid()) {
-          const url = ov.querySelector('#bc-sync-url').value.trim();
-          const pin = ov.querySelector('#bc-sync-pin').value.trim();
-          res = await api.syncToPc({ url, pin });
-        } else if (isGmail && (altOpen || isAndroid())) {
-          const box = ov.querySelector('#bc-imap-fields');
-          if (box && box.style.display === 'none') {
-            box.style.display = 'block';
-            btn.disabled = false;
-            btn.textContent = 'Connect';
-            return;
+        if (isWa) {
+          if (isAndroid()) {
+            res = await api.connectSource({ source: 'whatsapp' });
+            if (api.openWhatsApp) await api.openWhatsApp().catch(() => {});
+          } else {
+            res = api.openWhatsApp ? await api.openWhatsApp() : await api.connectSource({ source: 'whatsapp' });
           }
+        } else if (isPhoneSync && isAndroid()) {
+          res = await api.syncToPc({
+            url: ov.querySelector('#bc-sync-url').value.trim(),
+            pin: ov.querySelector('#bc-sync-pin').value.trim()
+          });
+        } else if (isGmail && altOpen) {
           res = await api.connectSource({
             source: 'gmail',
             mode: 'imap',
@@ -309,6 +414,7 @@
             label: 'Google Calendar'
           });
         } else {
+          // Always open real Google OAuth first for Gmail & Google Calendar!
           res = await api.connectSource({ source: sourceKey });
         }
         if (res && res.needsOAuthOrImap) {
@@ -318,14 +424,14 @@
           altOpen = true;
           showErr(res.error || 'Enter direct credentials above.');
           btn.disabled = false;
-          btn.textContent = 'Connect';
+          btn.textContent = ctaLabel;
           return;
         }
         if (res && res.canceled) { ov.remove(); return; }
         if (!res || res.ok === false) {
           showErr((res && res.error) || 'Could not connect.');
           btn.disabled = false;
-          btn.textContent = 'Connect';
+          btn.textContent = ctaLabel;
           return;
         }
         if (res.status) state.data = res.status;
@@ -334,12 +440,12 @@
       } catch (e) {
         showErr(e.message || String(e));
         btn.disabled = false;
-        btn.textContent = 'Connect';
+        btn.textContent = ctaLabel;
       }
     });
   }
 
-  function renderChatView(body) {
+  function renderChatView(pane) {
     const msgs = (state.data && state.data.messages) || [];
     const hasSrc = !!(state.data && state.data.hasConnectedSource);
     if (!msgs.length) {
@@ -348,18 +454,16 @@
       const bub = document.createElement('div');
       bub.className = 'bc-bubble assistant';
       bub.innerHTML =
-        '<strong>Hi! I’m Brief Chat.</strong>\n' +
-        'Connect your real Gmail, Calendar, WhatsApp/SMS, or files and I’ll keep an eye out for upcoming dental, hospital, birthday, wedding, or funeral reminders — and open Google Maps silently whenever you need directions.' +
+        '<strong>Hi! I’m Juno AI.</strong>\n' +
+        'Connect your real Gmail, Google Calendar, WhatsApp/SMS, or files and I’ll keep an eye out for upcoming dental, hospital, birthday, wedding, or funeral reminders — and open Google Maps whenever you need directions.' +
         '<div class="bc-quick-list">' +
           '<button class="bc-quick-btn" data-bc-connect="gmail" type="button">Connect Gmail</button>' +
           '<button class="bc-quick-btn" data-bc-connect="googleCalendar" type="button">' + (isAndroid() && state.data && state.data.isSamsung ? 'Connect Samsung & Google Calendar' : 'Connect Google Calendar') + '</button>' +
-          (isAndroid()
-            ? '<button class="bc-quick-btn" data-bc-connect="notifications" type="button">Connect WhatsApp & Messenger</button>'
-            : '<button class="bc-quick-btn" data-bc-connect="phoneSync" type="button">Pair Android Phone (SMS & WhatsApp)</button>') +
+          '<button class="bc-quick-btn" data-bc-connect="whatsapp" type="button">Connect WhatsApp</button>' +
           (hasSrc ? '<button class="bc-quick-btn" data-bc-action="scan_now" type="button">Scan connected sources now</button>' : '') +
         '</div>';
       welcome.appendChild(bub);
-      body.appendChild(welcome);
+      pane.appendChild(welcome);
     }
 
     for (const m of msgs) {
@@ -382,111 +486,140 @@
       }
       bub.innerHTML = html;
       row.appendChild(bub);
-      body.appendChild(row);
+      pane.appendChild(row);
     }
 
     if (state.sending) {
       const trow = document.createElement('div');
       trow.className = 'bc-msg-row assistant';
       trow.innerHTML = '<div class="bc-bubble assistant"><span class="bc-typing-dots"><span></span><span></span><span></span></span></div>';
-      body.appendChild(trow);
+      pane.appendChild(trow);
     }
-    body.scrollTop = body.scrollHeight;
   }
 
-  function renderSourcesView(body) {
+  function renderSourcesView(pane) {
     const src = (state.data && state.data.sources) || {};
     const defs = isAndroid()
       ? [
-          { key: 'gmail', title: 'Gmail', sub: src.gmail && src.gmail.connected ? ('Connected · ' + (src.gmail.label || '')) : 'Real TLS IMAP read-only inbox check' },
-          { key: 'googleCalendar', title: state.data && state.data.isSamsung ? 'Samsung & Google Calendar' : 'Google Calendar', sub: src.googleCalendar && src.googleCalendar.connected ? 'Connected via device calendar' : 'Real CalendarContract events & reminders' },
-          { key: 'notifications', title: 'WhatsApp & Messenger', sub: src.notifications && src.notifications.connected ? ('Connected · ' + (src.notifications.itemCount || 0) + ' alerts saved') : 'Real on-device Notification Listener' },
+          { key: 'gmail', title: 'Gmail', sub: src.gmail && src.gmail.connected ? ('Connected · ' + (src.gmail.label || '')) : 'Real Google OAuth2 or Gmail App Password' },
+          { key: 'googleCalendar', title: state.data && state.data.isSamsung ? 'Samsung & Google Calendar' : 'Google Calendar', sub: src.googleCalendar && src.googleCalendar.connected ? ('Connected · ' + (src.googleCalendar.label || 'Calendar')) : 'Real Google OAuth2 & device CalendarContract' },
+          { key: 'whatsapp', title: 'WhatsApp', sub: src.notifications && src.notifications.connected ? ('Connected · ' + (src.notifications.itemCount || 0) + ' alerts saved') : 'Open WhatsApp & read alerts on-device' },
           { key: 'sms', title: 'SMS Messages', sub: src.sms && src.sms.connected ? ('Connected · ' + (src.sms.itemCount || 0) + ' SMS read') : 'Real SMS inbox appointment detection' },
           { key: 'phoneSync', title: 'Sync This Phone to PC', sub: 'Push real SMS, alerts & calendar to your PC over Wi-Fi' }
         ]
       : [
-          { key: 'gmail', title: 'Gmail', sub: src.gmail && src.gmail.connected ? ('Connected · ' + (src.gmail.label || '')) : 'Google OAuth2 or Gmail App Password (IMAP)' },
-          { key: 'googleCalendar', title: 'Google Calendar', sub: src.googleCalendar && src.googleCalendar.connected ? ('Connected · ' + (src.googleCalendar.label || '')) : 'Google OAuth2 or private .ics feed' },
+          { key: 'gmail', title: 'Gmail', sub: src.gmail && src.gmail.connected ? ('Connected · ' + (src.gmail.label || '')) : 'Real Google OAuth2 or Gmail App Password (IMAP)' },
+          { key: 'googleCalendar', title: 'Google Calendar', sub: src.googleCalendar && src.googleCalendar.connected ? ('Connected · ' + (src.googleCalendar.label || '')) : 'Real Google OAuth2 or private .ics feed' },
+          { key: 'whatsapp', title: 'WhatsApp', sub: (src.whatsapp && src.whatsapp.connected) || (src.whatsappExport && src.whatsappExport.connected) ? ('Paired · ' + ((src.whatsappExport && src.whatsappExport.msgCount) || (src.whatsapp && src.whatsapp.msgCount) || 0) + ' messages') : 'Open WhatsApp directly, import export, or sync live from phone' },
           { key: 'phoneSync', title: 'Pair Android Phone (SMS, WhatsApp & Samsung Cal)', sub: src.phoneSync && src.phoneSync.connected ? ('Paired with ' + (src.phoneSync.deviceName || 'Android Phone')) : 'Private Wi-Fi LAN sync with 6-digit PIN' },
-          { key: 'whatsappExport', title: 'WhatsApp Export (.txt)', sub: src.whatsappExport && src.whatsappExport.connected ? ('Connected · ' + (src.whatsappExport.msgCount || 0) + ' messages') : 'Import exported WhatsApp chats directly' },
           { key: 'localFiles', title: 'Local Files & .ics Calendars', sub: src.localFiles && src.localFiles.connected ? ('Connected · ' + (src.localFiles.fileCount || 0) + ' files') : 'Pick local .txt, .md, .eml, .csv, or .ics files' }
         ];
 
     const topBar = document.createElement('div');
     topBar.className = 'bc-section-card';
     topBar.innerHTML =
-      '<div class="bc-src-row"><div><div class="bc-src-title">Your Connected Sources</div><div class="bc-src-sub">Real data only — zero simulation. Hidden scanner: <strong>gemini-3.5-flash-lite</strong></div></div>' +
+      '<div class="bc-src-row"><div><div class="bc-src-title">Juno Connectors</div><div class="bc-src-sub">Real paired data only — zero simulation.</div></div>' +
       '<button class="bc-src-btn primary" id="bc-scan-all-btn" type="button">Scan Now</button></div>';
-    body.appendChild(topBar);
+    pane.appendChild(topBar);
     topBar.querySelector('#bc-scan-all-btn').addEventListener('click', runScan);
 
-    for (const d of defs) {
+    defs.forEach((d, idx) => {
       const info = src[d.key] || {};
-      const connected = !!info.connected;
+      const connected = d.key === 'whatsapp'
+        ? !!(info.connected || (src.whatsappExport && src.whatsappExport.connected) || (src.notifications && src.notifications.connected))
+        : !!info.connected;
       const card = document.createElement('div');
       card.className = 'bc-section-card';
+      card.style.animationDelay = (idx * 35) + 'ms';
       card.innerHTML =
         '<div class="bc-src-row">' +
           '<div class="bc-src-left"><span class="bc-src-icon">' + (ICONS[d.key] || ICONS.localFiles) + '</span>' +
           '<div><div class="bc-src-title">' + esc(d.title) + '</div><div class="bc-src-sub">' + esc(d.sub) + '</div></div></div>' +
-          '<button class="bc-src-btn ' + (connected ? 'connected' : 'primary') + '" type="button" data-bc-src-btn="' + esc(d.key) + '">' + (connected ? 'Connected' : 'Connect') + '</button>' +
+          '<button class="bc-src-btn ' + (connected ? 'connected' : (d.key === 'whatsapp' ? 'wa' : 'primary')) + '" type="button" data-bc-src-btn="' + esc(d.key) + '">' + (connected ? 'Connected' : (d.key === 'whatsapp' ? 'Open & Pair' : 'Connect')) + '</button>' +
         '</div>';
       card.querySelector('[data-bc-src-btn]').addEventListener('click', () => {
-        if (connected && d.key !== 'phoneSync' && !(isAndroid() && (d.key === 'sms' || d.key === 'googleCalendar' || d.key === 'notifications'))) {
+        if (connected && d.key !== 'phoneSync' && d.key !== 'whatsapp' && !(isAndroid() && (d.key === 'sms' || d.key === 'googleCalendar' || d.key === 'notifications'))) {
           const api = getApi();
           if (api && api.disconnectSource) api.disconnectSource(d.key).then((s) => { state.data = s; render(); });
         } else {
           openConsentSheet(d.key);
         }
       });
-      body.appendChild(card);
-    }
+      pane.appendChild(card);
+    });
   }
 
-  function renderRemindersView(body) {
+  function renderRemindersView(pane) {
     const rems = (state.data && state.data.reminders) || [];
+    const hdr = document.createElement('div');
+    hdr.className = 'bc-src-title';
+    hdr.style.padding = '2px 4px';
+    hdr.textContent = 'Reminder History';
+    pane.appendChild(hdr);
     if (!rems.length) {
-      body.innerHTML = '<div class="bc-empty-state">No upcoming reminders detected yet.<br>Connect Gmail, Calendar, WhatsApp/SMS, or files in <strong>Sources</strong> and run a real scan.</div>';
+      const empty = document.createElement('div');
+      empty.className = 'bc-empty-state';
+      empty.innerHTML = 'No reminders recorded yet.<br>Connect Gmail, Calendar, WhatsApp/SMS, or files in <strong>Connectors</strong> and run a real scan.';
+      pane.appendChild(empty);
       return;
     }
-    for (const r of rems) {
+    rems.forEach((r, idx) => {
       const card = document.createElement('div');
       card.className = 'bc-section-card';
+      card.style.animationDelay = (idx * 28) + 'ms';
       card.innerHTML =
         '<div class="bc-src-title">' + esc(r.title) + '</div>' +
         '<div class="bc-src-sub">' + esc([r.dateLabel, r.timeLabel, r.source].filter(Boolean).join(' · ')) + '</div>' +
         '<div style="font-size:13.5px;color:#e4e4e7;">' + esc(r.friendlyMessage) + '</div>' +
         (r.location ? '<div><button class="bc-action-btn" data-bc-maps="' + esc(r.location) + '" type="button">Route in Google Maps</button></div>' : '');
-      body.appendChild(card);
-    }
+      pane.appendChild(card);
+    });
   }
 
-  function renderScheduleView(body) {
+  function renderScheduleView(pane) {
     const appts = (state.data && state.data.appointments) || [];
+    const hdr = document.createElement('div');
+    hdr.className = 'bc-src-title';
+    hdr.style.padding = '2px 4px';
+    hdr.textContent = 'Calendar & Upcoming Appointments';
+    pane.appendChild(hdr);
     if (!appts.length) {
-      body.innerHTML = '<div class="bc-empty-state">No calendar events loaded yet.<br>Connect <strong>Google Calendar</strong>, <strong>Samsung Calendar</strong>, or a real <code>.ics</code> feed to see upcoming appointments.</div>';
+      const empty = document.createElement('div');
+      empty.className = 'bc-empty-state';
+      empty.innerHTML = 'No calendar events loaded yet.<br>Connect <strong>Google Calendar</strong>, <strong>Samsung Calendar</strong>, or a real <code>.ics</code> feed to see upcoming appointments.';
+      pane.appendChild(empty);
       return;
     }
-    for (const e of appts) {
+    appts.forEach((e, idx) => {
       const card = document.createElement('div');
       card.className = 'bc-section-card';
+      card.style.animationDelay = (idx * 28) + 'ms';
       card.innerHTML =
         '<div class="bc-src-title">' + esc(e.summary) + '</div>' +
         '<div class="bc-src-sub">' + esc([e.dateLabel, e.timeLabel, e.location].filter(Boolean).join(' · ')) + '</div>' +
         (e.location ? '<div><button class="bc-action-btn" data-bc-maps="' + esc(e.location) + '" type="button">Open Google Maps</button></div>' : '');
-      body.appendChild(card);
-    }
+      pane.appendChild(card);
+    });
   }
 
-  function renderLearningsView(body) {
+  function renderLearningsView(pane) {
     const lrns = (state.data && state.data.learnings) || [];
+    const hdr = document.createElement('div');
+    hdr.className = 'bc-src-title';
+    hdr.style.padding = '2px 4px';
+    hdr.textContent = 'What Juno Learned';
+    pane.appendChild(hdr);
     if (!lrns.length) {
-      body.innerHTML = '<div class="bc-empty-state">Nothing learned yet.<br>Once you connect a real source and scan, Brief lists factual notes it learned so you can review or remove any item.</div>';
+      const empty = document.createElement('div');
+      empty.className = 'bc-empty-state';
+      empty.innerHTML = 'Nothing learned yet.<br>Once you connect a real source and scan, Juno lists factual notes it learned so you can review or remove any item.';
+      pane.appendChild(empty);
       return;
     }
-    for (const l of lrns) {
+    lrns.forEach((l, idx) => {
       const card = document.createElement('div');
       card.className = 'bc-section-card';
+      card.style.animationDelay = (idx * 28) + 'ms';
       card.innerHTML =
         '<div class="bc-src-row"><div style="font-size:13.5px;color:#e4e4e7;">' + esc(typeof l === 'string' ? l : l.text) + '</div>' +
         (l && l.id ? '<button class="bc-src-btn" data-bc-del-lrn="' + esc(l.id) + '" type="button">Remove</button>' : '') + '</div>';
@@ -497,8 +630,8 @@
           if (api && api.deleteLearning) api.deleteLearning(l.id).then((s) => { state.data = s; render(); });
         });
       }
-      body.appendChild(card);
-    }
+      pane.appendChild(card);
+    });
   }
 
   function bindDynamicBodyEvents(body) {
@@ -543,12 +676,16 @@
     const body = document.getElementById('bc-body');
     if (!body) return;
     body.innerHTML = '';
-    if (state.tab === 'sources') renderSourcesView(body);
-    else if (state.tab === 'reminders') renderRemindersView(body);
-    else if (state.tab === 'schedule') renderScheduleView(body);
-    else if (state.tab === 'learnings') renderLearningsView(body);
-    else renderChatView(body);
+    const pane = document.createElement('div');
+    pane.className = 'bc-view-pane';
+    if (state.tab === 'sources') renderSourcesView(pane);
+    else if (state.tab === 'reminders') renderRemindersView(pane);
+    else if (state.tab === 'schedule') renderScheduleView(pane);
+    else if (state.tab === 'learnings') renderLearningsView(pane);
+    else renderChatView(pane);
+    body.appendChild(pane);
     bindDynamicBodyEvents(body);
+    if (state.tab === 'chat') body.scrollTop = body.scrollHeight;
   }
 
   async function runScan() {
@@ -560,8 +697,7 @@
       const res = await api.scan({ notify: true });
       if (res && res.status) state.data = res.status;
       else if (api.status) state.data = await api.status();
-      if (res && res.error) state.liveStatus = res.error;
-      else state.liveStatus = '';
+      state.liveStatus = (res && res.error) ? res.error : '';
     } catch (_) {
       state.liveStatus = '';
     }
@@ -575,7 +711,7 @@
     const api = getApi();
     if (!api || !api.sendMessage) return;
     state.sending = true;
-    state.liveStatus = 'Checking…';
+    state.liveStatus = 'Working…';
     render();
     try {
       const res = await api.sendMessage({ text: clean });
@@ -594,7 +730,46 @@
     const txt = inp.value.trim();
     if (!txt) return;
     inp.value = '';
+    inp.style.height = 'auto';
     sendText(txt);
+  }
+
+  async function toggleMicPopover() {
+    const pop = document.getElementById('bc-mic-popover');
+    if (!pop) return;
+    if (state.micMenuOpen) {
+      state.micMenuOpen = false;
+      pop.style.display = 'none';
+      return;
+    }
+    state.micMenuOpen = true;
+    pop.style.display = 'block';
+    pop.innerHTML = '<div class="bc-mic-pop-title">Microphone Input</div><div style="font-size:12px;color:#a1a1aa;padding:6px;">Scanning microphones…</div>';
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+        pop.innerHTML = '<div class="bc-mic-pop-title">Microphone Input</div><div style="font-size:12px;color:#a1a1aa;padding:6px;">Default system microphone active.</div>';
+        return;
+      }
+      const list = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+      if (!list.length) {
+        pop.innerHTML = '<div class="bc-mic-pop-title">Microphone Input</div><div style="font-size:12px;color:#a1a1aa;padding:6px;">No microphone detected.</div>';
+        return;
+      }
+      pop.innerHTML = '<div class="bc-mic-pop-title">Microphone Input</div>' + list.map((d, i) => {
+        const label = d.label || ('Microphone ' + (i + 1));
+        const sel = state.selectedMicId === d.deviceId || (!state.selectedMicId && i === 0);
+        return '<button class="bc-mic-item ' + (sel ? 'selected' : '') + '" data-bc-mic-id="' + esc(d.deviceId) + '" type="button">' + esc(label) + '</button>';
+      }).join('');
+      pop.querySelectorAll('[data-bc-mic-id]').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.selectedMicId = b.getAttribute('data-bc-mic-id') || '';
+          state.micMenuOpen = false;
+          pop.style.display = 'none';
+        });
+      });
+    } catch (_) {
+      pop.innerHTML = '<div class="bc-mic-pop-title">Microphone Input</div><div style="font-size:12px;color:#a1a1aa;padding:6px;">Could not list microphones.</div>';
+    }
   }
 
   function toggleVoiceInput() {
@@ -616,6 +791,8 @@
         let out = '';
         for (let i = 0; i < ev.results.length; i++) out += ev.results[i][0].transcript;
         inp.value = out;
+        inp.style.height = 'auto';
+        inp.style.height = Math.min(120, inp.scrollHeight) + 'px';
       };
       r.onend = () => { state.micOn = false; btn.classList.remove('mic-on'); };
       r.onerror = () => { state.micOn = false; btn.classList.remove('mic-on'); };
@@ -652,6 +829,8 @@
     const mcBtn = document.getElementById('sidebar-minecraft-btn');
     if (mcBtn) mcBtn.classList.remove('active');
     state.open = true;
+    setClawdGif('idle');
+    scheduleRandomFootball();
     const api = getApi();
     if (api && api.status) {
       try {
@@ -663,6 +842,7 @@
   };
 
   window.__closeBriefChat = function () {
+    clearFootballTimers();
     const stage = document.getElementById('main-area');
     if (stage) stage.classList.remove('briefchat-open');
     ['sidebar-briefchat-btn', 'claude-briefchat-btn', 'phone-tab-briefchat'].forEach((id) => {
@@ -671,6 +851,12 @@
     });
     state.open = false;
   };
+
+  // Close Juno AI cleanly when user clicks other left-rail quick buttons
+  ['new-chat-btn', 'rail-brand-btn', 'sidebar-minecraft-btn'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', () => { if (state.open) window.__closeBriefChat(); });
+  });
 
   setTimeout(() => { window.__refreshBriefChatBadge(); }, 1800);
 })();

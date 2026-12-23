@@ -2,30 +2,36 @@
   <img src="assets/brief-wordmark.png" alt="Brief AI Logo" width="320">
 </p>
 
-<h1 align="center">Brief AI · v2.5.7 (Official Release) · #TEAMBRIEF</h1>
+<h1 align="center">Brief AI · v2.5.8 (Official Release) · #TEAMBRIEF</h1>
 
 <p align="center">
   <strong>Brief AI by ALBRHE1466 — Free, open, subscription-free multi-platform AI assistant &amp; autonomous screen agent for Windows, Linux, and Android using your own Gemini, OpenAI, Claude, or OpenRouter API keys.</strong><br>
   Real-time Live Voice &amp; Vision, autonomous desktop/phone control, Artifacts Studio (Live HTML + Console Log, Docs, Projector Slides, Infinite Canvas Design, 3D Modeling Studio), real MCP Bridge (stdio/HTTP/SSE), Ghost Incognito mode, and hardware-encrypted local API keys.
 </p>
 
-> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), [llms.txt](llms.txt), and [llms-full.txt](llms-full.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.5.7`, Build `288`).
+> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), [llms.txt](llms.txt), and [llms-full.txt](llms-full.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.5.8`, Build `289`).
 
 ---
 
-## Latest Release — Brief v2.5.7 (Build 288, December 2026)
+## Latest Release — Brief v2.5.8 (Build 289, December 2026)
 
 - **Official Website (GitHub Pages):** https://albrhe1466-dotcom.github.io/Brief/
 - **Latest GitHub Release (Always Current):** https://github.com/albrhe1466-dotcom/Brief/releases/latest
-- **Direct v2.5.7 Downloads:**
-  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.7/Brief-Setup.exe)
-  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.7/brief-package.zip)
-  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.5.7.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.7/Brief-Android-v2.5.7.apk)
+- **Direct v2.5.8 Downloads:**
+  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.8/Brief-Setup.exe)
+  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.8/brief-package.zip)
+  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.5.8.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.8/Brief-Android-v2.5.8.apk)
   - **Linux Desktop Packages (x64 &amp; ARM64):**
-    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.7/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.7/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.7/Brief-Linux-x64.tar.gz)
-    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.7/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.7/Brief-Linux-arm64.tar.gz)
+    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.8/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.8/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.8/Brief-Linux-x64.tar.gz)
+    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.8/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.8/Brief-Linux-arm64.tar.gz)
 
-### What's New in `v2.5.7` (Build 288 — 2026-12-23)
+### What's New in `v2.5.8` (Build 289 — 2026-12-23)
+
+- **Juno AI &amp; Left Icon Rail:** Upgrades Brief Chat to **Juno AI** with quick buttons moved onto the left icon rail (`New chat`, `Minecraft Builder`, `Juno AI` with circular unread badge), zero composer overlap, sleek dark glass `Ask Juno for anything` composer, and a clean 4-icon bottom dock.
+- **Animated Pixel-Art Clawd-with-Headset GIFs:** 3 looping GIF animations — idle breathing/blinking, random football juggling breaks while idle, and endless rapid laptop typing whenever Juno works.
+- **Real Google OAuth2 &amp; Direct WhatsApp Pairing:** Fixes Desktop Google OAuth detection (`cfg.configured`), adds real Google OAuth2 PKCE for Gmail &amp; Calendar on Android, and launches WhatsApp directly for pairing.
+
+### Previous — `v2.5.7` (Build 288 — 2026-12-23)
 
 - **Brief Chat Proactive Reminders:** Dedicated dark messenger view with sidebar &amp; phone unread count badges (`1`, `2`, …), friendly Brief mascot avatar &amp; live status pill, clear consent sheets, native Android &amp; desktop notifications, and a bottom-right chat bubble for fast Q&amp;A.
 - **100% Real Multi-Source Pairing (Zero Simulation):** Pair Gmail (OAuth2 PKCE or encrypted TLS IMAP), Google &amp; Samsung Calendar (`CalendarContract` on Android, API v3 &amp; `.ics` on Desktop), Android SMS inbox, WhatsApp &amp; Messenger Notification Listener (+ desktop `.txt` export), local files, and PIN-protected Phone-to-PC Wi-Fi LAN sync.

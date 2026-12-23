@@ -97,7 +97,18 @@ class MainActivity : AppCompatActivity() {
     private val aiClient = BriefAiClient()
     private val minecraftBridge = MinecraftBridge()
     private val briefChatBridge: BriefChatBridge by lazy {
-        BriefChatBridge(applicationContext, vault, aiClient) { ch, payload ->
+        BriefChatBridge(
+            applicationContext,
+            vault,
+            aiClient,
+            getOAuthCreds = {
+                val cidRes = runCatching { getString(R.string.brief_google_oauth_client_id) }.getOrNull().orEmpty().trim()
+                val csecRes = runCatching { getString(R.string.brief_google_oauth_client_secret) }.getOrNull().orEmpty().trim()
+                val cid = cidRes.ifBlank { (uiPrefs.getString("google_oauth_client_id", "") ?: "").trim() }
+                val csec = csecRes.ifBlank { (uiPrefs.getString("google_oauth_client_secret", "") ?: "").trim() }
+                cid to csec
+            }
+        ) { ch, payload ->
             emitJsEvent(ch, payload)
         }
     }
@@ -287,7 +298,7 @@ class MainActivity : AppCompatActivity() {
                     val isApprovedAppResource = uri.scheme == "https" && when {
                         host == "raw.githubusercontent.com" -> path.startsWith("/albrhe1466-dotcom/Brief/main/")
                         host == "albrhe1466-dotcom.github.io" -> path.startsWith("/Brief/")
-                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
+                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
                         host == "fonts.googleapis.com" || host == "fonts.gstatic.com" -> true
                         host == "www.google.com" || host.endsWith(".gstatic.com") -> true
                         else -> false
@@ -341,7 +352,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(rootContainer)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=288")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=289")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -715,12 +726,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.5.7"
+        val actualVersionName = pkgInfo?.versionName ?: "2.5.8"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 288
+            pkgInfo?.versionCode ?: 289
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -938,7 +949,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.7")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.8")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()
@@ -2742,6 +2753,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun bcOpenWhatsAppJson(): String = briefChatBridge.openWhatsAppApp().toString()
+
+        @JavascriptInterface
         fun bcScanAsync(callId: String, payloadJson: String) {
             lifecycleScope.launch {
                 val out = withContext(Dispatchers.IO) { briefChatBridge.scanNow() }
@@ -2811,6 +2825,147 @@ class MainActivity : AppCompatActivity() {
                 }
                 return
             }
+            // Real Google OAuth2 PKCE flow for Gmail & Google Calendar on Android
+            val wantsOAuth = (source == "gmail" && mode != "imap") ||
+                (source == "googleCalendar" && mode != "ics" && mode != "device")
+            if (wantsOAuth) {
+                val cidRes = runCatching { getString(R.string.brief_google_oauth_client_id) }.getOrNull().orEmpty().trim()
+                val csecRes = runCatching { getString(R.string.brief_google_oauth_client_secret) }.getOrNull().orEmpty().trim()
+                val cid = cidRes.ifBlank { (uiPrefs.getString("google_oauth_client_id", "") ?: "").trim() }
+                val csec = csecRes.ifBlank { (uiPrefs.getString("google_oauth_client_secret", "") ?: "").trim() }
+                val validCid = Regex("^\\d+-[a-zA-Z0-9_-]+\\.apps\\.googleusercontent\\.com$", RegexOption.IGNORE_CASE).matches(cid)
+                if (validCid) {
+                    val verifierBytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
+                    val verifier = Base64.encodeToString(verifierBytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+                    val challengeBytes = MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII))
+                    val challenge = Base64.encodeToString(challengeBytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+                    val stateToken = Base64.encodeToString(ByteArray(16).also { SecureRandom().nextBytes(it) }, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+                    val scopes = "openid email profile https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events"
+                    runCatching { pendingGoogleLoopbackServer?.close() }
+                    pendingGoogleLoopbackServer = null
+                    CoroutineScope(Dispatchers.IO).launch {
+                        val out = run {
+                            val server = runCatching { ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")) }.getOrNull()
+                                ?: return@run JSONObject().put("ok", false).put("error", "Could not open local OAuth callback listener.")
+                            pendingGoogleLoopbackServer = server
+                            runCatching { server.soTimeout = 180_000 }
+                            val redirectUri = "http://127.0.0.1:${server.localPort}/oauth2/callback"
+                            val authUrl = Uri.parse("https://accounts.google.com/o/oauth2/v2/auth").buildUpon()
+                                .appendQueryParameter("client_id", cid)
+                                .appendQueryParameter("redirect_uri", redirectUri)
+                                .appendQueryParameter("response_type", "code")
+                                .appendQueryParameter("scope", scopes)
+                                .appendQueryParameter("access_type", "offline")
+                                .appendQueryParameter("prompt", "consent")
+                                .appendQueryParameter("code_challenge", challenge)
+                                .appendQueryParameter("code_challenge_method", "S256")
+                                .appendQueryParameter("state", stateToken)
+                                .build()
+                                .toString()
+                            runOnUiThread {
+                                runCatching {
+                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                }.onFailure { runCatching { server.close() } }
+                            }
+                            var code = ""
+                            var errMsg = ""
+                            var wasCanceled = false
+                            try {
+                                while (true) {
+                                    val sock = server.accept()
+                                    sock.use { s ->
+                                        val reader = BufferedReader(InputStreamReader(s.getInputStream()))
+                                        val reqLine = reader.readLine().orEmpty()
+                                        while (true) {
+                                            val hLine = reader.readLine()
+                                            if (hLine.isNullOrEmpty()) break
+                                        }
+                                        val reqPath = reqLine.split(" ").getOrNull(1).orEmpty()
+                                        if (!reqPath.startsWith("/oauth2/callback")) {
+                                            s.getOutputStream().write("HTTP/1.1 404 Not Found\r\nContent-Length: 9\r\nConnection: close\r\n\r\nNot found".toByteArray(Charsets.UTF_8))
+                                            s.getOutputStream().flush()
+                                            return@use
+                                        }
+                                        val params = mutableMapOf<String, String>()
+                                        for (pair in reqPath.substringAfter("?", "").split("&")) {
+                                            val idx = pair.indexOf("=")
+                                            if (idx > 0) params[URLDecoder.decode(pair.substring(0, idx), "UTF-8")] = URLDecoder.decode(pair.substring(idx + 1), "UTF-8")
+                                        }
+                                        val errParam = params["error"].orEmpty()
+                                        val gotCode = params["code"].orEmpty()
+                                        val gotState = params["state"].orEmpty()
+                                        val stateMatch = gotState.isNotBlank() && MessageDigest.isEqual(gotState.toByteArray(Charsets.UTF_8), stateToken.toByteArray(Charsets.UTF_8))
+                                        val html = if (errParam.isNotBlank()) {
+                                            wasCanceled = true; errMsg = "Google authorization canceled."
+                                            "<html><body style='background:#0c0c0e;color:#fff;font-family:sans-serif;padding:40px;text-align:center;'><h2>Juno AI connection canceled</h2></body></html>"
+                                        } else if (gotCode.isBlank() || !stateMatch) {
+                                            errMsg = "Google OAuth state verification failed."
+                                            "<html><body style='background:#0c0c0e;color:#fff;font-family:sans-serif;padding:40px;text-align:center;'><h2>Verification failed</h2></body></html>"
+                                        } else {
+                                            code = gotCode
+                                            "<html><body style='background:#0c0c0e;color:#fff;font-family:sans-serif;padding:40px;text-align:center;'><h2>Connected to Juno AI!</h2><p>Returning you to Brief…</p><script>setTimeout(function(){window.location.href='com.brief.desktop://oauth2callback?done=1';},180);</script></body></html>"
+                                        }
+                                        val bodyBytes = html.toByteArray(Charsets.UTF_8)
+                                        s.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: ${bodyBytes.size}\r\nConnection: close\r\n\r\n").toByteArray(Charsets.UTF_8) + bodyBytes)
+                                        s.getOutputStream().flush()
+                                        Thread.sleep(150)
+                                    }
+                                    if (code.isNotBlank() || errMsg.isNotBlank()) break
+                                }
+                            } catch (_: Exception) {
+                                if (errMsg.isBlank()) errMsg = "Google authorization timed out or was canceled."
+                                wasCanceled = true
+                            } finally {
+                                runCatching { server.close() }
+                                if (pendingGoogleLoopbackServer === server) pendingGoogleLoopbackServer = null
+                            }
+                            if (code.isBlank()) return@run JSONObject().put("ok", false).put("canceled", wasCanceled).put("error", errMsg)
+                            runOnUiThread {
+                                runCatching {
+                                    startActivity(Intent(this@MainActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                                }
+                            }
+                            runCatching { Thread.sleep(320) }
+                            val form = buildString {
+                                append("code=").append(URLEncoder.encode(code, "UTF-8"))
+                                append("&client_id=").append(URLEncoder.encode(cid, "UTF-8"))
+                                append("&redirect_uri=").append(URLEncoder.encode(redirectUri, "UTF-8"))
+                                append("&grant_type=authorization_code")
+                                append("&code_verifier=").append(URLEncoder.encode(verifier, "UTF-8"))
+                                if (csec.isNotBlank()) append("&client_secret=").append(URLEncoder.encode(csec, "UTF-8"))
+                            }
+                            val tokReq = Request.Builder().url("https://oauth2.googleapis.com/token").post(form.toRequestBody("application/x-www-form-urlencoded".toMediaType())).build()
+                            var accessTok = ""; var refreshTok = ""; var expiresIn = 3500L; var tokErr = ""
+                            runCatching {
+                                fastHttp.newCall(tokReq).execute().use { r ->
+                                    val j = JSONObject(r.body?.string().orEmpty())
+                                    if (r.isSuccessful) {
+                                        accessTok = j.optString("access_token")
+                                        refreshTok = j.optString("refresh_token")
+                                        expiresIn = j.optLong("expires_in", 3500L)
+                                    } else {
+                                        tokErr = j.optString("error_description").ifBlank { j.optString("error", "HTTP ${r.code}") }
+                                    }
+                                }
+                            }.onFailure { tokErr = it.message ?: "Token exchange error" }
+                            if (accessTok.isBlank()) return@run JSONObject().put("ok", false).put("error", tokErr.ifBlank { "Google token exchange failed." })
+                            var email = ""
+                            runCatching {
+                                val uReq = Request.Builder().url("https://openidconnect.googleapis.com/v1/userinfo").addHeader("Authorization", "Bearer $accessTok").build()
+                                fastHttp.newCall(uReq).execute().use { ur ->
+                                    if (ur.isSuccessful) email = JSONObject(ur.body?.string().orEmpty()).optString("email")
+                                }
+                            }
+                            briefChatBridge.saveGoogleOAuthTokens(source, accessTok, refreshTok, expiresIn, email)
+                        }
+                        resolveJsCall(callId, out)
+                    }
+                    return
+                } else if (source == "gmail") {
+                    resolveJsCall(callId, JSONObject().put("ok", false).put("needsOAuthOrImap", true).put("error", "Google OAuth client ID is not configured in this build. Enter your Gmail App Password below."))
+                    return
+                }
+            }
             if (source == "googleCalendar") {
                 runOnUiThread {
                     if (briefChatBridge.hasCalendarPermission()) {
@@ -2841,14 +2996,17 @@ class MainActivity : AppCompatActivity() {
                 }
                 return
             }
-            if (source == "notifications") {
+            if (source == "notifications" || source == "whatsapp") {
                 runOnUiThread {
-                    if (!briefChatBridge.isNotifListenerEnabled()) {
+                    if (mode == "open" || briefChatBridge.isNotifListenerEnabled()) {
+                        briefChatBridge.openWhatsAppApp()
+                        resolveJsCall(callId, JSONObject().put("ok", true).put("openedWhatsApp", true).put("status", briefChatBridge.getPublicStatus()))
+                    } else {
                         runCatching {
                             startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         }
+                        resolveJsCall(callId, JSONObject().put("ok", true).put("openedSettings", true).put("status", briefChatBridge.getPublicStatus()))
                     }
-                    resolveJsCall(callId, JSONObject().put("ok", true).put("openedSettings", !briefChatBridge.isNotifListenerEnabled()).put("status", briefChatBridge.getPublicStatus()))
                 }
                 return
             }

@@ -3,8 +3,8 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.5.7
-Build Number: 288
+Latest Version: 2.5.8
+Build Number: 289
 Release Date: 2026-12-23
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
@@ -13,7 +13,12 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.5.7 (Build 288)
+## Latest Release Highlights — v2.5.8 (Build 289)
+- Upgraded Brief Chat to **Juno AI (`Juno`)** (`assets/brief-chat.js`, `assets/brief-chat.css`, `src/main/briefChat.js`, `BriefChatBridge.kt`, `MainActivity.kt`): Moved `New chat`, `Minecraft Builder`, and `Juno AI` (with circular unread badge) into the left icon rail (`#icon-rail`), hid `#composer-dock` cleanly so nothing overlaps, upgraded Juno's composer to a sleek dark glass `Ask Juno for anything` card (with `+`, Mic+selector, Blue Send arrow — zero model/effort/Live/`Chat | Task` clutter), removed the duplicate bottom-right bubble, and simplified the dock to 4 crisp icons (Reminders, Calendar, What Juno Learned, Juno Chat).
+- **3 Real Looping Pixel-Art Clawd-with-Headset GIFs (`scripts/generate-juno-gifs.js`)**: Generated `assets/juno-clawd-idle.gif` (breathing, glancing eyes & blinking), `assets/juno-clawd-football.gif` (random football juggling break matching the user's reference), and `assets/juno-clawd-working.gif` (endless laptop typing while Juno scans or replies).
+- **Real Google OAuth2 PKCE & Direct WhatsApp Pairing (Desktop & Android)**: Fixed Desktop OAuth config bug (`cfg.configured` vs `cfg.valid` in `src/main/briefChat.js`), added full real Google OAuth2 PKCE for Gmail & Google Calendar on Android (`MainActivity.kt` + `BriefChatBridge.kt`), and added direct WhatsApp launching (`whatsapp://` / `web.whatsapp.com` on Desktop, `com.whatsapp` on Android).
+
+## Previous Release — v2.5.7 (Build 288)
 - Introducing **Brief Chat** (`src/main/briefChat.js`, `assets/brief-chat.js`, `assets/brief-chat.css`, `BriefChatBridge.kt`, `BriefNotificationListener.kt`): Real proactive reminders & messenger companion accessible from the sidebar and phone tab bar with circular unread badges (`1`, `2`, ...), friendly Brief mascot avatar & live frosted status pill, consent sheets, native Android & desktop notifications, and a bottom-right chat bubble for fast Q&A.
 - **100% Real Multi-Source Pairing (Zero Simulation)**: Connects Gmail (OAuth2 PKCE or encrypted TLS IMAP `imap.gmail.com:993`), Google Calendar & Samsung Calendar (`CalendarContract` on Android, OAuth2 API v3 & `.ics` on Desktop), Android SMS (`Telephony.Sms.Inbox`), WhatsApp/Messenger Notification Listener (+ desktop `.txt` export import), local user-picked files, and PIN-protected Phone-to-PC Wi-Fi LAN sync (`19139`).
 - **Two-Tier Gemini Engine & Silent Google Maps Routing**: Hidden background scanner uses `gemini-3.5-flash-lite` (`LOW` effort, `skipUsage: true`); interactive Brief Chat uses `gemini-3.7-flash` (`MEDIUM` effort, fast capped thinking); asking for directions launches Google Maps directly (`google.navigation:q=...` on Android, HTTPS Maps URL on Desktop) with zero Co-Work or cursor takeover.

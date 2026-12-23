@@ -130,6 +130,7 @@ const bridgeApi = {
     connectSource: (payload) => ipcRenderer.invoke('bc:connect-source', payload || {}),
     disconnectSource: (sourceId) => ipcRenderer.invoke('bc:disconnect-source', { sourceId }),
     openMaps: (payload) => ipcRenderer.invoke('bc:open-maps', payload || {}),
+    openWhatsApp: () => ipcRenderer.invoke('bc:open-whatsapp'),
     confirmAddEvent: (payload) => ipcRenderer.invoke('bc:confirm-add-event', payload || {}),
     deleteLearning: (id) => ipcRenderer.invoke('bc:delete-learning', { id }),
     updatePrefs: (patch) => ipcRenderer.invoke('bc:update-prefs', patch || {}),

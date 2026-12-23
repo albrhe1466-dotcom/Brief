@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="bg3" cx="50%" cy="20%" r="80%">
+      <stop offset="0%" stop-color="#0d2a22"/>
+      <stop offset="60%" stop-color="#080c12"/>
+      <stop offset="100%" stop-color="#04060a"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" rx="22" fill="url(#bg3)"/>
+  <text x="320" y="56" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="22" font-weight="800">Real Google OAuth &amp; WhatsApp Pairing</text>
+  <text x="320" y="80" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="13">Fixed OAuth config detection on Desktop &amp; Android + Direct WhatsApp launch</text>
+
+  <!-- Gmail -->
+  <rect x="46" y="114" width="168" height="196" rx="20" fill="#131820" stroke="rgba(234,67,53,0.48)" stroke-width="1.5"/>
+  <rect x="104" y="142" width="52" height="40" rx="8" fill="none" stroke="#ea4335" stroke-width="3.5"/>
+  <path d="M106 146l24 19 24-19" fill="none" stroke="#ea4335" stroke-width="3.5" stroke-linejoin="round"/>
+  <text x="130" y="216" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="15" font-weight="800">Gmail OAuth2</text>
+  <text x="130" y="238" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11.5">PKCE Desktop &amp; Android</text>
+  <rect x="82" y="258" width="96" height="28" rx="14" fill="rgba(10,132,255,0.2)" stroke="#38bdf8"/>
+  <text x="130" y="276" text-anchor="middle" fill="#bae6fd" font-family="system-ui,sans-serif" font-size="11.5" font-weight="700">Live Fixed ✓</text>
+
+  <!-- Google Calendar -->
+  <rect x="236" y="114" width="168" height="196" rx="20" fill="#131820" stroke="rgba(37,99,235,0.55)" stroke-width="1.5"/>
+  <rect x="294" y="138" width="52" height="48" rx="10" fill="#2563eb"/>
+  <rect x="294" y="138" width="52" height="14" rx="6" fill="#60a5fa"/>
+  <text x="320" y="176" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="22" font-weight="800">31</text>
+  <text x="320" y="216" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="15" font-weight="800">Google Calendar</text>
+  <text x="320" y="238" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11.5">OAuth2 + Samsung Cal</text>
+  <rect x="272" y="258" width="96" height="28" rx="14" fill="rgba(10,132,255,0.2)" stroke="#38bdf8"/>
+  <text x="320" y="276" text-anchor="middle" fill="#bae6fd" font-family="system-ui,sans-serif" font-size="11.5" font-weight="700">Real Sync ✓</text>
+
+  <!-- WhatsApp -->
+  <rect x="426" y="114" width="168" height="196" rx="20" fill="#131820" stroke="rgba(34,197,94,0.55)" stroke-width="1.5"/>
+  <path d="M532 162a22 22 0 0 1-33 19l-11 3 3-10a22 22 0 1 1 41-12z" fill="rgba(34,197,94,0.16)" stroke="#22c55e" stroke-width="3.2"/>
+  <text x="510" y="216" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="15" font-weight="800">WhatsApp</text>
+  <text x="510" y="238" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11.5">Direct Launch &amp; Pairing</text>
+  <rect x="462" y="258" width="96" height="28" rx="14" fill="rgba(34,197,94,0.2)" stroke="#4ade80"/>
+  <text x="510" y="276" text-anchor="middle" fill="#bbf7d0" font-family="system-ui,sans-serif" font-size="11.5" font-weight="700">Open &amp; Pair ✓</text>
+</svg>

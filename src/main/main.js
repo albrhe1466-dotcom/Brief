@@ -240,7 +240,7 @@ const briefChat = new BriefChatManager({
   onNotify: ({ title, body }) => {
     try {
       if (Notification && typeof Notification.isSupported === 'function' && Notification.isSupported()) {
-        new Notification({ title: title || 'Brief Chat', body: body || '' }).show();
+        new Notification({ title: title || 'Juno AI Reminder', body: body || '' }).show();
       }
     } catch (_) {}
   },
@@ -1275,7 +1275,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 288,
+      buildNumber: 289,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1449,7 +1449,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.7'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.8'
     ]) {
       try {
         const gr = await fetch(apiUrl, {
@@ -3559,9 +3559,32 @@ function setupIpc() {
     return { ok: true, url: targetUrl };
   });
   ipcMain.handle('bc:confirm-add-event', async (_e, payload = {}) => briefChat.createRealCalendarEvent(payload));
+  ipcMain.handle('bc:open-whatsapp', async () => {
+    try {
+      await shell.openExternal('whatsapp://');
+      return { ok: true, launched: 'whatsapp://' };
+    } catch (_) {
+      try {
+        await shell.openExternal('https://web.whatsapp.com');
+        return { ok: true, launched: 'https://web.whatsapp.com' };
+      } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : 'Could not open WhatsApp.' };
+      }
+    }
+  });
   ipcMain.handle('bc:connect-source', async (_e, payload = {}) => {
     const kind = String((payload && payload.source) || '').trim();
     const mode = String((payload && payload.mode) || '').trim();
+    if (kind === 'whatsapp' && mode !== 'export') {
+      let launched = 'https://web.whatsapp.com';
+      try {
+        await shell.openExternal('whatsapp://');
+        launched = 'whatsapp://';
+      } catch (_) {
+        try { await shell.openExternal('https://web.whatsapp.com'); } catch (__) {}
+      }
+      return { ok: true, openedWhatsApp: true, launched, status: briefChat.getPublicStatus() };
+    }
     if (kind === 'gmail' && mode === 'imap') {
       return briefChat.connectGmailImap({ email: payload.email, appPassword: payload.appPassword });
     }
@@ -3575,14 +3598,14 @@ function setupIpc() {
         onFocusWindow: () => focusMainWindowForUser()
       });
     }
-    if (kind === 'localFiles' || kind === 'whatsappExport') {
+    if (kind === 'localFiles' || kind === 'whatsappExport' || kind === 'whatsapp') {
       const dlgRes = await dialog.showOpenDialog(mainWindow, {
-        title: kind === 'whatsappExport' ? 'Select WhatsApp Export (.txt)' : 'Select Files or Folder for Brief Chat',
-        properties: kind === 'whatsappExport' ? ['openFile', 'multiSelections'] : ['openFile', 'multiSelections'],
+        title: (kind === 'whatsappExport' || kind === 'whatsapp') ? 'Select WhatsApp Export (.txt)' : 'Select Files or Folder for Juno AI',
+        properties: ['openFile', 'multiSelections'],
         filters: [{ name: 'Messages & Documents', extensions: ['txt', 'ics', 'md', 'csv', 'eml', 'json'] }, { name: 'All Files', extensions: ['*'] }]
       });
       if (dlgRes.canceled || !dlgRes.filePaths.length) return { ok: false, canceled: true };
-      return briefChat.connectLocalFiles(dlgRes.filePaths, kind);
+      return briefChat.connectLocalFiles(dlgRes.filePaths, kind === 'whatsapp' ? 'whatsappExport' : kind);
     }
     return { ok: false, error: 'Unsupported source type.' };
   });

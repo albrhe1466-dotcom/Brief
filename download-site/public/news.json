@@ -1,36 +1,36 @@
 {
-  "version": "2.5.7",
-  "build": 288,
+  "version": "2.5.8",
+  "build": 289,
   "releasedAt": "2026-12-23",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.7/Brief-Android-v2.5.7.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.7/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.7/Brief-Linux-x64.deb",
-  "headline": "Brief v2.5.7 · Introducing Brief Chat Proactive Reminders, Real Multi-Source Pairing & Silent Google Maps",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.8/Brief-Android-v2.5.8.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.8/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.8/Brief-Linux-x64.deb",
+  "headline": "Brief v2.5.8 · Juno AI Overhaul, Real Google OAuth & WhatsApp Pairing, Left Icon Rail & Pixel Clawd GIFs",
   "bullets": [
-    "Introducing Brief Chat: A new messenger companion accessible from the sidebar & phone tab bar with circular unread count badges (1, 2, ...), a friendly Brief mascot avatar & live status pill, native Android & desktop reminder notifications, and a bottom-right chat bubble for fast Q&A.",
-    "100% Real Multi-Source Pairing (Zero Simulation): Connect Gmail (OAuth2 or encrypted TLS IMAP), Google Calendar & Samsung Calendar (real Android CalendarContract or .ics URLs), real SMS inbox, WhatsApp & Messenger Notification Listener (plus desktop .txt export), local files, and PIN-protected Phone-to-PC Wi-Fi LAN sync.",
-    "Gemini 3.5 Flash-Lite Scanner + Gemini 3.7 Flash Chat & Hidden Google Maps: Background scanning runs silently via Gemini 3.5 Flash-Lite (LOW effort, zero quota burn), interactive replies run fast on Gemini 3.7 Flash (MEDIUM effort), and asking for directions launches Google Maps directly with zero Co-Work or cursor takeover."
+    "Introducing Juno AI (Rebuilt): Moved New chat, Minecraft Builder, and Juno AI (with circular unread badge) onto the left icon rail, eliminated the overlapping main composer, replaced the bottom bar with a sleek dark glass 'Ask Juno for anything' composer (zero model/effort/Live clutter), and cleaned up the bottom dock to 4 crisp icons.",
+    "Animated Pixel-Art Clawd GIF Mascot: Added 3 looping pixel-art GIF animations of terracotta Clawd wearing a cute headset — idle breathing & blinking, random football juggling breaks while idle, and endless rapid laptop typing whenever Juno works.",
+    "Real Google OAuth2 & Direct WhatsApp Pairing: Fixed the Google OAuth config detection bug (cfg.configured) on Desktop, wired real Google OAuth2 PKCE for Gmail & Google Calendar on Android too, and added direct WhatsApp launching & pairing."
   ],
   "photos": [
     {
-      "src": "assets/news-v257-briefchat.svg",
-      "tag": "v2.5.7",
-      "title": "Brief Chat · Smart Reminders",
-      "caption": "Spots upcoming dental, hospital, birthday, wedding & funeral reminders with sidebar & phone unread badges and real notifications."
+      "src": "assets/news-v258-juno.svg",
+      "tag": "v2.5.8",
+      "title": "Juno AI · Icon Rail & Sleek Composer",
+      "caption": "Quick buttons moved to the left icon rail, overlapping composer fixed, Ask Juno for anything glass card & clean 4-icon dock."
     },
     {
-      "src": "assets/news-v257-connectors.svg",
+      "src": "assets/news-v258-clawd.svg",
+      "tag": "Pixel GIFs",
+      "title": "Clawd with Headset · 3 Looping GIFs",
+      "caption": "Blinks & glances when idle, juggles a pixel football randomly, and types endlessly on his laptop while Juno works."
+    },
+    {
+      "src": "assets/news-v258-oauth.svg",
       "tag": "Real Pairing",
-      "title": "Gmail, Calendar, WhatsApp, SMS & Files",
-      "caption": "Encrypted on-device pairing with zero simulation — plus private PIN-protected Android-to-PC Wi-Fi LAN sync."
-    },
-    {
-      "src": "assets/news-v257-maps.svg",
-      "tag": "Hidden Maps",
-      "title": "Gemini 3.5 Flash-Lite, 3.7 Flash & Google Maps",
-      "caption": "Fast Medium-effort Q&A plus silent direct Google Maps navigation for appointments without Co-Work takeover."
+      "title": "Real Google OAuth & WhatsApp Launch",
+      "caption": "Fixed Desktop & Android Google OAuth2 PKCE for Gmail & Calendar plus direct WhatsApp opening & pairing."
     }
   ]
 }

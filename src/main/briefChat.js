@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Brief Chat — Real Proactive Reminders, Multi-Source Pairing & Fast Messenger Assistant.
+ * Juno AI — Real Proactive Reminders, Multi-Source Pairing & Fast Messenger Assistant.
  * - ZERO simulation: every appointment, email, SMS, WhatsApp/Messenger note, and file item
  *   comes strictly from real connected sources (Google OAuth2 Gmail & Calendar, TLS IMAP,
  *   .ics feeds/files, user-picked local files & WhatsApp exports, or real Phone-to-PC LAN sync).
@@ -382,7 +382,8 @@ function defaultState() {
       googleCalendar: { connected: false, mode: '', label: '', email: '', icsUrl: '', lastSyncAt: 0, itemCount: 0 },
       phoneSync: { connected: false, deviceName: '', manufacturer: '', smsCount: 0, notifCount: 0, calCount: 0, lastSyncAt: 0 },
       localFiles: { connected: false, paths: [], fileCount: 0, lastSyncAt: 0 },
-      whatsappExport: { connected: false, files: [], msgCount: 0, lastSyncAt: 0 }
+      whatsappExport: { connected: false, files: [], msgCount: 0, lastSyncAt: 0 },
+      whatsapp: { connected: false, mode: '', label: '', lastSyncAt: 0, msgCount: 0 }
     },
     reminders: [],
     appointments: [],
@@ -558,7 +559,7 @@ class BriefChatManager {
     }
     if (!tok.refresh_token) return tok.access_token ? tok : null;
     const cfg = await this.authManager.getGoogleOAuthConfig();
-    if (!cfg || !cfg.valid) return null;
+    if (!cfg || (!(cfg.configured || cfg.valid)) || !cfg.clientId) return null;
     const body = new URLSearchParams({
       client_id: cfg.clientId,
       refresh_token: tok.refresh_token,
@@ -584,7 +585,7 @@ class BriefChatManager {
 
   async connectGoogleOAuth({ sourceKind = 'both', openExternal, onFocusWindow }) {
     const cfg = await this.authManager.getGoogleOAuthConfig();
-    if (!cfg || !cfg.valid) {
+    if (!cfg || (!(cfg.configured || cfg.valid)) || !cfg.clientId) {
       return {
         ok: false,
         needsOAuthOrImap: true,
@@ -625,7 +626,7 @@ class BriefChatManager {
           const code = u.searchParams.get('code');
           const gotState = u.searchParams.get('state');
           if (errP) {
-            writeHtml(res, 200, '<html><body style="background:#0c0c0e;color:#fff;font-family:sans-serif;padding:40px;text-align:center;"><h2>Brief Chat connection canceled</h2><p>You can close this tab.</p></body></html>');
+            writeHtml(res, 200, '<html><body style="background:#0c0c0e;color:#fff;font-family:sans-serif;padding:40px;text-align:center;"><h2>Juno AI connection canceled</h2><p>You can close this tab.</p></body></html>');
             return finish({ ok: false, canceled: true, error: 'Google authorization canceled.' });
           }
           if (!code || !safeTimingEqual(gotState, state)) {
@@ -688,7 +689,7 @@ class BriefChatManager {
             }
           );
           this._emitUpdate();
-          writeHtml(res, 200, '<html><body style="background:#0c0c0e;color:#fff;font-family:sans-serif;padding:40px;text-align:center;"><h2>Connected to Brief Chat!</h2><p>You can close this tab and return to Brief.</p></body></html>');
+          writeHtml(res, 200, '<html><body style="background:#0c0c0e;color:#fff;font-family:sans-serif;padding:40px;text-align:center;"><h2>Connected to Juno AI!</h2><p>You can close this tab and return to Brief.</p></body></html>');
           if (typeof onFocusWindow === 'function') { try { onFocusWindow(); } catch (_) {} }
           finish({ ok: true, email, status: this.getPublicStatus() });
         } catch (err) {
@@ -807,9 +808,10 @@ class BriefChatManager {
       this.state.cachedCalendar = [...calItems, ...(this.state.cachedCalendar || [])].slice(0, 80);
       this.state.sources.googleCalendar = Object.assign({}, this.state.sources.googleCalendar, { connected: true, mode: this.state.sources.googleCalendar.mode || 'ics_file', label: this.state.sources.googleCalendar.label || 'Local .ics Calendar', lastSyncAt: Date.now(), itemCount: this.state.cachedCalendar.length });
     }
-    if (waItems.length || kind === 'whatsappExport') {
+    if (waItems.length || kind === 'whatsappExport' || kind === 'whatsapp') {
       this.state.cachedWhatsapp = [...waItems, ...(this.state.cachedWhatsapp || [])].slice(-MAX_PHONE_ITEMS);
       this.state.sources.whatsappExport = { connected: true, files: list.map((p) => path.basename(p)).slice(0, 10), msgCount: this.state.cachedWhatsapp.length, lastSyncAt: Date.now() };
+      this.state.sources.whatsapp = { connected: true, mode: 'export', label: 'WhatsApp Export', lastSyncAt: Date.now(), msgCount: this.state.cachedWhatsapp.length };
     }
     if (fileItems.length || kind === 'localFiles') {
       this.state.cachedFiles = [...fileItems, ...(this.state.cachedFiles || [])].slice(-30);
@@ -846,9 +848,10 @@ class BriefChatManager {
     } else if (id === 'localFiles') {
       this.state.cachedFiles = [];
       this.state.sources.localFiles = { connected: false, paths: [], fileCount: 0, lastSyncAt: 0 };
-    } else if (id === 'whatsappExport') {
+    } else if (id === 'whatsappExport' || id === 'whatsapp') {
       this.state.cachedWhatsapp = [];
       this.state.sources.whatsappExport = { connected: false, files: [], msgCount: 0, lastSyncAt: 0 };
+      this.state.sources.whatsapp = { connected: false, mode: '', label: '', lastSyncAt: 0, msgCount: 0 };
     }
     this._save();
     this._emitUpdate();
@@ -965,7 +968,7 @@ class BriefChatManager {
     const body = {
       summary: String(summary || 'Reminder').slice(0, 120),
       location: String(location || '').slice(0, 160),
-      description: String(description || 'Added by Brief Chat').slice(0, 500),
+      description: String(description || 'Added by Juno AI').slice(0, 500),
       start: { dateTime: startDate.toISOString() },
       end: { dateTime: endDate.toISOString() }
     };
@@ -1023,7 +1026,7 @@ class BriefChatManager {
 
   async _callAiModel({ model, thinkingLevel, systemText, userText, skipUsage = false, maxOutputTokens = 2048 }) {
     const apiKey = this.getActiveKey();
-    if (!apiKey) throw new Error('Add an API key in Settings first so Brief Chat can analyze your real connected sources.');
+    if (!apiKey) throw new Error('Add an API key in Settings first so Juno AI can analyze your real connected sources.');
     const payload = {
       systemInstruction: { parts: [{ text: systemText }] },
       contents: [{ role: 'user', parts: [{ text: userText }] }],
@@ -1063,7 +1066,7 @@ class BriefChatManager {
       const userName = this._userName();
       const todayIso = new Date().toISOString().slice(0, 10);
       const sysPrompt = [
-        'You are Brief Chat\'s hidden proactive reminder scanner. Never mention Meta or Muse.',
+        'You are Juno AI\'s hidden proactive reminder scanner. Never mention Meta or Muse.',
         `Today is ${todayIso}. User name: "${userName}".`,
         'ONLY extract REAL upcoming appointments, special occasions, birthdays, weddings, funerals, hospital/dental/cardiology visits, flights, exams, deadlines, and bills that EXPLICITLY appear in the REAL data below.',
         'ZERO fabrication! If nothing upcoming exists, return empty arrays.',
@@ -1091,7 +1094,7 @@ class BriefChatManager {
             mapsAction: rem.location ? { destination: rem.location, label: rem.title, url: buildGoogleMapsUrl(rem.location) } : null
           });
           if (notify) {
-            try { this.onNotify({ title: 'Brief Chat Reminder', body: rem.friendlyMessage, location: rem.location || '' }); } catch (_) {}
+            try { this.onNotify({ title: 'Juno AI Reminder', body: rem.friendlyMessage, location: rem.location || '' }); } catch (_) {}
           }
         }
       }
@@ -1138,14 +1141,14 @@ class BriefChatManager {
       const todayIso = new Date().toISOString().slice(0, 10);
       const recentHistory = this.state.messages.slice(-10).map((m) => `${m.role === 'user' ? 'User' : 'Brief'}: ${m.text}`).join('\n');
       const sysPrompt = [
-        `You are Brief inside Brief Chat — a warm, concise, lightning-fast personal reminders & schedule assistant for ${userName}.`,
+        `You are Juno inside Juno AI — a warm, concise, lightning-fast personal reminders & schedule assistant for ${userName}.`,
         'NEVER mention Meta or Muse.',
         `Today is ${todayIso}.`,
         'Use ONLY the REAL synced data below (Gmail, Google/Samsung Calendar, SMS, WhatsApp/Messenger, Local Files). Never invent or simulate appointments, emails, or messages.',
-        'If no source is connected yet or nothing matches, answer honestly and suggest connecting Gmail, Calendar, WhatsApp/SMS, or Files from Sources.',
+        'If no source is connected yet or nothing matches, answer honestly and suggest connecting Gmail, Calendar, WhatsApp/SMS, or Files from Connectors.',
         'Keep replies crisp, friendly, and fast (medium thinking — never ramble).',
-        'GOOGLE MAPS ROUTING RULE: If the user asks to set a route, open Google Maps, or get directions to a clinic/hospital/venue/location found in their data (or named by them), append [[BRIEF_OPEN_MAPS:{"destination":"exact real address or place name","label":"short name"}]] at the very end. Brief will open Google Maps silently without using Co-Work or moving the cursor.',
-        'CALENDAR RULE: If the user explicitly asks to add an event found in Gmail/SMS/WhatsApp to their calendar, append [[BRIEF_ADD_EVENT:{"summary":"title","startIso":"ISO-8601","location":"place"}]] at the very end so Brief shows a 1-tap confirmation button.',
+        'GOOGLE MAPS ROUTING RULE: If the user asks to set a route, open Google Maps, or get directions to a clinic/hospital/venue/location found in their data (or named by them), append [[BRIEF_OPEN_MAPS:{"destination":"exact real address or place name","label":"short name"}]] at the very end. Juno will open Google Maps silently without using Co-Work or moving the cursor.',
+        'CALENDAR RULE: If the user explicitly asks to add an event found in Gmail/SMS/WhatsApp to their calendar, append [[BRIEF_ADD_EVENT:{"summary":"title","startIso":"ISO-8601","location":"place"}]] at the very end so Juno shows a 1-tap confirmation button.',
         context ? `\n--- REAL CONNECTED DATA ---\n${context.slice(0, 20000)}` : '\n--- REAL CONNECTED DATA ---\n(No sources connected or no items synced yet.)',
         `\n--- RECENT CHAT ---\n${recentHistory}`
       ].join('\n');
@@ -1205,6 +1208,9 @@ class BriefChatManager {
       calCount: cal.length,
       lastSyncAt: Date.now()
     };
+    if (notifs.some((n) => /whatsapp/i.test(String(n && n.app || '')))) {
+      this.state.sources.whatsapp = { connected: true, mode: 'phone_sync', label: 'Paired via ' + devName, lastSyncAt: Date.now(), msgCount: notifs.length };
+    }
     this._save();
     this._emitUpdate();
     this.scanNow({ notify: true }).catch(() => {});
@@ -1223,7 +1229,7 @@ class BriefChatManager {
         const pin = String(req.headers['x-brief-pin'] || '').trim();
         if (!safeTimingEqual(pin, this.state.phoneSync && this.state.phoneSync.pin)) {
           res.writeHead(401, { 'Content-Type': 'application/json' });
-          return res.end(JSON.stringify({ ok: false, error: 'Invalid Brief Chat pairing PIN.' }));
+          return res.end(JSON.stringify({ ok: false, error: 'Invalid Juno AI pairing PIN.' }));
         }
         let body = '';
         req.on('data', (chunk) => {

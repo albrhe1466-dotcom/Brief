@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="bg2" cx="50%" cy="40%" r="75%">
+      <stop offset="0%" stop-color="#291714"/>
+      <stop offset="65%" stop-color="#0b0d13"/>
+      <stop offset="100%" stop-color="#05060a"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" rx="22" fill="url(#bg2)"/>
+  <text x="320" y="54" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="22" font-weight="800">Animated Pixel Clawd GIF Mascot</text>
+  <text x="320" y="78" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="13">Idle blinking · Random football juggling · Endless laptop typing</text>
+
+  <!-- Card 1: Idle -->
+  <rect x="44" y="106" width="166" height="214" rx="20" fill="#13161e" stroke="rgba(220,107,75,0.45)" stroke-width="1.5"/>
+  <rect x="92" y="160" width="70" height="44" fill="#dc6b4b"/>
+  <rect x="92" y="160" width="70" height="5" fill="#ec8464"/>
+  <rect x="106" y="172" width="10" height="10" fill="#0d0e11"/>
+  <rect x="138" y="172" width="10" height="10" fill="#0d0e11"/>
+  <rect x="78" y="184" width="14" height="11" fill="#dc6b4b"/>
+  <rect x="162" y="184" width="14" height="11" fill="#dc6b4b"/>
+  <rect x="97" y="204" width="10" height="18" fill="#dc6b4b"/>
+  <rect x="112" y="204" width="10" height="18" fill="#dc6b4b"/>
+  <rect x="132" y="204" width="10" height="18" fill="#dc6b4b"/>
+  <rect x="147" y="204" width="10" height="18" fill="#dc6b4b"/>
+  <path d="M89 162a38 22 0 0 1 76 0" fill="none" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
+  <rect x="82" y="159" width="10" height="24" rx="3" fill="#0a84ff"/>
+  <rect x="162" y="159" width="10" height="24" rx="3" fill="#0a84ff"/>
+  <text x="127" y="270" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="14" font-weight="800">Idle &amp; Blink</text>
+  <text x="127" y="292" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11">Looks around &amp; blinks</text>
+
+  <!-- Card 2: Football -->
+  <rect x="237" y="106" width="166" height="214" rx="20" fill="#13161e" stroke="rgba(251,191,36,0.55)" stroke-width="1.5"/>
+  <rect x="264" y="160" width="60" height="40" fill="#dc6b4b"/>
+  <rect x="256" y="166" width="8" height="28" fill="#b84b2e"/>
+  <rect x="280" y="172" width="9" height="9" fill="#0d0e11"/>
+  <rect x="306" y="172" width="9" height="9" fill="#0d0e11"/>
+  <rect x="266" y="200" width="9" height="20" fill="#b84b2e"/>
+  <rect x="282" y="200" width="9" height="20" fill="#dc6b4b"/>
+  <rect x="302" y="200" width="9" height="12" fill="#dc6b4b"/>
+  <rect x="314" y="196" width="22" height="9" fill="#dc6b4b"/>
+  <path d="M265 162a30 18 0 0 1 56 0" fill="none" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
+  <rect x="260" y="162" width="10" height="22" rx="3" fill="#0a84ff"/>
+  <!-- Pixel football -->
+  <rect x="348" y="160" width="26" height="26" rx="4" fill="#f8fafc" stroke="#0d0e11" stroke-width="2"/>
+  <rect x="354" y="166" width="6" height="6" fill="#0d0e11"/>
+  <rect x="364" y="174" width="6" height="6" fill="#0d0e11"/>
+  <rect x="348" y="174" width="6" height="6" fill="#0d0e11"/>
+  <text x="320" y="270" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="14" font-weight="800">Football Break</text>
+  <text x="320" y="292" text-anchor="middle" fill="#fbbf24" font-family="system-ui,sans-serif" font-size="11">Plays randomly while idle</text>
+
+  <!-- Card 3: Working -->
+  <rect x="430" y="106" width="166" height="214" rx="20" fill="#13161e" stroke="rgba(56,189,248,0.65)" stroke-width="1.5"/>
+  <rect x="454" y="162" width="64" height="40" fill="#dc6b4b"/>
+  <rect x="467" y="173" width="9" height="9" fill="#0d0e11"/>
+  <rect x="495" y="173" width="9" height="9" fill="#0d0e11"/>
+  <path d="M454 163a32 18 0 0 1 64 0" fill="none" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
+  <rect x="447" y="161" width="9" height="22" rx="3" fill="#38bdf8"/>
+  <rect x="516" y="161" width="9" height="22" rx="3" fill="#38bdf8"/>
+  <rect x="458" y="202" width="9" height="18" fill="#dc6b4b"/>
+  <rect x="472" y="202" width="9" height="18" fill="#dc6b4b"/>
+  <!-- Pixel laptop -->
+  <rect x="502" y="208" width="62" height="12" rx="2" fill="#1e293b"/>
+  <rect x="526" y="170" width="38" height="38" rx="4" fill="#1e293b"/>
+  <rect x="531" y="175" width="28" height="28" rx="2" fill="#22d3ee"/>
+  <rect x="535" y="182" width="18" height="3" fill="#fff"/>
+  <rect x="535" y="189" width="14" height="3" fill="#e2e8f0"/>
+  <text x="513" y="270" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="14" font-weight="800">Working Mode</text>
+  <text x="513" y="292" text-anchor="middle" fill="#38bdf8" font-family="system-ui,sans-serif" font-size="11">Types endlessly while busy</text>
+</svg>

@@ -115,7 +115,7 @@ assert.strictEqual(remOut.learnings.length, 1);
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 
-  // 7. Branding & UI contract checks (zero Meta, zero Muse, zero ChatGPT)
+  // 7. Branding, Juno AI rename, left icon rail & UI contract checks (zero Meta, zero Muse, zero ChatGPT)
   const appHtml = fs.readFileSync(path.join(ROOT, 'app.html'), 'utf8');
   const bcJs = fs.readFileSync(path.join(ROOT, 'assets/brief-chat.js'), 'utf8');
   const bcCss = fs.readFileSync(path.join(ROOT, 'assets/brief-chat.css'), 'utf8');
@@ -123,6 +123,20 @@ assert.strictEqual(remOut.learnings.length, 1);
   assert(appHtml.split('\n').length <= 34000, `app.html must stay <= 34000 lines (got ${appHtml.split('\n').length})`);
   for (const reqId of ['id="sidebar-briefchat-btn"', 'id="sidebar-briefchat-badge"', 'id="claude-briefchat-btn"', 'id="phone-tab-briefchat"', 'id="phone-briefchat-badge"', 'id="brief-chat-screen"']) {
     assert(appHtml.includes(reqId), `app.html missing ${reqId}`);
+  }
+  const railSlice = appHtml.slice(appHtml.indexOf('<aside id="icon-rail"'), appHtml.indexOf('</aside>', appHtml.indexOf('<aside id="icon-rail"')));
+  for (const railId of ['id="new-chat-btn"', 'id="sidebar-minecraft-btn"', 'id="sidebar-briefchat-btn"']) {
+    assert(railSlice.includes(railId), `#icon-rail must contain ${railId}`);
+  }
+  assert(bcMain.includes('cfg.configured'), 'src/main/briefChat.js must check cfg.configured for real Google OAuth');
+  assert(bcCss.includes('#composer-dock') && !bcCss.includes('.bc-chat-fab'), 'assets/brief-chat.css must hide #composer-dock and remove .bc-chat-fab');
+  assert(bcJs.includes('Juno AI') && bcJs.includes('Ask Juno for anything') && !bcJs.includes('bc-chat-fab'), 'assets/brief-chat.js must use Juno AI, Ask Juno for anything & remove duplicate FAB');
+  const dockTabs = (bcJs.match(/data-bc-tab="/g) || []).length;
+  assert.strictEqual(dockTabs, 4, `Juno AI bottom dock must have exactly 4 tabs (got ${dockTabs})`);
+  for (const gif of ['juno-clawd-idle.gif', 'juno-clawd-football.gif', 'juno-clawd-working.gif']) {
+    const buf = fs.readFileSync(path.join(ROOT, 'assets', gif));
+    assert(buf.length > 1024 && buf.subarray(0, 6).toString('ascii') === 'GIF89a', `${gif} must be a valid GIF89a binary`);
+    assert(bcJs.includes(gif), `assets/brief-chat.js must reference ${gif}`);
   }
   assert(!/\bmuse\b/i.test(bcJs) && !/\bmeta\b/i.test(bcJs.replace(/bc-action-meta|\bconst meta\b|\bmeta\./g, '')), 'assets/brief-chat.js must NOT mention Meta or Muse');
   assert(!/\bmuse\b/i.test(bcCss) && !/\bmeta\b/i.test(bcCss.replace(/bc-action-meta/g, '')), 'assets/brief-chat.css must NOT mention Meta or Muse');
@@ -137,16 +151,16 @@ assert.strictEqual(remOut.learnings.length, 1);
     assert(manifest.includes(perm), `AndroidManifest.xml missing ${perm}`);
   }
   assert(notifKt.includes('com.whatsapp') && notifKt.includes('com.facebook.orca'), 'BriefNotificationListener must capture WhatsApp & Messenger');
-  for (const tok of ['CalendarContract', 'Telephony.Sms', 'google.navigation:q=', 'gemini-3.5-flash-lite', 'gemini-3.7-flash', 'Samsung']) {
+  for (const tok of ['CalendarContract', 'Telephony.Sms', 'google.navigation:q=', 'gemini-3.5-flash-lite', 'gemini-3.7-flash', 'Samsung', 'saveGoogleOAuthTokens', 'openWhatsAppApp']) {
     assert(bridgeKt.includes(tok), `BriefChatBridge.kt missing ${tok}`);
   }
 
-  // 9. v2.5.7 showcase SVGs mirrored across assets/, docs/assets/, download-site/public/assets/
-  for (const svg of ['news-v257-briefchat.svg', 'news-v257-connectors.svg', 'news-v257-maps.svg']) {
+  // 9. v2.5.8 showcase SVGs mirrored across assets/, docs/assets/, download-site/public/assets/
+  for (const svg of ['news-v258-juno.svg', 'news-v258-clawd.svg', 'news-v258-oauth.svg']) {
     for (const dir of ['assets', 'docs/assets', 'download-site/public/assets']) {
       assert(fs.existsSync(path.join(ROOT, dir, svg)), `Missing ${dir}/${svg}`);
     }
   }
 
-  console.log('Brief Chat tests passed: v2.5.7 real connectors, Gemini 3.5 Flash-Lite scanner, Gemini 3.7 Flash chat, hidden Google Maps & zero simulation verified.');
+  console.log('Juno AI tests passed: v2.5.8 icon rail, real Google OAuth & WhatsApp launch, 3 Clawd GIFs, sleek glass composer & zero simulation verified.');
 })().catch((e) => { console.error(e); process.exit(1); });

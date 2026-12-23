@@ -61,8 +61,8 @@ async function main() {
       try {
         await rcedit(exeTarget, {
           icon: installedIco,
-          'file-version': '2.5.7.0',
-          'product-version': '2.5.7.0',
+          'file-version': '2.5.8.0',
+          'product-version': '2.5.8.0',
           'version-string': {
             ProductName: 'Brief AI Assistant',
             FileDescription: 'Brief AI Assistant — Official Local AI Client for Google Gemini, OpenAI, Anthropic Claude & OpenRouter',
