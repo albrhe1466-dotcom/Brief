@@ -67,13 +67,15 @@ assert(parsedMaps.mapsAction && parsedMaps.mapsAction.destination === 'King Fais
 const parsedEv = extractAddEventTag('Got it! [[BRIEF_ADD_EVENT:{"summary":"Dental Visit","startIso":"2028-01-15T10:00:00Z","location":"Clinic"}]]');
 assert.strictEqual(parsedEv.addEventAction.summary, 'Dental Visit');
 
-// 5. Strict JSON reminder extraction & zero-simulation check
-const remOut = extractRemindersFromModelJson('```json\n{"reminders":[{"kind":"dental","title":"Dental Appointment","dateLabel":"Wednesday","timeLabel":"10:00 AM","location":"Smile Clinic","source":"gmail"}],"learnings":["Has a dentist in Riyadh"]}\n```', 'Jason');
+// 5. Strict JSON reminder & subscription extraction & zero-simulation check
+const remOut = extractRemindersFromModelJson('```json\n{"reminders":[{"kind":"dental","title":"Dental Appointment","dateLabel":"Wednesday","timeLabel":"10:00 AM","location":"Smile Clinic","source":"gmail"}],"subscriptions":[{"service":"Spotify","amount":"$11.99/mo","billingCycle":"monthly","dateLabel":"Dec 20","manageUrl":"https://www.spotify.com/account","source":"gmail"}],"learnings":["Has a dentist in Riyadh"]}\n```', 'Jason');
 assert.strictEqual(remOut.reminders.length, 1);
 assert(remOut.reminders[0].friendlyMessage.includes('Hey Jason'), 'Reminders must greet user by name');
+assert.strictEqual(remOut.subscriptions.length, 1);
+assert(remOut.subscriptions[0].service === 'Spotify' && remOut.subscriptions[0].friendlyMessage.includes('keep it or end it'), 'Subscriptions must proactively ask to keep or end');
 assert.strictEqual(remOut.learnings.length, 1);
 
-// 6. Zero simulation & skipUsage: true verification on BriefChatManager
+// 6. Zero simulation, skipUsage: true, Gemini candidates extraction, proactive subscriptions & sessions check on BriefChatManager
 (async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'brief-chat-test-'));
   const savedAux = new Map();
@@ -86,12 +88,17 @@ assert.strictEqual(remOut.learnings.length, 1);
         setAuxiliary: async (k, v) => { savedAux.set(k, v); },
         removeAuxiliary: (k) => { savedAux.delete(k); }
       },
-      authManager: { getGoogleOAuthConfig: async () => ({ valid: false }) },
+      authManager: { getGoogleOAuthConfig: async () => ({ configured: false }) },
       settingsStore: { get: () => ({ userName: 'Jason', activeModel: 'gemini-3.8-flash' }) },
       router: {
-        generate: async (_model, _payload, opts) => {
+        generate: async (_model, payload, opts) => {
           seenSkipUsage = opts && opts.skipUsage;
-          return { text: '{"reminders":[{"kind":"hospital","title":"Cardiology","dateLabel":"Thursday","timeLabel":"10:00 AM","location":"City Hospital","source":"local_file"}],"learnings":["Cardiology follow-up"]}' };
+          // Return raw Gemini generateContent shape (candidates[0].content.parts) WITHOUT .text!
+          const userStr = String((payload && payload.contents && payload.contents[0] && payload.contents[0].parts && payload.contents[0].parts[0] && payload.contents[0].parts[0].text) || '');
+          const reply = userStr.includes('openrouter')
+            ? 'OpenRouter released new models on Dec 7 with full pricing and details.'
+            : '{"reminders":[{"kind":"hospital","title":"Cardiology","dateLabel":"Thursday","timeLabel":"10:00 AM","location":"City Hospital","source":"local_file"}],"subscriptions":[{"service":"Netflix","amount":"$15.99/mo","source":"local_file"}],"learnings":["Cardiology follow-up"]}';
+          return { candidates: [{ content: { parts: [{ text: reply }] } }] };
         }
       },
       getActiveKey: () => 'AIzaTestFakeKeyOnlyForUnitTest',
@@ -102,12 +109,19 @@ assert.strictEqual(remOut.learnings.length, 1);
     assert.strictEqual(mgr.getPublicStatus().reminders.length, 0);
 
     const sampleFile = path.join(tmpDir, 'notes.txt');
-    fs.writeFileSync(sampleFile, 'Cardiology appointment Thursday 10:00 AM at City Hospital', 'utf8');
+    fs.writeFileSync(sampleFile, 'Cardiology appointment Thursday 10:00 AM at City Hospital\nNetflix receipt $15.99/mo', 'utf8');
     await mgr.connectLocalFiles([sampleFile], 'localFiles');
     const realScan = await mgr.scanNow({ notify: false });
     assert.strictEqual(realScan.ok, true);
     assert.strictEqual(seenSkipUsage, true, 'Background scanner must pass skipUsage: true');
-    assert.strictEqual(mgr.getPublicStatus().unreadCount, 1, 'New real reminder must increment unreadCount badge');
+    assert.strictEqual(mgr.getPublicStatus().unreadCount, 2, 'New reminder + proactive subscription must increment unreadCount badge');
+    assert.strictEqual(mgr.getPublicStatus().subscriptions.length, 1, 'Subscription watchdog must detect active subscription proactively');
+    const subId = mgr.getPublicStatus().subscriptions[0].id;
+    mgr.resolveSubscriptionDecision({ id: subId, decision: 'keep' });
+    assert.strictEqual(mgr.getPublicStatus().subscriptions[0].status, 'kept');
+    const chatRes = await mgr.sendMessage({ text: 'anything new on openrouter' });
+    assert(chatRes.ok && chatRes.message.text.includes('OpenRouter released new models'), 'sendMessage must extract raw Gemini candidates[0].content.parts text!');
+    assert(mgr.getPublicStatus().sessions.length >= 1, 'Juno sessions history must track active conversation');
     mgr.markRead();
     assert.strictEqual(mgr.getPublicStatus().unreadCount, 0, 'markRead must clear unread badge');
     mgr.dispose();

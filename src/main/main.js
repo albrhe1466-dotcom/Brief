@@ -3551,6 +3551,16 @@ function setupIpc() {
   ipcMain.handle('bc:delete-learning', (_e, { id } = {}) => briefChat.deleteLearning(id));
   ipcMain.handle('bc:update-prefs', (_e, patch = {}) => briefChat.updatePrefs(patch));
   ipcMain.handle('bc:phone-sync-info', () => briefChat.getPublicStatus().phoneSyncInfo);
+  ipcMain.handle('bc:new-session', () => briefChat.startNewSession());
+  ipcMain.handle('bc:switch-session', (_e, { sessionId } = {}) => briefChat.switchSession(sessionId));
+  ipcMain.handle('bc:delete-session', (_e, { sessionId } = {}) => briefChat.deleteSession(sessionId));
+  ipcMain.handle('bc:subscription-decision', async (_e, { id, decision } = {}) => {
+    const res = briefChat.resolveSubscriptionDecision({ id, decision });
+    if (res && decision === 'end' && res.manageUrl) {
+      shell.openExternal(res.manageUrl).catch(() => {});
+    }
+    return res;
+  });
   ipcMain.handle('bc:open-maps', async (_e, { destination, url } = {}) => {
     const targetUrl = (typeof url === 'string' && /^https:\/\/www\.google\.com\/maps/i.test(url))
       ? url

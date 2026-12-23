@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.CalendarContract
 import android.provider.Telephony
+import android.util.Base64
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import okhttp3.MediaType.Companion.toMediaType
@@ -66,6 +67,8 @@ class BriefChatBridge(
         private const val AUX_GMAIL_IMAP = "briefchat_gmail_imap"
         private const val MAX_MESSAGES = 100
         private const val MAX_REMINDERS = 60
+        private const val MAX_SUBSCRIPTIONS = 40
+        private const val MAX_SESSIONS = 20
     }
 
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -100,8 +103,12 @@ class BriefChatBridge(
         if (!obj.has("reminders")) obj.put("reminders", JSONArray())
         if (!obj.has("appointments")) obj.put("appointments", JSONArray())
         if (!obj.has("learnings")) obj.put("learnings", JSONArray())
+        if (!obj.has("subscriptions")) obj.put("subscriptions", JSONArray())
         if (!obj.has("messages")) obj.put("messages", JSONArray())
+        if (!obj.has("sessions")) obj.put("sessions", JSONArray())
+        if (!obj.has("activeSessionId")) obj.put("activeSessionId", "")
         if (!obj.has("seenIds")) obj.put("seenIds", JSONArray())
+        if (!obj.has("seenSubIds")) obj.put("seenSubIds", JSONArray())
         if (!obj.has("prefs")) obj.put("prefs", JSONObject().put("morningBriefing", true).put("autoCalendar", false).put("userName", ""))
         return obj
     }
@@ -173,6 +180,21 @@ class BriefChatBridge(
             outSources.optJSONObject("googleCalendar")?.optBoolean("connected") == true ||
             calOk || smsOk || notifOk
 
+        val sessSummaries = JSONArray()
+        val rawSess = st.optJSONArray("sessions") ?: JSONArray()
+        for (i in 0 until rawSess.length()) {
+            val s = rawSess.optJSONObject(i) ?: continue
+            val mArr = s.optJSONArray("messages") ?: JSONArray()
+            val lastPreview = if (mArr.length() > 0) mArr.optJSONObject(mArr.length() - 1)?.optString("text").orEmpty().take(90) else ""
+            sessSummaries.put(JSONObject().apply {
+                put("id", s.optString("id"))
+                put("title", s.optString("title", "Juno AI").ifBlank { "Juno AI" })
+                put("updatedAt", s.optLong("updatedAt", 0L))
+                put("preview", lastPreview)
+                put("count", mArr.length())
+            })
+        }
+
         return JSONObject().apply {
             put("ok", true)
             put("platform", "android")
@@ -183,7 +205,10 @@ class BriefChatBridge(
             put("reminders", st.optJSONArray("reminders") ?: JSONArray())
             put("appointments", st.optJSONArray("appointments") ?: JSONArray())
             put("learnings", st.optJSONArray("learnings") ?: JSONArray())
+            put("subscriptions", st.optJSONArray("subscriptions") ?: JSONArray())
             put("messages", st.optJSONArray("messages") ?: JSONArray())
+            put("sessions", sessSummaries)
+            put("activeSessionId", st.optString("activeSessionId"))
             put("unreadCount", st.optInt("unreadCount", 0))
             put("lastScanAt", st.optLong("lastScanAt", 0L))
             put("scanning", scanning.get())
@@ -579,29 +604,60 @@ class BriefChatBridge(
         }.getOrNull() ?: cur.ifBlank { null }
     }
 
-    fun fetchRealGmailOAuth(accessToken: String, limit: Int = 20): JSONArray {
-        val out = JSONArray()
-        runCatching {
-            val listReq = Request.Builder()
-                .url("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=$limit&q=${URLEncoder.encode("newer_than:60d", "UTF-8")}")
-                .addHeader("Authorization", "Bearer $accessToken")
-                .build()
-            val ids = http.newCall(listReq).execute().use { r ->
-                if (!r.isSuccessful) return out
-                JSONObject(r.body?.string().orEmpty()).optJSONArray("messages") ?: JSONArray()
+    private fun decodeGmailPartBody(payload: JSONObject?): String {
+        if (payload == null) return ""
+        var plain = ""
+        var html = ""
+        fun walk(p: JSONObject?) {
+            if (p == null) return
+            val mime = p.optString("mimeType").lowercase(Locale.US)
+            val data = p.optJSONObject("body")?.optString("data").orEmpty()
+            if (data.isNotBlank()) {
+                val decoded = runCatching {
+                    String(Base64.decode(data, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP), Charsets.UTF_8)
+                }.getOrDefault("")
+                if (mime == "text/plain" && plain.isEmpty()) plain = decoded
+                else if (mime == "text/html" && html.isEmpty()) html = decoded.replace(Regex("<style[\\s\\S]*?</style>", RegexOption.IGNORE_CASE), " ").replace(Regex("<[^>]+>"), " ")
             }
-            for (i in 0 until minOf(limit, ids.length())) {
-                val id = ids.optJSONObject(i)?.optString("id").orEmpty()
-                if (id.isBlank()) continue
+            val sub = p.optJSONArray("parts") ?: return
+            for (k in 0 until sub.length()) walk(sub.optJSONObject(k))
+        }
+        walk(payload)
+        return (if (plain.isNotBlank()) plain else html).replace(Regex("\\s+"), " ").trim()
+    }
+
+    fun fetchRealGmailOAuth(accessToken: String, searchQuery: String = "", limit: Int = 20): JSONArray {
+        val out = JSONArray()
+        val seenIds = mutableSetOf<String>()
+        val msgIds = mutableListOf<String>()
+        runCatching {
+            fun addQuery(q: String, maxRes: Int) {
+                val listReq = Request.Builder()
+                    .url("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=$maxRes&q=${URLEncoder.encode(q, "UTF-8")}")
+                    .addHeader("Authorization", "Bearer $accessToken")
+                    .build()
+                http.newCall(listReq).execute().use { r ->
+                    if (!r.isSuccessful) return
+                    val arr = JSONObject(r.body?.string().orEmpty()).optJSONArray("messages") ?: JSONArray()
+                    for (i in 0 until arr.length()) {
+                        val id = arr.optJSONObject(i)?.optString("id").orEmpty()
+                        if (id.isNotBlank() && seenIds.add(id)) msgIds.add(id)
+                    }
+                }
+            }
+            if (searchQuery.isNotBlank()) addQuery(searchQuery, 12)
+            addQuery("newer_than:60d", limit)
+            for (id in msgIds.take(22)) {
                 runCatching {
                     val mReq = Request.Builder()
-                        .url("https://gmail.googleapis.com/gmail/v1/users/me/messages/${URLEncoder.encode(id, "UTF-8")}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date")
+                        .url("https://gmail.googleapis.com/gmail/v1/users/me/messages/${URLEncoder.encode(id, "UTF-8")}?format=full")
                         .addHeader("Authorization", "Bearer $accessToken")
                         .build()
                     http.newCall(mReq).execute().use { mr ->
                         if (!mr.isSuccessful) return@use
                         val mj = JSONObject(mr.body?.string().orEmpty())
-                        val hdrs = mj.optJSONObject("payload")?.optJSONArray("headers") ?: JSONArray()
+                        val payloadObj = mj.optJSONObject("payload")
+                        val hdrs = payloadObj?.optJSONArray("headers") ?: JSONArray()
                         fun hdr(name: String): String {
                             for (k in 0 until hdrs.length()) {
                                 val h = hdrs.optJSONObject(k) ?: continue
@@ -609,12 +665,16 @@ class BriefChatBridge(
                             }
                             return ""
                         }
+                        val unsub = hdr("List-Unsubscribe")
+                        val unsubUrl = Regex("<(https?://[^>]+)>", RegexOption.IGNORE_CASE).find(unsub)?.groupValues?.get(1).orEmpty()
+                        val fullBody = decodeGmailPartBody(payloadObj).ifBlank { mj.optString("snippet") }
                         out.put(JSONObject().apply {
                             put("source", "gmail")
                             put("from", hdr("From").take(100))
-                            put("subject", hdr("Subject").take(160))
+                            put("subject", hdr("Subject").take(180))
                             put("date", hdr("Date").take(60))
-                            put("snippet", mj.optString("snippet").take(400))
+                            put("unsubscribeUrl", unsubUrl.take(280))
+                            put("snippet", fullBody.take(1500))
                         })
                     }
                 }
@@ -724,6 +784,31 @@ class BriefChatBridge(
         }
     }
 
+    private fun ensureActiveSession(st: JSONObject): JSONObject {
+        val arr = st.optJSONArray("sessions") ?: JSONArray().also { st.put("sessions", it) }
+        val activeId = st.optString("activeSessionId")
+        for (i in 0 until arr.length()) {
+            val s = arr.optJSONObject(i) ?: continue
+            if (s.optString("id") == activeId) return s
+        }
+        val id = "js_" + UUID.randomUUID().toString().take(8)
+        val existing = st.optJSONArray("messages") ?: JSONArray()
+        var title = "Juno AI"
+        for (i in 0 until existing.length()) {
+            val m = existing.optJSONObject(i) ?: continue
+            if (m.optString("role") == "user" && m.optString("text").isNotBlank()) {
+                title = m.optString("text").replace(Regex("\\s+"), " ").trim().take(48)
+                break
+            }
+        }
+        val s = JSONObject().put("id", id).put("title", title).put("updatedAt", System.currentTimeMillis()).put("messages", existing)
+        val next = JSONArray().put(s)
+        for (i in 0 until minOf(MAX_SESSIONS - 1, arr.length())) arr.optJSONObject(i)?.let { next.put(it) }
+        st.put("sessions", next)
+        st.put("activeSessionId", id)
+        return s
+    }
+
     private fun appendMessage(st: JSONObject, role: String, text: String, extra: JSONObject? = null): JSONObject {
         val msg = JSONObject().apply {
             put("id", "bcm_" + UUID.randomUUID().toString().take(10))
@@ -740,8 +825,119 @@ class BriefChatBridge(
         val start = maxOf(0, arr.length() - MAX_MESSAGES)
         for (i in start until arr.length()) arr.optJSONObject(i)?.let { trimmed.put(it) }
         st.put("messages", trimmed)
+
+        val cur = ensureActiveSession(st)
+        cur.put("messages", trimmed)
+        cur.put("updatedAt", msg.optLong("ts"))
+        if (role == "user" && cur.optString("title") in listOf("", "Juno AI", "New Juno Chat")) {
+            cur.put("title", text.replace(Regex("\\s+"), " ").trim().take(48).ifBlank { "Juno AI" })
+        }
+        val oldSess = st.optJSONArray("sessions") ?: JSONArray()
+        val reordered = JSONArray().put(cur)
+        for (i in 0 until oldSess.length()) {
+            val s = oldSess.optJSONObject(i) ?: continue
+            if (s.optString("id") != cur.optString("id") && reordered.length() < MAX_SESSIONS) reordered.put(s)
+        }
+        st.put("sessions", reordered)
         saveState(st)
         return msg
+    }
+
+    fun startNewSession(): JSONObject {
+        val st = loadState()
+        ensureActiveSession(st)
+        val id = "js_" + UUID.randomUUID().toString().take(8)
+        val s = JSONObject().put("id", id).put("title", "New Juno Chat").put("updatedAt", System.currentTimeMillis()).put("messages", JSONArray())
+        val old = st.optJSONArray("sessions") ?: JSONArray()
+        val next = JSONArray().put(s)
+        for (i in 0 until minOf(MAX_SESSIONS - 1, old.length())) old.optJSONObject(i)?.let { next.put(it) }
+        st.put("sessions", next)
+        st.put("activeSessionId", id)
+        st.put("messages", JSONArray())
+        saveState(st)
+        val pub = getPublicStatus()
+        onEvent("briefchat:updated", pub)
+        return pub
+    }
+
+    fun switchSession(sessionId: String): JSONObject {
+        val st = loadState()
+        ensureActiveSession(st)
+        val arr = st.optJSONArray("sessions") ?: JSONArray()
+        for (i in 0 until arr.length()) {
+            val s = arr.optJSONObject(i) ?: continue
+            if (s.optString("id") == sessionId) {
+                st.put("activeSessionId", sessionId)
+                st.put("messages", s.optJSONArray("messages") ?: JSONArray())
+                saveState(st)
+                break
+            }
+        }
+        val pub = getPublicStatus()
+        onEvent("briefchat:updated", pub)
+        return pub
+    }
+
+    fun deleteSession(sessionId: String): JSONObject {
+        val st = loadState()
+        val arr = st.optJSONArray("sessions") ?: JSONArray()
+        val next = JSONArray()
+        for (i in 0 until arr.length()) {
+            val s = arr.optJSONObject(i) ?: continue
+            if (s.optString("id") != sessionId) next.put(s)
+        }
+        st.put("sessions", next)
+        if (st.optString("activeSessionId") == sessionId) {
+            if (next.length() > 0) {
+                val first = next.getJSONObject(0)
+                st.put("activeSessionId", first.optString("id"))
+                st.put("messages", first.optJSONArray("messages") ?: JSONArray())
+            } else {
+                st.put("activeSessionId", "")
+                st.put("messages", JSONArray())
+            }
+        }
+        saveState(st)
+        val pub = getPublicStatus()
+        onEvent("briefchat:updated", pub)
+        return pub
+    }
+
+    fun resolveSubscriptionDecision(id: String, decision: String): JSONObject {
+        val st = loadState()
+        val subs = st.optJSONArray("subscriptions") ?: JSONArray()
+        var serviceName = "this subscription"
+        var manageUrl = ""
+        val cleanDec = if (decision == "end") "end" else "keep"
+        for (i in 0 until subs.length()) {
+            val s = subs.optJSONObject(i) ?: continue
+            if (s.optString("id") == id) {
+                serviceName = s.optString("service", serviceName)
+                manageUrl = s.optString("manageUrl")
+                s.put("status", if (cleanDec == "end") "ending" else "kept")
+                break
+            }
+        }
+        val msgs = st.optJSONArray("messages") ?: JSONArray()
+        for (i in 0 until msgs.length()) {
+            val m = msgs.optJSONObject(i) ?: continue
+            val sa = m.optJSONObject("subscriptionAction") ?: continue
+            if (sa.optString("id") == id) sa.put("status", if (cleanDec == "end") "ending" else "kept")
+        }
+        val reply = if (cleanDec == "end") {
+            if (manageUrl.isNotBlank()) "Okay — I marked **$serviceName** to end and opened its billing/cancellation page so you can cancel it right away."
+            else "Okay — I marked **$serviceName** to end. Open your Gmail or $serviceName billing settings to cancel anytime."
+        } else {
+            "Got it! I marked **$serviceName** as **kept** and won't keep asking you about it."
+        }
+        if (cleanDec == "end" && manageUrl.isNotBlank()) {
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(manageUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
+        appendMessage(st, "assistant", reply)
+        saveState(st)
+        val pub = getPublicStatus()
+        onEvent("briefchat:updated", pub)
+        return JSONObject().put("ok", true).put("decision", cleanDec).put("manageUrl", manageUrl).put("status", pub)
     }
 
     private fun collectRealContext(st: JSONObject): String {
@@ -749,9 +945,11 @@ class BriefChatBridge(
         val gm = st.optJSONArray("cachedGmail")
         if (gm != null && gm.length() > 0) {
             sb.append("REAL GMAIL MESSAGES:\n")
-            for (i in 0 until minOf(20, gm.length())) {
+            for (i in 0 until minOf(22, gm.length())) {
                 val m = gm.optJSONObject(i) ?: continue
-                sb.append("- [${m.optString("date")}] From: ${m.optString("from")} | ${m.optString("subject")} | ${m.optString("snippet")}\n")
+                sb.append("- [${m.optString("date")}] From: ${m.optString("from")} | ${m.optString("subject")}")
+                if (m.optString("unsubscribeUrl").isNotBlank()) sb.append(" | Manage/Unsubscribe: ${m.optString("unsubscribeUrl")}")
+                sb.append(" | Body: ${m.optString("snippet")}\n")
             }
             sb.append('\n')
         }
@@ -819,7 +1017,7 @@ class BriefChatBridge(
             if (!oauthTok.isNullOrBlank()) {
                 if (gmailMode == "oauth") {
                     onEvent("briefchat:status", JSONObject().put("status", "Checking Gmail…").put("scanning", true))
-                    val msgs = fetchRealGmailOAuth(oauthTok, 20)
+                    val msgs = fetchRealGmailOAuth(oauthTok, "", 20)
                     st.put("cachedGmail", msgs)
                     src.optJSONObject("gmail")?.put("itemCount", msgs.length())
                 }
@@ -859,9 +1057,9 @@ class BriefChatBridge(
             }
             val userName = st.optJSONObject("prefs")?.optString("userName").orEmpty().ifBlank { "there" }
             val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-            val sysPrompt = "You are Juno AI's hidden proactive reminder scanner. Never mention Meta or Muse. Today is $today. User name: \"$userName\". ONLY extract REAL upcoming appointments, special occasions, birthdays, weddings, funerals, hospital/dental/cardiology visits, flights, and bills from the data below. ZERO fabrication! Return STRICT JSON: {\"reminders\":[{\"kind\":\"dental|hospital|birthday|wedding|funeral|meeting|occasion\",\"title\":\"...\",\"dateLabel\":\"...\",\"isoDate\":\"YYYY-MM-DD\",\"timeLabel\":\"...\",\"location\":\"exact address or empty\",\"source\":\"gmail|google_calendar|samsung_calendar|sms|whatsapp\",\"friendlyMessage\":\"Hey $userName, ...\"}],\"learnings\":[\"factual bullet\"]}"
-            onEvent("briefchat:status", JSONObject().put("status", "Spotting appointments…").put("scanning", true))
-            val res = aiClient.generate(ai.first, ai.second, ai.third.first, ThinkingLevel.LOW, sysPrompt, listOf(ConversationTurn("user", ctx.take(20_000))), JSONArray())
+            val sysPrompt = "You are Juno AI's hidden proactive reminder & subscription watchdog. Never mention Meta or Muse. Today is $today. User name: \"$userName\". 1) Extract REAL upcoming appointments, special occasions, birthdays, weddings, funerals, hospital/dental/cardiology visits, flights, and bills. 2) ALSO detect any active PAID SUBSCRIPTIONS, recurring charges, memberships, auto-renewals, or trial renewals visible in Gmail, SMS, or WhatsApp so Juno can proactively message the user and ask if they want to KEEP or END it. ZERO fabrication! Return STRICT JSON: {\"reminders\":[{\"kind\":\"dental|hospital|birthday|wedding|funeral|meeting|occasion\",\"title\":\"...\",\"dateLabel\":\"...\",\"isoDate\":\"YYYY-MM-DD\",\"timeLabel\":\"...\",\"location\":\"exact address or empty\",\"source\":\"gmail|google_calendar|samsung_calendar|sms|whatsapp\",\"friendlyMessage\":\"Hey $userName, ...\"}],\"subscriptions\":[{\"service\":\"service name\",\"amount\":\"e.g. $20/mo or empty\",\"billingCycle\":\"monthly|yearly|trial\",\"dateLabel\":\"date seen\",\"manageUrl\":\"https://... or empty\",\"source\":\"gmail|sms|whatsapp\",\"friendlyMessage\":\"Hey $userName, I spotted a subscription for ...\"}],\"learnings\":[\"factual bullet\"]}"
+            onEvent("briefchat:status", JSONObject().put("status", "Spotting appointments & subscriptions…").put("scanning", true))
+            val res = aiClient.generate(ai.first, ai.second, ai.third.first, ThinkingLevel.LOW, sysPrompt, listOf(ConversationTurn("user", ctx.take(24_000))), JSONArray())
             val raw = res.text.trim()
             val start = raw.indexOf('{')
             val end = raw.lastIndexOf('}')
@@ -893,6 +1091,31 @@ class BriefChatBridge(
                 postReminderNotification("Juno AI Reminder", friendly, loc)
                 seenArr.put(id)
             }
+            val subArr = parsed.optJSONArray("subscriptions") ?: JSONArray()
+            val seenSubArr = st.optJSONArray("seenSubIds") ?: JSONArray()
+            val seenSubs = mutableSetOf<String>()
+            for (i in 0 until seenSubArr.length()) seenSubs.add(seenSubArr.optString(i))
+            val existingSubs = st.optJSONArray("subscriptions") ?: JSONArray()
+            for (i in 0 until subArr.length()) {
+                val s = subArr.optJSONObject(i) ?: continue
+                val service = s.optString("service").trim()
+                if (service.isEmpty()) continue
+                val amount = s.optString("amount").trim()
+                val seed = "${service.lowercase(Locale.US)}|${amount.lowercase(Locale.US)}"
+                val sid = "sub_" + MessageDigest.getInstance("SHA-1").digest(seed.toByteArray()).joinToString("") { "%02x".format(it) }.take(12)
+                if (!seenSubs.add(sid)) continue
+                added++
+                val friendly = s.optString("friendlyMessage").ifBlank { "Hey $userName, I noticed a ${if (amount.isNotBlank()) "$amount " else ""}subscription for $service. Do you want to keep it or end it?" }
+                val subObj = JSONObject(s.toString()).put("id", sid).put("status", "pending").put("friendlyMessage", friendly).put("createdAt", System.currentTimeMillis())
+                val nextSubs = JSONArray().put(subObj)
+                for (j in 0 until minOf(MAX_SUBSCRIPTIONS - 1, existingSubs.length())) existingSubs.optJSONObject(j)?.let { nextSubs.put(it) }
+                st.put("subscriptions", nextSubs)
+                val act = JSONObject().put("id", sid).put("service", service).put("amount", amount).put("manageUrl", s.optString("manageUrl")).put("status", "pending")
+                appendMessage(st, "assistant", friendly, JSONObject().put("subscriptionAction", act))
+                postReminderNotification("Juno AI · $service Subscription", friendly, "")
+                seenSubArr.put(sid)
+            }
+            st.put("seenSubIds", seenSubArr)
             val lrnRaw = parsed.optJSONArray("learnings")
             if (lrnRaw != null && lrnRaw.length() > 0) {
                 val lrnOut = JSONArray()
@@ -949,6 +1172,13 @@ class BriefChatBridge(
         }
         return try {
             onEvent("briefchat:status", JSONObject().put("status", "Checking messages & calendar…").put("scanning", false))
+            val oauthTok = if ((st.optJSONObject("sources")?.optJSONObject("gmail")?.optString("mode") == "oauth")) getValidGoogleAccessToken() else null
+            if (!oauthTok.isNullOrBlank()) {
+                val stopWords = setOf("anything", "something", "check", "please", "could", "would", "tell", "about", "what", "have", "find", "look", "show", "gmail", "email", "emails", "mail")
+                val qWords = clean.lowercase(Locale.US).replace(Regex("[^\\w\\s]"), " ").trim().split(Regex("\\s+")).filter { it.length > 2 && it !in stopWords }.take(4).joinToString(" OR ")
+                val freshGmail = fetchRealGmailOAuth(oauthTok, qWords, 20)
+                if (freshGmail.length() > 0) st.put("cachedGmail", freshGmail)
+            }
             val ctx = collectRealContext(st)
             val attSb = StringBuilder()
             var imgB64: String? = null
@@ -965,7 +1195,7 @@ class BriefChatBridge(
             }
             val userName = st.optJSONObject("prefs")?.optString("userName").orEmpty().ifBlank { "there" }
             val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-            val sysPrompt = "You are Juno inside Juno AI — a warm, fast personal reminders assistant for $userName. NEVER mention Meta or Muse. Today is $today. Use ONLY the real data below; never invent appointments. Keep replies crisp and fast (medium thinking). If the user asks for directions/route/Google Maps to an appointment or place, append [[BRIEF_OPEN_MAPS:{\"destination\":\"exact address or venue\",\"label\":\"short label\"}]] at the end.\n\nREAL DATA:\n${ctx.take(18_000)}$attSb"
+            val sysPrompt = "You are Juno inside Juno AI — a thorough, intelligent personal assistant for $userName. NEVER mention Meta or Muse. Today is $today. Use ONLY the real data below (Gmail full bodies, calendar events, SMS, WhatsApp/Messenger, attachments); never invent appointments or emails. Give detailed, well-structured, comprehensive answers citing specific senders, dates, subjects, model/service names, prices, and takeaways — never a vague 1-sentence brush-off. If the user asks for directions/route/Google Maps to an appointment or place, append [[BRIEF_OPEN_MAPS:{\"destination\":\"exact address or venue\",\"label\":\"short label\"}]] at the end.\n\nREAL DATA:\n${ctx.take(24_000)}$attSb"
             val res = aiClient.generate(ai.first, ai.second, ai.third.second, ThinkingLevel.MEDIUM, sysPrompt, listOf(ConversationTurn("user", clean.ifEmpty { "Analyze attached item." }, imgB64)), JSONArray())
             var reply = res.text.trim()
             var mapsObj: JSONObject? = null

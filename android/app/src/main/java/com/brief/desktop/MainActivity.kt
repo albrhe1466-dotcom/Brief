@@ -2756,6 +2756,21 @@ class MainActivity : AppCompatActivity() {
         fun bcOpenWhatsAppJson(): String = briefChatBridge.openWhatsAppApp().toString()
 
         @JavascriptInterface
+        fun bcNewSessionJson(): String = briefChatBridge.startNewSession().toString()
+
+        @JavascriptInterface
+        fun bcSwitchSessionJson(sessionId: String): String = briefChatBridge.switchSession(sessionId).toString()
+
+        @JavascriptInterface
+        fun bcDeleteSessionJson(sessionId: String): String = briefChatBridge.deleteSession(sessionId).toString()
+
+        @JavascriptInterface
+        fun bcResolveSubscriptionJson(payloadJson: String): String {
+            val p = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
+            return briefChatBridge.resolveSubscriptionDecision(p.optString("id"), p.optString("decision")).toString()
+        }
+
+        @JavascriptInterface
         fun bcScanAsync(callId: String, payloadJson: String) {
             lifecycleScope.launch {
                 val out = withContext(Dispatchers.IO) { briefChatBridge.scanNow() }

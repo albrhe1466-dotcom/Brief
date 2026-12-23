@@ -15468,6 +15468,10 @@
             confirmAddEvent: async (p) => callAndroidAsync('bcConfirmAddEventAsync', p || {}),
             deleteLearning: async (id) => window.BriefAndroidBridge.bcDeleteLearningJson ? JSON.parse(window.BriefAndroidBridge.bcDeleteLearningJson(String(id || ''))) : { ok: false },
             updatePrefs: async (patch) => window.BriefAndroidBridge.bcUpdatePrefsJson ? JSON.parse(window.BriefAndroidBridge.bcUpdatePrefsJson(JSON.stringify(patch || {}))) : { ok: false },
+            newSession: async () => window.BriefAndroidBridge.bcNewSessionJson ? JSON.parse(window.BriefAndroidBridge.bcNewSessionJson()) : { ok: false },
+            switchSession: async (id) => window.BriefAndroidBridge.bcSwitchSessionJson ? JSON.parse(window.BriefAndroidBridge.bcSwitchSessionJson(String(id || ''))) : { ok: false },
+            deleteSession: async (id) => window.BriefAndroidBridge.bcDeleteSessionJson ? JSON.parse(window.BriefAndroidBridge.bcDeleteSessionJson(String(id || ''))) : { ok: false },
+            resolveSubscription: async (p) => window.BriefAndroidBridge.bcResolveSubscriptionJson ? JSON.parse(window.BriefAndroidBridge.bcResolveSubscriptionJson(JSON.stringify(p || {}))) : { ok: false },
             syncToPc: async (p) => callAndroidAsync('bcSyncToPcAsync', p || {}),
             onUpdated: (fn) => subAndroid('briefchat:updated', fn),
             onStatus: (fn) => subAndroid('briefchat:status', fn)

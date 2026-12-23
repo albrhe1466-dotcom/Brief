@@ -30,7 +30,47 @@ const AUX_GMAIL_IMAP = 'briefchat_gmail_imap';
 const DEFAULT_SYNC_PORT = 19139;
 const MAX_MESSAGES = 120;
 const MAX_REMINDERS = 80;
+const MAX_SUBSCRIPTIONS = 40;
+const MAX_SESSIONS = 24;
 const MAX_PHONE_ITEMS = 120;
+const GMAIL_QUERY_STOPWORDS = new Set([
+  'anything', 'something', 'everything', 'nothing', 'check', 'please', 'could', 'would', 'should',
+  'tell', 'about', 'what', 'when', 'where', 'which', 'have', 'there', 'their', 'they', 'them', 'this',
+  'that', 'these', 'those', 'with', 'from', 'your', 'mine', 'find', 'look', 'show', 'give', 'more',
+  'long', 'detail', 'details', 'gmail', 'email', 'emails', 'mail', 'inbox', 'messages', 'message'
+]);
+
+function extractModelText(res) {
+  if (!res) return '';
+  if (typeof res.text === 'string' && res.text.trim()) return res.text.trim();
+  const cands = Array.isArray(res.candidates) ? res.candidates : [];
+  for (const c of cands) {
+    const parts = (c && c.content && Array.isArray(c.content.parts)) ? c.content.parts : [];
+    const joined = parts.filter((p) => p && typeof p.text === 'string' && !p.thought).map((p) => p.text).join('');
+    if (joined.trim()) return joined.trim();
+  }
+  return '';
+}
+
+function extractGmailBodyText(payload) {
+  if (!payload) return '';
+  let plain = '';
+  let html = '';
+  const walk = (part) => {
+    if (!part) return;
+    const mime = String(part.mimeType || '').toLowerCase();
+    const data = part.body && part.body.data ? decodeB64UrlText(part.body.data) : '';
+    if (data) {
+      if (mime === 'text/plain' && !plain) plain = data;
+      else if (mime === 'text/html' && !html) html = stripHtml(data);
+    }
+    if (Array.isArray(part.parts)) {
+      for (const child of part.parts) walk(child);
+    }
+  };
+  walk(payload);
+  return String(plain || html || '').replace(/\s+/g, ' ').trim();
+}
 
 function b64Url(buf) {
   return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
@@ -282,7 +322,29 @@ function extractRemindersFromModelJson(rawText, fallbackName) {
     }
     return null;
   }).filter(Boolean).slice(0, 10) : [];
-  return { reminders, learnings };
+  const subscriptions = Array.isArray(parsed.subscriptions) ? parsed.subscriptions.map((sub) => {
+    const service = String((sub && (sub.service || sub.name || sub.merchant)) || '').trim();
+    if (!service) return null;
+    const amount = String((sub && sub.amount) || '').trim().slice(0, 40);
+    const billingCycle = String((sub && sub.billingCycle) || '').trim().slice(0, 40);
+    const dateLabel = String((sub && sub.dateLabel) || '').trim().slice(0, 60);
+    const rawUrl = String((sub && (sub.manageUrl || sub.cancelUrl)) || '').trim();
+    const manageUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl.slice(0, 320) : '';
+    const seed = `${service.toLowerCase()}|${amount.toLowerCase()}|${String(sub.source || '').toLowerCase()}`;
+    return {
+      id: 'sub_' + crypto.createHash('sha1').update(seed).digest('hex').slice(0, 12),
+      service: service.slice(0, 100),
+      amount,
+      billingCycle,
+      dateLabel,
+      manageUrl,
+      source: String(sub.source || 'gmail').trim().slice(0, 40),
+      status: 'pending',
+      friendlyMessage: String(sub.friendlyMessage || `Hey ${name}, I noticed a ${amount ? amount + ' ' : ''}${billingCycle ? billingCycle + ' ' : ''}subscription for ${service}${dateLabel ? ' (' + dateLabel + ')' : ''}. Do you want to keep it or end it?`).trim().slice(0, 320),
+      createdAt: Date.now()
+    };
+  }).filter(Boolean) : [];
+  return { reminders, learnings, subscriptions };
 }
 
 /* Minimal pure-Node TLS IMAP reader for Gmail App Password fallback (imap.gmail.com:993) */
@@ -388,7 +450,10 @@ function defaultState() {
     reminders: [],
     appointments: [],
     learnings: [],
+    subscriptions: [],
     messages: [],
+    sessions: [],
+    activeSessionId: '',
     cachedGmail: [],
     cachedCalendar: [],
     cachedPhoneSms: [],
@@ -397,6 +462,7 @@ function defaultState() {
     cachedFiles: [],
     cachedWhatsapp: [],
     seenReminderIds: [],
+    seenSubscriptionIds: [],
     unreadCount: 0,
     lastScanAt: 0,
     prefs: {
@@ -484,7 +550,16 @@ class BriefChatManager {
       reminders: this.state.reminders,
       appointments: this.state.appointments,
       learnings: this.state.learnings,
+      subscriptions: this.state.subscriptions || [],
       messages: this.state.messages,
+      sessions: (this.state.sessions || []).map((s) => ({
+        id: s.id,
+        title: s.title || 'Juno AI Chat',
+        updatedAt: s.updatedAt || Date.now(),
+        preview: Array.isArray(s.messages) && s.messages.length ? String(s.messages[s.messages.length - 1].text || '').slice(0, 90) : '',
+        count: Array.isArray(s.messages) ? s.messages.length : 0
+      })),
+      activeSessionId: this.state.activeSessionId || '',
       unreadCount: Number(this.state.unreadCount) || 0,
       lastScanAt: Number(this.state.lastScanAt) || 0,
       scanning: !!this._scanning,
@@ -508,6 +583,26 @@ class BriefChatManager {
     this.onEvent('briefchat:status', { status: String(status || ''), source: String(source || ''), scanning: !!this._scanning });
   }
 
+  _ensureActiveSession() {
+    if (!Array.isArray(this.state.sessions)) this.state.sessions = [];
+    let active = this.state.sessions.find((s) => s && s.id === this.state.activeSessionId);
+    if (!active) {
+      const id = 'js_' + crypto.randomBytes(5).toString('hex');
+      const existing = Array.isArray(this.state.messages) ? this.state.messages.slice(-MAX_MESSAGES) : [];
+      const firstUser = existing.find((m) => m && m.role === 'user' && m.text);
+      active = {
+        id,
+        title: firstUser ? String(firstUser.text).slice(0, 48) : 'Juno AI',
+        updatedAt: existing.length ? (existing[existing.length - 1].ts || Date.now()) : Date.now(),
+        messages: existing
+      };
+      this.state.sessions.unshift(active);
+      if (this.state.sessions.length > MAX_SESSIONS) this.state.sessions = this.state.sessions.slice(0, MAX_SESSIONS);
+      this.state.activeSessionId = id;
+    }
+    return active;
+  }
+
   _appendMessage(role, text, extra) {
     const msg = Object.assign({
       id: 'bcm_' + crypto.randomBytes(6).toString('hex'),
@@ -519,8 +614,91 @@ class BriefChatManager {
     if (this.state.messages.length > MAX_MESSAGES) {
       this.state.messages = this.state.messages.slice(-MAX_MESSAGES);
     }
+    const sess = this._ensureActiveSession();
+    sess.messages = this.state.messages.slice(-MAX_MESSAGES);
+    sess.updatedAt = msg.ts;
+    if (role === 'user' && (!sess.title || sess.title === 'Juno AI' || sess.title === 'New Juno Chat')) {
+      sess.title = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 48) || 'Juno AI';
+    }
+    // Keep active session first by recency
+    this.state.sessions = [sess, ...this.state.sessions.filter((s) => s && s.id !== sess.id)].slice(0, MAX_SESSIONS);
     this._save();
     return msg;
+  }
+
+  startNewSession() {
+    this._ensureActiveSession();
+    const id = 'js_' + crypto.randomBytes(5).toString('hex');
+    const sess = { id, title: 'New Juno Chat', updatedAt: Date.now(), messages: [] };
+    this.state.sessions.unshift(sess);
+    if (this.state.sessions.length > MAX_SESSIONS) this.state.sessions = this.state.sessions.slice(0, MAX_SESSIONS);
+    this.state.activeSessionId = id;
+    this.state.messages = [];
+    this._save();
+    this._emitUpdate();
+    return this.getPublicStatus();
+  }
+
+  switchSession(sessionId) {
+    this._ensureActiveSession();
+    const target = (this.state.sessions || []).find((s) => s && s.id === String(sessionId || ''));
+    if (!target) return this.getPublicStatus();
+    this.state.activeSessionId = target.id;
+    this.state.messages = Array.isArray(target.messages) ? target.messages.slice(-MAX_MESSAGES) : [];
+    this._save();
+    this._emitUpdate();
+    return this.getPublicStatus();
+  }
+
+  deleteSession(sessionId) {
+    const id = String(sessionId || '');
+    this.state.sessions = (this.state.sessions || []).filter((s) => s && s.id !== id);
+    if (this.state.activeSessionId === id) {
+      if (this.state.sessions.length) {
+        this.state.activeSessionId = this.state.sessions[0].id;
+        this.state.messages = Array.isArray(this.state.sessions[0].messages) ? this.state.sessions[0].messages.slice() : [];
+      } else {
+        this.state.activeSessionId = '';
+        this.state.messages = [];
+      }
+    }
+    this._save();
+    this._emitUpdate();
+    return this.getPublicStatus();
+  }
+
+  resolveSubscriptionDecision({ id, decision }) {
+    if (!Array.isArray(this.state.subscriptions)) this.state.subscriptions = [];
+    const sub = this.state.subscriptions.find((s) => s && s.id === id);
+    const cleanDec = decision === 'end' ? 'end' : 'keep';
+    if (sub) {
+      sub.status = cleanDec === 'end' ? 'ending' : 'kept';
+      sub.decidedAt = Date.now();
+    }
+    // Also update message card status in place
+    for (const m of (this.state.messages || [])) {
+      if (m && m.subscriptionAction && m.subscriptionAction.id === id) {
+        m.subscriptionAction = Object.assign({}, m.subscriptionAction, { status: cleanDec === 'end' ? 'ending' : 'kept' });
+      }
+    }
+    const label = sub ? sub.service : 'this subscription';
+    const manageUrl = (sub && sub.manageUrl) || '';
+    const reply = cleanDec === 'end'
+      ? (manageUrl
+        ? `Okay — I marked **${label}** to end and opened its billing/cancellation page in your browser so you can cancel right away.`
+        : `Okay — I marked **${label}** to end. Search Gmail for "${label} unsubscribe" or open your ${label} billing settings to cancel anytime.`)
+      : `Got it! I marked **${label}** as **kept** and noted your preference so I won't keep asking about it.`;
+    if (!Array.isArray(this.state.learnings)) this.state.learnings = [];
+    this.state.learnings.unshift({
+      id: 'lrn_sub_' + (sub ? sub.id : Date.now()),
+      text: cleanDec === 'end' ? `User decided to end ${label} subscription.` : `User keeps ${label} subscription.`,
+      source: 'subscription'
+    });
+    this.state.learnings = this.state.learnings.slice(0, 12);
+    this._appendMessage('assistant', reply);
+    this._save();
+    this._emitUpdate();
+    return { ok: true, decision: cleanDec, manageUrl, status: this.getPublicStatus() };
   }
 
   markRead() {
@@ -719,6 +897,7 @@ class BriefChatManager {
           this._emitUpdate();
           writeHtml(res, 200, '<html><body style="background:#0c0c0e;color:#fff;font-family:sans-serif;padding:40px;text-align:center;"><h2>Connected to Juno AI!</h2><p>You can close this tab and return to Brief.</p></body></html>');
           if (typeof onFocusWindow === 'function') { try { onFocusWindow(); } catch (_) {} }
+          setTimeout(() => { this.scanNow({ notify: true }).catch(() => {}); }, 900);
           finish({ ok: true, email, status: this.getPublicStatus() });
         } catch (err) {
           finish({ ok: false, error: err.message });
@@ -891,29 +1070,44 @@ class BriefChatManager {
     if (this.state.sources.gmail.mode === 'oauth') {
       const tok = await this._getValidGoogleAccessToken();
       if (!tok || !tok.access_token) return this.state.cachedGmail || [];
-      const q = searchQuery ? searchQuery : 'newer_than:60d';
-      const listUrl = `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=25&q=${encodeURIComponent(q)}`;
-      const listRes = await fetch(listUrl, { headers: { 'Authorization': 'Bearer ' + tok.access_token } });
-      if (!listRes.ok) return this.state.cachedGmail || [];
-      const listJson = await listRes.json().catch(() => ({}));
-      const ids = Array.isArray(listJson.messages) ? listJson.messages.slice(0, 20) : [];
+      const seenIds = new Set();
+      const rawItems = [];
+      const fetchList = async (q, maxResults) => {
+        const listUrl = `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=${maxResults}&q=${encodeURIComponent(q)}`;
+        const lr = await fetch(listUrl, { headers: { 'Authorization': 'Bearer ' + tok.access_token } });
+        if (!lr.ok) return;
+        const lj = await lr.json().catch(() => ({}));
+        for (const it of (Array.isArray(lj.messages) ? lj.messages : [])) {
+          if (it && it.id && !seenIds.has(it.id)) {
+            seenIds.add(it.id);
+            rawItems.push(it.id);
+          }
+        }
+      };
+      if (searchQuery) await fetchList(searchQuery, 14).catch(() => {});
+      await fetchList('newer_than:60d', 18).catch(() => {});
       const out = [];
-      for (const item of ids) {
+      for (const msgId of rawItems.slice(0, 24)) {
         try {
-          const mRes = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(item.id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`, {
+          const mRes = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(msgId)}?format=full`, {
             headers: { 'Authorization': 'Bearer ' + tok.access_token }
           });
           if (!mRes.ok) continue;
           const mj = await mRes.json();
           const hdrs = (mj.payload && mj.payload.headers) || [];
           const getH = (n) => ((hdrs.find((h) => String(h.name).toLowerCase() === n) || {}).value) || '';
+          const unsub = getH('list-unsubscribe');
+          const unsubUrlM = /<(https?:\/\/[^>]+)>/i.exec(unsub);
+          const fullBody = extractGmailBodyText(mj.payload);
+          const snippet = (fullBody || String(mj.snippet || '')).slice(0, 1600);
           out.push({
             id: mj.id,
             source: 'gmail',
             from: getH('from').slice(0, 100),
-            subject: getH('subject').slice(0, 160),
+            subject: getH('subject').slice(0, 180),
             date: getH('date').slice(0, 60),
-            snippet: String(mj.snippet || '').slice(0, 420)
+            unsubscribeUrl: unsubUrlM ? unsubUrlM[1].slice(0, 280) : '',
+            snippet
           });
         } catch (_) {}
       }
@@ -1017,7 +1211,7 @@ class BriefChatManager {
     const sections = [];
     const gm = this.state.cachedGmail || [];
     if (gm.length) {
-      sections.push('REAL GMAIL MESSAGES' + (gmailQuery ? ` (query: ${gmailQuery})` : '') + ':\n' + gm.slice(0, 22).map((m) => `- [${m.date}] From: ${m.from} | Subject: ${m.subject} | ${m.snippet}`).join('\n'));
+      sections.push('REAL GMAIL MESSAGES' + (gmailQuery ? ` (query: ${gmailQuery})` : '') + ':\n' + gm.slice(0, 24).map((m) => `- [${m.date}] From: ${m.from} | Subject: ${m.subject}${m.unsubscribeUrl ? ' | Manage/Unsubscribe: ' + m.unsubscribeUrl : ''} | Body: ${m.snippet}`).join('\n'));
     }
     const cal = [...(this.state.cachedCalendar || []), ...(this.state.cachedPhoneCal || [])];
     if (cal.length) {
@@ -1073,8 +1267,8 @@ class BriefChatManager {
         thinkingConfig: { thinkingLevel, includeThoughts: false }
       }
     };
-    const res = await this.router.generate(model, payload, { key: apiKey, timeoutMs: 30000, skipUsage });
-    return String((res && res.text) || '').trim();
+    const res = await this.router.generate(model, payload, { key: apiKey, timeoutMs: 45000, skipUsage });
+    return extractModelText(res);
   }
 
   async scanNow({ notify = true } = {}) {
@@ -1109,23 +1303,25 @@ class BriefChatManager {
       const userName = this._userName();
       const todayIso = new Date().toISOString().slice(0, 10);
       const sysPrompt = [
-        'You are Juno AI\'s hidden proactive reminder scanner. Never mention Meta or Muse.',
+        'You are Juno AI\'s hidden proactive reminder & subscription watchdog. Never mention Meta or Muse.',
         `Today is ${todayIso}. User name: "${userName}".`,
-        'ONLY extract REAL upcoming appointments, special occasions, birthdays, weddings, funerals, hospital/dental/cardiology visits, flights, exams, deadlines, and bills that EXPLICITLY appear in the REAL data below.',
-        'ZERO fabrication! If nothing upcoming exists, return empty arrays.',
+        '1) Extract ONLY REAL upcoming appointments, special occasions, birthdays, weddings, funerals, hospital/dental/cardiology visits, flights, exams, deadlines, and bills from the data below.',
+        '2) ALSO detect any active PAID SUBSCRIPTIONS, recurring memberships, auto-renewals, invoices, or trial renewals visible in Gmail, SMS, or WhatsApp (e.g. OpenAI/ChatGPT, Claude, OpenRouter credits/auto-topup, Netflix, Spotify, YouTube, Apple, Adobe, etc.) so Juno can proactively message the user and ask if they want to KEEP or END it.',
+        'ZERO fabrication! If nothing exists, return empty arrays.',
         'Return STRICT JSON ONLY with shape:',
-        '{"reminders":[{"kind":"dental|hospital|birthday|wedding|funeral|meeting|flight|bill|occasion","title":"short title","dateLabel":"e.g. Wednesday, Dec 25","isoDate":"YYYY-MM-DD","timeLabel":"e.g. 10:00 AM","location":"exact real address/clinic/venue if present else empty","source":"gmail|google_calendar|samsung_calendar|sms|whatsapp|file","friendlyMessage":"Hey ' + userName + ', you have ..."}],"learnings":["short factual bullet strictly grounded in the real data"]}'
+        '{"reminders":[{"kind":"dental|hospital|birthday|wedding|funeral|meeting|flight|bill|occasion","title":"short title","dateLabel":"e.g. Wednesday, Dec 25","isoDate":"YYYY-MM-DD","timeLabel":"e.g. 10:00 AM","location":"exact real address/clinic/venue if present else empty","source":"gmail|google_calendar|samsung_calendar|sms|whatsapp|file","friendlyMessage":"Hey ' + userName + ', you have ..."}],"subscriptions":[{"service":"exact service name","amount":"e.g. $20/mo or empty","billingCycle":"monthly|yearly|trial|renewal","dateLabel":"date seen","manageUrl":"https://... cancel/manage URL if present else empty","source":"gmail|sms|whatsapp","friendlyMessage":"Hey ' + userName + ', I saw a subscription/charge from ... Do you want to end it or keep it?"}],"learnings":["short factual bullet strictly grounded in the real data"]}'
       ].join('\n');
       const rawReply = await this._callAiModel({
         model: this._pickModel(BRIEF_CHAT_SCANNER_MODEL, 'google/' + BRIEF_CHAT_SCANNER_MODEL),
         thinkingLevel: 'LOW',
         systemText: sysPrompt,
-        userText: context.slice(0, 22000),
+        userText: context.slice(0, 28000),
         skipUsage: true,
-        maxOutputTokens: 2048
+        maxOutputTokens: 3072
       });
       const parsed = extractRemindersFromModelJson(rawReply, userName);
       const seenSet = new Set(this.state.seenReminderIds || []);
+      const seenSubSet = new Set(this.state.seenSubscriptionIds || []);
       let newlyAdded = 0;
       for (const rem of parsed.reminders) {
         if (!seenSet.has(rem.id)) {
@@ -1141,8 +1337,30 @@ class BriefChatManager {
           }
         }
       }
+      if (!Array.isArray(this.state.subscriptions)) this.state.subscriptions = [];
+      for (const sub of parsed.subscriptions) {
+        if (!seenSubSet.has(sub.id)) {
+          seenSubSet.add(sub.id);
+          newlyAdded += 1;
+          this.state.subscriptions.unshift(sub);
+          this._appendMessage('assistant', sub.friendlyMessage, {
+            subscriptionAction: {
+              id: sub.id,
+              service: sub.service,
+              amount: sub.amount,
+              manageUrl: sub.manageUrl,
+              status: 'pending'
+            }
+          });
+          if (notify) {
+            try { this.onNotify({ title: `Juno AI · ${sub.service} Subscription`, body: sub.friendlyMessage }); } catch (_) {}
+          }
+        }
+      }
       if (this.state.reminders.length > MAX_REMINDERS) this.state.reminders = this.state.reminders.slice(0, MAX_REMINDERS);
+      if (this.state.subscriptions.length > MAX_SUBSCRIPTIONS) this.state.subscriptions = this.state.subscriptions.slice(0, MAX_SUBSCRIPTIONS);
       this.state.seenReminderIds = Array.from(seenSet).slice(-400);
+      this.state.seenSubscriptionIds = Array.from(seenSubSet).slice(-200);
       this.state.appointments = [...(this.state.cachedCalendar || []), ...(this.state.cachedPhoneCal || [])].slice(0, 50);
       if (parsed.learnings.length) {
         this.state.learnings = parsed.learnings;
@@ -1154,7 +1372,7 @@ class BriefChatManager {
         if (this.state.appointments && this.state.appointments.length) checkedParts.push(`${this.state.appointments.length} calendar event(s)`);
         if (this.state.cachedPhoneSms && this.state.cachedPhoneSms.length) checkedParts.push(`${this.state.cachedPhoneSms.length} SMS message(s)`);
         const summary = checkedParts.length ? checkedParts.join(', ') : 'your connected sources';
-        this._appendMessage('assistant', `I finished checking ${summary} — no new upcoming appointments, birthdays, or special occasions turned up right now.`);
+        this._appendMessage('assistant', `I finished checking ${summary} — no new upcoming appointments, subscriptions, or special occasions turned up right now.`);
       }
       if (newlyAdded > 0) this.state.unreadCount = (Number(this.state.unreadCount) || 0) + newlyAdded;
       this.state.lastScanAt = Date.now();
@@ -1182,12 +1400,12 @@ class BriefChatManager {
 
     try {
       const wantsMaps = /\b(route|directions?|navigate|map|maps|how do i get|drive to|take me to)\b/i.test(clean);
-      const qMatch = /\b(gmail|email|mail|inbox|openrouter|appointment|hospital|dentist|cardiology|birthday|wedding|funeral|schedule|calendar|december|january|week|today|tomorrow)\b/i.test(clean);
-      if (this.state.sources.gmail.connected && qMatch) {
+      const qWords = clean.toLowerCase().replace(/[^\w\s]/g, ' ').trim().split(/\s+/).filter((w) => w.length > 2 && !GMAIL_QUERY_STOPWORDS.has(w)).slice(0, 4);
+      if (this.state.sources.gmail.connected && (qWords.length || /\b(gmail|email|mail|inbox|openrouter|sub|receipt|news|update)\b/i.test(clean))) {
         this._emitStatus('Checking Gmail…', 'gmail');
-        await this._fetchRealGmail(clean.replace(/[^\w\s]/g, ' ').trim().split(/\s+/).filter((w) => w.length > 3).slice(0, 4).join(' OR ')).catch(() => {});
+        await this._fetchRealGmail(qWords.join(' OR ')).catch(() => {});
       }
-      if (this.state.sources.googleCalendar.connected && qMatch) {
+      if (this.state.sources.googleCalendar.connected) {
         this._emitStatus('Checking Calendar…', 'googleCalendar');
         await this._fetchRealCalendar().catch(() => {});
       }
@@ -1195,17 +1413,17 @@ class BriefChatManager {
       const context = this._collectRealContextText();
       const userName = this._userName();
       const todayIso = new Date().toISOString().slice(0, 10);
-      const recentHistory = this.state.messages.slice(-10).map((m) => `${m.role === 'user' ? 'User' : 'Brief'}: ${m.text}`).join('\n');
+      const recentHistory = this.state.messages.slice(-12).map((m) => `${m.role === 'user' ? 'User' : 'Juno'}: ${m.text}`).join('\n');
       const sysPrompt = [
-        `You are Juno inside Juno AI — a warm, concise, lightning-fast personal reminders & schedule assistant for ${userName}.`,
+        `You are Juno inside Juno AI — a thorough, intelligent personal assistant for ${userName}.`,
         'NEVER mention Meta or Muse.',
         `Today is ${todayIso}.`,
-        'Use ONLY the REAL synced data below (Gmail, Google/Samsung Calendar, SMS, WhatsApp/Messenger, Local Files). Never invent or simulate appointments, emails, or messages.',
-        'If no source is connected yet or nothing matches, answer honestly and suggest connecting Gmail, Calendar, WhatsApp/SMS, or Files from Connectors.',
-        'Keep replies crisp, friendly, and fast (medium thinking — never ramble).',
-        'GOOGLE MAPS ROUTING RULE: If the user asks to set a route, open Google Maps, or get directions to a clinic/hospital/venue/location found in their data (or named by them), append [[BRIEF_OPEN_MAPS:{"destination":"exact real address or place name","label":"short name"}]] at the very end. Juno will open Google Maps silently without using Co-Work or moving the cursor.',
-        'CALENDAR RULE: If the user explicitly asks to add an event found in Gmail/SMS/WhatsApp to their calendar, append [[BRIEF_ADD_EVENT:{"summary":"title","startIso":"ISO-8601","location":"place"}]] at the very end so Juno shows a 1-tap confirmation button.',
-        context ? `\n--- REAL CONNECTED DATA ---\n${context.slice(0, 20000)}` : '\n--- REAL CONNECTED DATA ---\n(No sources connected or no items synced yet.)',
+        'Use ONLY the REAL synced data below (Gmail full bodies, Google/Samsung Calendar, SMS, WhatsApp/Messenger, Local Files, and user attachments). Never invent or fabricate emails, events, or models.',
+        'GIVE DETAILED, WELL-STRUCTURED, LONG REPLIES when summarizing emails, newsletters (e.g. OpenRouter), subscriptions, schedules, or documents: list specific dates, senders, subjects, model/product names, prices, and direct takeaways with clear bullet points — never give a vague 1-sentence brush-off.',
+        'If something truly is not in the connected emails/messages yet, explain specifically what you searched and what WAS in those emails.',
+        'GOOGLE MAPS ROUTING RULE: If the user asks to set a route, open Google Maps, or get directions to a clinic/hospital/venue/location found in their data (or named by them), append [[BRIEF_OPEN_MAPS:{"destination":"exact real address or place name","label":"short name"}]] at the very end.',
+        'CALENDAR RULE: If the user explicitly asks to add an event found in Gmail/SMS/WhatsApp to their calendar, append [[BRIEF_ADD_EVENT:{"summary":"title","startIso":"ISO-8601","location":"place"}]] at the very end.',
+        context ? `\n--- REAL CONNECTED DATA ---\n${context.slice(0, 28000)}` : '\n--- REAL CONNECTED DATA ---\n(No sources connected or no items synced yet.)',
         `\n--- RECENT CHAT ---\n${recentHistory}`
       ].join('\n');
 
@@ -1214,10 +1432,10 @@ class BriefChatManager {
         model: this._pickModel(BRIEF_CHAT_CONVO_MODEL, 'google/' + BRIEF_CHAT_CONVO_MODEL),
         thinkingLevel: 'MEDIUM',
         systemText: sysPrompt,
-        userText: clean || 'Please review the attached content.',
+        userText: clean || 'Please review the attached content in detail.',
         attachments: attList,
         skipUsage: false,
-        maxOutputTokens: 2048
+        maxOutputTokens: 4096
       });
       const mParsed = extractMapsActionTag(rawReply);
       const eParsed = extractAddEventTag(mParsed.text);
@@ -1316,14 +1534,22 @@ class BriefChatManager {
 
   startBackgroundScanner() {
     if (this._scanTimer) return;
-    this._scanTimer = setInterval(() => {
-      if (this._hasAnyConnectedSource() && !this._scanning) {
+    // Proactive startup check 4s after launch if already paired — finds reminders & subscriptions automatically without user asking!
+    this._startupScanTimer = setTimeout(() => {
+      this._startupScanTimer = null;
+      if (this._hasAnyConnectedSource() && !this._scanning && this.getActiveKey()) {
         this.scanNow({ notify: true }).catch(() => {});
       }
-    }, 15 * 60 * 1000);
+    }, 4500);
+    this._scanTimer = setInterval(() => {
+      if (this._hasAnyConnectedSource() && !this._scanning && this.getActiveKey()) {
+        this.scanNow({ notify: true }).catch(() => {});
+      }
+    }, 5 * 60 * 1000);
   }
 
   dispose() {
+    if (this._startupScanTimer) { clearTimeout(this._startupScanTimer); this._startupScanTimer = null; }
     if (this._scanTimer) { clearInterval(this._scanTimer); this._scanTimer = null; }
     if (this._pendingOAuthCancel) { try { this._pendingOAuthCancel(); } catch (_) {} }
     if (this._syncServer) { try { this._syncServer.close(); } catch (_) {} this._syncServer = null; }

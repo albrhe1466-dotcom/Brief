@@ -130,7 +130,13 @@
     state.mounted = true;
     screen.innerHTML =
       '<div class="bc-header">' +
-        '<button class="bc-pill-btn" id="bc-sources-btn" type="button">Connectors</button>' +
+        '<div class="bc-header-left">' +
+          '<button class="bc-pill-btn" id="bc-sources-btn" type="button">Connectors</button>' +
+          '<button class="bc-pill-btn" id="bc-history-btn" type="button" title="Juno Conversation History">' +
+            '<img class="bc-juno-mini-logo" src="' + CLAWD_GIFS.idle + '" alt="" />' +
+            '<span>History</span>' +
+          '</button>' +
+        '</div>' +
         '<div class="bc-mascot-wrap">' +
           '<div class="bc-mascot-avatar" id="bc-mascot-avatar">' +
             '<img id="bc-clawd-gif" class="bc-clawd-img" data-mode="idle" src="' + CLAWD_GIFS.idle + '" alt="Juno" />' +
@@ -213,6 +219,10 @@
     screen.querySelector('#bc-sources-btn').addEventListener('click', () => {
       closePopups();
       setTab(state.tab === 'sources' ? 'chat' : 'sources');
+    });
+    screen.querySelector('#bc-history-btn').addEventListener('click', () => {
+      closePopups();
+      setTab(state.tab === 'history' ? 'chat' : 'history');
     });
     screen.querySelector('#bc-close-btn').addEventListener('click', () => {
       closePopups();
@@ -322,6 +332,8 @@
       });
       const srcBtn = screen.querySelector('#bc-sources-btn');
       if (srcBtn) srcBtn.classList.toggle('active', state.tab === 'sources');
+      const histBtn = screen.querySelector('#bc-history-btn');
+      if (histBtn) histBtn.classList.toggle('active', state.tab === 'history');
       const comp = screen.querySelector('#bc-composer-area');
       if (comp) comp.style.display = state.tab === 'chat' ? 'block' : 'none';
     }
@@ -569,6 +581,16 @@
       if (m.addEventAction && m.addEventAction.summary) {
         html += '<div class="bc-action-card"><div class="bc-action-meta">Add event: <strong>' + esc(m.addEventAction.summary) + '</strong></div><button class="bc-action-btn" data-bc-addevent=\'' + esc(JSON.stringify(m.addEventAction)) + '\' type="button">Add to Calendar</button></div>';
       }
+      if (m.subscriptionAction && m.subscriptionAction.id) {
+        const sa = m.subscriptionAction;
+        if (sa.status === 'kept') {
+          html += '<div class="bc-action-card"><div class="bc-action-meta"><strong>' + esc(sa.service) + '</strong> · Marked to keep ✓</div></div>';
+        } else if (sa.status === 'ending') {
+          html += '<div class="bc-action-card"><div class="bc-action-meta"><strong>' + esc(sa.service) + '</strong> · Ending subscription</div></div>';
+        } else {
+          html += '<div class="bc-action-card"><div class="bc-action-meta">Subscription: <strong>' + esc(sa.service) + (sa.amount ? ' (' + esc(sa.amount) + ')' : '') + '</strong></div><div class="bc-sub-btn-row"><button class="bc-action-btn keep" data-bc-sub-id="' + esc(sa.id) + '" data-bc-sub-dec="keep" type="button">Keep Subscription</button><button class="bc-action-btn danger" data-bc-sub-id="' + esc(sa.id) + '" data-bc-sub-dec="end" type="button">End Subscription</button></div></div>';
+        }
+      }
       if (Array.isArray(m.quickActions) && m.quickActions.length) {
         html += '<div class="bc-quick-list">' + m.quickActions.map((qa) => '<button class="bc-quick-btn" data-bc-action="' + esc(qa.id) + '" type="button">' + esc(qa.label) + '</button>').join('') + '</div>';
       }
@@ -724,6 +746,97 @@
     });
   }
 
+  function renderHistoryView(pane) {
+    const sessions = (state.data && state.data.sessions) || [];
+    const activeId = (state.data && state.data.activeSessionId) || '';
+    const topCard = document.createElement('div');
+    topCard.className = 'bc-section-card';
+    topCard.innerHTML =
+      '<div class="bc-src-row"><div style="display:flex;align-items:center;gap:10px;"><span class="bc-history-logo-wrap"><img src="' + CLAWD_GIFS.idle + '" alt="Juno" /></span><div><div class="bc-src-title">Juno AI History</div><div class="bc-src-sub">Your saved Juno conversations &amp; proactive updates</div></div></div>' +
+      '<button class="bc-src-btn primary" id="bc-new-sess-btn" type="button">+ New Chat</button></div>';
+    pane.appendChild(topCard);
+    topCard.querySelector('#bc-new-sess-btn').addEventListener('click', async () => {
+      const api = getApi();
+      if (api && api.newSession) {
+        state.data = await api.newSession();
+        setTab('chat');
+      }
+    });
+    if (!sessions.length) {
+      const empty = document.createElement('div');
+      empty.className = 'bc-empty-state';
+      empty.innerHTML = 'No saved Juno chats yet.<br>Send a message or run a scan and every conversation is saved automatically with its Juno logo.';
+      pane.appendChild(empty);
+      return;
+    }
+    sessions.forEach((s, idx) => {
+      const row = document.createElement('div');
+      row.className = 'bc-history-row' + (s.id === activeId ? ' active' : '');
+      row.style.animationDelay = (idx * 25) + 'ms';
+      const when = s.updatedAt ? new Date(s.updatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      row.innerHTML =
+        '<div class="bc-src-left"><span class="bc-history-logo-wrap"><img src="' + CLAWD_GIFS.idle + '" alt="Juno" /></span>' +
+          '<div style="min-width:0;"><div class="bc-src-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(s.title || 'Juno AI') + '</div>' +
+          '<div class="bc-src-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc([when, s.preview || (s.count + ' messages')].filter(Boolean).join(' · ')) + '</div></div></div>' +
+        '<button class="bc-src-btn" data-bc-del-sess="' + esc(s.id) + '" type="button">Delete</button>';
+      row.addEventListener('click', async (e) => {
+        if (e.target && e.target.closest('[data-bc-del-sess]')) return;
+        const api = getApi();
+        if (api && api.switchSession) {
+          state.data = await api.switchSession(s.id);
+          setTab('chat');
+        }
+      });
+      const delBtn = row.querySelector('[data-bc-del-sess]');
+      if (delBtn) {
+        delBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const api = getApi();
+          if (api && api.deleteSession) {
+            state.data = await api.deleteSession(s.id);
+            render();
+          }
+        });
+      }
+      pane.appendChild(row);
+    });
+  }
+
+  function renderSidebarJunoHistory() {
+    const recList = document.getElementById('recents-list');
+    const recSec = document.getElementById('sb-recents-section');
+    if (!recList || !recSec) return;
+    let host = document.getElementById('bc-sidebar-history-wrap');
+    const sessions = (state.data && state.data.sessions) || [];
+    if (!sessions.length) {
+      if (host) host.remove();
+      return;
+    }
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'bc-sidebar-history-wrap';
+      host.style.marginBottom = '6px';
+      recSec.insertBefore(host, recList);
+    } else if (host.parentNode !== recSec) {
+      recSec.insertBefore(host, recList);
+    }
+    const activeId = (state.data && state.data.activeSessionId) || '';
+    host.innerHTML = sessions.slice(0, 5).map((s) =>
+      '<button class="bc-sb-juno-item' + (state.open && s.id === activeId ? ' active' : '') + '" data-bc-sb-sess="' + esc(s.id) + '" type="button" title="' + esc(s.title || 'Juno AI') + '">' +
+        '<img class="bc-juno-mini-logo" src="' + CLAWD_GIFS.idle + '" alt="" />' +
+        '<span class="bc-sb-juno-title">Juno: ' + esc(s.title || 'Juno AI') + '</span>' +
+      '</button>'
+    ).join('');
+    host.querySelectorAll('[data-bc-sb-sess]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const sid = b.getAttribute('data-bc-sb-sess');
+        const api = getApi();
+        if (api && api.switchSession) state.data = await api.switchSession(sid);
+        if (window.__openBriefChat) window.__openBriefChat();
+      });
+    });
+  }
+
   function bindDynamicBodyEvents(body) {
     body.querySelectorAll('[data-bc-connect]').forEach((b) => {
       b.addEventListener('click', () => {
@@ -772,16 +885,31 @@
         } catch (_) { b.textContent = 'Error'; }
       });
     });
+    body.querySelectorAll('[data-bc-sub-id]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const id = b.getAttribute('data-bc-sub-id');
+        const decision = b.getAttribute('data-bc-sub-dec');
+        const api = getApi();
+        if (!api || !api.resolveSubscription) return;
+        b.disabled = true;
+        const res = await api.resolveSubscription({ id, decision });
+        if (res && res.status) state.data = res.status;
+        if (decision === 'end' && res && res.manageUrl) openExternalUrl(res.manageUrl);
+        render();
+      });
+    });
   }
 
   function render() {
     renderStatusPill();
+    renderSidebarJunoHistory();
     const body = document.getElementById('bc-body');
     if (!body) return;
     body.innerHTML = '';
     const pane = document.createElement('div');
     pane.className = 'bc-view-pane';
     if (state.tab === 'sources') renderSourcesView(pane);
+    else if (state.tab === 'history') renderHistoryView(pane);
     else if (state.tab === 'reminders') renderRemindersView(pane);
     else if (state.tab === 'schedule') renderScheduleView(pane);
     else if (state.tab === 'learnings') renderLearningsView(pane);
@@ -1087,6 +1215,11 @@
       if (st) {
         state.data = st;
         updateUnreadBadges(st.unreadCount || 0);
+        renderSidebarJunoHistory();
+        // Proactively scan on Android/Desktop if paired & stale (> 5 min) so Juno messages you without you asking!
+        if (st.hasConnectedSource && !st.scanning && (!st.lastScanAt || Date.now() - Number(st.lastScanAt) > 300000)) {
+          if (api.scan) api.scan({ notify: true }).catch(() => {});
+        }
       }
     } catch (_) {}
   };
