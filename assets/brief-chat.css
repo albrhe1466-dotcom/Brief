@@ -673,6 +673,120 @@
   transition: background 0.14s ease, border-color 0.14s ease;
 }
 .bc-sheet-link-btn:hover { background: rgba(10, 132, 255, 0.26); border-color: rgba(56, 189, 248, 0.72); }
+
+/* Juno + Attach Popover (Matches Regular Brief + Menu for BOTH PC & Phone) */
+.bc-attach-popover {
+  position: absolute;
+  left: 16px;
+  bottom: 70px;
+  width: min(372px, calc(100vw - 32px));
+  max-height: min(440px, 62vh);
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 18px;
+  background: rgba(18, 20, 26, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  z-index: 30;
+  animation: bcSheetUp 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html[data-device="phone"] .bc-attach-popover {
+  left: 10px;
+  right: 10px;
+  width: auto;
+  bottom: 72px;
+  max-height: 60vh;
+}
+.bc-attach-sec-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9ca3af;
+  margin: 2px 4px 6px;
+}
+.bc-attach-list { display: flex; flex-direction: column; gap: 3px; }
+.bc-attach-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 9px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #f3f4f6;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.bc-attach-btn:hover { background: rgba(59, 130, 246, 0.14); border-color: rgba(96, 165, 250, 0.35); }
+.bc-attach-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.07);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.bc-attach-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.bc-attach-title { font-size: 13px; font-weight: 650; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bc-attach-sub { font-size: 11px; color: #9ca3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bc-drives-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.bc-drive-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f3f4f6;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.bc-drive-pill:hover { background: rgba(59, 130, 246, 0.16); border-color: rgba(96, 165, 250, 0.42); }
+.bc-att-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.bc-att-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(10, 132, 255, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  color: #e0f2fe;
+  font-size: 12px;
+  font-weight: 600;
+  max-width: 220px;
+}
+.bc-att-chip-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bc-att-chip-x {
+  border: none;
+  background: transparent;
+  color: #93c5fd;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 0 2px;
+  line-height: 1;
+}
+.bc-att-chip-x:hover { color: #ffffff; }
 .bc-empty-state {
   text-align: center;
   padding: 32px 20px;

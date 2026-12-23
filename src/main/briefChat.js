@@ -584,6 +584,21 @@ class BriefChatManager {
   }
 
   async connectGoogleOAuth({ sourceKind = 'both', openExternal, onFocusWindow }) {
+    // Reuse valid saved Google OAuth token right away — connect once, don't nag or re-ask!
+    const existingTok = await this._getValidGoogleAccessToken();
+    if (existingTok && existingTok.access_token) {
+      const email = existingTok.email || '';
+      const granted = String(existingTok.scope || GOOGLE_OAUTH_SCOPES);
+      const hasGm = granted.includes('gmail') || sourceKind === 'gmail';
+      const hasCal = granted.includes('calendar') || sourceKind === 'googleCalendar';
+      if ((sourceKind === 'gmail' && hasGm) || (sourceKind === 'googleCalendar' && hasCal) || sourceKind === 'both') {
+        if (hasGm) this.state.sources.gmail = { connected: true, mode: 'oauth', label: email || 'Gmail', email, lastSyncAt: 0, itemCount: this.state.sources.gmail.itemCount || 0 };
+        if (hasCal) this.state.sources.googleCalendar = { connected: true, mode: 'oauth', label: email || 'Google Calendar', email, icsUrl: '', lastSyncAt: 0, itemCount: this.state.sources.googleCalendar.itemCount || 0 };
+        this._save();
+        this._emitUpdate();
+        return { ok: true, reused: true, email, status: this.getPublicStatus() };
+      }
+    }
     const cfg = await this.authManager.getGoogleOAuthConfig();
     if (!cfg || (!(cfg.configured || cfg.valid)) || !cfg.clientId) {
       return {
@@ -677,21 +692,23 @@ class BriefChatManager {
             access_token: tokJson.access_token,
             refresh_token: tokJson.refresh_token || '',
             expiry: Date.now() + (Number(tokJson.expires_in) || 3500) * 1000,
+            scope: tokJson.scope || GOOGLE_OAUTH_SCOPES,
             email
           }));
-          if (sourceKind === 'gmail' || sourceKind === 'both') {
+          const grantedScope = String(tokJson.scope || GOOGLE_OAUTH_SCOPES);
+          if (sourceKind === 'gmail' || sourceKind === 'both' || grantedScope.includes('gmail.readonly')) {
             this.state.sources.gmail = { connected: true, mode: 'oauth', label: email || 'Gmail', email, lastSyncAt: 0, itemCount: 0 };
           }
-          if (sourceKind === 'googleCalendar' || sourceKind === 'both') {
+          if (sourceKind === 'googleCalendar' || sourceKind === 'both' || grantedScope.includes('calendar')) {
             this.state.sources.googleCalendar = { connected: true, mode: 'oauth', label: email || 'Google Calendar', email, icsUrl: '', lastSyncAt: 0, itemCount: 0 };
           }
           this._save();
           this._appendMessage('assistant',
-            sourceKind === 'gmail'
-              ? `Gmail (${email || 'connected'}) is ready to go. I can now take a read-only look for upcoming appointments, bills, and reminders.`
-              : (sourceKind === 'googleCalendar'
-                ? `Google Calendar (${email || 'connected'}) is connected too — I can check your schedule, spot special occasions, and help you prepare.`
-                : `Gmail and Google Calendar (${email || 'connected'}) are both connected now. I can scan for upcoming appointments and reminders right away.`),
+            (this.state.sources.gmail.connected && this.state.sources.googleCalendar.connected)
+              ? `Gmail and Google Calendar (${email || 'connected'}) are both connected now. You won't need to sign in again — I can scan for upcoming appointments and reminders right away.`
+              : (sourceKind === 'gmail'
+                ? `Gmail (${email || 'connected'}) is ready to go. I can now take a read-only look for upcoming appointments, bills, and reminders.`
+                : `Google Calendar (${email || 'connected'}) is connected too — I can check your schedule, spot special occasions, and help you prepare.`),
             {
               quickActions: [
                 { id: 'scan_now', label: 'Check my upcoming appointments' },
@@ -719,16 +736,11 @@ class BriefChatManager {
       this._pendingOAuthCancel = () => finish({ ok: false, canceled: true, error: 'Canceled.' });
       server.listen(0, '127.0.0.1', () => {
         const redirectUri = `http://127.0.0.1:${server.address().port}/oauth2/callback`;
-        const reqScopes = sourceKind === 'gmail'
-          ? 'openid email profile https://www.googleapis.com/auth/gmail.readonly'
-          : (sourceKind === 'googleCalendar'
-            ? 'openid email profile https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events'
-            : GOOGLE_OAUTH_SCOPES);
         const authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
           client_id: cfg.clientId,
           redirect_uri: redirectUri,
           response_type: 'code',
-          scope: reqScopes,
+          scope: GOOGLE_OAUTH_SCOPES,
           access_type: 'offline',
           prompt: 'consent',
           code_challenge: codeChallenge,
@@ -1040,25 +1052,38 @@ class BriefChatManager {
     return preferredGemini;
   }
 
-  async _callAiModel({ model, thinkingLevel, systemText, userText, skipUsage = false, maxOutputTokens = 2048 }) {
+  async _callAiModel({ model, thinkingLevel, systemText, userText, attachments = [], skipUsage = false, maxOutputTokens = 2048 }) {
     const apiKey = this.getActiveKey();
     if (!apiKey) throw new Error('Add an API key in Settings first so Juno AI can analyze your real connected sources.');
+    const parts = [];
+    for (const att of (Array.isArray(attachments) ? attachments.slice(0, 6) : [])) {
+      if (!att) continue;
+      if (att.base64 && att.mime) {
+        parts.push({ inlineData: { mimeType: att.mime, data: String(att.base64) } });
+      } else if (att.text) {
+        parts.push({ text: `[Attached ${att.name || 'file'}]:\n${String(att.text).slice(0, 8000)}` });
+      }
+    }
+    parts.push({ text: userText });
     const payload = {
       systemInstruction: { parts: [{ text: systemText }] },
-      contents: [{ role: 'user', parts: [{ text: userText }] }],
+      contents: [{ role: 'user', parts }],
       generationConfig: {
         maxOutputTokens,
         thinkingConfig: { thinkingLevel, includeThoughts: false }
       }
     };
-    const res = await this.router.generate(model, payload, { timeoutMs: 30000, skipUsage });
+    const res = await this.router.generate(model, payload, { key: apiKey, timeoutMs: 30000, skipUsage });
     return String((res && res.text) || '').trim();
   }
 
   async scanNow({ notify = true } = {}) {
     if (this._scanning) return { ok: false, busy: true };
     if (!this._hasAnyConnectedSource()) {
-      return { ok: true, empty: true, message: 'No sources paired yet. Connect Gmail, Calendar, WhatsApp/SMS (from your phone), or local files to scan real appointments.' };
+      const emptyMsg = 'No sources paired yet. Connect Gmail, Calendar, WhatsApp/SMS, or local files from Connectors so I can check your real appointments.';
+      this._appendMessage('assistant', emptyMsg);
+      this._emitUpdate();
+      return { ok: true, empty: true, message: emptyMsg, status: this.getPublicStatus() };
     }
     this._scanning = true;
     this._emitStatus('Reviewing sources…', 'scan');
@@ -1073,10 +1098,12 @@ class BriefChatManager {
       }
       const context = this._collectRealContextText();
       if (!context.trim()) {
+        const msg = 'I checked your connected sources and found zero recent emails, calendar events, or messages right now.';
+        this._appendMessage('assistant', msg);
         this.state.lastScanAt = Date.now();
         this._save();
         this._emitUpdate();
-        return { ok: true, empty: true, message: 'Connected sources are currently empty — zero new messages or events found.' };
+        return { ok: true, empty: true, message: msg, status: this.getPublicStatus() };
       }
       this._emitStatus('Spotting appointments & reminders…', 'analyze');
       const userName = this._userName();
@@ -1121,23 +1148,36 @@ class BriefChatManager {
         this.state.learnings = parsed.learnings;
         this._appendMessage('assistant', 'Here are a few things I learned about you:', { learningsCard: parsed.learnings });
       }
+      if (newlyAdded === 0 && !parsed.learnings.length) {
+        const checkedParts = [];
+        if (this.state.cachedGmail && this.state.cachedGmail.length) checkedParts.push(`${this.state.cachedGmail.length} Gmail message(s)`);
+        if (this.state.appointments && this.state.appointments.length) checkedParts.push(`${this.state.appointments.length} calendar event(s)`);
+        if (this.state.cachedPhoneSms && this.state.cachedPhoneSms.length) checkedParts.push(`${this.state.cachedPhoneSms.length} SMS message(s)`);
+        const summary = checkedParts.length ? checkedParts.join(', ') : 'your connected sources';
+        this._appendMessage('assistant', `I finished checking ${summary} — no new upcoming appointments, birthdays, or special occasions turned up right now.`);
+      }
       if (newlyAdded > 0) this.state.unreadCount = (Number(this.state.unreadCount) || 0) + newlyAdded;
       this.state.lastScanAt = Date.now();
       this._save();
       this._emitUpdate();
       return { ok: true, newlyAdded, totalReminders: this.state.reminders.length, learningsCount: parsed.learnings.length, status: this.getPublicStatus() };
     } catch (err) {
-      return { ok: false, error: err.message || 'Scan failed.' };
+      const errMsg = `I ran into a problem checking your connected sources: ${err.message || err}`;
+      this._appendMessage('assistant', errMsg);
+      this._emitUpdate();
+      return { ok: false, error: err.message || 'Scan failed.', status: this.getPublicStatus() };
     } finally {
       this._scanning = false;
       this._emitStatus('', '');
     }
   }
 
-  async sendMessage({ text }) {
+  async sendMessage({ text, attachments = [] }) {
     const clean = String(text || '').trim();
-    if (!clean) return { ok: false, error: 'Message is empty.' };
-    this._appendMessage('user', clean);
+    const attList = Array.isArray(attachments) ? attachments.slice(0, 6) : [];
+    if (!clean && !attList.length) return { ok: false, error: 'Message is empty.' };
+    const displayMsg = clean || (`Attached ${attList.map((a) => a && a.name).filter(Boolean).join(', ')}`);
+    this._appendMessage('user', displayMsg);
     this._emitUpdate();
 
     try {
@@ -1174,7 +1214,8 @@ class BriefChatManager {
         model: this._pickModel(BRIEF_CHAT_CONVO_MODEL, 'google/' + BRIEF_CHAT_CONVO_MODEL),
         thinkingLevel: 'MEDIUM',
         systemText: sysPrompt,
-        userText: clean,
+        userText: clean || 'Please review the attached content.',
+        attachments: attList,
         skipUsage: false,
         maxOutputTokens: 2048
       });

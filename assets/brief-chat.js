@@ -33,13 +33,19 @@
     micOn: false,
     selectedMicId: '',
     micMenuOpen: false,
+    plusMenuOpen: false,
+    attachments: [],
     clawdMode: 'idle',
     footballTimer: null,
     footballEndTimer: null
   };
 
+  function getRootApi() {
+    return window.briefAPI || window.locallyAPI || null;
+  }
+
   function getApi() {
-    const root = window.briefAPI || window.locallyAPI;
+    const root = getRootApi();
     return root && root.briefChat ? root.briefChat : null;
   }
 
@@ -139,10 +145,42 @@
       '<div class="bc-body" id="bc-body"></div>' +
       '<div class="bc-composer-area" id="bc-composer-area">' +
         '<div class="bc-mic-popover" id="bc-mic-popover" style="display:none;"></div>' +
+        '<div class="bc-attach-popover" id="bc-attach-popover" role="dialog" aria-label="Add Content and Files" style="display:none;">' +
+          '<div class="bc-attach-sec-label">Add Content &amp; Files</div>' +
+          '<div class="bc-attach-list">' +
+            '<button class="bc-attach-btn" id="bc-plus-files" type="button">' +
+              '<span class="bc-attach-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 2h8l5 5v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="#1e293b" stroke="#60a5fa" stroke-width="1.8"/><path d="M14 2v5h5" stroke="#60a5fa" stroke-width="1.8"/><path d="M8 12h8M8 16h6" stroke="#93c5fd" stroke-width="1.6" stroke-linecap="round"/></svg></span>' +
+              '<span class="bc-attach-text"><span class="bc-attach-title">Select Files or Photos</span><span class="bc-attach-sub">Images, PDFs, code, documents, videos…</span></span>' +
+            '</button>' +
+            '<button class="bc-attach-btn" id="bc-plus-folder" type="button">' +
+              '<span class="bc-attach-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z" fill="#3b82f6" fill-opacity="0.22" stroke="#60a5fa" stroke-width="1.8"/></svg></span>' +
+              '<span class="bc-attach-text"><span class="bc-attach-title">Select Folder / Project</span><span class="bc-attach-sub">Attach a folder path and file list from anywhere</span></span>' +
+            '</button>' +
+            '<button class="bc-attach-btn" id="bc-plus-shot" type="button">' +
+              '<span class="bc-attach-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="2.5" y="3.5" width="19" height="17" rx="3.5" fill="#1e1530" stroke="#c084fc" stroke-width="1.9"/><circle cx="8.5" cy="9" r="1.9" fill="#d8b4fe"/><path d="M4.5 17.5l4.8-5.1 3.2 3.3 2.7-2.9 4.3 4.7" stroke="#c084fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+              '<span class="bc-attach-text"><span class="bc-attach-title" id="bc-plus-shot-title">Capture Desktop Screenshot</span><span class="bc-attach-sub" id="bc-plus-shot-sub">Snap your current screen and attach it</span></span>' +
+            '</button>' +
+            '<button class="bc-attach-btn" id="bc-plus-connectors" type="button">' +
+              '<span class="bc-attach-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#38bdf8" stroke-width="1.8"/><path d="M9 12l2 2 4-4" stroke="#6ee7b7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+              '<span class="bc-attach-text"><span class="bc-attach-title">Connect Accounts &amp; Sources</span><span class="bc-attach-sub">Gmail, Calendar, WhatsApp &amp; SMS (connect once)</span></span>' +
+            '</button>' +
+          '</div>' +
+          '<div class="bc-attach-sec-label" style="margin-top:10px;">Select from Drives &amp; Cloud</div>' +
+          '<div class="bc-drives-grid" id="bc-drives-grid"></div>' +
+          '<div class="bc-attach-list" style="margin-top:6px;">' +
+            '<button class="bc-attach-btn" id="bc-plus-gdrive" type="button">' +
+              '<span class="bc-attach-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 4h6l6 10-3 5H6l-3-5L9 4z" stroke="#60a5fa" stroke-width="1.7" stroke-linejoin="round"/></svg></span>' +
+              '<span class="bc-attach-text"><span class="bc-attach-title">Open Google Drive in Browser</span><span class="bc-attach-sub">Browse or download from drive.google.com</span></span>' +
+            '</button>' +
+          '</div>' +
+          '<input type="file" id="bc-mobile-file-input" multiple accept="image/*,.pdf,.txt,.md,.ics,.csv,.eml,.json" style="display:none;" />' +
+          '<input type="file" id="bc-mobile-cam-input" accept="image/*" capture="environment" style="display:none;" />' +
+        '</div>' +
         '<div class="bc-glass-composer">' +
+          '<div class="bc-att-strip" id="bc-att-strip" style="display:none;"></div>' +
           '<textarea class="bc-composer-input" id="bc-input" rows="1" placeholder="Ask Juno for anything" autocomplete="off"></textarea>' +
           '<div class="bc-composer-bar">' +
-            '<button class="bc-round-btn" id="bc-plus-btn" type="button" title="Open Connectors">+</button>' +
+            '<button class="bc-round-btn" id="bc-plus-btn" type="button" title="Add Content, Files &amp; Drives">+</button>' +
             '<div class="bc-composer-right">' +
               '<div class="bc-mic-pill">' +
                 '<button class="bc-mic-toggle" id="bc-mic-btn" type="button" title="Voice input">' +
@@ -173,13 +211,36 @@
       '</nav>';
 
     screen.querySelector('#bc-sources-btn').addEventListener('click', () => {
+      closePopups();
       setTab(state.tab === 'sources' ? 'chat' : 'sources');
     });
-    screen.querySelector('#bc-close-btn').addEventListener('click', () => window.__closeBriefChat());
-    screen.querySelector('#bc-plus-btn').addEventListener('click', () => setTab('sources'));
-    screen.querySelectorAll('[data-bc-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => setTab(btn.getAttribute('data-bc-tab')));
+    screen.querySelector('#bc-close-btn').addEventListener('click', () => {
+      closePopups();
+      window.__closeBriefChat();
     });
+    screen.querySelector('#bc-plus-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePlusPopover();
+    });
+    screen.querySelectorAll('[data-bc-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => { closePopups(); setTab(btn.getAttribute('data-bc-tab')); });
+    });
+
+    const shotTitle = screen.querySelector('#bc-plus-shot-title');
+    const shotSub = screen.querySelector('#bc-plus-shot-sub');
+    if (isAndroid() && shotTitle && shotSub) {
+      shotTitle.textContent = 'Take or Attach Photo';
+      shotSub.textContent = 'Choose a photo or capture with camera';
+    }
+    screen.querySelector('#bc-plus-files').addEventListener('click', () => { closePopups(); pickJunoFiles(); });
+    screen.querySelector('#bc-plus-folder').addEventListener('click', () => { closePopups(); pickJunoFolder(); });
+    screen.querySelector('#bc-plus-shot').addEventListener('click', () => { closePopups(); pickJunoScreenshotOrPhoto(); });
+    screen.querySelector('#bc-plus-connectors').addEventListener('click', () => { closePopups(); setTab('sources'); });
+    screen.querySelector('#bc-plus-gdrive').addEventListener('click', () => { closePopups(); openExternalUrl('https://drive.google.com'); });
+    const mobFile = screen.querySelector('#bc-mobile-file-input');
+    const mobCam = screen.querySelector('#bc-mobile-cam-input');
+    if (mobFile) mobFile.addEventListener('change', (e) => { handleBrowserFiles(e.target.files); e.target.value = ''; });
+    if (mobCam) mobCam.addEventListener('change', (e) => { handleBrowserFiles(e.target.files); e.target.value = ''; });
 
     const inp = screen.querySelector('#bc-input');
     inp.addEventListener('input', () => {
@@ -203,6 +264,11 @@
         state.micMenuOpen = false;
         const pop = document.getElementById('bc-mic-popover');
         if (pop) pop.style.display = 'none';
+      }
+      if (state.plusMenuOpen && !e.target.closest('#bc-attach-popover') && !e.target.closest('#bc-plus-btn')) {
+        state.plusMenuOpen = false;
+        const ap = document.getElementById('bc-attach-popover');
+        if (ap) ap.style.display = 'none';
       }
     });
 
@@ -560,12 +626,14 @@
           '<button class="bc-src-btn ' + (connected ? 'connected' : (d.key === 'whatsapp' ? 'wa' : 'primary')) + '" type="button" data-bc-src-btn="' + esc(d.key) + '">' + (connected ? 'Connected' : (d.key === 'whatsapp' ? 'Open & Pair' : 'Connect')) + '</button>' +
         '</div>';
       card.querySelector('[data-bc-src-btn]').addEventListener('click', () => {
-        if (connected && d.key !== 'phoneSync' && d.key !== 'whatsapp' && !(isAndroid() && (d.key === 'sms' || d.key === 'googleCalendar' || d.key === 'notifications'))) {
-          const api = getApi();
-          if (api && api.disconnectSource) api.disconnectSource(d.key).then((s) => { state.data = s; render(); });
-        } else {
-          openConsentSheet(d.key);
+        if (connected) {
+          if (d.key === 'whatsapp') {
+            const api = getApi();
+            if (api && api.openWhatsApp) api.openWhatsApp().catch(() => {});
+          }
+          return;
         }
+        openConsentSheet(d.key);
       });
       pane.appendChild(card);
     });
@@ -658,7 +726,20 @@
 
   function bindDynamicBodyEvents(body) {
     body.querySelectorAll('[data-bc-connect]').forEach((b) => {
-      b.addEventListener('click', () => openConsentSheet(b.getAttribute('data-bc-connect')));
+      b.addEventListener('click', () => {
+        const key = b.getAttribute('data-bc-connect');
+        const src = (state.data && state.data.sources) || {};
+        if (src[key] && src[key].connected) {
+          if (key === 'whatsapp') {
+            const api = getApi();
+            if (api && api.openWhatsApp) api.openWhatsApp().catch(() => {});
+          } else {
+            runScan();
+          }
+          return;
+        }
+        openConsentSheet(key);
+      });
     });
     body.querySelectorAll('[data-bc-action]').forEach((b) => {
       b.addEventListener('click', () => {
@@ -710,33 +791,202 @@
     if (state.tab === 'chat') body.scrollTop = body.scrollHeight;
   }
 
+  function closePopups() {
+    state.micMenuOpen = false;
+    state.plusMenuOpen = false;
+    const mp = document.getElementById('bc-mic-popover');
+    if (mp) mp.style.display = 'none';
+    const ap = document.getElementById('bc-attach-popover');
+    if (ap) ap.style.display = 'none';
+  }
+
+  function renderAttachmentsStrip() {
+    const strip = document.getElementById('bc-att-strip');
+    if (!strip) return;
+    if (!state.attachments.length) {
+      strip.style.display = 'none';
+      strip.innerHTML = '';
+      return;
+    }
+    strip.style.display = 'flex';
+    strip.innerHTML = state.attachments.map((a, idx) =>
+      '<span class="bc-att-chip" title="' + esc(a.name) + '">' +
+        '<span class="bc-att-chip-name">' + esc(a.name) + '</span>' +
+        '<button class="bc-att-chip-x" data-bc-rm-att="' + idx + '" type="button" aria-label="Remove">×</button>' +
+      '</span>'
+    ).join('');
+    strip.querySelectorAll('[data-bc-rm-att]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.getAttribute('data-bc-rm-att'));
+        state.attachments.splice(i, 1);
+        renderAttachmentsStrip();
+      });
+    });
+  }
+
+  function addJunoAttachments(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    for (const item of list) {
+      if (!item || !item.name) continue;
+      state.attachments.push({
+        name: String(item.name).slice(0, 80),
+        mime: String(item.mime || ''),
+        base64: item.base64 ? String(item.base64) : '',
+        text: item.text ? String(item.text).slice(0, 8000) : ''
+      });
+    }
+    state.attachments = state.attachments.slice(0, 6);
+    renderAttachmentsStrip();
+  }
+
+  function handleBrowserFiles(fileList) {
+    if (!fileList || !fileList.length) return;
+    Array.from(fileList).slice(0, 6).forEach((file) => {
+      const reader = new FileReader();
+      if (/^image\//i.test(file.type) || /\.pdf$/i.test(file.name)) {
+        reader.onload = () => {
+          const dataUrl = String(reader.result || '');
+          const b64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : '';
+          addJunoAttachments([{ name: file.name, mime: file.type || 'application/octet-stream', base64: b64 }]);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        reader.onload = () => {
+          addJunoAttachments([{ name: file.name, mime: file.type || 'text/plain', text: String(reader.result || '').slice(0, 8000) }]);
+        };
+        reader.readAsText(file);
+      }
+    });
+  }
+
+  async function pickJunoFiles(defaultPath) {
+    const root = getRootApi();
+    if (root && root.pickFiles && !isAndroid()) {
+      try {
+        const res = await root.pickFiles(defaultPath ? { defaultPath } : {});
+        addJunoAttachments(res);
+      } catch (_) {}
+      return;
+    }
+    const fi = document.getElementById('bc-mobile-file-input');
+    if (fi) fi.click();
+  }
+
+  async function pickJunoFolder() {
+    const root = getRootApi();
+    if (root && root.pickFolderAttachment && !isAndroid()) {
+      try {
+        const item = await root.pickFolderAttachment();
+        if (item) addJunoAttachments([item]);
+      } catch (_) {}
+      return;
+    }
+    const fi = document.getElementById('bc-mobile-file-input');
+    if (fi) fi.click();
+  }
+
+  async function pickJunoScreenshotOrPhoto() {
+    const root = getRootApi();
+    if (root && root.captureScreenAttachment && !isAndroid()) {
+      try {
+        const shot = await root.captureScreenAttachment();
+        if (shot) addJunoAttachments([shot]);
+      } catch (_) {}
+      return;
+    }
+    const cam = document.getElementById('bc-mobile-cam-input');
+    if (cam) cam.click();
+  }
+
+  async function populatePlusDrives() {
+    const grid = document.getElementById('bc-drives-grid');
+    if (!grid) return;
+    const root = getRootApi();
+    if (!root || !root.listDrives || isAndroid()) {
+      grid.innerHTML =
+        '<button class="bc-drive-pill" id="bc-mob-drive-files" type="button"><span style="font-size:14px;">📂</span><span class="bc-attach-text"><span class="bc-attach-title">Phone Storage</span><span class="bc-attach-sub">Photos &amp; docs</span></span></button>' +
+        '<button class="bc-drive-pill" id="bc-mob-drive-wa" type="button"><span style="font-size:14px;">💬</span><span class="bc-attach-text"><span class="bc-attach-title">WhatsApp</span><span class="bc-attach-sub">Open &amp; pair</span></span></button>';
+      const mf = grid.querySelector('#bc-mob-drive-files');
+      const mw = grid.querySelector('#bc-mob-drive-wa');
+      if (mf) mf.addEventListener('click', () => { closePopups(); pickJunoFiles(); });
+      if (mw) mw.addEventListener('click', () => {
+        closePopups();
+        const api = getApi();
+        if (api && api.openWhatsApp) api.openWhatsApp().catch(() => {});
+      });
+      return;
+    }
+    grid.innerHTML = '<div style="grid-column:span 2;font-size:12px;color:#9ca3af;padding:4px;">Loading drives…</div>';
+    try {
+      const res = await root.listDrives();
+      const all = [
+        ...(Array.isArray(res && res.drives) ? res.drives : []),
+        ...(Array.isArray(res && res.places) ? res.places : [])
+      ];
+      if (!all.length) {
+        grid.innerHTML = '<div style="grid-column:span 2;font-size:12px;color:#9ca3af;padding:4px;">No drives found.</div>';
+        return;
+      }
+      grid.innerHTML = all.slice(0, 6).map((item, idx) => {
+        const ic = item.kind === 'drive' ? '💽' : (item.kind === 'cloud' ? '☁️' : '📂');
+        return '<button class="bc-drive-pill" data-bc-drv-idx="' + idx + '" type="button" title="' + esc(item.path || item.label) + '">' +
+          '<span style="font-size:14px;flex-shrink:0;">' + ic + '</span>' +
+          '<span class="bc-attach-text"><span class="bc-attach-title">' + esc(item.label) + '</span>' +
+          '<span class="bc-attach-sub">' + esc(item.sub || item.path || '') + '</span></span>' +
+        '</button>';
+      }).join('');
+      grid.querySelectorAll('[data-bc-drv-idx]').forEach((b) => {
+        const item = all[Number(b.getAttribute('data-bc-drv-idx'))];
+        b.addEventListener('click', () => { closePopups(); pickJunoFiles(item && item.path); });
+      });
+    } catch (_) {
+      grid.innerHTML = '<div style="grid-column:span 2;font-size:12px;color:#9ca3af;padding:4px;">Could not load drives.</div>';
+    }
+  }
+
+  function togglePlusPopover() {
+    const pop = document.getElementById('bc-attach-popover');
+    if (!pop) return;
+    if (state.micMenuOpen) {
+      state.micMenuOpen = false;
+      const mp = document.getElementById('bc-mic-popover');
+      if (mp) mp.style.display = 'none';
+    }
+    state.plusMenuOpen = !state.plusMenuOpen;
+    pop.style.display = state.plusMenuOpen ? 'block' : 'none';
+    if (state.plusMenuOpen) populatePlusDrives();
+  }
+
   async function runScan() {
     const api = getApi();
     if (!api || !api.scan) return;
+    state.sending = true;
     state.liveStatus = 'Checking sources…';
-    renderStatusPill();
+    if (state.tab !== 'chat') setTab('chat');
+    else render();
     try {
       const res = await api.scan({ notify: true });
       if (res && res.status) state.data = res.status;
       else if (api.status) state.data = await api.status();
-      state.liveStatus = (res && res.error) ? res.error : '';
-    } catch (_) {
+    } finally {
+      state.sending = false;
       state.liveStatus = '';
+      updateUnreadBadges((state.data && state.data.unreadCount) || 0);
+      render();
     }
-    updateUnreadBadges((state.data && state.data.unreadCount) || 0);
-    setTab('chat');
   }
 
-  async function sendText(txt) {
+  async function sendText(txt, attachments) {
     const clean = String(txt || '').trim();
-    if (!clean || state.sending) return;
+    const atts = Array.isArray(attachments) ? attachments : [];
+    if ((!clean && !atts.length) || state.sending) return;
     const api = getApi();
     if (!api || !api.sendMessage) return;
     state.sending = true;
     state.liveStatus = 'Working…';
     render();
     try {
-      const res = await api.sendMessage({ text: clean });
+      const res = await api.sendMessage({ text: clean, attachments: atts });
       if (res && res.status) state.data = res.status;
       else if (api.status) state.data = await api.status();
     } finally {
@@ -750,10 +1000,14 @@
     const inp = document.getElementById('bc-input');
     if (!inp) return;
     const txt = inp.value.trim();
-    if (!txt) return;
+    const atts = state.attachments.slice();
+    if (!txt && !atts.length) return;
     inp.value = '';
     inp.style.height = 'auto';
-    sendText(txt);
+    state.attachments = [];
+    renderAttachmentsStrip();
+    closePopups();
+    sendText(txt, atts);
   }
 
   async function toggleMicPopover() {

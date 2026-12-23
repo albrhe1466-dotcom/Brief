@@ -475,19 +475,23 @@ class BriefChatBridge(
         accessToken: String,
         refreshToken: String,
         expiresInSec: Long,
-        email: String
+        email: String,
+        grantedScope: String = ""
     ): JSONObject {
         val tokObj = JSONObject().apply {
             put("access_token", accessToken)
             put("refresh_token", refreshToken)
             put("expiry", System.currentTimeMillis() + maxOf(60L, expiresInSec) * 1000L)
+            put("scope", grantedScope)
             put("email", email)
         }
         vault.saveAux(AUX_GOOGLE_TOKENS, tokObj.toString())
         val st = loadState()
         val src = st.optJSONObject("sources") ?: JSONObject()
         val label = email.ifBlank { if (sourceKind == "googleCalendar") "Google Calendar" else "Gmail" }
-        if (sourceKind == "gmail" || sourceKind == "both") {
+        val connGmail = sourceKind == "gmail" || sourceKind == "both" || grantedScope.contains("gmail", ignoreCase = true)
+        val connCal = sourceKind == "googleCalendar" || sourceKind == "both" || grantedScope.contains("calendar", ignoreCase = true)
+        if (connGmail) {
             src.put("gmail", JSONObject().apply {
                 put("connected", true)
                 put("mode", "oauth")
@@ -496,7 +500,7 @@ class BriefChatBridge(
                 put("itemCount", 0)
             })
         }
-        if (sourceKind == "googleCalendar" || sourceKind == "both") {
+        if (connCal) {
             src.put("googleCalendar", JSONObject().apply {
                 put("connected", true)
                 put("mode", "oauth")
@@ -507,15 +511,37 @@ class BriefChatBridge(
         }
         st.put("sources", src)
         saveState(st)
-        val msgText = when (sourceKind) {
-            "gmail" -> "Gmail ($label) is connected with Google Auth! I can now check for upcoming appointments, bills, and reminders."
-            "googleCalendar" -> "Google Calendar ($label) is connected with Google Auth! I can now check your real upcoming events."
-            else -> "Gmail and Google Calendar ($label) are connected with Google Auth!"
+        val msgText = when {
+            connGmail && connCal -> "Gmail and Google Calendar ($label) are connected now. You won't need to sign in again — I can scan your appointments right away!"
+            connGmail -> "Gmail ($label) is connected with Google Auth! I can now check for upcoming appointments, bills, and reminders."
+            else -> "Google Calendar ($label) is connected with Google Auth! I can now check your real upcoming events."
         }
         appendMessage(st, "assistant", msgText)
         val pub = getPublicStatus()
         onEvent("briefchat:updated", pub)
         return JSONObject().put("ok", true).put("email", email).put("status", pub)
+    }
+
+    fun tryReuseGoogleOAuth(sourceKind: String): JSONObject? {
+        val tok = getValidGoogleAccessToken() ?: return null
+        val raw = vault.getAux(AUX_GOOGLE_TOKENS) ?: return null
+        val obj = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+        val email = obj.optString("email")
+        val scope = obj.optString("scope")
+        val st = loadState()
+        val src = st.optJSONObject("sources") ?: JSONObject()
+        val label = email.ifBlank { if (sourceKind == "googleCalendar") "Google Calendar" else "Gmail" }
+        if (sourceKind == "gmail" || scope.contains("gmail", ignoreCase = true)) {
+            src.put("gmail", JSONObject().put("connected", true).put("mode", "oauth").put("label", label).put("email", email))
+        }
+        if (sourceKind == "googleCalendar" || scope.contains("calendar", ignoreCase = true)) {
+            src.put("googleCalendar", JSONObject().put("connected", true).put("mode", "oauth").put("label", label).put("email", email))
+        }
+        st.put("sources", src)
+        saveState(st)
+        val pub = getPublicStatus()
+        onEvent("briefchat:updated", pub)
+        return JSONObject().put("ok", true).put("reused", true).put("email", email).put("status", pub)
     }
 
     private fun getValidGoogleAccessToken(): String? {
@@ -816,13 +842,21 @@ class BriefChatBridge(
             }
             val ctx = collectRealContext(st)
             if (ctx.isBlank()) {
+                val emptyMsg = "No connected messages or calendar events found yet. Connect Gmail, Calendar, SMS, or WhatsApp first."
+                appendMessage(st, "assistant", emptyMsg)
                 st.put("lastScanAt", System.currentTimeMillis())
                 saveState(st)
                 val pub = getPublicStatus()
                 onEvent("briefchat:updated", pub)
-                return JSONObject().put("ok", true).put("empty", true).put("message", "No connected data found yet. Grant Calendar, SMS, WhatsApp/Notifications, or connect Gmail first.").put("status", pub)
+                return JSONObject().put("ok", true).put("empty", true).put("message", emptyMsg).put("status", pub)
             }
-            val ai = pickAi() ?: return JSONObject().put("ok", false).put("error", "Add an API key in Settings first so Juno AI can analyze your real messages & calendar.")
+            val ai = pickAi() ?: run {
+                val errMsg = "Add an API key in Settings first so Juno AI can analyze your real messages & calendar."
+                appendMessage(st, "assistant", errMsg)
+                val pub = getPublicStatus()
+                onEvent("briefchat:updated", pub)
+                return JSONObject().put("ok", false).put("error", errMsg).put("status", pub)
+            }
             val userName = st.optJSONObject("prefs")?.optString("userName").orEmpty().ifBlank { "there" }
             val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
             val sysPrompt = "You are Juno AI's hidden proactive reminder scanner. Never mention Meta or Muse. Today is $today. User name: \"$userName\". ONLY extract REAL upcoming appointments, special occasions, birthdays, weddings, funerals, hospital/dental/cardiology visits, flights, and bills from the data below. ZERO fabrication! Return STRICT JSON: {\"reminders\":[{\"kind\":\"dental|hospital|birthday|wedding|funeral|meeting|occasion\",\"title\":\"...\",\"dateLabel\":\"...\",\"isoDate\":\"YYYY-MM-DD\",\"timeLabel\":\"...\",\"location\":\"exact address or empty\",\"source\":\"gmail|google_calendar|samsung_calendar|sms|whatsapp\",\"friendlyMessage\":\"Hey $userName, ...\"}],\"learnings\":[\"factual bullet\"]}"
@@ -875,6 +909,9 @@ class BriefChatBridge(
             }
             st.put("appointments", appts)
             st.put("seenIds", seenArr)
+            if (added == 0 && (lrnRaw == null || lrnRaw.length() == 0)) {
+                appendMessage(st, "assistant", "I finished checking your connected sources — no new upcoming appointments or birthdays turned up right now.")
+            }
             if (added > 0) st.put("unreadCount", st.optInt("unreadCount", 0) + added)
             st.put("lastScanAt", System.currentTimeMillis())
             saveState(st)
@@ -882,27 +919,54 @@ class BriefChatBridge(
             onEvent("briefchat:updated", pub)
             JSONObject().put("ok", true).put("newlyAdded", added).put("status", pub)
         } catch (e: Exception) {
-            JSONObject().put("ok", false).put("error", e.message ?: "Scan failed")
+            val errMsg = e.message ?: "Scan failed"
+            runCatching {
+                val st = loadState()
+                appendMessage(st, "assistant", "I ran into a problem checking your connected sources: $errMsg")
+                onEvent("briefchat:updated", getPublicStatus())
+            }
+            JSONObject().put("ok", false).put("error", errMsg)
         } finally {
             scanning.set(false)
             onEvent("briefchat:status", JSONObject().put("status", "").put("scanning", false))
         }
     }
 
-    fun sendMessage(text: String): JSONObject {
+    fun sendMessage(text: String, attachments: JSONArray? = null): JSONObject {
         val clean = text.trim()
-        if (clean.isEmpty()) return JSONObject().put("ok", false).put("error", "Empty message.")
+        val hasAtt = attachments != null && attachments.length() > 0
+        if (clean.isEmpty() && !hasAtt) return JSONObject().put("ok", false).put("error", "Empty message.")
         val st = loadState()
-        appendMessage(st, "user", clean)
+        val displayMsg = clean.ifEmpty { "Attached ${attachments?.length() ?: 0} file(s)" }
+        appendMessage(st, "user", displayMsg)
         onEvent("briefchat:updated", getPublicStatus())
-        val ai = pickAi() ?: return JSONObject().put("ok", false).put("error", "Add an API key in Settings first.")
+        val ai = pickAi() ?: run {
+            val errMsg = "Add an API key in Settings first."
+            appendMessage(st, "assistant", errMsg)
+            val pub = getPublicStatus()
+            onEvent("briefchat:updated", pub)
+            return JSONObject().put("ok", false).put("error", errMsg).put("status", pub)
+        }
         return try {
             onEvent("briefchat:status", JSONObject().put("status", "Checking messages & calendar…").put("scanning", false))
             val ctx = collectRealContext(st)
+            val attSb = StringBuilder()
+            var imgB64: String? = null
+            if (attachments != null) {
+                for (i in 0 until attachments.length()) {
+                    val att = attachments.optJSONObject(i) ?: continue
+                    val b64 = att.optString("base64")
+                    if (imgB64 == null && b64.isNotBlank() && att.optString("mime").startsWith("image/")) {
+                        imgB64 = b64
+                    } else if (att.optString("text").isNotBlank()) {
+                        attSb.append("\n[Attached ").append(att.optString("name", "file")).append("]: ").append(att.optString("text").take(4000))
+                    }
+                }
+            }
             val userName = st.optJSONObject("prefs")?.optString("userName").orEmpty().ifBlank { "there" }
             val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-            val sysPrompt = "You are Juno inside Juno AI — a warm, fast personal reminders assistant for $userName. NEVER mention Meta or Muse. Today is $today. Use ONLY the real data below; never invent appointments. Keep replies crisp and fast (medium thinking). If the user asks for directions/route/Google Maps to an appointment or place, append [[BRIEF_OPEN_MAPS:{\"destination\":\"exact address or venue\",\"label\":\"short label\"}]] at the end.\n\nREAL DATA:\n${ctx.take(18_000)}"
-            val res = aiClient.generate(ai.first, ai.second, ai.third.second, ThinkingLevel.MEDIUM, sysPrompt, listOf(ConversationTurn("user", clean)), JSONArray())
+            val sysPrompt = "You are Juno inside Juno AI — a warm, fast personal reminders assistant for $userName. NEVER mention Meta or Muse. Today is $today. Use ONLY the real data below; never invent appointments. Keep replies crisp and fast (medium thinking). If the user asks for directions/route/Google Maps to an appointment or place, append [[BRIEF_OPEN_MAPS:{\"destination\":\"exact address or venue\",\"label\":\"short label\"}]] at the end.\n\nREAL DATA:\n${ctx.take(18_000)}$attSb"
+            val res = aiClient.generate(ai.first, ai.second, ai.third.second, ThinkingLevel.MEDIUM, sysPrompt, listOf(ConversationTurn("user", clean.ifEmpty { "Analyze attached item." }, imgB64)), JSONArray())
             var reply = res.text.trim()
             var mapsObj: JSONObject? = null
             val tagMatch = Regex("\\[\\[BRIEF_OPEN_MAPS:(\\{[\\s\\S]*?\\})\\]\\]").find(reply)
@@ -924,7 +988,11 @@ class BriefChatBridge(
             onEvent("briefchat:updated", pub)
             JSONObject().put("ok", true).put("message", msg).put("status", pub)
         } catch (e: Exception) {
-            JSONObject().put("ok", false).put("error", e.message ?: "Chat failed")
+            val errMsg = e.message ?: "Chat failed"
+            appendMessage(st, "assistant", "I ran into a problem replying: $errMsg")
+            val pub = getPublicStatus()
+            onEvent("briefchat:updated", pub)
+            JSONObject().put("ok", false).put("error", errMsg).put("status", pub)
         } finally {
             onEvent("briefchat:status", JSONObject().put("status", "").put("scanning", false))
         }

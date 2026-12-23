@@ -2767,7 +2767,7 @@ class MainActivity : AppCompatActivity() {
         fun bcSendMessageAsync(callId: String, payloadJson: String) {
             val p = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
             lifecycleScope.launch {
-                val out = withContext(Dispatchers.IO) { briefChatBridge.sendMessage(p.optString("text")) }
+                val out = withContext(Dispatchers.IO) { briefChatBridge.sendMessage(p.optString("text"), p.optJSONArray("attachments")) }
                 resolveJsCall(callId, out)
             }
         }
@@ -2825,10 +2825,15 @@ class MainActivity : AppCompatActivity() {
                 }
                 return
             }
-            // Real Google OAuth2 PKCE flow for Gmail & Google Calendar on Android
+            // Real Google OAuth2 PKCE flow for Gmail & Google Calendar on Android (connect once!)
             val wantsOAuth = (source == "gmail" && mode != "imap") ||
                 (source == "googleCalendar" && mode != "ics" && mode != "device")
             if (wantsOAuth) {
+                val reused = briefChatBridge.tryReuseGoogleOAuth(source)
+                if (reused != null) {
+                    resolveJsCall(callId, reused)
+                    return
+                }
                 val cidRes = runCatching { getString(R.string.brief_google_oauth_client_id) }.getOrNull().orEmpty().trim()
                 val csecRes = runCatching { getString(R.string.brief_google_oauth_client_secret) }.getOrNull().orEmpty().trim()
                 val cid = cidRes.ifBlank { (uiPrefs.getString("google_oauth_client_id", "") ?: "").trim() }
@@ -2840,11 +2845,7 @@ class MainActivity : AppCompatActivity() {
                     val challengeBytes = MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII))
                     val challenge = Base64.encodeToString(challengeBytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
                     val stateToken = Base64.encodeToString(ByteArray(16).also { SecureRandom().nextBytes(it) }, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
-                    val scopes = when (source) {
-                        "gmail" -> "openid email profile https://www.googleapis.com/auth/gmail.readonly"
-                        "googleCalendar" -> "openid email profile https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events"
-                        else -> "openid email profile https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events"
-                    }
+                    val scopes = "openid email profile https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events"
                     runCatching { pendingGoogleLoopbackServer?.close() }
                     pendingGoogleLoopbackServer = null
                     CoroutineScope(Dispatchers.IO).launch {
@@ -2976,7 +2977,7 @@ class MainActivity : AppCompatActivity() {
                                     if (ur.isSuccessful) email = JSONObject(ur.body?.string().orEmpty()).optString("email")
                                 }
                             }
-                            briefChatBridge.saveGoogleOAuthTokens(source, accessTok, refreshTok, expiresIn, email)
+                            briefChatBridge.saveGoogleOAuthTokens(source, accessTok, refreshTok, expiresIn, email, scopes)
                         }
                         resolveJsCall(callId, out)
                     }
