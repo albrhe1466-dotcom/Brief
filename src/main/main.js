@@ -34,6 +34,7 @@ const { createBackend, getOsPermissionsInfo } = require('./automation');
 const { AgentRunner } = require('./agent');
 const { McpManager } = require('./mcp');
 const { AuthManager } = require('./auth');
+const { BriefChatManager, buildGoogleMapsUrl } = require('./briefChat');
 const { TOOLS, resolvePath, runLiveWebSearch } = require('./tools');
 const {
   MinecraftController,
@@ -227,6 +228,30 @@ screenSvc.setAutomation(automation);
 const mcpManager = new McpManager(() => settingsStore.get(), (patch) => settingsStore.set(patch));
 mcpManager.on('updated', (servers) => broadcast('mcp:updated', servers));
 const mcController = new MinecraftController();
+const briefChat = new BriefChatManager({
+  userDataDir,
+  keyStore,
+  authManager,
+  settingsStore,
+  router: gemini,
+  getActiveKey: () => getActiveProviderKey(),
+  getConfirmedProvider: () => getConfirmedProvider(),
+  getLanIp: () => getLocalLanIp(),
+  onNotify: ({ title, body }) => {
+    try {
+      if (Notification && typeof Notification.isSupported === 'function' && Notification.isSupported()) {
+        new Notification({ title: title || 'Brief Chat', body: body || '' }).show();
+      }
+    } catch (_) {}
+  },
+  onEvent: (ch, payload) => {
+    if (ch === 'briefchat:open-maps' && payload && payload.url) {
+      shell.openExternal(String(payload.url)).catch(() => {});
+      return;
+    }
+    broadcast(ch, payload);
+  }
+});
 let mcBannerWindow = null;
 
 function ensureMcBannerWindow() {
@@ -1250,7 +1275,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 287,
+      buildNumber: 288,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1424,7 +1449,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.6'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.7'
     ]) {
       try {
         const gr = await fetch(apiUrl, {
@@ -3518,6 +3543,50 @@ function setupIpc() {
     }
   });
 
+  ipcMain.handle('bc:status', () => briefChat.getPublicStatus());
+  ipcMain.handle('bc:scan', async (_e, opts = {}) => briefChat.scanNow(opts));
+  ipcMain.handle('bc:send-message', async (_e, payload = {}) => briefChat.sendMessage(payload));
+  ipcMain.handle('bc:mark-read', () => briefChat.markRead());
+  ipcMain.handle('bc:disconnect-source', (_e, { sourceId } = {}) => briefChat.disconnectSource(sourceId));
+  ipcMain.handle('bc:delete-learning', (_e, { id } = {}) => briefChat.deleteLearning(id));
+  ipcMain.handle('bc:update-prefs', (_e, patch = {}) => briefChat.updatePrefs(patch));
+  ipcMain.handle('bc:phone-sync-info', () => briefChat.getPublicStatus().phoneSyncInfo);
+  ipcMain.handle('bc:open-maps', async (_e, { destination, url } = {}) => {
+    const targetUrl = (typeof url === 'string' && /^https:\/\/www\.google\.com\/maps/i.test(url))
+      ? url
+      : buildGoogleMapsUrl(destination || '');
+    await shell.openExternal(targetUrl);
+    return { ok: true, url: targetUrl };
+  });
+  ipcMain.handle('bc:confirm-add-event', async (_e, payload = {}) => briefChat.createRealCalendarEvent(payload));
+  ipcMain.handle('bc:connect-source', async (_e, payload = {}) => {
+    const kind = String((payload && payload.source) || '').trim();
+    const mode = String((payload && payload.mode) || '').trim();
+    if (kind === 'gmail' && mode === 'imap') {
+      return briefChat.connectGmailImap({ email: payload.email, appPassword: payload.appPassword });
+    }
+    if (kind === 'googleCalendar' && mode === 'ics') {
+      return briefChat.connectCalendarIcsUrl({ icsUrl: payload.icsUrl, label: payload.label });
+    }
+    if (kind === 'gmail' || kind === 'googleCalendar' || kind === 'both') {
+      return briefChat.connectGoogleOAuth({
+        sourceKind: kind,
+        openExternal: (u) => shell.openExternal(u),
+        onFocusWindow: () => focusMainWindowForUser()
+      });
+    }
+    if (kind === 'localFiles' || kind === 'whatsappExport') {
+      const dlgRes = await dialog.showOpenDialog(mainWindow, {
+        title: kind === 'whatsappExport' ? 'Select WhatsApp Export (.txt)' : 'Select Files or Folder for Brief Chat',
+        properties: kind === 'whatsappExport' ? ['openFile', 'multiSelections'] : ['openFile', 'multiSelections'],
+        filters: [{ name: 'Messages & Documents', extensions: ['txt', 'ics', 'md', 'csv', 'eml', 'json'] }, { name: 'All Files', extensions: ['*'] }]
+      });
+      if (dlgRes.canceled || !dlgRes.filePaths.length) return { ok: false, canceled: true };
+      return briefChat.connectLocalFiles(dlgRes.filePaths, kind);
+    }
+    return { ok: false, error: 'Unsupported source type.' };
+  });
+
   ipcMain.handle('live:orb-state', (_e, patch) => {
     liveSessionState = Object.assign({}, liveSessionState, patch || {});
     if (!liveSessionState.active || liveSessionState.cameraOn) {
@@ -4711,6 +4780,8 @@ app.whenReady().then(async () => {
     automation.init().catch(() => {});
     mcpManager.startBridge(3847).then(() => broadcast('mcp:updated', mcpManager.list())).catch(() => {});
     mcpManager.connectEnabledOnStartup().catch(() => {});
+    briefChat.startPhoneSyncServer();
+    briefChat.startBackgroundScanner();
     setTimeout(() => { mcpManager.scanAndConnectLive().catch(() => {}); }, 800);
   }
 
@@ -4732,6 +4803,7 @@ app.on('will-quit', () => {
   stopCursorFollow();
   agent.stop('Application exiting.');
   mcController.dispose();
+  briefChat.dispose();
   if (mcBannerWindow && !mcBannerWindow.isDestroyed()) {
     try { mcBannerWindow.destroy(); } catch (_) {}
   }

@@ -3,9 +3,9 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.5.6
-Build Number: 287
-Release Date: 2026-12-22
+Latest Version: 2.5.7
+Build Number: 288
+Release Date: 2026-12-23
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
 Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI, Claude, or OpenRouter)
@@ -15,6 +15,11 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 # Brief AI Changelog
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
+
+## v2.5.7 (Build 288) — 2026-12-23
+- **Introducing Brief Chat (`src/main/briefChat.js`, `assets/brief-chat.js`, `assets/brief-chat.css`, `BriefChatBridge.kt`, `BriefNotificationListener.kt`):** Added a real proactive reminders & messenger screen accessible from the sidebar & phone tab bar with circular unread count badges (`1`, `2`, …), friendly Brief mascot avatar & frosted live status pill, Screenshot-style Brief consent sheets, native Android & desktop notifications, and a bottom-right chat bubble for fast Q&A.
+- **100% Real Multi-Source Pairing (Zero Simulation):** Connects Gmail (OAuth2 PKCE or encrypted TLS IMAP `imap.gmail.com:993`), Google Calendar & Samsung Calendar (`CalendarContract` read/write on Android, OAuth2 API v3 & `.ics` URL/file on Desktop), Android SMS inbox (`Telephony.Sms.Inbox`), WhatsApp/Messenger Notification Listener (+ desktop `.txt` export import), local user-picked files, and PIN-protected Phone-to-PC Wi-Fi LAN sync (`19139`).
+- **Gemini 3.5 Flash-Lite Scanner + Gemini 3.7 Flash Chat & Silent Google Maps Routing:** Background scans run via hidden `gemini-3.5-flash-lite` (`LOW` effort, `skipUsage: true`); interactive Brief Chat runs fast via `gemini-3.7-flash` (`MEDIUM` effort, `includeThoughts: false`, `maxOutputTokens: 2048`); route requests open Google Maps silently (`google.navigation:q=...` on Android, HTTPS Maps URL on Desktop) with zero Co-Work or cursor takeover.
 
 ## v2.5.6 (Build 287) — 2026-12-22
 - **Claude Sonnet 5.6 & Claude Opus 5.6 (`claude-sonnet-5-6` / `claude-opus-5-6`):** Replaced Claude Sonnet 5.5 and Claude Opus 5.5 across Regular Chat, Task / Work, Minecraft Builder, OpenRouter (`anthropic/claude-sonnet-5-6` / `anthropic/claude-opus-5-6`), and Android Kotlin (`ProviderModels.kt`, `MinecraftBridge.kt`, `BriefAiClient.kt`), keeping Claude Haiku 5.5 and Claude Fable 5.2. Added automatic settings migration (`src/main/store.js`), updated `MODEL_REALITY_NOTE` (`src/main/systemPrompt.js`), and hardened live endpoint fallback chains (`AnthropicClient` & `OpenRouterClient`).

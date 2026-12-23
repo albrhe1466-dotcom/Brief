@@ -120,6 +120,13 @@ object ProviderModels {
                         add("gemini-2.5-flash-lite")
                         add("gemini-2.5-flash")
                     }
+                    id.contains("3.7-flash") -> {
+                        discovered.filter { it.contains("flash", true) && !it.contains("lite", true) }.forEach(::add)
+                        add("gemini-3.7-flash")
+                        add("gemini-3.8-flash")
+                        add("gemini-3-flash-preview")
+                        add("gemini-2.5-flash")
+                    }
                     id.contains("helium") -> {
                         discovered.filter { (it.contains("helium", true) || it.contains("pro", true) || it.contains("flash", true)) && !it.contains("lite", true) }.forEach(::add)
                         add("gemini-helium")
@@ -174,7 +181,15 @@ object ProviderModels {
             ProviderId.OPENROUTER -> {
                 when {
                     id.contains("flash-lite") -> { add("google/gemini-3.5-flash-lite"); add("google/gemini-2.5-flash-lite") }
+                    id.contains("3.7-flash") -> { add("google/gemini-3.7-flash"); add("google/gemini-3.8-flash"); add("google/gemini-2.5-flash") }
                     id.contains("3.8-flash") -> { add("google/gemini-3.8-flash"); add("google/gemini-2.5-flash") }
+                    id.contains("3.7-flash") -> {
+                        discovered.filter { it.contains("flash", true) && !it.contains("lite", true) }.forEach(::add)
+                        add("gemini-3.7-flash")
+                        add("gemini-3.8-flash")
+                        add("gemini-3-flash-preview")
+                        add("gemini-2.5-flash")
+                    }
                     id.contains("helium") -> {
                         add("google/gemini-helium")
                         add("google/gemini-3.1-pro-preview")

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#040710"/>
+      <stop offset="55%" stop-color="#0a1326"/>
+      <stop offset="100%" stop-color="#04060c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="22%" r="52%">
+      <stop offset="0%" stop-color="#0a84ff" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#0a84ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="540" rx="24" fill="url(#bg)"/>
+  <rect width="960" height="540" rx="24" fill="url(#glow)"/>
+  <rect x="44" y="38" width="246" height="32" rx="16" fill="rgba(10,132,255,0.18)" stroke="#0a84ff" stroke-width="1.5"/>
+  <text x="167" y="59" text-anchor="middle" fill="#bfdbfe" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700">NEW IN v2.5.7 · BUILD 288</text>
+  <text x="44" y="114" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="39" font-weight="800">Brief Chat · Smart Reminders</text>
+  <text x="44" y="148" fill="#a8b4cb" font-family="Segoe UI, Arial, sans-serif" font-size="18">Spots upcoming dental, hospital, birthday, wedding &amp; funeral reminders</text>
+
+  <!-- Phone messenger preview -->
+  <g transform="translate(310, 174)">
+    <rect width="340" height="330" rx="30" fill="#09090b" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+    <!-- Floating mascot + status pill -->
+    <g transform="translate(170, 44)">
+      <circle cx="0" cy="-2" r="24" fill="#1e293b" stroke="rgba(255,255,255,0.28)" stroke-width="1.6"/>
+      <ellipse cx="0" cy="1" rx="14" ry="15" fill="#f3ebe1"/>
+      <path d="M-15,-4a15,15 0 0 1 30,0" fill="none" stroke="#94a3b8" stroke-width="3"/>
+      <rect x="-18" y="-5" width="5" height="10" rx="2.5" fill="#0a84ff"/>
+      <rect x="13" y="-5" width="5" height="10" rx="2.5" fill="#0a84ff"/>
+      <circle cx="-4" cy="-1" r="1.8" fill="#18181b"/><circle cx="4" cy="-1" r="1.8" fill="#18181b"/>
+      <path d="M-2.5,4q2.5,2 5,0" fill="none" stroke="#18181b" stroke-width="1.5" stroke-linecap="round"/>
+      <rect x="-78" y="16" width="156" height="34" rx="14" fill="rgba(44,44,46,0.94)" stroke="rgba(255,255,255,0.14)"/>
+      <text x="0" y="31" text-anchor="middle" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700">Brief</text>
+      <text x="0" y="44" text-anchor="middle" fill="#93b4f8" font-family="Segoe UI, Arial, sans-serif" font-size="10">Checking Gmail &amp; Calendar</text>
+    </g>
+
+    <!-- User blue bubble -->
+    <rect x="86" y="114" width="234" height="44" rx="16" fill="#0a84ff"/>
+    <text x="102" y="140" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="600">Any upcoming appointments?</text>
+
+    <!-- Brief dark reminder bubble -->
+    <rect x="20" y="170" width="286" height="88" rx="18" fill="#1c1c1e" stroke="rgba(255,255,255,0.1)"/>
+    <text x="36" y="196" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">Hey, you have an upcoming dental</text>
+    <text x="36" y="214" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">appointment on Wednesday at 10 AM.</text>
+    <rect x="36" y="226" width="142" height="22" rx="11" fill="#0a84ff"/>
+    <text x="107" y="241" text-anchor="middle" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700">Open Google Maps</text>
+
+    <!-- Composer pill + chat bubble -->
+    <rect x="18" y="276" width="256" height="36" rx="18" fill="#2c2c2e"/>
+    <text x="36" y="299" fill="#8e8e93" font-family="Segoe UI, Arial, sans-serif" font-size="12">Message Brief Chat…</text>
+    <circle cx="300" cy="294" r="18" fill="#0a84ff"/>
+    <text x="300" y="299" text-anchor="middle" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="800">↑</text>
+  </g>
+
+  <!-- Side highlights -->
+  <g transform="translate(44, 210)" font-family="Segoe UI, Arial, sans-serif">
+    <rect width="234" height="72" rx="16" fill="#111827" stroke="rgba(255,59,48,0.45)"/>
+    <circle cx="34" cy="36" r="15" fill="#ff3b30"/>
+    <text x="34" y="42" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">2</text>
+    <text x="62" y="33" fill="#fff" font-size="14" font-weight="700">Unread Badge</text>
+    <text x="62" y="51" fill="#9ca3af" font-size="11.5">Sidebar &amp; phone alerts</text>
+
+    <rect y="92" width="234" height="72" rx="16" fill="#111827" stroke="rgba(147,180,248,0.42)"/>
+    <text x="20" y="125" fill="#93c5fd" font-size="13.5" font-weight="700">Gemini 3.5 Flash-Lite</text>
+    <text x="20" y="145" fill="#9ca3af" font-size="11.5">Hidden zero-quota scanner</text>
+  </g>
+
+  <g transform="translate(682, 210)" font-family="Segoe UI, Arial, sans-serif">
+    <rect width="234" height="72" rx="16" fill="#111827" stroke="rgba(52,211,153,0.45)"/>
+    <text x="20" y="33" fill="#6ee7b7" font-size="13.5" font-weight="700">Gemini 3.7 Flash</text>
+    <text x="20" y="53" fill="#9ca3af" font-size="11.5">Fast Medium-effort Q&amp;A</text>
+
+    <rect y="92" width="234" height="72" rx="16" fill="#111827" stroke="rgba(10,132,255,0.45)"/>
+    <text x="20" y="125" fill="#93c5fd" font-size="13.5" font-weight="700">Real On-Device Alerts</text>
+    <text x="20" y="145" fill="#9ca3af" font-size="11.5">Phone &amp; desktop notifications</text>
+  </g>
+</svg>

@@ -29,6 +29,7 @@ const jsFiles = [
   'src/main/main.js',
   'src/main/agent.js',
   'src/main/auth.js',
+  'src/main/briefChat.js',
   'src/main/automation.js',
   'src/main/gemini.js',
   'src/main/keystore.js',
@@ -42,6 +43,7 @@ const jsFiles = [
   'src/preload/preload.js',
   'src/preload/overlay-preload.js',
   'assets/mc-workspace-3d.js',
+  'assets/brief-chat.js',
   'assets/boot-splash.js',
   'scripts/launch.js',
   'scripts/build-win.js',
@@ -54,7 +56,8 @@ const jsFiles = [
   'scripts/test-ultra-power.js',
   'scripts/test-security.js',
   'scripts/test-release-news.js',
-  'scripts/test-minecraft.js'
+  'scripts/test-minecraft.js',
+  'scripts/test-brief-chat.js'
 ];
 
 for (const rel of jsFiles) {

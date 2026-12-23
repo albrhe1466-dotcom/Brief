@@ -1392,8 +1392,10 @@ class OpenRouterClient {
       push('google/gemini-2.5-flash');
       return out;
     }
-    if (/3\.8.*flash|flash/.test(id)) {
-      for (const m of live) if (/google\/gemini.*(?:3\.8|3|2\.5).*flash/i.test(m) && !/lite/i.test(m)) push(m);
+    if (/3\.[78].*flash|flash/.test(id)) {
+      if (/3\.7/.test(id)) push('google/gemini-3.7-flash');
+      for (const m of live) if (/google\/gemini.*(?:3\.7|3\.8|3|2\.5).*flash/i.test(m) && !/lite/i.test(m)) push(m);
+      if (/3\.7/.test(id)) push('google/gemini-3.7-flash');
       push('google/gemini-3.8-flash');
       push('google/gemini-3-flash-preview');
       push('google/gemini-2.5-flash');

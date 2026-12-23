@@ -16,7 +16,9 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap">
   <link rel="stylesheet" href="assets/mc-workspace-3d.css">
+  <link rel="stylesheet" href="assets/brief-chat.css">
   <script src="assets/mc-workspace-3d.js"></script>
+  <script src="assets/brief-chat.js"></script>
   <style>
     /* =====================================================================
        Brief — BLUE DESKTOP THEME & FORCED TYPOGRAPHY DESIGN SYSTEM
@@ -12512,6 +12514,7 @@
           </svg>
           <span>Minecraft Builder</span>
         </button>
+        <button id="sidebar-briefchat-btn" type="button" title="Open Brief Chat · Reminders &amp; Messages"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Brief Chat</span><span class="bc-unread-badge" id="sidebar-briefchat-badge" style="display:none;">0</span></button>
       </div>
 
       <!-- Claude Clean Sidebar Nav (+ New, Search, Plugins — Projects & Artifacts removed) -->
@@ -12533,6 +12536,7 @@
           </svg>
           <span>Minecraft Builder</span>
         </button>
+        <button class="claude-nav-row" id="claude-briefchat-btn" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Brief Chat</span><span class="bc-unread-badge" id="claude-briefchat-badge" style="display:none;">0</span></button>
         <button class="claude-nav-row" id="claude-search-btn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="7"></circle>
@@ -13020,8 +13024,7 @@
           </div>
         </div>
       </section>
-
-      <!-- Main Workspace Views -->
+      <section id="brief-chat-screen" aria-label="Brief Chat"></section>
       <div id="workspace-body">
         <!-- 0. SIGN IN / CREATE ACCOUNT / FORGOT PASSWORD / DUAL GOOGLE & REGULAR EMAIL 2FA -->
         <section class="workspace-view" id="view-auth" aria-label="Brief Cloud Vault Sign In and Two-Factor Verification">
@@ -13911,6 +13914,7 @@
             <polygon points="16,16 29,9 29,12 16,19" fill="#4d8a27"/>
           </svg>
         </button>
+        <button class="phone-tab-btn" id="phone-tab-briefchat" type="button" title="Brief Chat" aria-label="Brief Chat"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span class="bc-unread-badge" id="phone-briefchat-badge" style="display:none;">0</span></button>
         <button class="phone-tab-btn" id="phone-tab-projects" type="button" title="Projects" aria-label="Projects">
           <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16l-1.5 9h-13L4 11z"/><path d="M6 8h12"/><path d="M8 5h8"/></svg>
         </button>
@@ -14609,7 +14613,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.5.6</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.5.7</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -14617,10 +14621,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.5.6 · Claude Sonnet 5.6 &amp; Opus 5.6, Upgraded Model Showcase &amp; Winter Snowflake Animations
+              Brief v2.5.7 · Introducing Brief Chat Proactive Reminders, Real Multi-Source Pairing &amp; Silent Google Maps
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.5.6</strong>
+              <strong>v2.5.7</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -14630,26 +14634,26 @@
         </div>
 
         <div class="news-gallery-grid" id="whats-new-gallery">
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v256-claude56.svg" data-news-caption="Claude Sonnet 5.6 &amp; Claude Opus 5.6">
-            <img class="news-photo-thumb" src="assets/news-v256-claude56.svg" alt="Claude Sonnet 5.6 and Opus 5.6">
-            <div class="news-photo-caption"><div class="news-photo-title">Claude Sonnet 5.6 &amp; Opus 5.6</div><div class="news-photo-sub">Replaces 5.5 across Chat, Task / Work, Minecraft Builder, OpenRouter &amp; Android with real endpoint routing.</div></div>
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v257-briefchat.svg" data-news-caption="Brief Chat · Proactive Reminders &amp; Unread Badges">
+            <img class="news-photo-thumb" src="assets/news-v257-briefchat.svg" alt="Brief Chat Proactive Reminders">
+            <div class="news-photo-caption"><div class="news-photo-title">Brief Chat · Smart Reminders</div><div class="news-photo-sub">Spots upcoming dental, hospital, birthday, wedding &amp; funeral reminders with live unread badges and alerts.</div></div>
           </button>
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v256-models.svg" data-news-caption="Upgraded 2026 Multi-Provider Lineup">
-            <img class="news-photo-thumb" src="assets/news-v256-models.svg" alt="Upgraded 2026 Multi-Provider Model Lineup">
-            <div class="news-photo-caption"><div class="news-photo-title">Upgraded 2026 Model Lineup</div><div class="news-photo-sub">Claude 5.6, Gemini Helium / Hydrogen / Neon / Carbon &amp; GPT-6.3 Astra — all 14 live via OpenRouter.</div></div>
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v257-connectors.svg" data-news-caption="Real Multi-Source Pairing (Zero Simulation)">
+            <img class="news-photo-thumb" src="assets/news-v257-connectors.svg" alt="Real Multi-Source Pairing">
+            <div class="news-photo-caption"><div class="news-photo-title">Gmail, Calendar, WhatsApp, SMS &amp; Files</div><div class="news-photo-sub">Encrypted on-device pairing with zero simulation plus private PIN-protected Android-to-PC Wi-Fi sync.</div></div>
           </button>
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v256-snowflakes.svg" data-news-caption="Crisp Winter Snowflake Animations">
-            <img class="news-photo-thumb" src="assets/news-v256-snowflakes.svg" alt="Crisp Winter Snowflake Dots Animation">
-            <div class="news-photo-caption"><div class="news-photo-title">Crisp Winter Snowflake Animations</div><div class="news-photo-sub">Enlarged geometric icy-blue vector snowflakes across Claude, OpenAI, Gemini &amp; OpenRouter with random spins.</div></div>
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v257-maps.svg" data-news-caption="Gemini 3.5 Flash-Lite, 3.7 Flash &amp; Hidden Google Maps">
+            <img class="news-photo-thumb" src="assets/news-v257-maps.svg" alt="Silent Google Maps Routing">
+            <div class="news-photo-caption"><div class="news-photo-title">Gemini 3.5 Flash-Lite, 3.7 Flash &amp; Maps</div><div class="news-photo-sub">Fast Medium-effort Q&amp;A and silent direct Google Maps navigation with zero Co-Work takeover.</div></div>
           </button>
         </div>
         <div class="news-columns" style="grid-template-columns: 1fr;">
           <div class="news-col-card">
-            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.5.6</span></div>
+            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.5.7</span></div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Claude Sonnet 5.6 &amp; Claude Opus 5.6:</strong> Replaced Claude Sonnet 5.5 and Claude Opus 5.5 across Chat, Task / Work, Minecraft Builder, OpenRouter, and Android (keeping Haiku 5.5 &amp; Fable 5.2), with auto-migration, adaptive thinking, and real endpoint fallback routing.</li>
-              <li><strong>New Model Showcase Photos:</strong> Refreshed What's New with brand-new artwork featuring Claude 5.6, the upgraded 2026 model families, and winter snowflake animations.</li>
-              <li><strong>Sharper Winter Snowflake Animations:</strong> Enlarged Claude's 3D orbiting, pulsing &amp; jumping snowflakes (crisp vector shapes, zero emojis) alongside icy-blue flakes on OpenAI, Gemini, and OpenRouter.</li>
+              <li><strong>Introducing Brief Chat:</strong> New dark messenger view with sidebar &amp; phone unread count badges (1, 2, ...), friendly Brief mascot status pill, native Android &amp; desktop notifications, and a bottom-right chat bubble for fast Q&amp;A.</li>
+              <li><strong>100% Real Multi-Source Pairing:</strong> Zero simulation — pair Gmail (OAuth2 or TLS IMAP), Google &amp; Samsung Calendar, SMS inbox, WhatsApp/Messenger Notification Listener (plus desktop .txt export), local files, and PIN-protected Phone-to-PC Wi-Fi LAN sync.</li>
+              <li><strong>Gemini 3.5 Flash-Lite + 3.7 Flash &amp; Silent Google Maps:</strong> Hidden background scanner (zero quota burn), fast Medium-effort Q&amp;A, and direct Google Maps routing without Co-Work or cursor takeover.</li>
             </ul>
           </div>
         </div>
@@ -15481,6 +15485,21 @@
             build: async (payload) => callAndroidAsync('mcBuildAsync', payload || {}),
             stop: async () => window.BriefAndroidBridge.mcStop ? JSON.parse(window.BriefAndroidBridge.mcStop()) : { ok: true },
             onProgress: (fn) => subAndroid('mc:progress', fn)
+          },
+          briefChat: {
+            status: async () => window.BriefAndroidBridge.bcStatusJson ? JSON.parse(window.BriefAndroidBridge.bcStatusJson()) : { ok: false },
+            scan: async (opts) => callAndroidAsync('bcScanAsync', opts || {}),
+            sendMessage: async (p) => callAndroidAsync('bcSendMessageAsync', p || {}),
+            markRead: async () => window.BriefAndroidBridge.bcMarkReadJson ? JSON.parse(window.BriefAndroidBridge.bcMarkReadJson()) : { ok: false },
+            connectSource: async (p) => callAndroidAsync('bcConnectSourceAsync', p || {}),
+            disconnectSource: async (sourceId) => window.BriefAndroidBridge.bcDisconnectSourceJson ? JSON.parse(window.BriefAndroidBridge.bcDisconnectSourceJson(String(sourceId || ''))) : { ok: false },
+            openMaps: async (p) => window.BriefAndroidBridge.bcOpenMapsJson ? JSON.parse(window.BriefAndroidBridge.bcOpenMapsJson(JSON.stringify(p || {}))) : { ok: false },
+            confirmAddEvent: async (p) => callAndroidAsync('bcConfirmAddEventAsync', p || {}),
+            deleteLearning: async (id) => window.BriefAndroidBridge.bcDeleteLearningJson ? JSON.parse(window.BriefAndroidBridge.bcDeleteLearningJson(String(id || ''))) : { ok: false },
+            updatePrefs: async (patch) => window.BriefAndroidBridge.bcUpdatePrefsJson ? JSON.parse(window.BriefAndroidBridge.bcUpdatePrefsJson(JSON.stringify(patch || {}))) : { ok: false },
+            syncToPc: async (p) => callAndroidAsync('bcSyncToPcAsync', p || {}),
+            onUpdated: (fn) => subAndroid('briefchat:updated', fn),
+            onStatus: (fn) => subAndroid('briefchat:status', fn)
           },
           onStatus: (fn) => subAndroid('agent:status', fn),
           onLog: (fn) => subAndroid('agent:log', fn),
@@ -17205,6 +17224,7 @@
           artifacts: $('phone-tab-artifacts'),
           code: $('phone-tab-code'),
           minecraft: $('phone-tab-minecraft'),
+          briefchat: $('phone-tab-briefchat'),
           projects: $('phone-tab-projects'),
           chats: $('phone-tab-chats')
         };
@@ -17214,10 +17234,13 @@
         if (stage) {
           stage.classList.toggle('phone-tab-screen-open', tab === 'artifacts' || tab === 'projects');
           if (tab !== 'minecraft') stage.classList.remove('mc-screen-open');
+          if (tab !== 'briefchat' && window.__closeBriefChat) window.__closeBriefChat();
         }
         closeMobileSidebarIfNarrow();
         if (tab === 'minecraft') {
           if (typeof window.__openBriefMinecraft === 'function') window.__openBriefMinecraft();
+        } else if (tab === 'briefchat') {
+          if (typeof window.__openBriefChat === 'function') window.__openBriefChat();
         } else if (tab === 'artifacts') {
           renderPhoneArtifactsView();
         } else if (tab === 'projects') {
@@ -17603,6 +17626,7 @@
       function setView(name, forcedDir, opts) {
         const mcStage = $('main-area');
         if (mcStage) mcStage.classList.remove('mc-screen-open');
+        if (window.__closeBriefChat) window.__closeBriefChat();
         if ($('sidebar-minecraft-btn')) $('sidebar-minecraft-btn').classList.remove('active');
         if ($('claude-minecraft-btn')) $('claude-minecraft-btn').classList.remove('active');
         const noAnim = !!(opts && opts.noAnim);
@@ -25719,8 +25743,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.5.6';
-      const BRIEF_BUILD_NUMBER = 287;
+      const BRIEF_NEWS_VERSION = '2.5.7';
+      const BRIEF_BUILD_NUMBER = 288;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -25886,7 +25910,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.6', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.7', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -27069,6 +27093,9 @@
         $('phone-tab-chats').addEventListener('click', () => switchPhoneTab('chats'));
         $('sidebar-minecraft-btn').addEventListener('click', () => { if (window.__openBriefMinecraft) window.__openBriefMinecraft(); });
         $('claude-minecraft-btn').addEventListener('click', () => { if (window.__openBriefMinecraft) window.__openBriefMinecraft(); });
+        $('sidebar-briefchat-btn').addEventListener('click', () => { if (window.__openBriefChat) window.__openBriefChat(); });
+        $('claude-briefchat-btn').addEventListener('click', () => { if (window.__openBriefChat) window.__openBriefChat(); });
+        $('phone-tab-briefchat').addEventListener('click', () => switchPhoneTab('briefchat'));
         $('phone-artifacts-menu-btn').addEventListener('click', () => toggleSidebar(false, { silent: true }));
         $('phone-artifacts-search-btn').addEventListener('click', () => openSearchModal());
         $('phone-projects-menu-btn').addEventListener('click', () => toggleSidebar(false, { silent: true }));
@@ -33741,7 +33768,7 @@
           if (st && st.lanIp) Mc.lanIp = st.lanIp;
           refreshModelsDropdown(st && st.allowedModels);
           const stage = $('main-area');
-          if (stage) stage.classList.add('mc-screen-open');
+          if (stage) { stage.classList.remove('briefchat-open'); stage.classList.add('mc-screen-open'); }
           if ($('sidebar-minecraft-btn')) $('sidebar-minecraft-btn').classList.add('active');
           if ($('claude-minecraft-btn')) $('claude-minecraft-btn').classList.add('active');
           if (opts && opts.chat && opts.chat.mode === 'minecraft') {

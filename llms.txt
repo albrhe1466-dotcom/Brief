@@ -3,9 +3,9 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.5.6
-Build Number: 287
-Release Date: 2026-12-22
+Latest Version: 2.5.7
+Build Number: 288
+Release Date: 2026-12-23
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
 Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI, Claude, or OpenRouter)
@@ -13,7 +13,12 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.5.6 (Build 287)
+## Latest Release Highlights — v2.5.7 (Build 288)
+- Introducing **Brief Chat** (`src/main/briefChat.js`, `assets/brief-chat.js`, `assets/brief-chat.css`, `BriefChatBridge.kt`, `BriefNotificationListener.kt`): Real proactive reminders & messenger companion accessible from the sidebar and phone tab bar with circular unread badges (`1`, `2`, ...), friendly Brief mascot avatar & live frosted status pill, consent sheets, native Android & desktop notifications, and a bottom-right chat bubble for fast Q&A.
+- **100% Real Multi-Source Pairing (Zero Simulation)**: Connects Gmail (OAuth2 PKCE or encrypted TLS IMAP `imap.gmail.com:993`), Google Calendar & Samsung Calendar (`CalendarContract` on Android, OAuth2 API v3 & `.ics` on Desktop), Android SMS (`Telephony.Sms.Inbox`), WhatsApp/Messenger Notification Listener (+ desktop `.txt` export import), local user-picked files, and PIN-protected Phone-to-PC Wi-Fi LAN sync (`19139`).
+- **Two-Tier Gemini Engine & Silent Google Maps Routing**: Hidden background scanner uses `gemini-3.5-flash-lite` (`LOW` effort, `skipUsage: true`); interactive Brief Chat uses `gemini-3.7-flash` (`MEDIUM` effort, fast capped thinking); asking for directions launches Google Maps directly (`google.navigation:q=...` on Android, HTTPS Maps URL on Desktop) with zero Co-Work or cursor takeover.
+
+## Previous Release — v2.5.6 (Build 287)
 - Upgraded Claude Sonnet 5.6 & Claude Opus 5.6 (`claude-sonnet-5-6` / `claude-opus-5-6` & `anthropic/...`): Replaced Claude Sonnet 5.5 and Claude Opus 5.5 across Regular Chat, Task / Work, Minecraft Builder, OpenRouter, and Android (keeping Haiku 5.5 and Fable 5.2), with automatic settings migration (`store.js`), adaptive thinking, updated `MODEL_REALITY_NOTE`, and real endpoint fallback routing.
 - Brand-New Model & Winter Showcase Photos (`assets/news-v256-claude56.svg`, `news-v256-models.svg`, `news-v256-snowflakes.svg`): Replaced the old Minecraft photos in What's New (`news.json`, `app.html`, `index.html`) with crisp new model and winter snowflake showcase artwork.
 - Sharper Winter Snowflake Animations (`app.html`, `assets/mc-workspace-3d.css`): Enlarged Claude's 3D orbiting, pulsing & jumping snowflakes (`flakeScale` 1.55–2.65 inside a larger `44px`/`56px` box with `2.1` stroke width) and brightened icy-blue vector snowflakes across OpenAI (with crescent moon), Gemini, and OpenRouter with random single-flake 360° spins and zero emojis.

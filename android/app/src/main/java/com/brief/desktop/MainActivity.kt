@@ -96,6 +96,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var vault: ApiKeyVault
     private val aiClient = BriefAiClient()
     private val minecraftBridge = MinecraftBridge()
+    private val briefChatBridge: BriefChatBridge by lazy {
+        BriefChatBridge(applicationContext, vault, aiClient) { ch, payload ->
+            emitJsEvent(ch, payload)
+        }
+    }
     private lateinit var agent: PhoneAgentRunner
     private lateinit var webView: WebView
     private lateinit var uiPrefs: android.content.SharedPreferences
@@ -282,7 +287,7 @@ class MainActivity : AppCompatActivity() {
                     val isApprovedAppResource = uri.scheme == "https" && when {
                         host == "raw.githubusercontent.com" -> path.startsWith("/albrhe1466-dotcom/Brief/main/")
                         host == "albrhe1466-dotcom.github.io" -> path.startsWith("/Brief/")
-                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
+                        host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
                         host == "fonts.googleapis.com" || host == "fonts.gstatic.com" -> true
                         host == "www.google.com" || host.endsWith(".gstatic.com") -> true
                         else -> false
@@ -336,7 +341,7 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(rootContainer)
         webView.clearCache(true)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=287")
+        webView.loadUrl("https://appassets.androidplatform.net/assets/app.html?v=288")
 
         // Automatically request official Android runtime Notifications permission on launch so Permissions is never empty!
         if (Build.VERSION.SDK_INT >= 33 && !OemCompatibilityHelper.hasNotificationPermission(this)) {
@@ -416,9 +421,12 @@ class MainActivity : AppCompatActivity() {
                 if (grantList.isNotEmpty()) req.grant(grantList.toTypedArray()) else req.deny()
             }
             emitJsEvent("voice:permission", JSONObject().put("granted", audioOk).put("cameraGranted", camOk))
+        } else if (requestCode == 1004 || requestCode == 1005) {
+            emitJsEvent("briefchat:updated", briefChatBridge.getPublicStatus())
         }
         refreshSetupDialogUi()
         emitJsEvent("models:updated", buildBundleObject())
+        runCatching { emitJsEvent("briefchat:updated", briefChatBridge.getPublicStatus()) }
     }
 
     override fun onUserLeaveHint() {
@@ -520,6 +528,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         refreshSetupDialogUi()
         emitJsEvent("models:updated", buildBundleObject())
+        runCatching { emitJsEvent("briefchat:updated", briefChatBridge.getPublicStatus()) }
         pendingInstallApkFile?.let { apkFile ->
             if (apkFile.exists() && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls())) {
                 pendingInstallApkFile = null
@@ -706,12 +715,12 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { JSONObject().put("chats", JSONArray()).put("projects", JSONArray()) }
 
         val pkgInfo = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull()
-        val actualVersionName = pkgInfo?.versionName ?: "2.5.6"
+        val actualVersionName = pkgInfo?.versionName ?: "2.5.7"
         val actualBuildCode = if (pkgInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pkgInfo.longVersionCode.toInt()
         } else {
             @Suppress("DEPRECATION")
-            pkgInfo?.versionCode ?: 287
+            pkgInfo?.versionCode ?: 288
         }
         val isTablet = OemCompatibilityHelper.isTablet(this)
         return JSONObject().apply {
@@ -929,7 +938,7 @@ class MainActivity : AppCompatActivity() {
 
                     try {
                         val ghReq = Request.Builder()
-                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.6")
+                            .url("https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.7")
                             .header("Accept", "application/vnd.github+json")
                             .header("Cache-Control", "no-cache")
                             .build()
@@ -2705,6 +2714,145 @@ class MainActivity : AppCompatActivity() {
                 }
                 resolveJsCall(callId, resObj)
             }
+        }
+
+        @JavascriptInterface
+        fun bcStatusJson(): String = briefChatBridge.getPublicStatus().toString()
+
+        @JavascriptInterface
+        fun bcMarkReadJson(): String = briefChatBridge.markRead().toString()
+
+        @JavascriptInterface
+        fun bcDisconnectSourceJson(sourceId: String): String = briefChatBridge.disconnectSource(sourceId).toString()
+
+        @JavascriptInterface
+        fun bcDeleteLearningJson(id: String): String = briefChatBridge.deleteLearning(id).toString()
+
+        @JavascriptInterface
+        fun bcUpdatePrefsJson(patchJson: String): String {
+            val patch = runCatching { JSONObject(patchJson) }.getOrElse { JSONObject() }
+            return briefChatBridge.updatePrefs(patch).toString()
+        }
+
+        @JavascriptInterface
+        fun bcOpenMapsJson(payloadJson: String): String {
+            val p = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
+            val dest = p.optString("destination").ifBlank { p.optString("url") }
+            return briefChatBridge.openGoogleMapsHidden(dest).toString()
+        }
+
+        @JavascriptInterface
+        fun bcScanAsync(callId: String, payloadJson: String) {
+            lifecycleScope.launch {
+                val out = withContext(Dispatchers.IO) { briefChatBridge.scanNow() }
+                resolveJsCall(callId, out)
+            }
+        }
+
+        @JavascriptInterface
+        fun bcSendMessageAsync(callId: String, payloadJson: String) {
+            val p = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
+            lifecycleScope.launch {
+                val out = withContext(Dispatchers.IO) { briefChatBridge.sendMessage(p.optString("text")) }
+                resolveJsCall(callId, out)
+            }
+        }
+
+        @JavascriptInterface
+        fun bcConfirmAddEventAsync(callId: String, payloadJson: String) {
+            val p = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
+            lifecycleScope.launch {
+                val out = withContext(Dispatchers.IO) {
+                    briefChatBridge.addDeviceCalendarEvent(
+                        p.optString("summary"),
+                        p.optString("startIso"),
+                        p.optString("location"),
+                        p.optString("description")
+                    )
+                }
+                resolveJsCall(callId, out)
+            }
+        }
+
+        @JavascriptInterface
+        fun bcSyncToPcAsync(callId: String, payloadJson: String) {
+            val p = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
+            lifecycleScope.launch {
+                val out = withContext(Dispatchers.IO) {
+                    runCatching { briefChatBridge.syncToDesktopPc(p.optString("url"), p.optString("pin")) }
+                        .getOrElse { JSONObject().put("ok", false).put("error", it.message ?: "PC sync failed") }
+                }
+                resolveJsCall(callId, out)
+            }
+        }
+
+        @JavascriptInterface
+        fun bcConnectSourceAsync(callId: String, payloadJson: String) {
+            val p = runCatching { JSONObject(payloadJson) }.getOrElse { JSONObject() }
+            val source = p.optString("source")
+            val mode = p.optString("mode")
+            if (source == "gmail" && mode == "imap") {
+                lifecycleScope.launch {
+                    val out = withContext(Dispatchers.IO) {
+                        runCatching { briefChatBridge.connectGmailImap(p.optString("email"), p.optString("appPassword")) }
+                            .getOrElse { JSONObject().put("ok", false).put("error", it.message ?: "IMAP connection failed") }
+                    }
+                    resolveJsCall(callId, out)
+                }
+                return
+            }
+            if (source == "googleCalendar" && mode == "ics") {
+                lifecycleScope.launch {
+                    val out = withContext(Dispatchers.IO) {
+                        runCatching { briefChatBridge.connectIcsUrl(p.optString("icsUrl"), p.optString("label")) }
+                            .getOrElse { JSONObject().put("ok", false).put("error", it.message ?: "ICS connection failed") }
+                    }
+                    resolveJsCall(callId, out)
+                }
+                return
+            }
+            if (source == "googleCalendar") {
+                runOnUiThread {
+                    if (briefChatBridge.hasCalendarPermission()) {
+                        resolveJsCall(callId, JSONObject().put("ok", true).put("status", briefChatBridge.getPublicStatus()))
+                    } else {
+                        androidx.core.app.ActivityCompat.requestPermissions(
+                            this@MainActivity,
+                            arrayOf(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR),
+                            1004
+                        )
+                        resolveJsCall(callId, JSONObject().put("ok", true).put("requested", true).put("status", briefChatBridge.getPublicStatus()))
+                    }
+                }
+                return
+            }
+            if (source == "sms") {
+                runOnUiThread {
+                    if (briefChatBridge.hasSmsPermission()) {
+                        resolveJsCall(callId, JSONObject().put("ok", true).put("status", briefChatBridge.getPublicStatus()))
+                    } else {
+                        androidx.core.app.ActivityCompat.requestPermissions(
+                            this@MainActivity,
+                            arrayOf(android.Manifest.permission.READ_SMS),
+                            1005
+                        )
+                        resolveJsCall(callId, JSONObject().put("ok", true).put("requested", true).put("status", briefChatBridge.getPublicStatus()))
+                    }
+                }
+                return
+            }
+            if (source == "notifications") {
+                runOnUiThread {
+                    if (!briefChatBridge.isNotifListenerEnabled()) {
+                        runCatching {
+                            startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                    }
+                    resolveJsCall(callId, JSONObject().put("ok", true).put("openedSettings", !briefChatBridge.isNotifListenerEnabled()).put("status", briefChatBridge.getPublicStatus()))
+                }
+                return
+            }
+            resolveJsCall(callId, JSONObject().put("ok", false).put("error", "Unsupported Android source: $source"))
         }
 
         @JavascriptInterface

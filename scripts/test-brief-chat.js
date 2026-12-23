@@ -1,0 +1,152 @@
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const {
+  BriefChatManager,
+  BRIEF_CHAT_SCANNER_MODEL,
+  BRIEF_CHAT_CONVO_MODEL,
+  buildGoogleMapsUrl,
+  extractMapsActionTag,
+  extractAddEventTag,
+  parseIcsEvents,
+  parseWhatsAppExportText,
+  extractRemindersFromModelJson
+} = require(path.join(ROOT, 'src/main/briefChat'));
+const { resolveGeminiRuntimeCandidates, buildThinkingConfig } = require(path.join(ROOT, 'src/main/gemini'));
+
+// 1. Model contracts & fast medium-effort thinking config
+assert.strictEqual(BRIEF_CHAT_SCANNER_MODEL, 'gemini-3.5-flash-lite', 'Hidden background scanner must use gemini-3.5-flash-lite');
+assert.strictEqual(BRIEF_CHAT_CONVO_MODEL, 'gemini-3.7-flash', 'Brief Chat interactive Q&A must use gemini-3.7-flash');
+const g37Cands = resolveGeminiRuntimeCandidates('gemini-3.7-flash');
+assert.strictEqual(g37Cands[0], 'gemini-3.7-flash', 'resolveGeminiRuntimeCandidates must put gemini-3.7-flash first');
+assert(g37Cands.includes('gemini-3.8-flash') && g37Cands.includes('gemini-2.5-flash'), 'gemini-3.7-flash must have real fallback flash models');
+const g37Think = buildThinkingConfig('gemini-3.7-flash', 'medium', []);
+assert.deepStrictEqual(g37Think, { thinkingLevel: 'MEDIUM', includeThoughts: false }, 'gemini-3.7-flash MEDIUM thinking must stay fast without rambling thoughts');
+
+// 2. Real .ics calendar parsing
+const sampleIcs = [
+  'BEGIN:VCALENDAR',
+  'VERSION:2.0',
+  'BEGIN:VEVENT',
+  'UID:ev-dental-1',
+  'SUMMARY:Dental Checkup',
+  'DTSTART:20280115T100000Z',
+  'DTEND:20280115T110000Z',
+  'LOCATION:King Fahad Medical City\\, Riyadh',
+  'DESCRIPTION:Routine cleaning and exam',
+  'END:VEVENT',
+  'END:VCALENDAR'
+].join('\r\n');
+const evs = parseIcsEvents(sampleIcs);
+assert.strictEqual(evs.length, 1, 'parseIcsEvents must parse real VEVENT entries');
+assert.strictEqual(evs[0].summary, 'Dental Checkup');
+assert.strictEqual(evs[0].location, 'King Fahad Medical City, Riyadh');
+assert.strictEqual(evs[0].timeLabel, '10:00');
+
+// 3. Real WhatsApp .txt export parsing
+const waSample = [
+  '[12/23/26, 10:15:20 AM] Dr. Clinic: Reminder: cardiology appointment on Wednesday at 10:00 AM',
+  '[12/23/26, 10:16:00 AM] Family: Don\'t forget Aunt Sara\'s birthday on Friday!',
+  '[12/23/26, 10:17:00 AM] Mom: <Media omitted>'
+].join('\n');
+const waMsgs = parseWhatsAppExportText(waSample);
+assert.strictEqual(waMsgs.length, 2, 'parseWhatsAppExportText must parse real messages and skip <Media omitted>');
+assert(waMsgs[0].sender === 'Dr. Clinic' && /cardiology/i.test(waMsgs[0].text));
+
+// 4. Hidden Google Maps & Calendar action tag parsing
+const mapUrl = buildGoogleMapsUrl('King Faisal Specialist Hospital, Riyadh');
+assert(mapUrl.startsWith('https://www.google.com/maps/dir/?api=1&destination='), 'buildGoogleMapsUrl must produce real Google Maps directions URL');
+const parsedMaps = extractMapsActionTag('Setting your route now. [[BRIEF_OPEN_MAPS:{"destination":"King Faisal Hospital","label":"Cardiology"}]]');
+assert.strictEqual(parsedMaps.text, 'Setting your route now.');
+assert(parsedMaps.mapsAction && parsedMaps.mapsAction.destination === 'King Faisal Hospital' && parsedMaps.mapsAction.url.includes('King%20Faisal%20Hospital'));
+const parsedEv = extractAddEventTag('Got it! [[BRIEF_ADD_EVENT:{"summary":"Dental Visit","startIso":"2028-01-15T10:00:00Z","location":"Clinic"}]]');
+assert.strictEqual(parsedEv.addEventAction.summary, 'Dental Visit');
+
+// 5. Strict JSON reminder extraction & zero-simulation check
+const remOut = extractRemindersFromModelJson('```json\n{"reminders":[{"kind":"dental","title":"Dental Appointment","dateLabel":"Wednesday","timeLabel":"10:00 AM","location":"Smile Clinic","source":"gmail"}],"learnings":["Has a dentist in Riyadh"]}\n```', 'Jason');
+assert.strictEqual(remOut.reminders.length, 1);
+assert(remOut.reminders[0].friendlyMessage.includes('Hey Jason'), 'Reminders must greet user by name');
+assert.strictEqual(remOut.learnings.length, 1);
+
+// 6. Zero simulation & skipUsage: true verification on BriefChatManager
+(async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'brief-chat-test-'));
+  const savedAux = new Map();
+  let seenSkipUsage = null;
+  try {
+    const mgr = new BriefChatManager({
+      userDataDir: tmpDir,
+      keyStore: {
+        getAsync: async (k) => savedAux.get(k) || null,
+        setAuxiliary: async (k, v) => { savedAux.set(k, v); },
+        removeAuxiliary: (k) => { savedAux.delete(k); }
+      },
+      authManager: { getGoogleOAuthConfig: async () => ({ valid: false }) },
+      settingsStore: { get: () => ({ userName: 'Jason', activeModel: 'gemini-3.8-flash' }) },
+      router: {
+        generate: async (_model, _payload, opts) => {
+          seenSkipUsage = opts && opts.skipUsage;
+          return { text: '{"reminders":[{"kind":"hospital","title":"Cardiology","dateLabel":"Thursday","timeLabel":"10:00 AM","location":"City Hospital","source":"local_file"}],"learnings":["Cardiology follow-up"]}' };
+        }
+      },
+      getActiveKey: () => 'AIzaTestFakeKeyOnlyForUnitTest',
+      getConfirmedProvider: () => 'gemini'
+    });
+    const emptyScan = await mgr.scanNow({ notify: false });
+    assert.strictEqual(emptyScan.empty, true, 'Manager must never fabricate reminders when zero sources are paired');
+    assert.strictEqual(mgr.getPublicStatus().reminders.length, 0);
+
+    const sampleFile = path.join(tmpDir, 'notes.txt');
+    fs.writeFileSync(sampleFile, 'Cardiology appointment Thursday 10:00 AM at City Hospital', 'utf8');
+    await mgr.connectLocalFiles([sampleFile], 'localFiles');
+    const realScan = await mgr.scanNow({ notify: false });
+    assert.strictEqual(realScan.ok, true);
+    assert.strictEqual(seenSkipUsage, true, 'Background scanner must pass skipUsage: true');
+    assert.strictEqual(mgr.getPublicStatus().unreadCount, 1, 'New real reminder must increment unreadCount badge');
+    mgr.markRead();
+    assert.strictEqual(mgr.getPublicStatus().unreadCount, 0, 'markRead must clear unread badge');
+    mgr.dispose();
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+
+  // 7. Branding & UI contract checks (zero Meta, zero Muse, zero ChatGPT)
+  const appHtml = fs.readFileSync(path.join(ROOT, 'app.html'), 'utf8');
+  const bcJs = fs.readFileSync(path.join(ROOT, 'assets/brief-chat.js'), 'utf8');
+  const bcCss = fs.readFileSync(path.join(ROOT, 'assets/brief-chat.css'), 'utf8');
+  const bcMain = fs.readFileSync(path.join(ROOT, 'src/main/briefChat.js'), 'utf8');
+  assert(appHtml.split('\n').length <= 34000, `app.html must stay <= 34000 lines (got ${appHtml.split('\n').length})`);
+  for (const reqId of ['id="sidebar-briefchat-btn"', 'id="sidebar-briefchat-badge"', 'id="claude-briefchat-btn"', 'id="phone-tab-briefchat"', 'id="phone-briefchat-badge"', 'id="brief-chat-screen"']) {
+    assert(appHtml.includes(reqId), `app.html missing ${reqId}`);
+  }
+  assert(!/\bmuse\b/i.test(bcJs) && !/\bmeta\b/i.test(bcJs.replace(/bc-action-meta|\bconst meta\b|\bmeta\./g, '')), 'assets/brief-chat.js must NOT mention Meta or Muse');
+  assert(!/\bmuse\b/i.test(bcCss) && !/\bmeta\b/i.test(bcCss.replace(/bc-action-meta/g, '')), 'assets/brief-chat.css must NOT mention Meta or Muse');
+  assert(!/\bmeta\b/i.test(bcMain.replace(/metadata|metadataHeaders|Never mention Meta or Muse/gi, '')), 'src/main/briefChat.js must NOT contain Meta brand text');
+  assert(!bcJs.includes('❄'), 'assets/brief-chat.js must use vector SVG snowflake, zero emoji');
+
+  // 8. Android native manifest & Kotlin bridge verification
+  const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
+  const notifKt = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/com/brief/desktop/BriefNotificationListener.kt'), 'utf8');
+  const bridgeKt = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/com/brief/desktop/BriefChatBridge.kt'), 'utf8');
+  for (const perm of ['READ_CALENDAR', 'WRITE_CALENDAR', 'READ_SMS', 'BIND_NOTIFICATION_LISTENER_SERVICE', 'BriefNotificationListener']) {
+    assert(manifest.includes(perm), `AndroidManifest.xml missing ${perm}`);
+  }
+  assert(notifKt.includes('com.whatsapp') && notifKt.includes('com.facebook.orca'), 'BriefNotificationListener must capture WhatsApp & Messenger');
+  for (const tok of ['CalendarContract', 'Telephony.Sms', 'google.navigation:q=', 'gemini-3.5-flash-lite', 'gemini-3.7-flash', 'Samsung']) {
+    assert(bridgeKt.includes(tok), `BriefChatBridge.kt missing ${tok}`);
+  }
+
+  // 9. v2.5.7 showcase SVGs mirrored across assets/, docs/assets/, download-site/public/assets/
+  for (const svg of ['news-v257-briefchat.svg', 'news-v257-connectors.svg', 'news-v257-maps.svg']) {
+    for (const dir of ['assets', 'docs/assets', 'download-site/public/assets']) {
+      assert(fs.existsSync(path.join(ROOT, dir, svg)), `Missing ${dir}/${svg}`);
+    }
+  }
+
+  console.log('Brief Chat tests passed: v2.5.7 real connectors, Gemini 3.5 Flash-Lite scanner, Gemini 3.7 Flash chat, hidden Google Maps & zero simulation verified.');
+})().catch((e) => { console.error(e); process.exit(1); });

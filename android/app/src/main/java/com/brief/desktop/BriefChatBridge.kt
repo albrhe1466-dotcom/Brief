@@ -1,0 +1,733 @@
+package com.brief.desktop
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.ContentUris
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.CalendarContract
+import android.provider.Telephony
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
+
+/**
+ * Real Android native Brief Chat backend:
+ * - Reads real Samsung & Google Calendar events via CalendarContract (zero simulation)
+ * - Reads real SMS inbox messages via Telephony.Sms.Inbox when granted
+ * - Reads real WhatsApp / Messenger / Messages notifications via BriefNotificationListener
+ * - Supports real Gmail TLS IMAP (imap.gmail.com:993) and real .ics calendar feeds
+ * - Hidden background scanner: gemini-3.5-flash-lite (ThinkingLevel.LOW)
+ * - Interactive Q&A messenger: gemini-3.7-flash (ThinkingLevel.MEDIUM)
+ * - Silent Google Maps launcher (google.navigation:q=... with HTTPS fallback, no cursor takeover)
+ * - Real Phone-to-PC Wi-Fi LAN sync (POST http://<pc>:19139/sync with X-Brief-Pin)
+ */
+class BriefChatBridge(
+    private val context: Context,
+    private val vault: ApiKeyVault,
+    private val aiClient: BriefAiClient,
+    private val onEvent: (String, JSONObject) -> Unit
+) {
+    companion object {
+        const val SCANNER_MODEL = "gemini-3.5-flash-lite"
+        const val CHAT_MODEL = "gemini-3.7-flash"
+        private const val PREFS = "brief_chat_state"
+        private const val KEY_STATE = "state_json"
+        private const val NOTIF_CHANNEL_ID = "brief_chat_reminders"
+        private const val AUX_GMAIL_IMAP = "briefchat_gmail_imap"
+        private const val MAX_MESSAGES = 100
+        private const val MAX_REMINDERS = 60
+    }
+
+    private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
+        .build()
+    private val scanning = AtomicBoolean(false)
+
+    init {
+        ensureNotificationChannel()
+    }
+
+    private fun ensureNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            val ch = NotificationChannel(
+                NOTIF_CHANNEL_ID,
+                "Brief Chat Reminders",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Upcoming appointments, birthdays, weddings, and reminders detected by Brief Chat."
+            }
+            nm.createNotificationChannel(ch)
+        }
+    }
+
+    private fun loadState(): JSONObject {
+        val raw = prefs.getString(KEY_STATE, null)
+        val obj = if (!raw.isNullOrBlank()) runCatching { JSONObject(raw) }.getOrElse { JSONObject() } else JSONObject()
+        if (!obj.has("sources")) obj.put("sources", JSONObject())
+        if (!obj.has("reminders")) obj.put("reminders", JSONArray())
+        if (!obj.has("appointments")) obj.put("appointments", JSONArray())
+        if (!obj.has("learnings")) obj.put("learnings", JSONArray())
+        if (!obj.has("messages")) obj.put("messages", JSONArray())
+        if (!obj.has("seenIds")) obj.put("seenIds", JSONArray())
+        if (!obj.has("prefs")) obj.put("prefs", JSONObject().put("morningBriefing", true).put("autoCalendar", false).put("userName", ""))
+        return obj
+    }
+
+    private fun saveState(st: JSONObject) {
+        prefs.edit().putString(KEY_STATE, st.toString()).apply()
+    }
+
+    fun hasCalendarPermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+
+    fun hasSmsPermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
+
+    fun isNotifListenerEnabled(): Boolean = BriefNotificationListener.isEnabled(context)
+
+    fun isSamsungDevice(): Boolean = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+
+    fun getPublicStatus(): JSONObject {
+        val st = loadState()
+        val src = st.optJSONObject("sources") ?: JSONObject()
+        val calOk = hasCalendarPermission()
+        val smsOk = hasSmsPermission()
+        val notifOk = isNotifListenerEnabled()
+        val gmailObj = src.optJSONObject("gmail") ?: JSONObject()
+        val icsObj = src.optJSONObject("googleCalendar") ?: JSONObject()
+        val calLabel = if (isSamsungDevice()) "Samsung & Google Calendar" else "Google & Device Calendar"
+
+        val outSources = JSONObject().apply {
+            put("gmail", JSONObject().apply {
+                put("connected", gmailObj.optBoolean("connected", false))
+                put("mode", gmailObj.optString("mode"))
+                put("label", gmailObj.optString("label"))
+                put("email", gmailObj.optString("email"))
+                put("itemCount", gmailObj.optInt("itemCount", 0))
+            })
+            put("googleCalendar", JSONObject().apply {
+                put("connected", calOk || icsObj.optBoolean("connected", false))
+                put("mode", if (calOk) "android_calendar" else icsObj.optString("mode"))
+                put("label", if (calOk) calLabel else icsObj.optString("label"))
+                put("icsUrl", icsObj.optString("icsUrl"))
+                put("itemCount", icsObj.optInt("itemCount", 0))
+            })
+            put("sms", JSONObject().apply {
+                put("connected", smsOk)
+                put("label", "SMS Messages")
+                put("itemCount", if (smsOk) readRealSmsInbox(40).length() else 0)
+            })
+            put("notifications", JSONObject().apply {
+                put("connected", notifOk)
+                put("label", "WhatsApp, Messenger & Alerts")
+                put("itemCount", if (notifOk) BriefNotificationListener.getCapturedMessages(context, 80).length() else 0)
+            })
+            put("phoneSync", JSONObject().apply {
+                put("connected", src.optJSONObject("phoneSync")?.optBoolean("connected", false) ?: false)
+                put("deviceName", Build.MODEL.orEmpty())
+                put("manufacturer", Build.MANUFACTURER.orEmpty())
+            })
+            put("localFiles", JSONObject().put("connected", false).put("fileCount", 0))
+            put("whatsappExport", JSONObject().put("connected", false).put("msgCount", 0))
+        }
+
+        val hasAny = outSources.optJSONObject("gmail")?.optBoolean("connected") == true ||
+            outSources.optJSONObject("googleCalendar")?.optBoolean("connected") == true ||
+            calOk || smsOk || notifOk
+
+        return JSONObject().apply {
+            put("ok", true)
+            put("platform", "android")
+            put("isSamsung", isSamsungDevice())
+            put("scannerModel", SCANNER_MODEL)
+            put("chatModel", CHAT_MODEL)
+            put("sources", outSources)
+            put("reminders", st.optJSONArray("reminders") ?: JSONArray())
+            put("appointments", st.optJSONArray("appointments") ?: JSONArray())
+            put("learnings", st.optJSONArray("learnings") ?: JSONArray())
+            put("messages", st.optJSONArray("messages") ?: JSONArray())
+            put("unreadCount", st.optInt("unreadCount", 0))
+            put("lastScanAt", st.optLong("lastScanAt", 0L))
+            put("scanning", scanning.get())
+            put("prefs", st.optJSONObject("prefs") ?: JSONObject())
+            put("hasConnectedSource", hasAny)
+        }
+    }
+
+    fun markRead(): JSONObject {
+        val st = loadState()
+        st.put("unreadCount", 0)
+        saveState(st)
+        val pub = getPublicStatus()
+        onEvent("briefchat:updated", pub)
+        return pub
+    }
+
+    fun updatePrefs(patch: JSONObject): JSONObject {
+        val st = loadState()
+        val p = st.optJSONObject("prefs") ?: JSONObject()
+        if (patch.has("morningBriefing")) p.put("morningBriefing", patch.optBoolean("morningBriefing"))
+        if (patch.has("autoCalendar")) p.put("autoCalendar", patch.optBoolean("autoCalendar"))
+        if (patch.has("userName")) p.put("userName", patch.optString("userName").trim().take(60))
+        st.put("prefs", p)
+        saveState(st)
+        val pub = getPublicStatus()
+        onEvent("briefchat:updated", pub)
+        return pub
+    }
+
+    fun deleteLearning(id: String): JSONObject {
+        val st = loadState()
+        val arr = st.optJSONArray("learnings") ?: JSONArray()
+        val next = JSONArray()
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            if (item.optString("id") != id) next.put(item)
+        }
+        st.put("learnings", next)
+        saveState(st)
+        val pub = getPublicStatus()
+        onEvent("briefchat:updated", pub)
+        return pub
+    }
+
+    fun disconnectSource(sourceId: String): JSONObject {
+        val st = loadState()
+        val src = st.optJSONObject("sources") ?: JSONObject()
+        when (sourceId) {
+            "gmail" -> {
+                vault.clearAux(AUX_GMAIL_IMAP)
+                src.put("gmail", JSONObject().put("connected", false))
+                st.remove("cachedGmail")
+            }
+            "googleCalendar" -> {
+                src.put("googleCalendar", JSONObject().put("connected", false))
+                st.remove("cachedIcs")
+            }
+            "notifications" -> BriefNotificationListener.clearCaptured(context)
+        }
+        st.put("sources", src)
+        saveState(st)
+        val pub = getPublicStatus()
+        onEvent("briefchat:updated", pub)
+        return pub
+    }
+
+    fun readDeviceCalendarEvents(daysAhead: Int = 60): JSONArray {
+        val out = JSONArray()
+        if (!hasCalendarPermission()) return out
+        return runCatching {
+            val now = System.currentTimeMillis() - 3600_000L
+            val end = System.currentTimeMillis() + daysAhead * 86_400_000L
+            val builder = CalendarContract.Instances.CONTENT_URI.buildUpon()
+            ContentUris.appendId(builder, now)
+            ContentUris.appendId(builder, end)
+            val projection = arrayOf(
+                CalendarContract.Instances.EVENT_ID,
+                CalendarContract.Instances.TITLE,
+                CalendarContract.Instances.BEGIN,
+                CalendarContract.Instances.END,
+                CalendarContract.Instances.EVENT_LOCATION,
+                CalendarContract.Instances.DESCRIPTION
+            )
+            val dateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val timeFmt = SimpleDateFormat("HH:mm", Locale.US)
+            val isoFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+            context.contentResolver.query(
+                builder.build(),
+                projection,
+                null,
+                null,
+                "${CalendarContract.Instances.BEGIN} ASC"
+            )?.use { c ->
+                var count = 0
+                while (c.moveToNext() && count < 50) {
+                    val title = c.getString(1).orEmpty().trim()
+                    if (title.isEmpty()) continue
+                    val begin = c.getLong(2)
+                    val endMs = c.getLong(3)
+                    out.put(
+                        JSONObject().apply {
+                            put("id", c.getLong(0).toString())
+                            put("summary", title.take(140))
+                            put("startIso", isoFmt.format(Date(begin)))
+                            put("endIso", isoFmt.format(Date(endMs)))
+                            put("dateLabel", dateFmt.format(Date(begin)))
+                            put("timeLabel", timeFmt.format(Date(begin)))
+                            put("location", c.getString(4).orEmpty().trim().take(160))
+                            put("description", c.getString(5).orEmpty().trim().take(280))
+                            put("source", if (isSamsungDevice()) "samsung_calendar" else "google_calendar")
+                        }
+                    )
+                    count++
+                }
+            }
+            out
+        }.getOrElse { out }
+    }
+
+    fun addDeviceCalendarEvent(summary: String, startIso: String, location: String, description: String): JSONObject {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
+            return JSONObject().put("ok", false).put("error", "Grant Calendar permission in Android Settings first.")
+        }
+        return runCatching {
+            var calId = -1L
+            context.contentResolver.query(
+                CalendarContract.Calendars.CONTENT_URI,
+                arrayOf(CalendarContract.Calendars._ID),
+                "${CalendarContract.Calendars.VISIBLE} = 1",
+                null,
+                null
+            )?.use { c ->
+                if (c.moveToFirst()) calId = c.getLong(0)
+            }
+            if (calId < 0L) return JSONObject().put("ok", false).put("error", "No writable calendar found on device.")
+            val startMs = parseIsoToMillis(startIso) ?: (System.currentTimeMillis() + 3600_000L)
+            val cv = ContentValues().apply {
+                put(CalendarContract.Events.CALENDAR_ID, calId)
+                put(CalendarContract.Events.TITLE, summary.take(120))
+                put(CalendarContract.Events.EVENT_LOCATION, location.take(160))
+                put(CalendarContract.Events.DESCRIPTION, description.ifBlank { "Added by Brief Chat" })
+                put(CalendarContract.Events.DTSTART, startMs)
+                put(CalendarContract.Events.DTEND, startMs + 3600_000L)
+                put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().id)
+            }
+            val uri = context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, cv)
+            JSONObject().put("ok", uri != null).put("summary", summary)
+        }.getOrElse { JSONObject().put("ok", false).put("error", it.message ?: "Failed to save event") }
+    }
+
+    private fun parseIsoToMillis(iso: String): Long? {
+        val clean = iso.trim()
+        val formats = listOf("yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd")
+        for (f in formats) {
+            runCatching {
+                val sdf = SimpleDateFormat(f, Locale.US)
+                if (f.endsWith("'Z'")) sdf.timeZone = TimeZone.getTimeZone("UTC")
+                return sdf.parse(clean)?.time
+            }
+        }
+        return null
+    }
+
+    fun readRealSmsInbox(limit: Int = 50): JSONArray {
+        val out = JSONArray()
+        if (!hasSmsPermission()) return out
+        return runCatching {
+            val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
+            context.contentResolver.query(
+                Telephony.Sms.Inbox.CONTENT_URI,
+                arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE),
+                null,
+                null,
+                "${Telephony.Sms.DATE} DESC"
+            )?.use { c ->
+                var count = 0
+                while (c.moveToNext() && count < limit) {
+                    val body = c.getString(1).orEmpty().trim()
+                    if (body.isEmpty()) continue
+                    out.put(
+                        JSONObject().apply {
+                            put("sender", c.getString(0).orEmpty().trim().take(60))
+                            put("text", body.take(400))
+                            put("date", fmt.format(Date(c.getLong(2))))
+                            put("source", "sms")
+                        }
+                    )
+                    count++
+                }
+            }
+            out
+        }.getOrElse { out }
+    }
+
+    fun fetchGmailImap(email: String, appPassword: String, limit: Int = 18): JSONArray {
+        val cleanEmail = email.trim()
+        val cleanPass = appPassword.replace(Regex("\\s+"), "")
+        val out = JSONArray()
+        val socket = (SSLSocketFactory.getDefault().createSocket("imap.gmail.com", 993) as SSLSocket)
+        socket.soTimeout = 15000
+        try {
+            val reader = BufferedReader(InputStreamReader(socket.inputStream, Charsets.UTF_8))
+            val writer = OutputStreamWriter(socket.outputStream, Charsets.UTF_8)
+            reader.readLine() // greeting
+            fun cmd(tag: String, line: String): String {
+                writer.write("$tag $line\r\n")
+                writer.flush()
+                val sb = StringBuilder()
+                while (true) {
+                    val l = reader.readLine() ?: break
+                    sb.append(l).append('\n')
+                    if (l.startsWith("$tag ")) break
+                }
+                val txt = sb.toString()
+                if (!Regex("^$tag OK", RegexOption.MULTILINE).containsMatchIn(txt)) {
+                    throw IllegalStateException("Gmail IMAP rejected command ($tag).")
+                }
+                return txt
+            }
+            fun q(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+            cmd("A01", "LOGIN ${q(cleanEmail)} ${q(cleanPass)}")
+            val ex = cmd("A02", "EXAMINE INBOX")
+            val total = Regex("\\* (\\d+) EXISTS", RegexOption.IGNORE_CASE).find(ex)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+            if (total > 0) {
+                val from = maxOf(1, total - limit + 1)
+                val fetched = cmd("A03", "FETCH $from:$total (BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)] BODY.PEEK[TEXT]<0.600>)")
+                val blocks = fetched.split(Regex("\\* \\d+ FETCH "))
+                for (i in blocks.size - 1 downTo 1) {
+                    val blk = blocks[i]
+                    val subj = Regex("^Subject:\\s*(.+)$", setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE)).find(blk)?.groupValues?.get(1)?.trim().orEmpty()
+                    val fromH = Regex("^From:\\s*(.+)$", setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE)).find(blk)?.groupValues?.get(1)?.trim().orEmpty()
+                    val dateH = Regex("^Date:\\s*(.+)$", setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE)).find(blk)?.groupValues?.get(1)?.trim().orEmpty()
+                    val snippet = blk.substringAfter("\n\n", "").replace(Regex("<[^>]+>"), " ").replace(Regex("\\s+"), " ").trim().take(340)
+                    out.put(JSONObject().put("source", "gmail").put("from", fromH.take(80)).put("subject", subj.take(150)).put("date", dateH.take(50)).put("snippet", snippet))
+                }
+            }
+            runCatching { writer.write("A99 LOGOUT\r\n"); writer.flush() }
+        } finally {
+            runCatching { socket.close() }
+        }
+        return out
+    }
+
+    fun connectGmailImap(email: String, appPassword: String): JSONObject {
+        val msgs = fetchGmailImap(email, appPassword, 18)
+        vault.saveAux(AUX_GMAIL_IMAP, JSONObject().put("email", email.trim()).put("appPassword", appPassword.replace(Regex("\\s+"), "")).toString())
+        val st = loadState()
+        val src = st.optJSONObject("sources") ?: JSONObject()
+        src.put("gmail", JSONObject().put("connected", true).put("mode", "imap").put("label", email.trim()).put("email", email.trim()).put("itemCount", msgs.length()))
+        st.put("sources", src)
+        st.put("cachedGmail", msgs)
+        saveState(st)
+        appendMessage(st, "assistant", "Gmail (${email.trim()}) is connected and verified (${msgs.length()} recent emails). Ready to scan for appointments!")
+        val pub = getPublicStatus()
+        onEvent("briefchat:updated", pub)
+        return JSONObject().put("ok", true).put("count", msgs.length()).put("status", pub)
+    }
+
+    fun connectIcsUrl(icsUrl: String, label: String): JSONObject {
+        val req = Request.Builder().url(icsUrl.trim()).get().build()
+        val txt = http.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) throw IllegalStateException("Calendar URL returned HTTP ${r.code}")
+            r.body?.string().orEmpty()
+        }
+        if (!txt.contains("BEGIN:VCALENDAR", ignoreCase = true)) {
+            return JSONObject().put("ok", false).put("error", "URL did not return a valid .ics calendar feed.")
+        }
+        val st = loadState()
+        val src = st.optJSONObject("sources") ?: JSONObject()
+        src.put("googleCalendar", JSONObject().put("connected", true).put("mode", "ics").put("label", label.ifBlank { "Calendar Feed" }).put("icsUrl", icsUrl.trim()))
+        st.put("sources", src)
+        st.put("cachedIcs", txt.take(120_000))
+        saveState(st)
+        val pub = getPublicStatus()
+        onEvent("briefchat:updated", pub)
+        return JSONObject().put("ok", true).put("status", pub)
+    }
+
+    fun openGoogleMapsHidden(destination: String): JSONObject {
+        val clean = destination.trim()
+        val encoded = Uri.encode(clean)
+        val httpsUrl = "https://www.google.com/maps/dir/?api=1&destination=$encoded"
+        val launched = runCatching {
+            val navIntent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$encoded")).apply {
+                setPackage("com.google.android.apps.maps")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(navIntent)
+            true
+        }.getOrElse {
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(httpsUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                true
+            }.getOrDefault(false)
+        }
+        return JSONObject().put("ok", launched).put("url", httpsUrl)
+    }
+
+    private fun postReminderNotification(title: String, body: String, location: String) {
+        runCatching {
+            val openIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            val pi = PendingIntent.getActivity(
+                context,
+                title.hashCode(),
+                openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val b = NotificationCompat.Builder(context, NOTIF_CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(pi)
+            if (location.isNotBlank()) {
+                val mapIntent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=${Uri.encode(location)}")).apply {
+                    setPackage("com.google.android.apps.maps")
+                }
+                val mapPi = PendingIntent.getActivity(context, location.hashCode(), mapIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                b.addAction(android.R.drawable.ic_menu_directions, "Route", mapPi)
+            }
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            nm?.notify((System.currentTimeMillis() and 0x7FFFFFFF).toInt(), b.build())
+        }
+    }
+
+    private fun appendMessage(st: JSONObject, role: String, text: String, extra: JSONObject? = null): JSONObject {
+        val msg = JSONObject().apply {
+            put("id", "bcm_" + UUID.randomUUID().toString().take(10))
+            put("role", role)
+            put("text", text)
+            put("ts", System.currentTimeMillis())
+        }
+        if (extra != null) {
+            extra.keys().forEach { k -> msg.put(k, extra.opt(k)) }
+        }
+        val arr = st.optJSONArray("messages") ?: JSONArray()
+        arr.put(msg)
+        val trimmed = JSONArray()
+        val start = maxOf(0, arr.length() - MAX_MESSAGES)
+        for (i in start until arr.length()) arr.optJSONObject(i)?.let { trimmed.put(it) }
+        st.put("messages", trimmed)
+        saveState(st)
+        return msg
+    }
+
+    private fun collectRealContext(st: JSONObject): String {
+        val sb = StringBuilder()
+        val gm = st.optJSONArray("cachedGmail")
+        if (gm != null && gm.length() > 0) {
+            sb.append("REAL GMAIL MESSAGES:\n")
+            for (i in 0 until minOf(20, gm.length())) {
+                val m = gm.optJSONObject(i) ?: continue
+                sb.append("- [${m.optString("date")}] From: ${m.optString("from")} | ${m.optString("subject")} | ${m.optString("snippet")}\n")
+            }
+            sb.append('\n')
+        }
+        val cal = readDeviceCalendarEvents(60)
+        if (cal.length() > 0) {
+            sb.append("REAL DEVICE CALENDAR (${if (isSamsungDevice()) "Samsung & Google Calendar" else "Google Calendar"}):\n")
+            for (i in 0 until cal.length()) {
+                val e = cal.optJSONObject(i) ?: continue
+                sb.append("- ${e.optString("dateLabel")} ${e.optString("timeLabel")} | ${e.optString("summary")}")
+                if (e.optString("location").isNotBlank()) sb.append(" | Location: ${e.optString("location")}")
+                sb.append('\n')
+            }
+            sb.append('\n')
+        }
+        val sms = readRealSmsInbox(45)
+        if (sms.length() > 0) {
+            sb.append("REAL SMS INBOX:\n")
+            for (i in 0 until sms.length()) {
+                val m = sms.optJSONObject(i) ?: continue
+                sb.append("- [${m.optString("date")}] ${m.optString("sender")}: ${m.optString("text")}\n")
+            }
+            sb.append('\n')
+        }
+        val notifs = if (isNotifListenerEnabled()) BriefNotificationListener.getCapturedMessages(context, 60) else JSONArray()
+        if (notifs.length() > 0) {
+            sb.append("REAL WHATSAPP / MESSENGER / PHONE MESSAGES:\n")
+            for (i in 0 until notifs.length()) {
+                val m = notifs.optJSONObject(i) ?: continue
+                sb.append("- [${m.optString("app")} · ${m.optString("date")}] ${m.optString("sender")}: ${m.optString("text")}\n")
+            }
+            sb.append('\n')
+        }
+        return sb.toString()
+    }
+
+    private fun pickAi(): Triple<ProviderId, String, Pair<String, String>>? {
+        val gemKey = vault.getKey(ProviderId.GEMINI)
+        if (!gemKey.isNullOrBlank()) return Triple(ProviderId.GEMINI, gemKey, SCANNER_MODEL to CHAT_MODEL)
+        val orKey = vault.getKey(ProviderId.OPENROUTER)
+        if (!orKey.isNullOrBlank()) return Triple(ProviderId.OPENROUTER, orKey, "google/$SCANNER_MODEL" to "google/$CHAT_MODEL")
+        val act = vault.getActiveProvider()
+        val actKey = vault.getKey(act)
+        if (!actKey.isNullOrBlank()) {
+            val m = vault.getActiveModel(act)
+            return Triple(act, actKey, m to m)
+        }
+        return null
+    }
+
+    fun scanNow(): JSONObject {
+        if (!scanning.compareAndSet(false, true)) return JSONObject().put("ok", false).put("busy", true)
+        return try {
+            onEvent("briefchat:status", JSONObject().put("status", "Reviewing sources…").put("scanning", true))
+            val st = loadState()
+            val auxImap = vault.getAux(AUX_GMAIL_IMAP)
+            if (!auxImap.isNullOrBlank()) {
+                onEvent("briefchat:status", JSONObject().put("status", "Checking Gmail…").put("scanning", true))
+                runCatching {
+                    val creds = JSONObject(auxImap)
+                    val msgs = fetchGmailImap(creds.optString("email"), creds.optString("appPassword"), 18)
+                    st.put("cachedGmail", msgs)
+                    st.optJSONObject("sources")?.optJSONObject("gmail")?.put("itemCount", msgs.length())
+                }
+            }
+            val ctx = collectRealContext(st)
+            if (ctx.isBlank()) {
+                st.put("lastScanAt", System.currentTimeMillis())
+                saveState(st)
+                val pub = getPublicStatus()
+                onEvent("briefchat:updated", pub)
+                return JSONObject().put("ok", true).put("empty", true).put("message", "No connected data found yet. Grant Calendar, SMS, WhatsApp/Notifications, or connect Gmail first.").put("status", pub)
+            }
+            val ai = pickAi() ?: return JSONObject().put("ok", false).put("error", "Add an API key in Settings first so Brief Chat can analyze your real messages & calendar.")
+            val userName = st.optJSONObject("prefs")?.optString("userName").orEmpty().ifBlank { "there" }
+            val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+            val sysPrompt = "You are Brief Chat's hidden proactive reminder scanner. Never mention Meta or Muse. Today is $today. User name: \"$userName\". ONLY extract REAL upcoming appointments, special occasions, birthdays, weddings, funerals, hospital/dental/cardiology visits, flights, and bills from the data below. ZERO fabrication! Return STRICT JSON: {\"reminders\":[{\"kind\":\"dental|hospital|birthday|wedding|funeral|meeting|occasion\",\"title\":\"...\",\"dateLabel\":\"...\",\"isoDate\":\"YYYY-MM-DD\",\"timeLabel\":\"...\",\"location\":\"exact address or empty\",\"source\":\"gmail|google_calendar|samsung_calendar|sms|whatsapp\",\"friendlyMessage\":\"Hey $userName, ...\"}],\"learnings\":[\"factual bullet\"]}"
+            onEvent("briefchat:status", JSONObject().put("status", "Spotting appointments…").put("scanning", true))
+            val res = aiClient.generate(ai.first, ai.second, ai.third.first, ThinkingLevel.LOW, sysPrompt, listOf(ConversationTurn("user", ctx.take(20_000))), JSONArray())
+            val raw = res.text.trim()
+            val start = raw.indexOf('{')
+            val end = raw.lastIndexOf('}')
+            val parsed = if (start >= 0 && end > start) runCatching { JSONObject(raw.substring(start, end + 1)) }.getOrElse { JSONObject() } else JSONObject()
+            val remArr = parsed.optJSONArray("reminders") ?: JSONArray()
+            val seenArr = st.optJSONArray("seenIds") ?: JSONArray()
+            val seen = mutableSetOf<String>()
+            for (i in 0 until seenArr.length()) seen.add(seenArr.optString(i))
+            val existingRems = st.optJSONArray("reminders") ?: JSONArray()
+            var added = 0
+            for (i in 0 until remArr.length()) {
+                val r = remArr.optJSONObject(i) ?: continue
+                val title = r.optString("title").trim()
+                if (title.isEmpty()) continue
+                val dateLabel = r.optString("dateLabel").trim()
+                val seed = "${r.optString("source")}|$title|$dateLabel".lowercase(Locale.US)
+                val id = "rem_" + MessageDigest.getInstance("SHA-1").digest(seed.toByteArray()).joinToString("") { "%02x".format(it) }.take(12)
+                if (!seen.add(id)) continue
+                added++
+                val friendly = r.optString("friendlyMessage").ifBlank { "Hey $userName, you have $title${if (dateLabel.isNotBlank()) " on $dateLabel" else ""}." }
+                val remObj = JSONObject(r.toString()).put("id", id).put("friendlyMessage", friendly).put("createdAt", System.currentTimeMillis())
+                val nextRems = JSONArray().put(remObj)
+                for (j in 0 until minOf(MAX_REMINDERS - 1, existingRems.length())) existingRems.optJSONObject(j)?.let { nextRems.put(it) }
+                st.put("reminders", nextRems)
+                val extra = JSONObject().put("reminderCard", remObj)
+                val loc = r.optString("location").trim()
+                if (loc.isNotBlank()) extra.put("mapsAction", JSONObject().put("destination", loc).put("label", title).put("url", "https://www.google.com/maps/dir/?api=1&destination=${Uri.encode(loc)}"))
+                appendMessage(st, "assistant", friendly, extra)
+                postReminderNotification("Brief Chat Reminder", friendly, loc)
+                seenArr.put(id)
+            }
+            val lrnRaw = parsed.optJSONArray("learnings")
+            if (lrnRaw != null && lrnRaw.length() > 0) {
+                val lrnOut = JSONArray()
+                for (i in 0 until minOf(10, lrnRaw.length())) {
+                    val t = lrnRaw.optString(i).trim()
+                    if (t.isNotEmpty()) lrnOut.put(JSONObject().put("id", "lrn_$i").put("text", t).put("source", "paired"))
+                }
+                st.put("learnings", lrnOut)
+            }
+            st.put("appointments", readDeviceCalendarEvents(60))
+            st.put("seenIds", seenArr)
+            if (added > 0) st.put("unreadCount", st.optInt("unreadCount", 0) + added)
+            st.put("lastScanAt", System.currentTimeMillis())
+            saveState(st)
+            val pub = getPublicStatus()
+            onEvent("briefchat:updated", pub)
+            JSONObject().put("ok", true).put("newlyAdded", added).put("status", pub)
+        } catch (e: Exception) {
+            JSONObject().put("ok", false).put("error", e.message ?: "Scan failed")
+        } finally {
+            scanning.set(false)
+            onEvent("briefchat:status", JSONObject().put("status", "").put("scanning", false))
+        }
+    }
+
+    fun sendMessage(text: String): JSONObject {
+        val clean = text.trim()
+        if (clean.isEmpty()) return JSONObject().put("ok", false).put("error", "Empty message.")
+        val st = loadState()
+        appendMessage(st, "user", clean)
+        onEvent("briefchat:updated", getPublicStatus())
+        val ai = pickAi() ?: return JSONObject().put("ok", false).put("error", "Add an API key in Settings first.")
+        return try {
+            onEvent("briefchat:status", JSONObject().put("status", "Checking messages & calendar…").put("scanning", false))
+            val ctx = collectRealContext(st)
+            val userName = st.optJSONObject("prefs")?.optString("userName").orEmpty().ifBlank { "there" }
+            val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+            val sysPrompt = "You are Brief inside Brief Chat — a warm, fast personal reminders assistant for $userName. NEVER mention Meta or Muse. Today is $today. Use ONLY the real data below; never invent appointments. Keep replies crisp and fast (medium thinking). If the user asks for directions/route/Google Maps to an appointment or place, append [[BRIEF_OPEN_MAPS:{\"destination\":\"exact address or venue\",\"label\":\"short label\"}]] at the end.\n\nREAL DATA:\n${ctx.take(18_000)}"
+            val res = aiClient.generate(ai.first, ai.second, ai.third.second, ThinkingLevel.MEDIUM, sysPrompt, listOf(ConversationTurn("user", clean)), JSONArray())
+            var reply = res.text.trim()
+            var mapsObj: JSONObject? = null
+            val tagMatch = Regex("\\[\\[BRIEF_OPEN_MAPS:(\\{[\\s\\S]*?\\})\\]\\]").find(reply)
+            if (tagMatch != null) {
+                reply = reply.replace(tagMatch.value, "").trim()
+                runCatching {
+                    val o = JSONObject(tagMatch.groupValues[1])
+                    val dest = o.optString("destination").ifBlank { o.optString("address") }.trim()
+                    if (dest.isNotEmpty()) {
+                        mapsObj = JSONObject().put("destination", dest).put("label", o.optString("label").ifBlank { dest }).put("url", "https://www.google.com/maps/dir/?api=1&destination=${Uri.encode(dest)}")
+                        openGoogleMapsHidden(dest)
+                    }
+                }
+            }
+            val extra = JSONObject()
+            if (mapsObj != null) extra.put("mapsAction", mapsObj)
+            val msg = appendMessage(st, "assistant", reply.ifBlank { "Checked your connected sources." }, extra)
+            val pub = getPublicStatus()
+            onEvent("briefchat:updated", pub)
+            JSONObject().put("ok", true).put("message", msg).put("status", pub)
+        } catch (e: Exception) {
+            JSONObject().put("ok", false).put("error", e.message ?: "Chat failed")
+        } finally {
+            onEvent("briefchat:status", JSONObject().put("status", "").put("scanning", false))
+        }
+    }
+
+    fun syncToDesktopPc(pcUrl: String, pin: String): JSONObject {
+        val base = pcUrl.trim().trimEnd('/')
+        if (!base.startsWith("http://") && !base.startsWith("https://")) {
+            return JSONObject().put("ok", false).put("error", "Enter your PC sync URL (e.g. http://192.168.1.10:19139).")
+        }
+        val payload = JSONObject().apply {
+            put("deviceName", Build.MODEL.orEmpty())
+            put("manufacturer", Build.MANUFACTURER.orEmpty())
+            put("sms", readRealSmsInbox(60))
+            put("notifications", if (isNotifListenerEnabled()) BriefNotificationListener.getCapturedMessages(context, 100) else JSONArray())
+            put("calendarEvents", readDeviceCalendarEvents(60))
+        }
+        val req = Request.Builder()
+            .url("$base/sync")
+            .addHeader("X-Brief-Pin", pin.trim())
+            .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        return http.newCall(req).execute().use { resp ->
+            val body = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) JSONObject().put("ok", false).put("error", "PC sync rejected (HTTP ${resp.code}): $body")
+            else JSONObject(body.ifBlank { "{\"ok\":true}" })
+        }
+    }
+}

@@ -121,6 +121,23 @@ const bridgeApi = {
     onProgress: (fn) => subscribe('mc:progress', fn)
   },
 
+  // Brief Chat · Proactive Reminders & Real Connected Sources
+  briefChat: {
+    status: () => ipcRenderer.invoke('bc:status'),
+    scan: (opts) => ipcRenderer.invoke('bc:scan', opts || {}),
+    sendMessage: (payload) => ipcRenderer.invoke('bc:send-message', payload || {}),
+    markRead: () => ipcRenderer.invoke('bc:mark-read'),
+    connectSource: (payload) => ipcRenderer.invoke('bc:connect-source', payload || {}),
+    disconnectSource: (sourceId) => ipcRenderer.invoke('bc:disconnect-source', { sourceId }),
+    openMaps: (payload) => ipcRenderer.invoke('bc:open-maps', payload || {}),
+    confirmAddEvent: (payload) => ipcRenderer.invoke('bc:confirm-add-event', payload || {}),
+    deleteLearning: (id) => ipcRenderer.invoke('bc:delete-learning', { id }),
+    updatePrefs: (patch) => ipcRenderer.invoke('bc:update-prefs', patch || {}),
+    getPhoneSyncInfo: () => ipcRenderer.invoke('bc:phone-sync-info'),
+    onUpdated: (fn) => subscribe('briefchat:updated', fn),
+    onStatus: (fn) => subscribe('briefchat:status', fn)
+  },
+
   // Events from main process
   onStatus: (fn) => subscribe('agent:status', fn),
   onWorkMouseMove: (fn) => subscribe('agent:mouse-moved-during-work', fn),

@@ -117,7 +117,9 @@ function buildThinkingConfig(modelId, level, modelsList) {
     }
     if (isFlash) {
       if (norm === 'low') return { thinkingLevel: 'LOW', includeThoughts: false };
-      if (norm === 'medium') return { thinkingLevel: 'LOW', includeThoughts: true };
+      if (norm === 'medium') return /3\.7/.test(id)
+        ? { thinkingLevel: 'MEDIUM', includeThoughts: false }
+        : { thinkingLevel: 'LOW', includeThoughts: true };
       return { thinkingLevel: 'HIGH', includeThoughts: true, extra: isExtra, ultra: isUltra };
     }
     return { thinkingLevel: tier, includeThoughts: norm !== 'low', extra: isExtra, ultra: isUltra };
@@ -294,9 +296,15 @@ function resolveGeminiRuntimeCandidates(model) {
     push('gemini-2.5-flash');
     return out;
   }
-  if (/3\.8.*flash|\bflash\b/.test(id)) {
-    for (const m of live) if (/(?:3\.8|3(?:\.0)?|2\.5).*flash/i.test(m) && !/lite/i.test(m)) push(m);
-    push('gemini-3.8-flash');
+  if (/3\.[78].*flash|\bflash\b/.test(id)) {
+    if (/3\.7/.test(id)) push('gemini-3.7-flash');
+    for (const m of live) if (/(?:3\.7|3\.8|3(?:\.0)?|2\.5).*flash/i.test(m) && !/lite/i.test(m)) push(m);
+    if (/3\.7/.test(id)) {
+      push('gemini-3.7-flash');
+      push('gemini-3.8-flash');
+    } else {
+      push('gemini-3.8-flash');
+    }
     push('gemini-3-flash-preview');
     push('gemini-2.5-flash');
     push('gemini-3.1-flash-lite-preview');

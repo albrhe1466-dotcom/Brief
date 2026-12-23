@@ -372,7 +372,7 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   const overlayHtml = fs.readFileSync(path.join(ROOT, 'src/renderer/cursor-overlay.html'), 'utf8');
   assert(overlayHtml.includes('data-provider="minecraft"') && overlayHtml.includes('mc-edge-particles-canvas'), 'cursor-overlay.html missing v2.4.0 green & white particle desktop aura');
   assert(appHtml.includes('mc-steps-card') && appHtml.includes('mc-step-dots4'), 'app.html missing sleek Build Steps card CSS');
-  assert(appHtml.includes('news-v256-claude56.svg') && appHtml.includes('news-v256-models.svg') && appHtml.includes('news-v256-snowflakes.svg') && !appHtml.includes('news-v236-mc-builder.svg'), 'app.html static News modal must showcase v2.5.6 model & snowflake artwork without old Minecraft news photos');
+  assert(appHtml.includes('news-v257-briefchat.svg') && appHtml.includes('news-v257-connectors.svg') && appHtml.includes('news-v257-maps.svg') && !appHtml.includes('news-v236-mc-builder.svg'), 'app.html static News modal must showcase v2.5.7 Brief Chat artwork without old Minecraft news photos');
   assert(appHtml.includes('animation-play-state: paused !important'), 'Idle voxel cube animations must pause when Builder is closed');
   assert(mainJs.includes('if (!javaRes.ok || !javaRes.seenDone)'), 'main.js must never fake Java build completion without latest.log confirmation');
   assert(fs.existsSync(path.join(ROOT, 'assets/fonts/PressStart2P-Regular.ttf')), 'Bundled PressStart2P font missing');
@@ -547,5 +547,5 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
     }
   }
 
-  console.log('Minecraft Builder tests passed: v2.5.6 Claude Sonnet/Opus 5.6, crisp winter snowflakes & new model showcase photos verified.');
+  console.log('Minecraft Builder tests passed: v2.5.7 Brief Chat + Claude Sonnet/Opus 5.6 + winter snowflakes verified.');
 })();

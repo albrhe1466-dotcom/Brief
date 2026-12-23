@@ -1,36 +1,36 @@
 {
-  "version": "2.5.6",
-  "build": 287,
-  "releasedAt": "2026-12-22",
+  "version": "2.5.7",
+  "build": 288,
+  "releasedAt": "2026-12-23",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.6/Brief-Android-v2.5.6.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.6/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.6/Brief-Linux-x64.deb",
-  "headline": "Brief v2.5.6 · Claude Sonnet 5.6 & Opus 5.6, Upgraded Model Showcase & Winter Snowflake Animations",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.7/Brief-Android-v2.5.7.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.7/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.7/Brief-Linux-x64.deb",
+  "headline": "Brief v2.5.7 · Introducing Brief Chat Proactive Reminders, Real Multi-Source Pairing & Silent Google Maps",
   "bullets": [
-    "Upgraded Claude Sonnet 5.6 & Claude Opus 5.6: Replaced Claude Sonnet 5.5 and Claude Opus 5.5 across Regular Chat, Task / Work, Minecraft Builder, OpenRouter, and Android (keeping Haiku 5.5 & Fable 5.2), with automatic settings migration, adaptive thinking, and real endpoint fallback routing.",
-    "Brand-New Model & Winter Visual Showcase: Replaced the old Minecraft What's New images with crisp v2.5.6 showcase artwork highlighting Claude Sonnet 5.6 & Opus 5.6, the full 2026 multi-provider model lineup, and the geometric winter snowflake animations.",
-    "Sharper Winter Snowflake Animations Across All Providers: Enlarged and sharpened Claude's 3D orbiting, pulsing & jumping snowflakes (zero blurry dots, zero emojis) alongside crisp winter flakes on OpenAI (with crescent moon), Gemini, and OpenRouter with random single-flake self-spins."
+    "Introducing Brief Chat: A new messenger companion accessible from the sidebar & phone tab bar with circular unread count badges (1, 2, ...), a friendly Brief mascot avatar & live status pill, native Android & desktop reminder notifications, and a bottom-right chat bubble for fast Q&A.",
+    "100% Real Multi-Source Pairing (Zero Simulation): Connect Gmail (OAuth2 or encrypted TLS IMAP), Google Calendar & Samsung Calendar (real Android CalendarContract or .ics URLs), real SMS inbox, WhatsApp & Messenger Notification Listener (plus desktop .txt export), local files, and PIN-protected Phone-to-PC Wi-Fi LAN sync.",
+    "Gemini 3.5 Flash-Lite Scanner + Gemini 3.7 Flash Chat & Hidden Google Maps: Background scanning runs silently via Gemini 3.5 Flash-Lite (LOW effort, zero quota burn), interactive replies run fast on Gemini 3.7 Flash (MEDIUM effort), and asking for directions launches Google Maps directly with zero Co-Work or cursor takeover."
   ],
   "photos": [
     {
-      "src": "assets/news-v256-claude56.svg",
-      "tag": "v2.5.6",
-      "title": "Claude Sonnet 5.6 & Opus 5.6",
-      "caption": "Replaces 5.5 across Chat, Task / Work, Minecraft Builder, OpenRouter & Android with real endpoint routing and adaptive thinking."
+      "src": "assets/news-v257-briefchat.svg",
+      "tag": "v2.5.7",
+      "title": "Brief Chat · Smart Reminders",
+      "caption": "Spots upcoming dental, hospital, birthday, wedding & funeral reminders with sidebar & phone unread badges and real notifications."
     },
     {
-      "src": "assets/news-v256-models.svg",
-      "tag": "2026 Lineup",
-      "title": "Upgraded Multi-Provider Models",
-      "caption": "Claude Sonnet/Opus 5.6, Gemini Helium/4 Hydrogen/4 Neon/4 Carbon, and GPT-6.3 Astra/Sol/Terra/Luna — all 14 live on OpenRouter."
+      "src": "assets/news-v257-connectors.svg",
+      "tag": "Real Pairing",
+      "title": "Gmail, Calendar, WhatsApp, SMS & Files",
+      "caption": "Encrypted on-device pairing with zero simulation — plus private PIN-protected Android-to-PC Wi-Fi LAN sync."
     },
     {
-      "src": "assets/news-v256-snowflakes.svg",
-      "tag": "Winter UI",
-      "title": "Crisp Winter Snowflake Animations",
-      "caption": "Enlarged geometric icy-blue vector snowflakes across Claude, OpenAI, Gemini & OpenRouter with random single-flake 360° spins."
+      "src": "assets/news-v257-maps.svg",
+      "tag": "Hidden Maps",
+      "title": "Gemini 3.5 Flash-Lite, 3.7 Flash & Google Maps",
+      "caption": "Fast Medium-effort Q&A plus silent direct Google Maps navigation for appointments without Co-Work takeover."
     }
   ]
 }
