@@ -43,6 +43,15 @@
     return root && root.briefChat ? root.briefChat : null;
   }
 
+  function openExternalUrl(url) {
+    const root = window.briefAPI || window.locallyAPI;
+    if (root && typeof root.openExternal === 'function') {
+      root.openExternal(url).catch(() => {});
+    } else {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  }
+
   function esc(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
@@ -284,11 +293,19 @@
         '<div id="bc-imap-fields" style="display:none;margin-bottom:10px;">' +
         '<input class="bc-sheet-field" id="bc-imap-email" type="email" placeholder="yourname@gmail.com" />' +
         '<input class="bc-sheet-field" id="bc-imap-pass" type="password" placeholder="16-char Google App Password" />' +
+        '<div class="bc-sheet-helper-links">' +
+          '<button class="bc-sheet-link-btn" type="button" data-bc-ext="https://myaccount.google.com/apppasswords">Get 16-char Google App Password →</button>' +
+          '<button class="bc-sheet-link-btn" type="button" data-bc-ext="https://console.cloud.google.com/apis/credentials/consent" id="bc-oauth-console-btn" style="display:none;">Open Google Cloud OAuth Consent Screen →</button>' +
+        '</div>' +
         '</div>';
     } else if (isCal) {
       extraFieldsHtml =
         '<div id="bc-ics-fields" style="display:none;margin-bottom:10px;">' +
         '<input class="bc-sheet-field" id="bc-ics-url" type="url" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" />' +
+        '<div class="bc-sheet-helper-links">' +
+          '<button class="bc-sheet-link-btn" type="button" data-bc-ext="https://calendar.google.com/calendar/u/0/r/settings">Open Google Calendar Settings →</button>' +
+          '<button class="bc-sheet-link-btn" type="button" data-bc-ext="https://console.cloud.google.com/apis/credentials/consent" id="bc-oauth-console-btn" style="display:none;">Open Google Cloud OAuth Consent Screen →</button>' +
+        '</div>' +
         '</div>';
     } else if (isWa && !isAndroid()) {
       extraFieldsHtml =
@@ -343,6 +360,9 @@
     const showErr = (m) => { errEl.textContent = m; errEl.style.display = 'block'; };
     ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
     ov.querySelector('#bc-sheet-close').addEventListener('click', () => ov.remove());
+    ov.querySelectorAll('[data-bc-ext]').forEach((b) => {
+      b.addEventListener('click', () => openExternalUrl(b.getAttribute('data-bc-ext')));
+    });
 
     let altOpen = false;
     const altBtn = ov.querySelector('#bc-sheet-alt');
@@ -417,9 +437,11 @@
           // Always open real Google OAuth first for Gmail & Google Calendar!
           res = await api.connectSource({ source: sourceKey });
         }
-        if (res && res.needsOAuthOrImap) {
+        if (res && (res.accessDenied || res.needsOAuthOrImap)) {
           const box = ov.querySelector(isGmail ? '#bc-imap-fields' : '#bc-ics-fields');
           if (box) box.style.display = 'block';
+          const consoleBtn = ov.querySelector('#bc-oauth-console-btn');
+          if (consoleBtn && res.accessDenied) consoleBtn.style.display = 'inline-flex';
           if (altBtn) altBtn.style.display = 'none';
           altOpen = true;
           showErr(res.error || 'Enter direct credentials above.');

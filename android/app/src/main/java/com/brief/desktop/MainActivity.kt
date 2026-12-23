@@ -2840,7 +2840,11 @@ class MainActivity : AppCompatActivity() {
                     val challengeBytes = MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII))
                     val challenge = Base64.encodeToString(challengeBytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
                     val stateToken = Base64.encodeToString(ByteArray(16).also { SecureRandom().nextBytes(it) }, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
-                    val scopes = "openid email profile https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events"
+                    val scopes = when (source) {
+                        "gmail" -> "openid email profile https://www.googleapis.com/auth/gmail.readonly"
+                        "googleCalendar" -> "openid email profile https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events"
+                        else -> "openid email profile https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events"
+                    }
                     runCatching { pendingGoogleLoopbackServer?.close() }
                     pendingGoogleLoopbackServer = null
                     CoroutineScope(Dispatchers.IO).launch {
@@ -2870,6 +2874,7 @@ class MainActivity : AppCompatActivity() {
                             var code = ""
                             var errMsg = ""
                             var wasCanceled = false
+                            var wasAccessDenied = false
                             try {
                                 while (true) {
                                     val sock = server.accept()
@@ -2895,7 +2900,15 @@ class MainActivity : AppCompatActivity() {
                                         val gotCode = params["code"].orEmpty()
                                         val gotState = params["state"].orEmpty()
                                         val stateMatch = gotState.isNotBlank() && MessageDigest.isEqual(gotState.toByteArray(Charsets.UTF_8), stateToken.toByteArray(Charsets.UTF_8))
-                                        val html = if (errParam.isNotBlank()) {
+                                        val html = if (errParam == "access_denied") {
+                                            wasAccessDenied = true
+                                            errMsg = if (source == "googleCalendar") {
+                                                "Google OAuth returned 403: access_denied (app is in Testing mode). Add your email to Test users in Google Cloud Console — or paste your private .ics URL below."
+                                            } else {
+                                                "Google OAuth returned 403: access_denied (app is in Testing mode). Add your email to Test users in Google Cloud Console — or connect instantly below with a 16-char Gmail App Password."
+                                            }
+                                            "<html><body style='background:#0c0c0e;color:#fff;font-family:sans-serif;padding:40px;text-align:center;line-height:1.55;'><h2>Google blocked access (403: access_denied)</h2><p>Return to Brief to connect instantly with an App Password / .ics URL, or add your email under Test users in Google Cloud Console.</p></body></html>"
+                                        } else if (errParam.isNotBlank()) {
                                             wasCanceled = true; errMsg = "Google authorization canceled."
                                             "<html><body style='background:#0c0c0e;color:#fff;font-family:sans-serif;padding:40px;text-align:center;'><h2>Juno AI connection canceled</h2></body></html>"
                                         } else if (gotCode.isBlank() || !stateMatch) {
@@ -2919,7 +2932,14 @@ class MainActivity : AppCompatActivity() {
                                 runCatching { server.close() }
                                 if (pendingGoogleLoopbackServer === server) pendingGoogleLoopbackServer = null
                             }
-                            if (code.isBlank()) return@run JSONObject().put("ok", false).put("canceled", wasCanceled).put("error", errMsg)
+                            if (code.isBlank()) {
+                                return@run JSONObject()
+                                    .put("ok", false)
+                                    .put("canceled", wasCanceled)
+                                    .put("accessDenied", wasAccessDenied)
+                                    .put("needsOAuthOrImap", wasAccessDenied)
+                                    .put("error", errMsg)
+                            }
                             runOnUiThread {
                                 runCatching {
                                     startActivity(Intent(this@MainActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))

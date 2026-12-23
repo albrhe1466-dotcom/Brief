@@ -626,6 +626,17 @@ class BriefChatManager {
           const code = u.searchParams.get('code');
           const gotState = u.searchParams.get('state');
           if (errP) {
+            if (errP === 'access_denied') {
+              writeHtml(res, 200, '<html><body style="background:#0c0c0e;color:#fff;font-family:sans-serif;padding:40px;text-align:center;line-height:1.55;"><h2>Google blocked access (403: access_denied)</h2><p>The Brief Google Cloud OAuth app is currently in <b>Testing</b> mode.</p><p>Return to Brief to connect instantly with a <b>Gmail App Password</b> or <b>Private .ics Calendar URL</b>, or add your email under <b>Test users</b> in Google Cloud Console.</p></body></html>');
+              return finish({
+                ok: false,
+                accessDenied: true,
+                needsOAuthOrImap: true,
+                error: sourceKind === 'googleCalendar'
+                  ? 'Google OAuth returned 403: access_denied (app is in Testing mode). Add your email to Test users in Google Cloud Console — or paste your private .ics URL below to connect instantly.'
+                  : 'Google OAuth returned 403: access_denied (app is in Testing mode). Add your email to Test users in Google Cloud Console — or connect instantly below with a 16-char Gmail App Password.'
+              });
+            }
             writeHtml(res, 200, '<html><body style="background:#0c0c0e;color:#fff;font-family:sans-serif;padding:40px;text-align:center;"><h2>Juno AI connection canceled</h2><p>You can close this tab.</p></body></html>');
             return finish({ ok: false, canceled: true, error: 'Google authorization canceled.' });
           }
@@ -708,11 +719,16 @@ class BriefChatManager {
       this._pendingOAuthCancel = () => finish({ ok: false, canceled: true, error: 'Canceled.' });
       server.listen(0, '127.0.0.1', () => {
         const redirectUri = `http://127.0.0.1:${server.address().port}/oauth2/callback`;
+        const reqScopes = sourceKind === 'gmail'
+          ? 'openid email profile https://www.googleapis.com/auth/gmail.readonly'
+          : (sourceKind === 'googleCalendar'
+            ? 'openid email profile https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events'
+            : GOOGLE_OAUTH_SCOPES);
         const authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
           client_id: cfg.clientId,
           redirect_uri: redirectUri,
           response_type: 'code',
-          scope: GOOGLE_OAUTH_SCOPES,
+          scope: reqScopes,
           access_type: 'offline',
           prompt: 'consent',
           code_challenge: codeChallenge,

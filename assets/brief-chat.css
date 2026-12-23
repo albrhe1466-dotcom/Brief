@@ -178,12 +178,15 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 10px;
   pointer-events: none;
-  margin-top: -2px;
+  margin-top: 0;
 }
 .bc-mascot-avatar {
-  width: 82px;
-  height: 68px;
+  width: 84px;
+  height: 70px;
+  padding: 4px;
+  box-sizing: border-box;
   border-radius: 22px;
   background: radial-gradient(circle at 50% 42%, rgba(220, 107, 75, 0.18), rgba(14, 17, 24, 0.94));
   border: 1.5px solid rgba(220, 107, 75, 0.36);
@@ -216,8 +219,8 @@
 @keyframes bcFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 
 .bc-status-pill {
-  margin-top: -10px;
-  padding: 13px 16px 6px;
+  margin-top: 0;
+  padding: 8px 18px 8px;
   border-radius: 16px;
   background: rgba(30, 32, 38, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -648,7 +651,28 @@
   cursor: pointer;
 }
 .bc-sheet-cancel:hover { color: #e4e4e7; }
-.bc-sheet-error { color: #fca5a5; font-size: 12.5px; margin-bottom: 10px; }
+.bc-sheet-error { color: #fca5a5; font-size: 12.5px; margin-bottom: 10px; line-height: 1.45; }
+.bc-sheet-helper-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+.bc-sheet-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgba(10, 132, 255, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #bae6fd;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.bc-sheet-link-btn:hover { background: rgba(10, 132, 255, 0.26); border-color: rgba(56, 189, 248, 0.72); }
 .bc-empty-state {
   text-align: center;
   padding: 32px 20px;
