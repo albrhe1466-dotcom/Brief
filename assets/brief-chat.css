@@ -104,11 +104,15 @@
 }
 #main-area.briefchat-open #brief-chat-screen {
   display: flex;
-  animation: bcScreenIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bcIosOpen 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+#main-area.briefchat-open.briefchat-closing #brief-chat-screen {
+  animation: bcIosClose 0.24s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 #main-area.briefchat-open #top-header,
 #main-area.briefchat-open #workspace-body,
 #main-area.briefchat-open #composer-dock,
+#main-area.briefchat-open #phone-claude-tabbar,
 #main-area.briefchat-open #view-welcome,
 #main-area.briefchat-open #view-chat,
 #main-area.briefchat-open #view-auth,
@@ -118,67 +122,116 @@
   display: none !important;
 }
 
-@keyframes bcScreenIn {
-  from { opacity: 0; transform: translateY(10px) scale(0.992); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+@keyframes bcIosOpen {
+  from { opacity: 0; transform: translate3d(26px, 10px, 0) scale(0.968); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes bcIosClose {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0; transform: translate3d(28px, 10px, 0) scale(0.965); }
 }
 @keyframes bcViewIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.988); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes bcIosSlideLeft {
+  from { opacity: 0; transform: translate3d(42px, 0, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes bcIosSlideRight {
+  from { opacity: 0; transform: translate3d(-42px, 0, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes bcMsgPop {
-  from { opacity: 0; transform: translateY(10px) scale(0.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.965); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes bcCardLift {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.98); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes bcCaretBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.bc-type-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+  animation: bcCaretBlink 0.55s ease-in-out infinite;
 }
 
-/* Header & Animated Pixel Clawd GIF Mascot */
+/* Header & Dead-Center Pixel Clawd GIF Mascot (CSS Grid keeps Clawd 100% centered!) */
 .bc-header {
   position: relative;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 14px 18px 8px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  column-gap: 8px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 8px;
   z-index: 5;
   flex-shrink: 0;
   background: linear-gradient(180deg, rgba(5, 6, 8, 0.96) 58%, rgba(5, 6, 8, 0));
+}
+.bc-header-left {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+#bc-close-btn {
+  justify-self: end;
 }
 .bc-pill-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 36px;
-  padding: 0 15px;
+  padding: 0 14px;
   border-radius: 999px;
   background: rgba(36, 38, 44, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   color: #f5f5f7;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.22s cubic-bezier(0.34, 1.45, 0.64, 1);
 }
 .bc-pill-btn:hover {
   background: rgba(58, 61, 70, 0.96);
-  border-color: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.26);
   transform: translateY(-1px);
+}
+.bc-pill-btn:active {
+  transform: scale(0.92) !important;
 }
 .bc-pill-btn.active {
   background: rgba(10, 132, 255, 0.24);
-  border-color: rgba(56, 189, 248, 0.65);
+  border-color: rgba(56, 189, 248, 0.68);
   color: #e0f2fe;
+}
+@media (max-width: 580px) {
+  .bc-header { padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 6px; }
+  .bc-header-left { gap: 6px; }
+  .bc-pill-btn { height: 34px; padding: 0 11px; font-size: 12px; }
+  #bc-history-btn { padding: 0 9px; }
+  #bc-history-btn .bc-hist-label { display: none; }
 }
 
 .bc-mascot-wrap {
+  justify-self: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   pointer-events: none;
   margin-top: 0;
 }
@@ -267,7 +320,24 @@
   flex-direction: column;
   gap: 12px;
   width: 100%;
-  animation: bcViewIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bcViewIn 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.bc-view-pane.slide-left { animation: bcIosSlideLeft 0.32s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.bc-view-pane.slide-right { animation: bcIosSlideRight 0.32s cubic-bezier(0.32, 0.72, 0, 1) both; }
+
+/* Tactile iOS 27 Click Spring Feedback Across Every Interactive Control */
+.bc-quick-btn:active,
+.bc-action-btn:active,
+.bc-src-btn:active,
+.bc-round-btn:active,
+.bc-dock-btn:active,
+.bc-attach-btn:active,
+.bc-drive-pill:active,
+.bc-history-row:active,
+.bc-sheet-cta:active,
+.bc-sb-juno-item:active {
+  transform: scale(0.94) !important;
+  transition: transform 0.1s cubic-bezier(0.34, 1.45, 0.64, 1) !important;
 }
 .bc-msg-row {
   display: flex;

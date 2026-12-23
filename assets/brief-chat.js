@@ -25,7 +25,8 @@
   const state = {
     mounted: false,
     open: false,
-    tab: 'chat', // 'chat' | 'reminders' | 'schedule' | 'learnings' | 'sources'
+    tab: 'chat', // 'reminders' | 'schedule' | 'learnings' | 'chat' | 'history' | 'sources'
+    slideDir: 0,
     data: null,
     liveStatus: '',
     sending: false,
@@ -37,8 +38,12 @@
     attachments: [],
     clawdMode: 'idle',
     footballTimer: null,
-    footballEndTimer: null
+    footballEndTimer: null,
+    animatedMsgIds: new Set(),
+    lastKnownMsgId: '',
+    activeTypeTimer: null
   };
+  const TAB_ORDER = ['sources', 'history', 'reminders', 'schedule', 'learnings', 'chat'];
 
   function getRootApi() {
     return window.briefAPI || window.locallyAPI || null;
@@ -134,7 +139,7 @@
           '<button class="bc-pill-btn" id="bc-sources-btn" type="button">Connectors</button>' +
           '<button class="bc-pill-btn" id="bc-history-btn" type="button" title="Juno Conversation History">' +
             '<img class="bc-juno-mini-logo" src="' + CLAWD_GIFS.idle + '" alt="" />' +
-            '<span>History</span>' +
+            '<span class="bc-hist-label">History</span>' +
           '</button>' +
         '</div>' +
         '<div class="bc-mascot-wrap">' +
@@ -324,7 +329,11 @@
   }
 
   function setTab(tab) {
-    state.tab = tab || 'chat';
+    const nextTab = tab || 'chat';
+    const prevIdx = TAB_ORDER.indexOf(state.tab);
+    const nextIdx = TAB_ORDER.indexOf(nextTab);
+    state.slideDir = (prevIdx >= 0 && nextIdx >= 0 && nextTab !== state.tab) ? (nextIdx > prevIdx ? 1 : -1) : 0;
+    state.tab = nextTab;
     const screen = document.getElementById('brief-chat-screen');
     if (screen) {
       screen.querySelectorAll('[data-bc-tab]').forEach((b) => {
@@ -545,7 +554,15 @@
     });
   }
 
-  function renderChatView(pane) {
+  function stopActiveTypewriter() {
+    if (state.activeTypeTimer) {
+      clearInterval(state.activeTypeTimer);
+      state.activeTypeTimer = null;
+    }
+  }
+
+  function renderChatView(pane, bodyEl) {
+    stopActiveTypewriter();
     const msgs = (state.data && state.data.messages) || [];
     const hasSrc = !!(state.data && state.data.hasConnectedSource);
     if (!msgs.length) {
@@ -566,35 +583,73 @@
       pane.appendChild(welcome);
     }
 
-    for (const m of msgs) {
+    const lastMsg = msgs.length ? msgs[msgs.length - 1] : null;
+    const shouldTypeLast = !!(
+      lastMsg &&
+      lastMsg.role === 'assistant' &&
+      lastMsg.id &&
+      !state.animatedMsgIds.has(lastMsg.id) &&
+      (Date.now() - Number(lastMsg.ts || 0) < 15000 || (state.lastKnownMsgId && state.lastKnownMsgId !== lastMsg.id))
+    );
+    if (lastMsg && lastMsg.id) state.lastKnownMsgId = lastMsg.id;
+
+    for (let i = 0; i < msgs.length; i++) {
+      const m = msgs[i];
+      const isLastTyping = shouldTypeLast && i === msgs.length - 1;
       const row = document.createElement('div');
       row.className = 'bc-msg-row ' + (m.role === 'user' ? 'user' : 'assistant');
       const bub = document.createElement('div');
       bub.className = 'bc-bubble ' + (m.role === 'user' ? 'user' : 'assistant');
-      let html = formatRich(m.text || '');
+
+      let extraHtml = '';
       if (Array.isArray(m.learningsCard) && m.learningsCard.length) {
-        html += '<ul class="bc-learn-list">' + m.learningsCard.map((l) => '<li>' + esc(typeof l === 'string' ? l : l.text) + '</li>').join('') + '</ul>';
+        extraHtml += '<ul class="bc-learn-list">' + m.learningsCard.map((l) => '<li>' + esc(typeof l === 'string' ? l : l.text) + '</li>').join('') + '</ul>';
       }
       if (m.mapsAction && m.mapsAction.destination) {
-        html += '<div class="bc-action-card"><div class="bc-action-meta">Route ready: <strong>' + esc(m.mapsAction.label || m.mapsAction.destination) + '</strong></div><button class="bc-action-btn" data-bc-maps="' + esc(m.mapsAction.destination) + '" type="button">Open Google Maps</button></div>';
+        extraHtml += '<div class="bc-action-card"><div class="bc-action-meta">Route ready: <strong>' + esc(m.mapsAction.label || m.mapsAction.destination) + '</strong></div><button class="bc-action-btn" data-bc-maps="' + esc(m.mapsAction.destination) + '" type="button">Open Google Maps</button></div>';
       }
       if (m.addEventAction && m.addEventAction.summary) {
-        html += '<div class="bc-action-card"><div class="bc-action-meta">Add event: <strong>' + esc(m.addEventAction.summary) + '</strong></div><button class="bc-action-btn" data-bc-addevent=\'' + esc(JSON.stringify(m.addEventAction)) + '\' type="button">Add to Calendar</button></div>';
+        extraHtml += '<div class="bc-action-card"><div class="bc-action-meta">Add event: <strong>' + esc(m.addEventAction.summary) + '</strong></div><button class="bc-action-btn" data-bc-addevent=\'' + esc(JSON.stringify(m.addEventAction)) + '\' type="button">Add to Calendar</button></div>';
       }
       if (m.subscriptionAction && m.subscriptionAction.id) {
         const sa = m.subscriptionAction;
         if (sa.status === 'kept') {
-          html += '<div class="bc-action-card"><div class="bc-action-meta"><strong>' + esc(sa.service) + '</strong> · Marked to keep ✓</div></div>';
+          extraHtml += '<div class="bc-action-card"><div class="bc-action-meta"><strong>' + esc(sa.service) + '</strong> · Marked to keep ✓</div></div>';
         } else if (sa.status === 'ending') {
-          html += '<div class="bc-action-card"><div class="bc-action-meta"><strong>' + esc(sa.service) + '</strong> · Ending subscription</div></div>';
+          extraHtml += '<div class="bc-action-card"><div class="bc-action-meta"><strong>' + esc(sa.service) + '</strong> · Ending subscription</div></div>';
         } else {
-          html += '<div class="bc-action-card"><div class="bc-action-meta">Subscription: <strong>' + esc(sa.service) + (sa.amount ? ' (' + esc(sa.amount) + ')' : '') + '</strong></div><div class="bc-sub-btn-row"><button class="bc-action-btn keep" data-bc-sub-id="' + esc(sa.id) + '" data-bc-sub-dec="keep" type="button">Keep Subscription</button><button class="bc-action-btn danger" data-bc-sub-id="' + esc(sa.id) + '" data-bc-sub-dec="end" type="button">End Subscription</button></div></div>';
+          extraHtml += '<div class="bc-action-card"><div class="bc-action-meta">Subscription: <strong>' + esc(sa.service) + (sa.amount ? ' (' + esc(sa.amount) + ')' : '') + '</strong></div><div class="bc-sub-btn-row"><button class="bc-action-btn keep" data-bc-sub-id="' + esc(sa.id) + '" data-bc-sub-dec="keep" type="button">Keep Subscription</button><button class="bc-action-btn danger" data-bc-sub-id="' + esc(sa.id) + '" data-bc-sub-dec="end" type="button">End Subscription</button></div></div>';
         }
       }
       if (Array.isArray(m.quickActions) && m.quickActions.length) {
-        html += '<div class="bc-quick-list">' + m.quickActions.map((qa) => '<button class="bc-quick-btn" data-bc-action="' + esc(qa.id) + '" type="button">' + esc(qa.label) + '</button>').join('') + '</div>';
+        extraHtml += '<div class="bc-quick-list">' + m.quickActions.map((qa) => '<button class="bc-quick-btn" data-bc-action="' + esc(qa.id) + '" type="button">' + esc(qa.label) + '</button>').join('') + '</div>';
       }
-      bub.innerHTML = html;
+
+      if (isLastTyping) {
+        state.animatedMsgIds.add(m.id);
+        const fullTxt = String(m.text || '');
+        const textSpan = document.createElement('span');
+        const caret = document.createElement('span');
+        caret.className = 'bc-type-caret';
+        bub.appendChild(textSpan);
+        bub.appendChild(caret);
+        let pos = 0;
+        const stepSize = Math.max(8, Math.min(28, Math.ceil(fullTxt.length / 45)));
+        state.activeTypeTimer = setInterval(() => {
+          pos = Math.min(fullTxt.length, pos + stepSize);
+          textSpan.innerHTML = formatRich(fullTxt.slice(0, pos));
+          if (bodyEl) bodyEl.scrollTop = bodyEl.scrollHeight;
+          if (pos >= fullTxt.length) {
+            stopActiveTypewriter();
+            bub.innerHTML = formatRich(fullTxt) + extraHtml;
+            bindDynamicBodyEvents(bub);
+            if (bodyEl) bodyEl.scrollTop = bodyEl.scrollHeight;
+          }
+        }, 16);
+      } else {
+        if (m.id) state.animatedMsgIds.add(m.id);
+        bub.innerHTML = formatRich(m.text || '') + extraHtml;
+      }
       row.appendChild(bub);
       pane.appendChild(row);
     }
@@ -907,13 +962,14 @@
     if (!body) return;
     body.innerHTML = '';
     const pane = document.createElement('div');
-    pane.className = 'bc-view-pane';
+    pane.className = 'bc-view-pane' + (state.slideDir > 0 ? ' slide-left' : (state.slideDir < 0 ? ' slide-right' : ''));
+    state.slideDir = 0;
     if (state.tab === 'sources') renderSourcesView(pane);
     else if (state.tab === 'history') renderHistoryView(pane);
     else if (state.tab === 'reminders') renderRemindersView(pane);
     else if (state.tab === 'schedule') renderScheduleView(pane);
     else if (state.tab === 'learnings') renderLearningsView(pane);
-    else renderChatView(pane);
+    else renderChatView(pane, body);
     body.appendChild(pane);
     bindDynamicBodyEvents(body);
     if (state.tab === 'chat') body.scrollTop = body.scrollHeight;
@@ -1252,8 +1308,14 @@
 
   window.__closeBriefChat = function () {
     clearFootballTimers();
+    stopActiveTypewriter();
     const stage = document.getElementById('main-area');
-    if (stage) stage.classList.remove('briefchat-open');
+    if (stage && stage.classList.contains('briefchat-open')) {
+      stage.classList.add('briefchat-closing');
+      setTimeout(() => {
+        stage.classList.remove('briefchat-open', 'briefchat-closing');
+      }, 220);
+    }
     ['sidebar-briefchat-btn', 'claude-briefchat-btn', 'phone-tab-briefchat'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.classList.remove('active');
