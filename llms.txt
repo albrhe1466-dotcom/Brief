@@ -3,9 +3,9 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.5.8
-Build Number: 289
-Release Date: 2026-12-23
+Latest Version: 2.6.0
+Build Number: 290
+Release Date: 2026-12-24
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
 Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI, Claude, or OpenRouter)
@@ -13,7 +13,12 @@ Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
 
-## Latest Release Highlights — v2.5.8 (Build 289)
+## Latest Release Highlights — v2.6.0 (Build 290)
+- **Winter Snow Mode (Windows & Linux Desktop Only)** (`assets/snow-mode.css`, `assets/snow-mode.js`): Added a crisp vector snowflake toggle immediately left of Incognito (`#snow-toggle-btn`, strictly hidden on Android & phones) that activates gentle falling snow, subtle provider-tinted frost vignettes, and a sculpted snow cap draped across the top of the chat bar.
+- **Interactive Snowball Drag, Gravity Throw & Sidebar Crash Physics**: Holding and dragging from the snow cap or empty background rolls a 3D-shaded snowball under the pointer; releasing flicks it fast downward under gravity, and colliding with the sidebar (`#sidebar` / `#icon-rail`) crashes and shatters it into icy pieces with a melting frost splat.
+- **All 4 Providers & 3 Exact Winter Greetings**: Smoothly animated across Gemini, Claude, OpenAI, and OpenRouter, cycling exclusively through `Snow day, {name}?`, `Happy winter, {name}!`, and `Hot chocolate time and Brief?`.
+
+## Previous Release — v2.5.8 (Build 289)
 - Upgraded Brief Chat to **Juno AI (`Juno`)** (`assets/brief-chat.js`, `assets/brief-chat.css`, `src/main/briefChat.js`, `BriefChatBridge.kt`, `MainActivity.kt`): Moved `New chat`, `Minecraft Builder`, and `Juno AI` (with circular unread badge) into the left icon rail (`#icon-rail`), hid `#composer-dock` cleanly so nothing overlaps, upgraded Juno's composer to a sleek dark glass `Ask Juno for anything` card (with `+`, Mic+selector, Blue Send arrow — zero model/effort/Live/`Chat | Task` clutter), removed the duplicate bottom-right bubble, and simplified the dock to 4 crisp icons (Reminders, Calendar, What Juno Learned, Juno Chat).
 - **3 Real Looping Pixel-Art Clawd-with-Headset GIFs (`scripts/generate-juno-gifs.js`)**: Generated `assets/juno-clawd-idle.gif` (breathing, glancing eyes & blinking), `assets/juno-clawd-football.gif` (random football juggling break matching the user's reference), and `assets/juno-clawd-working.gif` (endless laptop typing while Juno scans or replies).
 - **Real Google OAuth2 PKCE & Direct WhatsApp Pairing (Desktop & Android)**: Fixed Desktop OAuth config bug (`cfg.configured` vs `cfg.valid` in `src/main/briefChat.js`), added full real Google OAuth2 PKCE for Gmail & Google Calendar on Android (`MainActivity.kt` + `BriefChatBridge.kt`), and added direct WhatsApp launching (`whatsapp://` / `web.whatsapp.com` on Desktop, `com.whatsapp` on Android).

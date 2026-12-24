@@ -1,36 +1,36 @@
 {
-  "version": "2.5.8",
-  "build": 289,
-  "releasedAt": "2026-12-23",
+  "version": "2.6.0",
+  "build": 290,
+  "releasedAt": "2026-12-24",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.8/Brief-Android-v2.5.8.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.8/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.5.8/Brief-Linux-x64.deb",
-  "headline": "Brief v2.5.8 · Juno AI Overhaul, Real Google OAuth & WhatsApp Pairing, Left Icon Rail & Pixel Clawd GIFs",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/Brief-Android-v2.6.0.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/Brief-Linux-x64.deb",
+  "headline": "Brief v2.6.0 · Winter Snow Mode, Snow-Capped Composer & Interactive Snowball Physics",
   "bullets": [
-    "Introducing Juno AI (Rebuilt): Moved New chat, Minecraft Builder, and Juno AI (with circular unread badge) onto the left icon rail, eliminated the overlapping main composer, replaced the bottom bar with a sleek dark glass 'Ask Juno for anything' composer (zero model/effort/Live clutter), and cleaned up the bottom dock to 4 crisp icons.",
-    "Animated Pixel-Art Clawd GIF Mascot: Added 3 looping pixel-art GIF animations of terracotta Clawd wearing a cute headset — idle breathing & blinking, random football juggling breaks while idle, and endless rapid laptop typing whenever Juno works.",
-    "Real Google OAuth2 & Direct WhatsApp Pairing: Fixed the Google OAuth config detection bug (cfg.configured) on Desktop, wired real Google OAuth2 PKCE for Gmail & Google Calendar on Android too, and added direct WhatsApp launching & pairing."
+    "Winter Snow Mode (Windows & Linux Desktop Only): A crisp vector snowflake toggle immediately left of Incognito turns on gentle falling snow, subtle provider-tinted frost edges, and a sculpted snow cap draped over the chat bar (kept clean and hidden on phones).",
+    "Interactive Snowball Drag, Throw & Sidebar Crash Physics: Hold and drag snow off the chat bar or empty background to pack a shaded snowball, flick it fast with gravity downward, and watch it crash and shatter into icy pieces with a melting splat on the sidebar.",
+    "3 Cozy Winter Greetings Across All 4 Providers: Always rotates through 'Snow day, {name}?', 'Happy winter, {name}!', and 'Hot chocolate time and Brief?' with smooth animations across Gemini, Claude, OpenAI & OpenRouter."
   ],
   "photos": [
     {
-      "src": "assets/news-v258-juno.svg",
-      "tag": "v2.5.8",
-      "title": "Juno AI · Icon Rail & Sleek Composer",
-      "caption": "Quick buttons moved to the left icon rail, overlapping composer fixed, Ask Juno for anything glass card & clean 4-icon dock."
+      "src": "assets/news-v260-snow.svg",
+      "tag": "v2.6.0",
+      "title": "Snow Mode & Snow-Capped Composer",
+      "caption": "Click the snowflake left of Incognito on Windows & Linux for falling snow and a sculpted snow cap on the chat bar."
     },
     {
-      "src": "assets/news-v258-clawd.svg",
-      "tag": "Pixel GIFs",
-      "title": "Clawd with Headset · 3 Looping GIFs",
-      "caption": "Blinks & glances when idle, juggles a pixel football randomly, and types endlessly on his laptop while Juno works."
+      "src": "assets/news-v260-snowball.svg",
+      "tag": "Physics",
+      "title": "Snowball Throw & Sidebar Crash",
+      "caption": "Hold and drag snow to pack a snowball, flick fast downward, and watch it shatter into pieces when hitting the sidebar."
     },
     {
-      "src": "assets/news-v258-oauth.svg",
-      "tag": "Real Pairing",
-      "title": "Real Google OAuth & WhatsApp Launch",
-      "caption": "Fixed Desktop & Android Google OAuth2 PKCE for Gmail & Calendar plus direct WhatsApp opening & pairing."
+      "src": "assets/news-v260-winter.svg",
+      "tag": "All 4 Providers",
+      "title": "Gemini, Claude, OpenAI & OpenRouter",
+      "caption": "Animated frosted themes cycling exclusively through the 3 cozy winter greetings on desktop."
     }
   ]
 }

@@ -17,8 +17,10 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap">
   <link rel="stylesheet" href="assets/mc-workspace-3d.css">
   <link rel="stylesheet" href="assets/brief-chat.css">
+  <link rel="stylesheet" href="assets/snow-mode.css">
   <script src="assets/mc-workspace-3d.js"></script>
   <script src="assets/brief-chat.js"></script>
+  <script src="assets/snow-mode.js"></script>
   <style>
     /* =====================================================================
        Brief — BLUE DESKTOP THEME & FORCED TYPOGRAPHY DESIGN SYSTEM
@@ -12700,6 +12702,8 @@
             <span>Studio</span>
           </button>
 
+          <button class="header-pill-btn snow-desktop-only" id="snow-toggle-btn" type="button" title="Toggle Winter Snow Mode (drag snow to throw snowballs!)" aria-label="Toggle Snow Mode" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17M9.6 4.4L12 6.8l2.4-2.4M9.6 19.6L12 17.2l2.4 2.4M4.3 10.4L7.4 9.5 6.6 6.4M17.4 17.6l-.8-3.1 3.1-.9M6.6 17.6l.8-3.1-3.1-.9M19.7 10.4l-3.1-.9.8-3.1"/></svg></button>
+
           <button class="header-pill-btn" id="incognito-toggle-btn" type="button" title="Toggle Incognito Mode (Private chat not saved to History)">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M9 10h.01"></path>
@@ -12709,7 +12713,7 @@
             <span>Incognito</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.4.1">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.6.0">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -14583,7 +14587,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.5.8</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.6.0</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -14591,10 +14595,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.5.8 · Juno AI Overhaul, Real Google OAuth &amp; WhatsApp Pairing, Left Icon Rail &amp; Pixel Clawd GIFs
+              Brief v2.6.0 · Winter Snow Mode, Snow-Capped Composer &amp; Interactive Snowball Physics
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.5.8</strong>
+              <strong>v2.6.0</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -14604,26 +14608,26 @@
         </div>
 
         <div class="news-gallery-grid" id="whats-new-gallery">
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v258-juno.svg" data-news-caption="Juno AI · Left Icon Rail &amp; Sleek Glass Composer">
-            <img class="news-photo-thumb" src="assets/news-v258-juno.svg" alt="Juno AI Icon Rail">
-            <div class="news-photo-caption"><div class="news-photo-title">Juno AI · Icon Rail &amp; Composer</div><div class="news-photo-sub">Quick actions moved to the left icon rail, overlapping bar fixed, sleek Ask Juno for anything card &amp; 4-icon dock.</div></div>
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v260-snow.svg" data-news-caption="Winter Snow Mode · Snowflake Toggle &amp; Snow-Capped Chat Bar">
+            <img class="news-photo-thumb" src="assets/news-v260-snow.svg" alt="Winter Snow Mode">
+            <div class="news-photo-caption"><div class="news-photo-title">Snow Mode &amp; Snow-Capped Composer</div><div class="news-photo-sub">Click the new snowflake left of Incognito on Windows &amp; Linux for falling snow and a sculpted snow cap.</div></div>
           </button>
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v258-clawd.svg" data-news-caption="Animated Pixel-Art Clawd GIF Mascot">
-            <img class="news-photo-thumb" src="assets/news-v258-clawd.svg" alt="Pixel Clawd GIF Mascot">
-            <div class="news-photo-caption"><div class="news-photo-title">Clawd with Headset · 3 Looping GIFs</div><div class="news-photo-sub">Idle breathing &amp; blinking, random football juggling breaks, and endless laptop typing while Juno works.</div></div>
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v260-snowball.svg" data-news-caption="Interactive Snowball Drag, Throw &amp; Sidebar Crash">
+            <img class="news-photo-thumb" src="assets/news-v260-snowball.svg" alt="Snowball Throw Physics">
+            <div class="news-photo-caption"><div class="news-photo-title">Snowball Throw &amp; Sidebar Crash</div><div class="news-photo-sub">Hold &amp; drag snow to pack a snowball, flick fast with gravity, and watch it shatter into pieces on the sidebar.</div></div>
           </button>
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v258-oauth.svg" data-news-caption="Real Google OAuth2 &amp; Direct WhatsApp Pairing">
-            <img class="news-photo-thumb" src="assets/news-v258-oauth.svg" alt="Google OAuth and WhatsApp">
-            <div class="news-photo-caption"><div class="news-photo-title">Real Google OAuth &amp; WhatsApp</div><div class="news-photo-sub">Fixed Desktop &amp; Android Google OAuth2 PKCE for Gmail &amp; Calendar plus direct WhatsApp launch &amp; pairing.</div></div>
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v260-winter.svg" data-news-caption="All 4 Providers · 3 Cozy Winter Greetings">
+            <img class="news-photo-thumb" src="assets/news-v260-winter.svg" alt="Winter Greetings Across All Providers">
+            <div class="news-photo-caption"><div class="news-photo-title">All 4 Providers · 3 Winter Greetings</div><div class="news-photo-sub">Animated winter greetings across Gemini, Claude, OpenAI &amp; OpenRouter (desktop only; clean on phones).</div></div>
           </button>
         </div>
         <div class="news-columns" style="grid-template-columns: 1fr;">
           <div class="news-col-card">
-            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.5.8</span></div>
+            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.6.0</span></div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Juno AI &amp; Left Icon Rail:</strong> Moved New chat, Minecraft Builder &amp; Juno AI (with circular unread badge) onto the left icon rail, hid the overlapping main composer, replaced the bottom bar with a sleek <em>Ask Juno for anything</em> glass composer, and simplified the dock to 4 icons.</li>
-              <li><strong>3 Pixel-Art Clawd-with-Headset GIFs:</strong> Looping pixel GIFs — idle breathing &amp; blinking, random football juggling breaks while idle, and endless rapid laptop typing while Juno works.</li>
-              <li><strong>Real Google OAuth2 &amp; WhatsApp Launch:</strong> Fixed Desktop OAuth detection (<code>cfg.configured</code>), wired real Google OAuth2 PKCE on Android, and added direct WhatsApp launching &amp; pairing.</li>
+              <li><strong>Winter Snow Mode (Windows &amp; Linux):</strong> New crisp vector snowflake button left of Incognito activates calm falling snow, subtle provider-tinted frost edges, and a sculpted snow cap along the chat bar (not shown on phones).</li>
+              <li><strong>Interactive Snowball Physics:</strong> Hold &amp; drag the snow cap or empty background to pack a snowball, flick it fast with gravity, and crash it into the sidebar so it shatters into icy pieces with a melting splat.</li>
+              <li><strong>3 Winter Greetings Across All 4 Providers:</strong> Rotates exclusively through <em>Snow day, {name}?</em>, <em>Happy winter, {name}!</em>, and <em>Hot chocolate time and Brief?</em> with smooth animations on Gemini, Claude, OpenAI &amp; OpenRouter.</li>
             </ul>
           </div>
         </div>
@@ -17282,6 +17286,7 @@
         State.attachments = [];
         if (!silent) {
           State.greetingIdx = ((State.greetingIdx || 0) + 1 + Math.floor(Math.random() * 45)) % 48;
+          if (window.__advanceBriefSnowGreeting) window.__advanceBriefSnowGreeting();
         }
         renderAttachments();
         renderThread();
@@ -18102,6 +18107,9 @@
       }
 
       function buildWelcomeGreeting(rawName) {
+        if (window.__isBriefSnowModeActive && window.__isBriefSnowModeActive() && window.__getBriefSnowGreeting) {
+          return window.__getBriefSnowGreeting(rawName);
+        }
         const name = String(rawName || '').trim();
         const p = getActiveUiProvider();
         const work = isCurrentModeWork();
@@ -25718,8 +25726,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.5.8';
-      const BRIEF_BUILD_NUMBER = 289;
+      const BRIEF_NEWS_VERSION = '2.6.0';
+      const BRIEF_BUILD_NUMBER = 290;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -25885,7 +25893,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.8', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.6.0', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -26582,6 +26590,7 @@
           setActiveRailButton('home');
           toggleSidebar(false);
           State.greetingIdx = ((State.greetingIdx || 0) + 1 + Math.floor(Math.random() * 45)) % 48;
+          if (window.__advanceBriefSnowGreeting) window.__advanceBriefSnowGreeting();
           renderWelcomeView({ triggerLogoAnim: false });
           setView(State.hasKey ? 'welcome' : 'key-gate');
         });
@@ -27026,6 +27035,12 @@
 
         // Incognito, Offline Monitor, Auto-Language Voice, and Phone-Only 4-Tab Bar Controls
         $('incognito-toggle-btn').addEventListener('click', () => toggleIncognitoMode());
+        if (window.__initBriefSnowMode) {
+          window.__initBriefSnowMode((on) => {
+            renderWelcomeView({ triggerLogoAnim: !!on });
+            showToast(on ? 'Snow Mode ON — drag snow or chat bar cap to throw snowballs!' : 'Snow Mode OFF.', 'ok');
+          });
+        }
         $('incognito-exit-btn').addEventListener('click', () => toggleIncognitoMode(false));
         $('network-retry-btn').addEventListener('click', async () => {
           let isOnlineNow = navigator.onLine !== false;

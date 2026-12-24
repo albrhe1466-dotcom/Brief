@@ -2,6 +2,11 @@
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
 
+## v2.6.0 (Build 290) — 2026-12-24
+- **Winter Snow Mode (`assets/snow-mode.css`, `assets/snow-mode.js`, `app.html`):** Added a crisp vector snowflake toggle immediately left of Incognito (`#snow-toggle-btn`, Windows & Linux desktop only — hidden on Android & phones) enabling calm falling snow, subtle provider-tinted frost vignettes, and a sculpted snow cap across `#composer-capsule`.
+- **Interactive Snowball Drag, Gravity Throw & Sidebar Crash Physics:** Hold & drag snow from the chat bar cap or empty background to pack a shaded snowball that grows as you roll it, flick fast downward with gravity, and crash into the sidebar (`#sidebar` / `#icon-rail`) where it shatters into bouncing icy pieces with a temporary melting frost splat.
+- **3 Cozy Winter Greetings Across All 4 Providers:** Animated frosted welcome greeting rotates exclusively through `Snow day, {name}?`, `Happy winter, {name}!`, and `Hot chocolate time and Brief?` across Gemini, Claude, OpenAI, and OpenRouter.
+
 ## v2.5.8 (Build 289) — 2026-12-23
 - **Juno AI Overhaul & Left Icon Rail (`app.html`, `assets/brief-chat.css`, `assets/brief-chat.js`):** Renamed Brief Chat to **Juno AI**, moved `New chat`, `Minecraft Builder`, and `Juno AI` (with circular unread badge) onto `#icon-rail`, fixed the overlapping `#composer-dock` rule, removed the duplicate floating chat bubble & square dock icon for a crisp 4-icon dock, and replaced the bottom pill with a sleek dark glass `Ask Juno for anything` composer (`+`, Mic+selector, Blue Send arrow — zero model/effort/Live clutter).
 - **Real Looping Pixel-Art Clawd-with-Headset GIFs (`scripts/generate-juno-gifs.js`):** Generated `assets/juno-clawd-idle.gif`, `assets/juno-clawd-football.gif`, and `assets/juno-clawd-working.gif` — idle blinking/glancing, random football juggling breaks while idle, and endless rapid laptop typing whenever Juno is busy.

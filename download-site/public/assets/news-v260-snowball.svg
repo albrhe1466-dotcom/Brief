@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="bgSb" cx="45%" cy="40%" r="80%">
+      <stop offset="0%" stop-color="#17283d"/>
+      <stop offset="65%" stop-color="#0b1019"/>
+      <stop offset="100%" stop-color="#06080d"/>
+    </radialGradient>
+    <radialGradient id="ball" cx="35%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="60%" stop-color="#e7f1fb"/>
+      <stop offset="100%" stop-color="#9cb9d6"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" rx="22" fill="url(#bgSb)"/>
+  <text x="320" y="46" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="22" font-weight="800">Drag Snowball Physics &amp; Sidebar Crash</text>
+  <text x="320" y="70" text-anchor="middle" fill="#93c5fd" font-family="system-ui,sans-serif" font-size="13">Hold &amp; drag snow to pack a snowball · Flick fast · Shatters on impact!</text>
+
+  <!-- Sidebar wall on left -->
+  <rect x="28" y="96" width="136" height="224" rx="16" fill="#13161f" stroke="rgba(224,242,254,0.34)" stroke-width="1.6"/>
+  <text x="96" y="132" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="12" font-weight="700">SIDEBAR</text>
+  <rect x="46" y="150" width="100" height="12" rx="6" fill="rgba(255,255,255,0.08)"/>
+  <rect x="46" y="172" width="84" height="12" rx="6" fill="rgba(255,255,255,0.06)"/>
+  <rect x="46" y="194" width="92" height="12" rx="6" fill="rgba(255,255,255,0.06)"/>
+
+  <!-- Melting snow splat on sidebar edge -->
+  <path d="M164,192 C178,192 184,204 180,218 C176,232 164,238 164,238 Z" fill="#eaf4ff" opacity="0.92"/>
+  <circle cx="172" cy="186" r="5" fill="#eaf4ff" opacity="0.85"/>
+  <circle cx="173" cy="242" r="4" fill="#eaf4ff" opacity="0.8"/>
+
+  <!-- Shattered snow pieces exploding off sidebar -->
+  <g fill="#f0f9ff">
+    <polygon points="188,176 196,170 201,182 190,185"/>
+    <polygon points="204,196 213,190 218,200 206,205"/>
+    <polygon points="196,226 205,220 209,233 198,236"/>
+    <circle cx="222" cy="164" r="4.5"/>
+    <circle cx="238" cy="212" r="3.6"/>
+    <circle cx="216" cy="248" r="5"/>
+    <circle cx="244" cy="238" r="2.8"/>
+    <circle cx="192" cy="258" r="3.4"/>
+    <polygon points="228,184 235,178 238,188"/>
+    <circle cx="256" cy="192" r="2.5"/>
+    <circle cx="186" cy="152" r="3"/>
+    <circle cx="206" cy="272" r="2.6"/>
+  </g>
+
+  <!-- Trajectory curve from rolled snowball to sidebar crash -->
+  <path d="M514,228 Q356,112 186,214" fill="none" stroke="rgba(186,230,253,0.58)" stroke-width="3" stroke-dasharray="7 7"/>
+  <!-- Mid-flight smaller motion trail ball -->
+  <circle cx="348" cy="172" r="14" fill="url(#ball)" opacity="0.55"/>
+  <!-- Main packed snowball being flung -->
+  <circle cx="514" cy="228" r="28" fill="url(#ball)"/>
+  <circle cx="504" cy="217" r="6" fill="#fff" opacity="0.9"/>
+  <text x="514" y="280" text-anchor="middle" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="12.5" font-weight="700">1. Hold &amp; Drag</text>
+  <text x="348" y="210" text-anchor="middle" fill="#93c5fd" font-family="system-ui,sans-serif" font-size="12" font-weight="700">2. Gravity Drop</text>
+  <text x="236" y="302" text-anchor="middle" fill="#bae6fd" font-family="system-ui,sans-serif" font-size="12.5" font-weight="700">3. Crash &amp; Shatter!</text>
+</svg>

@@ -1,7 +1,7 @@
 {
   "name": "brief",
   "productName": "Brief",
-  "version": "2.5.8",
+  "version": "2.6.0",
   "description": "Brief — Private local desktop AI agent. Runs exclusively on your computer.",
   "main": "src/main/main.js",
   "private": true,
@@ -19,6 +19,7 @@
     "test:security": "node scripts/test-security.js",
     "test:minecraft": "node scripts/test-minecraft.js",
     "test:brief-chat": "node scripts/test-brief-chat.js",
+    "test:snow-mode": "node scripts/test-snow-mode.js",
     "build:win": "node scripts/build-win.js",
     "build:linux": "node scripts/build-linux.js",
     "build:installer": "node scripts/build-installer.js",

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="bgWin" cx="50%" cy="18%" r="85%">
+      <stop offset="0%" stop-color="#192338"/>
+      <stop offset="65%" stop-color="#0b0d14"/>
+      <stop offset="100%" stop-color="#06070b"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" rx="22" fill="url(#bgWin)"/>
+  <text x="320" y="50" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="22" font-weight="800">All 4 Providers · 3 Winter Greetings</text>
+  <text x="320" y="74" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="13">Gemini · Claude · OpenAI · OpenRouter — animated frosted themes</text>
+
+  <!-- 4 Provider pills -->
+  <rect x="64" y="102" width="118" height="44" rx="14" fill="rgba(59,130,246,0.16)" stroke="rgba(96,165,250,0.55)"/>
+  <text x="123" y="129" text-anchor="middle" fill="#dbeafe" font-family="system-ui,sans-serif" font-size="13.5" font-weight="700">Gemini</text>
+
+  <rect x="196" y="102" width="118" height="44" rx="14" fill="rgba(217,119,87,0.18)" stroke="rgba(234,151,119,0.55)"/>
+  <text x="255" y="129" text-anchor="middle" fill="#ffedd5" font-family="system-ui,sans-serif" font-size="13.5" font-weight="700">Claude</text>
+
+  <rect x="328" y="102" width="118" height="44" rx="14" fill="rgba(226,232,240,0.12)" stroke="rgba(226,232,240,0.45)"/>
+  <text x="387" y="129" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="13.5" font-weight="700">OpenAI</text>
+
+  <rect x="460" y="102" width="118" height="44" rx="14" fill="rgba(99,102,241,0.18)" stroke="rgba(165,180,252,0.55)"/>
+  <text x="519" y="129" text-anchor="middle" fill="#e0e7ff" font-family="system-ui,sans-serif" font-size="13.5" font-weight="700">OpenRouter</text>
+
+  <!-- The 3 Exact Winter Greetings -->
+  <rect x="92" y="170" width="456" height="42" rx="14" fill="#131823" stroke="rgba(186,230,253,0.34)"/>
+  <text x="320" y="197" text-anchor="middle" fill="#f8fafc" font-family="Georgia,serif" font-size="18.5">Snow day, [Your Name]?</text>
+
+  <rect x="92" y="224" width="456" height="42" rx="14" fill="#131823" stroke="rgba(186,230,253,0.34)"/>
+  <text x="320" y="251" text-anchor="middle" fill="#e0f2fe" font-family="Georgia,serif" font-size="18.5">Happy winter, [Your Name]!</text>
+
+  <rect x="92" y="278" width="456" height="42" rx="14" fill="#131823" stroke="rgba(186,230,253,0.34)"/>
+  <text x="320" y="305" text-anchor="middle" fill="#fef3c7" font-family="Georgia,serif" font-size="18.5">Hot chocolate time and Brief?</text>
+</svg>

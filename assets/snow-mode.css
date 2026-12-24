@@ -1,0 +1,205 @@
+/* Brief v2.6.0 — Interactive Desktop Winter Snow Mode (Windows & Linux only; hidden on phones/Android) */
+
+/* Strictly hide Snowflake toggle & snow overlays on phones / Android */
+html[data-platform="android"] #snow-toggle-btn,
+html[data-device="phone"] #snow-toggle-btn,
+html[data-platform="android"] #brief-snow-canvas,
+html[data-device="phone"] #brief-snow-canvas,
+html[data-platform="android"] .brief-snow-cap,
+html[data-device="phone"] .brief-snow-cap,
+html[data-platform="android"] .brief-snow-frost-vignette,
+html[data-device="phone"] .brief-snow-frost-vignette {
+  display: none !important;
+}
+
+/* Snowflake Toggle Pill (placed immediately left of #incognito-toggle-btn) */
+#snow-toggle-btn {
+  position: relative;
+  overflow: hidden;
+  padding: 0 9px;
+  min-width: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease, box-shadow 0.28s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#snow-toggle-btn svg {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
+}
+#snow-toggle-btn:hover svg {
+  transform: rotate(60deg) scale(1.1);
+}
+#snow-toggle-btn:active {
+  transform: scale(0.9);
+}
+#snow-toggle-btn.active {
+  background: linear-gradient(135deg, rgba(186, 230, 253, 0.24), rgba(56, 189, 248, 0.22)) !important;
+  border-color: rgba(186, 230, 253, 0.68) !important;
+  color: #f0f9ff !important;
+  box-shadow: 0 0 18px rgba(125, 211, 252, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+#snow-toggle-btn.active svg {
+  animation: briefSnowToggleSpin 14s linear infinite;
+  filter: drop-shadow(0 0 6px rgba(186, 230, 253, 0.85));
+}
+@keyframes briefSnowToggleSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Full-screen snowfall & snowball physics canvas (pointer-events:none keeps UI 100% clickable) */
+#brief-snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 120;
+  opacity: 0;
+  transition: opacity 0.42s ease;
+}
+body.snow-mode #brief-snow-canvas {
+  opacity: 1;
+}
+
+/* Subtle provider-aware winter frost vignette */
+.brief-snow-frost-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 0.5s ease, background 0.4s ease;
+  background: radial-gradient(ellipse 85% 75% at 50% 42%, transparent 52%, rgba(186, 230, 253, 0.065) 100%);
+}
+body.snow-mode .brief-snow-frost-vignette {
+  opacity: 1;
+}
+body.snow-mode[data-provider="gemini"] .brief-snow-frost-vignette {
+  background: radial-gradient(ellipse 82% 72% at 50% 40%, transparent 48%, rgba(96, 165, 250, 0.095) 100%);
+}
+body.snow-mode[data-provider="anthropic"] .brief-snow-frost-vignette {
+  background:
+    radial-gradient(ellipse 68% 48% at 50% 45%, rgba(217, 119, 87, 0.045), transparent 65%),
+    radial-gradient(ellipse 84% 76% at 50% 46%, transparent 50%, rgba(226, 232, 240, 0.075) 100%);
+}
+body.snow-mode[data-provider="openai"] .brief-snow-frost-vignette {
+  background: radial-gradient(ellipse 82% 74% at 50% 44%, transparent 50%, rgba(241, 245, 249, 0.08) 100%);
+}
+body.snow-mode[data-provider="openrouter"] .brief-snow-frost-vignette {
+  background: radial-gradient(ellipse 82% 74% at 50% 44%, transparent 48%, rgba(165, 180, 252, 0.095) 100%);
+}
+
+/* Sculpted Snow Cap Draped Along Top of Chat Bar (#composer-capsule) */
+body.snow-mode #composer-capsule {
+  position: relative;
+  border-top-color: rgba(240, 249, 255, 0.56) !important;
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.48),
+    0 -3px 18px rgba(186, 230, 253, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+.brief-snow-cap {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: -11px;
+  height: 22px;
+  pointer-events: none;
+  z-index: 8;
+  opacity: 0;
+  transform: translateY(-6px) scaleY(0.4);
+  transform-origin: center bottom;
+  transition: opacity 0.42s ease, transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: visible;
+}
+body.snow-mode .brief-snow-cap {
+  opacity: 1;
+  transform: translateY(0) scaleY(1);
+  pointer-events: auto;
+  cursor: grab;
+}
+body.snow-mode .brief-snow-cap:active {
+  cursor: grabbing;
+}
+.brief-snow-cap svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 2px 6px rgba(186, 230, 253, 0.35));
+}
+.brief-snow-cap.is-scooped svg {
+  transform: scaleY(0.84) translateY(1px);
+  transition: transform 0.18s ease;
+}
+.brief-snow-cap:not(.is-scooped) svg {
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Snow-dusted welcome heading & cool animations for ALL 4 providers */
+body.snow-mode #welcome-heading {
+  position: relative;
+  text-shadow: 0 2px 24px rgba(186, 230, 253, 0.22);
+  transition: text-shadow 0.35s ease, color 0.35s ease;
+}
+body.snow-mode #welcome-heading.snow-greeting-pop {
+  animation: briefSnowGreetingPop 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes briefSnowGreetingPop {
+  0% { opacity: 0; transform: translateY(10px) scale(0.97); filter: blur(4px); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+
+/* Soft frosted edge on sidebar when snow hits it */
+body.snow-mode #sidebar {
+  border-right-color: rgba(224, 242, 254, 0.18) !important;
+  transition: border-color 0.35s ease;
+}
+body.snow-mode #sidebar.snow-hit-pulse {
+  animation: briefSidebarSnowShake 0.22s ease;
+}
+@keyframes briefSidebarSnowShake {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  55% { transform: translateX(2px); }
+  100% { transform: translateX(0); }
+}
+
+/* Delicate snow sparkle shimmer on top header */
+body.snow-mode #top-header {
+  border-bottom-color: rgba(224, 242, 254, 0.08) !important;
+}
+
+/* Tiny snow cursor grab feedback while rolling a snowball */
+body.snow-mode.snow-dragging {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+body.snow-mode.snow-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+/* Hide snow layer when Minecraft Builder or Juno AI fullscreen views are open */
+#main-area.mc-screen-open ~ .brief-snow-frost-vignette,
+body.is-auth #brief-snow-canvas,
+body.is-auth .brief-snow-frost-vignette,
+body.is-key-gate #brief-snow-canvas,
+body.is-key-gate .brief-snow-frost-vignette {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Subtle provider-themed snow-greeting pill badge pulse */
+body.snow-mode #welcome-starburst {
+  filter: drop-shadow(0 0 12px rgba(224, 242, 253, 0.28));
+  transition: filter 0.35s ease, transform 0.35s ease;
+}
+body.snow-mode #welcome-starburst.snow-burst-pop {
+  animation: briefSnowLogoPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes briefSnowLogoPop {
+  0% { transform: scale(0.84) rotate(-12deg); }
+  65% { transform: scale(1.1) rotate(5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
