@@ -103,3 +103,70 @@
     text-align: left;
   }
 }
+
+/* Compact 3-AI provider pill switcher inside Settings & Select Model popover */
+.settings-ai-grid {
+  max-width: none;
+  margin: 4px 0 6px;
+}
+
+.popover-ai-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding: 4px;
+  margin: 6px 0 9px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pop-ai-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+}
+
+.pop-ai-pill img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  border-radius: 3px;
+}
+
+.pop-ai-pill:hover {
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.pop-ai-pill:active {
+  transform: scale(0.96);
+}
+
+.pop-ai-pill[data-switch-provider="gemini"].active {
+  color: #dbeafe;
+  background: rgba(59, 130, 246, 0.24);
+  border-color: rgba(96, 165, 250, 0.65);
+}
+
+.pop-ai-pill[data-switch-provider="anthropic"].active {
+  color: #ffedd5;
+  background: rgba(217, 119, 87, 0.26);
+  border-color: rgba(234, 151, 119, 0.65);
+}
+
+.pop-ai-pill[data-switch-provider="openai"].active {
+  color: #f8fafc;
+  background: rgba(226, 232, 240, 0.18);
+  border-color: rgba(226, 232, 240, 0.52);
+}

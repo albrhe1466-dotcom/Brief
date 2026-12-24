@@ -13651,6 +13651,11 @@
                 </div>
                 <button class="btn-secondary" id="popover-refresh-models-btn" type="button" style="padding:3px 9px;font-size:11px;">Refresh</button>
               </div>
+              <div class="popover-ai-switcher" id="popover-ai-switcher" role="radiogroup" aria-label="Switch AI Provider">
+                <button class="pop-ai-pill active" type="button" data-switch-provider="gemini"><img src="assets/gemini-logo.png" alt=""><span>Gemini</span></button>
+                <button class="pop-ai-pill" type="button" data-switch-provider="anthropic"><img src="assets/claude-logo.png" alt=""><span>Claude</span></button>
+                <button class="pop-ai-pill" type="button" data-switch-provider="openai"><img src="assets/openai-logo.png" alt=""><span>OpenAI</span></button>
+              </div>
               <div id="model-preset-list"></div>
               <div class="pop-section-label" id="model-all-heading" style="margin:10px 0 5px;display:none;">Working Models Detected on This Key</div>
               <div id="model-all-list" style="display:none;max-height:190px;overflow-y:auto;flex-direction:column;gap:4px;margin-bottom:8px;"></div>
@@ -14036,6 +14041,32 @@
         <div class="settings-content">
           <!-- TAB 1: FREE AI & PRIVACY -->
           <div class="settings-pane active" id="settings-tab-key">
+            <div class="settings-card">
+              <div class="settings-card-title">Switch AI Provider (API-Free)</div>
+              <div class="settings-card-desc">
+                Choose between <strong>Google Gemini</strong>, <strong>Anthropic Claude</strong>, and <strong>OpenAI</strong> anytime. Switching instantly updates your theme, model list, and active default model.
+              </div>
+              <div class="onb-provider-grid settings-ai-grid" id="settings-provider-grid" role="radiogroup" aria-label="Switch AI Provider">
+                <button class="onb-prov-card selected" type="button" data-switch-provider="gemini">
+                  <span class="onb-prov-check">✓</span>
+                  <img src="assets/gemini-logo.png" alt="Gemini">
+                  <span class="onb-prov-name">Gemini</span>
+                  <span class="onb-prov-sub">Flash-Lite · Hydrogen · Carbon</span>
+                </button>
+                <button class="onb-prov-card" type="button" data-switch-provider="anthropic">
+                  <span class="onb-prov-check">✓</span>
+                  <img src="assets/claude-logo.png" alt="Claude">
+                  <span class="onb-prov-name">Claude</span>
+                  <span class="onb-prov-sub">Haiku 5.5 · Sonnet &amp; Opus 5.6</span>
+                </button>
+                <button class="onb-prov-card" type="button" data-switch-provider="openai">
+                  <span class="onb-prov-check">✓</span>
+                  <img src="assets/openai-logo.png" alt="OpenAI">
+                  <span class="onb-prov-name">OpenAI</span>
+                  <span class="onb-prov-sub">GPT-6 Luna · Terra · Sol · Astra</span>
+                </button>
+              </div>
+            </div>
             <div class="settings-card">
               <div class="settings-card-title">100% Free AI · Zero API Keys · Zero Subscriptions</div>
               <div class="settings-card-desc">
@@ -18430,6 +18461,7 @@
         renderClaudeTopicPills();
         if (DOM && DOM.pinnedList && DOM.pinnedList.children) { try { renderSidebar(); } catch (_) {} }
         if (typeof renderUsageRing === 'function') { try { renderUsageRing(); } catch (_) { /* not ready yet */ } }
+        if (typeof renderKeySlots === 'function') { try { renderKeySlots(); } catch (_) {} }
         if ((options.animateStars || (prevUi && prevUi !== uiNorm)) && State.hasKey) {
           playProviderMorphStarTransition(uiNorm);
         }
@@ -24506,7 +24538,49 @@
       async function handleSettingsSaveKey() {}
       async function handleSettingsRetestKey() {}
       async function handleSettingsRemoveKey() {}
-      function renderKeySlots() {}
+      function renderKeySlots() {
+        const p = String(State.provider || (State.settings && State.settings.provider) || 'gemini').toLowerCase();
+        const norm = (p === 'openai' || p === 'gpt' || p === 'codex') ? 'openai'
+          : (p === 'anthropic' || p === 'claude') ? 'anthropic'
+          : 'gemini';
+        document.querySelectorAll('#settings-provider-grid [data-switch-provider]').forEach((card) => {
+          card.classList.toggle('selected', card.getAttribute('data-switch-provider') === norm);
+        });
+        document.querySelectorAll('#popover-ai-switcher [data-switch-provider]').forEach((pill) => {
+          pill.classList.toggle('active', pill.getAttribute('data-switch-provider') === norm);
+        });
+      }
+
+      async function switchFreeAiProvider(rawProv, opts) {
+        const p = String(rawProv || 'gemini').toLowerCase();
+        const norm = (p === 'openai' || p === 'gpt' || p === 'codex') ? 'openai'
+          : (p === 'anthropic' || p === 'claude') ? 'anthropic'
+          : 'gemini';
+        const def = defaultModelForFreeProvider(norm);
+        State.provider = norm;
+        State.settings.provider = norm;
+        State.settings.activeModel = def.id;
+        State.settings.activePreset = def.key;
+        if (typeof syncOnboardingProviderCards === 'function') syncOnboardingProviderCards(norm);
+        if (api && api.switchKeySlot) {
+          try {
+            const res = await api.switchKeySlot(norm);
+            if (res && Array.isArray(res.models)) State.models = res.models;
+            if (res && res.match) State.match = res.match;
+          } catch (_) {}
+        }
+        if (api && api.updateSettings) {
+          await api.updateSettings({ provider: norm, activeModel: def.id, activePreset: def.key }).catch(() => {});
+        }
+        applyProviderTheme(norm);
+        renderKeySlots();
+        renderModelSelector();
+        renderWelcomeView({ triggerLogoAnim: false });
+        if (!opts || !opts.silent) {
+          const nice = norm === 'anthropic' ? 'Claude' : (norm === 'openai' ? 'OpenAI' : 'Gemini');
+          showToast('Switched AI to ' + nice, 'ok');
+        }
+      }
 
       function renderAndroidControlBanner() {
         const banner = $('android-perm-banner');
@@ -26489,6 +26563,11 @@
           closeAllModals();
           setOnboardingStep(0);
           setView('key-gate', 'left');
+        });
+        document.querySelectorAll('#settings-provider-grid [data-switch-provider], #popover-ai-switcher [data-switch-provider]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            switchFreeAiProvider(btn.getAttribute('data-switch-provider'));
+          });
         });
         const onbProvGrid = $('onb-provider-grid');
         if (onbProvGrid) {

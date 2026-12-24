@@ -26,8 +26,9 @@ assert(!appHtml.includes("lastErr = new Error('HTTP ' + resp.status);"), 'app.ht
 assert(appHtml.includes('cooling down|402|429'), 'runFreeChatWithPuterOrPollinations must not double-hammer Pollinations when 402/429 already happened');
 assert(!agentJs.includes('this.running = false;\n    if (!agentModel.id)'), 'agent.js must not contain broken nested !agentModel.id block');
 
-// 3. First-time setup after Sign In / Login: Welcome to Brief -> Your Name -> Choose AI (Gemini / Claude / OpenAI; NO OpenRouter)
+// 3. First-time setup after Sign In / Login + Settings & Model Popover switchers (Gemini / Claude / OpenAI; NO OpenRouter)
 assert(appHtml.includes('id="onb-provider-grid"'), 'Slide 3 must show 3-provider chooser grid');
+assert(appHtml.includes('id="settings-provider-grid"') && appHtml.includes('id="popover-ai-switcher"') && appHtml.includes('function switchFreeAiProvider('), 'Settings and Select model popover must both include 1-click Gemini / Claude / OpenAI switchers');
 for (const prov of ['gemini', 'anthropic', 'openai']) {
   assert(appHtml.includes(`data-onb-provider="${prov}"`), `Onboarding chooser missing ${prov}`);
   assert(freeSetupCss.includes(`data-onb-provider="${prov}"`), `free-setup.css missing style for ${prov}`);
