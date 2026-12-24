@@ -2,6 +2,11 @@
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
 
+## v2.7.0 (Build 292) — 2026-12-24
+- **100% Real Exact Models — Zero Fake Swaps (`src/main/freeClient.js`, `src/main/providers.js`, `app.html`):** Removed every older-model mapping (`gemini-2.5-*`, `gpt-4o-mini`, `gpt-4.1`, `o3`, `claude-3-5-haiku`, `claude-sonnet-4`, `claude-opus-4`, `Nemotron`). Every selection now sends its exact real model ID directly to `https://api.puter.com/puterai/openai/v1/chat/completions` with full multimodal vision, tool-calling, and `reasoning_effort` passthrough. Updated `gpt-6-sol` → exact live `gpt-6.2-sol`.
+- **Official Puter Browser Sign-In (`src/main/puterAuth.js`, `assets/puter-connect.js`, `src/main/main.js`, `MainActivity.kt`):** Implements Puter's documented loopback browser OAuth flow (`127.0.0.1` + constant-time `timingSafeEqual` state verification) saving the token encrypted via OS DPAPI/Keychain on Windows & Linux and Android `KeyVault` on mobile. Connect buttons live right inside First-Time Setup, Settings → Free AI & Privacy, and the Select Model popover.
+- **Shared Unified Usage Limit Across Gemini, Claude & OpenAI (`app.html`):** Replaces per-company usage buckets with a single shared global meter (`usageMeters.shared`, mirrored to `gemini`/`openai`/`anthropic`). Switching AIs keeps the exact same usage % and reset clock and enforces the 100% cap equally across all 3 AIs.
+
 ## v2.6.1 (Build 291) — 2026-12-24
 - **First-Time 3-AI Setup Right After Login (`app.html`, `assets/free-setup.css`):** Displays `Welcome to Brief` → `Your Name` → choose **Gemini**, **Claude**, or **OpenAI** (OpenRouter removed from active setup, defaults, settings copy, and usage meter chips). Automatically launches after first sign-in / login when onboarding isn't completed.
 - **HTTP 402 Fixed & Origin-Safe Puter Loader (`assets/puter-loader.js`, `src/main/freeClient.js`, `src/main/agent.js`, `app.html`):** Replaces direct `js.puter.com` tag with the origin-safe dynamic loader (zero `file:///` overlay), switches Pollinations primary route to `openai-fast` with smart cooldown retry + lightweight GET fallback, prevents double-POST hammering on 402/429, removes the 46s post-success stall, and fixes the nested `!agentModel.id` bug in `src/main/agent.js`.

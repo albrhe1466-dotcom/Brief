@@ -3,17 +3,22 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.6.1
-Build Number: 291
+Latest Version: 2.7.0
+Build Number: 292
 Release Date: 2026-12-24
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
-Price: Free (subscription-free; API-free Gemini, Claude, or OpenAI setup)
+Price: Free (connect Puter once for all 14 real exact models)
 
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted storage.
 
-## Latest Release Highlights — v2.6.1 (Build 291)
+## Latest Release Highlights — v2.7.0 (Build 292)
+- **100% Real Exact Models via Puter (Zero Fake Swaps)** (`src/main/freeClient.js`, `src/main/puterAuth.js`, `assets/puter-connect.js`): Removed every older-model alias (`gemini-2.5-*`, `gpt-4o-mini`, `gpt-4.1`, `o3`, `claude-3-5-haiku`, `claude-sonnet-4`, `claude-opus-4`, `Nemotron`). All 14 Brief models call their exact real IDs directly on `https://api.puter.com/puterai/openai/v1/chat/completions` (including `google/gemini-3.5-flash-lite`, `3.8-flash`, `4-hydrogen`, `gemini-helium`, `4-neon`, `4-carbon`, `openai/gpt-6-luna`, `6.1-terra`, `6.2-sol`, `6.3-astra`, `anthropic/claude-haiku-5-5`, `sonnet-5-6`, `opus-5-6`, and `fable-5-2`).
+- **One-Click Official Puter Browser Sign-In**: Uses the official `@heyputer/puter.js` loopback OAuth flow on Windows/Linux (`127.0.0.1` + `timingSafeEqual` state check, saved encrypted via OS DPAPI/Keychain) and encrypted token vault storage on Android.
+- **Shared Unified Usage Limit Across All 3 AIs**: Gemini, Claude, and OpenAI now share ONE usage meter (`usageMeters.shared`) and reset clock — switching AIs keeps the exact same percentage and enforces the 100% cap until reset.
+
+## Previous Release — v2.6.1 (Build 291)
 - **First-Time 3-AI Setup Right After Login** (`app.html`, `assets/free-setup.css`): Displays `Welcome to Brief` → `Your Name` → choose **Gemini**, **Claude**, or **OpenAI** (OpenRouter removed from active setup, defaults, and usage meter chips).
 - **HTTP 402 Fixed & Origin-Safe Puter Loader** (`assets/puter-loader.js`, `src/main/freeClient.js`, `app.html`): Loads Puter.js dynamically on HTTP(S) web origins only (zero `file:///` overlay on Electron/Android), routes anonymous free traffic to `openai-fast` with smart retry + lightweight GET fallback, and stops double-POST hammering so raw `HTTP 402` errors never appear.
 - **Exact Tier Usage Limits**: Light/Fast (`Luna`, `Flash-Lite`, `Haiku 5.5`) = **2–4%** normal (**10%** Ultra); Balanced (`Sonnet`, `Terra`, `Sol`, `Neon`, `Helium`, `Hydrogen`, `3.8 Flash`) = **5–7%** normal (**35–50%** Ultra/heavy work); Flagship (`Astra`, `Opus`, `Carbon`, `Fable`) = **15–28%** normal (**55–70%** Ultra/heavy work).

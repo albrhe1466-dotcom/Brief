@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="bgRm" cx="50%" cy="20%" r="85%">
+      <stop offset="0%" stop-color="#172554"/>
+      <stop offset="65%" stop-color="#0b0d14"/>
+      <stop offset="100%" stop-color="#05070a"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" rx="22" fill="url(#bgRm)"/>
+  <text x="320" y="52" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="22" font-weight="800">100% Real Models · Zero Fake Swaps</text>
+  <text x="320" y="77" text-anchor="middle" fill="#93c5fd" font-family="system-ui,sans-serif" font-size="13">Every pick sends its exact live model ID directly to Puter</text>
+
+  <rect x="46" y="108" width="170" height="196" rx="18" fill="rgba(59,130,246,0.14)" stroke="rgba(96,165,250,0.58)"/>
+  <text x="131" y="140" text-anchor="middle" fill="#dbeafe" font-family="system-ui,sans-serif" font-size="16" font-weight="800">Gemini (6)</text>
+  <text x="131" y="168" text-anchor="middle" fill="#bfdbfe" font-family="monospace" font-size="10.5">gemini-3.5-flash-lite</text>
+  <text x="131" y="189" text-anchor="middle" fill="#bfdbfe" font-family="monospace" font-size="10.5">gemini-3.8-flash</text>
+  <text x="131" y="210" text-anchor="middle" fill="#bfdbfe" font-family="monospace" font-size="10.5">gemini-4-hydrogen</text>
+  <text x="131" y="231" text-anchor="middle" fill="#bfdbfe" font-family="monospace" font-size="10.5">gemini-helium</text>
+  <text x="131" y="252" text-anchor="middle" fill="#bfdbfe" font-family="monospace" font-size="10.5">gemini-4-neon</text>
+  <text x="131" y="273" text-anchor="middle" fill="#93c5fd" font-family="monospace" font-size="10.5" font-weight="700">gemini-4-carbon</text>
+
+  <rect x="235" y="108" width="170" height="196" rx="18" fill="rgba(217,119,87,0.15)" stroke="rgba(234,151,119,0.58)"/>
+  <text x="320" y="140" text-anchor="middle" fill="#ffedd5" font-family="system-ui,sans-serif" font-size="16" font-weight="800">Claude (4)</text>
+  <text x="320" y="178" text-anchor="middle" fill="#fed7aa" font-family="monospace" font-size="10.5">claude-haiku-5-5</text>
+  <text x="320" y="205" text-anchor="middle" fill="#fed7aa" font-family="monospace" font-size="10.5">claude-sonnet-5-6</text>
+  <text x="320" y="232" text-anchor="middle" fill="#fdba74" font-family="monospace" font-size="10.5" font-weight="700">claude-opus-5-6</text>
+  <text x="320" y="259" text-anchor="middle" fill="#fdba74" font-family="monospace" font-size="10.5" font-weight="700">claude-fable-5-2</text>
+
+  <rect x="424" y="108" width="170" height="196" rx="18" fill="rgba(226,232,240,0.10)" stroke="rgba(226,232,240,0.48)"/>
+  <text x="509" y="140" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="16" font-weight="800">OpenAI (4)</text>
+  <text x="509" y="178" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-size="10.5">gpt-6-luna</text>
+  <text x="509" y="205" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-size="10.5">gpt-6.1-terra</text>
+  <text x="509" y="232" text-anchor="middle" fill="#f8fafc" font-family="monospace" font-size="10.5" font-weight="700">gpt-6.2-sol</text>
+  <text x="509" y="259" text-anchor="middle" fill="#f8fafc" font-family="monospace" font-size="10.5" font-weight="700">gpt-6.3-astra</text>
+  <text x="320" y="330" text-anchor="middle" fill="#86efac" font-family="system-ui,sans-serif" font-size="12" font-weight="700">No silent fallback to Gemini 2.5, GPT-4o, Claude 3.5, or Nemotron</text>
+</svg>

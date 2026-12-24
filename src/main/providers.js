@@ -35,7 +35,7 @@ const OPENAI_PRESETS = [
     label: 'GPT-6.2 Sol',
     hint: 'Strong',
     match: (m) => /gpt-?6(?:\.2)?-?sol/i.test(m.id),
-    base: 'gpt-6-sol'
+    base: 'gpt-6.2-sol'
   },
   {
     key: 'gpt63astra',
@@ -102,7 +102,7 @@ const OPENAI_ALLOWLIST = [
   { id: 'auto', name: 'models/auto', displayName: 'Auto', description: 'Automatically selects speed vs. deep reasoning by prompt complexity', methods: ['generateContent'], inputTokenLimit: 128000, outputTokenLimit: 16384, thinking: true },
   { id: 'gpt-6-luna', name: 'models/gpt-6-luna', displayName: 'GPT-6 Luna', description: 'Fastest', methods: ['generateContent'], inputTokenLimit: 128000, outputTokenLimit: 16384, thinking: true },
   { id: 'gpt-6.1-terra', name: 'models/gpt-6.1-terra', displayName: 'GPT-6.1 Terra', description: 'Balanced', methods: ['generateContent'], inputTokenLimit: 128000, outputTokenLimit: 16384, thinking: true },
-  { id: 'gpt-6-sol', name: 'models/gpt-6-sol', displayName: 'GPT-6.2 Sol', description: 'Strong', methods: ['generateContent'], inputTokenLimit: 128000, outputTokenLimit: 16384, thinking: true },
+  { id: 'gpt-6.2-sol', name: 'models/gpt-6.2-sol', displayName: 'GPT-6.2 Sol', description: 'Strong', methods: ['generateContent'], inputTokenLimit: 128000, outputTokenLimit: 16384, thinking: true },
   { id: 'gpt-6.3-astra', name: 'models/gpt-6.3-astra', displayName: 'GPT-6.3 Astra', description: 'Challenger', methods: ['generateContent'], inputTokenLimit: 1050000, outputTokenLimit: 128000, thinking: true }
 ];
 
@@ -1683,13 +1683,14 @@ class OpenRouterClient {
 /* ------------------------------------------------------------------ */
 
 class ProviderRouter {
-  constructor(getKey, getProvider) {
+  constructor(getKey, getProvider, getPuterToken) {
     this.getKey = getKey || (() => '');
     this.getProvider = getProvider || (() => 'gemini');
+    this.getPuterToken = typeof getPuterToken === 'function' ? getPuterToken : (() => '');
     this.gemini = new GeminiClient(() => '');
     const record = (model, meta) => this.gemini.recordUsage(model, meta);
-    this.freeClient = new FreeKeylessClient(record);
-    // Keep legacy properties pointing at the free keyless router so zero API keys are ever required.
+    this.freeClient = new FreeKeylessClient(record, this.getPuterToken);
+    // Route all providers through the real Puter exact-model client (zero older-model swaps).
     this.openai = this.freeClient;
     this.anthropic = this.freeClient;
     this.openrouter = this.freeClient;

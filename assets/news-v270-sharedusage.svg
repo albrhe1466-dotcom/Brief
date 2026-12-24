@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="bgSh" cx="50%" cy="20%" r="85%">
+      <stop offset="0%" stop-color="#3b0764"/>
+      <stop offset="65%" stop-color="#0b0d14"/>
+      <stop offset="100%" stop-color="#05070a"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" rx="22" fill="url(#bgSh)"/>
+  <text x="320" y="54" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="22" font-weight="800">Shared Usage Across All 3 AIs</text>
+  <text x="320" y="80" text-anchor="middle" fill="#e9d5ff" font-family="system-ui,sans-serif" font-size="13">Switching Gemini, Claude, or OpenAI keeps your exact same limit</text>
+
+  <circle cx="320" cy="182" r="56" fill="rgba(239,68,68,0.16)" stroke="#ef4444" stroke-width="10"/>
+  <text x="320" y="180" text-anchor="middle" fill="#ffffff" font-family="system-ui,sans-serif" font-size="26" font-weight="800">100%</text>
+  <text x="320" y="202" text-anchor="middle" fill="#fca5a5" font-family="system-ui,sans-serif" font-size="11" font-weight="700">SHARED POOL</text>
+
+  <rect x="64" y="264" width="150" height="44" rx="14" fill="rgba(59,130,246,0.16)" stroke="rgba(96,165,250,0.55)"/>
+  <text x="139" y="291" text-anchor="middle" fill="#dbeafe" font-family="system-ui,sans-serif" font-size="13" font-weight="700">Gemini · 100%</text>
+
+  <rect x="245" y="264" width="150" height="44" rx="14" fill="rgba(217,119,87,0.18)" stroke="rgba(234,151,119,0.55)"/>
+  <text x="320" y="291" text-anchor="middle" fill="#ffedd5" font-family="system-ui,sans-serif" font-size="13" font-weight="700">Claude · 100%</text>
+
+  <rect x="426" y="264" width="150" height="44" rx="14" fill="rgba(226,232,240,0.12)" stroke="rgba(226,232,240,0.45)"/>
+  <text x="501" y="291" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="13" font-weight="700">OpenAI · 100%</text>
+</svg>

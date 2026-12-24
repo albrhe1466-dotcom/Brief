@@ -1,36 +1,36 @@
 {
-  "version": "2.6.1",
-  "build": 291,
+  "version": "2.7.0",
+  "build": 292,
   "releasedAt": "2026-12-24",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.1/Brief-Android-v2.6.1.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.1/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.1/Brief-Linux-x64.deb",
-  "headline": "Brief v2.6.1 · API-Free 3-AI Setup, HTTP 402 Fix & Exact Usage Tiers",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.0/Brief-Android-v2.7.0.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.0/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.0/Brief-Linux-x64.deb",
+  "headline": "Brief v2.7.0 · 100% Real Models via Puter & Shared Usage Limit",
   "bullets": [
-    "First-Time 3-AI Setup Right After Login: Welcome to Brief -> Your Name -> Choose Gemini, Claude, or OpenAI (OpenRouter removed from active setup & UI).",
-    "HTTP 402 Completely Fixed: Switches Puter.js to the origin-safe dynamic loader (zero file:/// overlay), uses openai-fast with smart cooldown retry + lightweight GET fallback, and stops double-POST hammering.",
-    "Exact Tier Usage Limits: Light/Fast models (Luna, Flash-Lite, Haiku 5.5) use 2-4% (10% Ultra); Balanced (Sonnet, Terra, Sol, Neon, Helium, Hydrogen) use 5-7% (35-50% Ultra); Flagship (Astra, Opus, Carbon, Fable) use 15-28% (55-70% Ultra)."
+    "Zero Fake Model Swaps: Every single one of the 14 Brief models sends its exact real model ID directly to Puter's official OpenAI-compatible gateway — Opus 5.6, Sonnet 5.6, Haiku 5.5, Fable 5.2, Gemini 3.5 Flash-Lite to 4 Carbon (incl. Helium & Neon), and GPT-6 Luna, 6.1 Terra, 6.2 Sol & 6.3 Astra.",
+    "One-Click Official Puter Browser Sign-In: Connect right inside First-Time Setup, Settings -> Free AI & Privacy, or the Select Model popover (secure loopback OAuth on Windows/Linux with DPAPI/Keychain encryption; encrypted token vault on Android).",
+    "Shared Unified Usage Limit Across All 3 AIs: Gemini, Claude, and OpenAI now share ONE real usage meter and reset clock — switching AIs keeps the exact same percentage and enforces the 100% limit until reset."
   ],
   "photos": [
     {
-      "src": "assets/news-v261-setup.svg",
-      "tag": "v2.6.1",
-      "title": "Choose Gemini, Claude, or OpenAI",
-      "caption": "Right after login, enter your name and pick your starting AI — OpenRouter removed for clean API-free setup."
+      "src": "assets/news-v270-realmodels.svg",
+      "tag": "v2.7.0",
+      "title": "14 Real Exact Models",
+      "caption": "Zero older-model swaps: Opus 5.6, Sonnet 5.6, Carbon, Helium, Hydrogen, GPT-6.3 Astra & GPT-6.2 Sol."
     },
     {
-      "src": "assets/news-v261-usage.svg",
-      "tag": "Usage Limits",
-      "title": "Exact Light, Balanced & Flagship Tiers",
-      "caption": "Light 2-4% (10% Ultra), Balanced 5-7% (35-50% Ultra), and Flagship 15-28% (55-70% Ultra)."
+      "src": "assets/news-v270-puter.svg",
+      "tag": "Puter Auth",
+      "title": "Official Puter Browser Sign-In",
+      "caption": "Connect once via browser loopback OAuth (desktop) or encrypted token vault (Android)."
     },
     {
-      "src": "assets/news-v261-free402.svg",
-      "tag": "Bug Fix",
-      "title": "HTTP 402 Fixed & Origin-Safe Loader",
-      "caption": "Smart retry, openai-fast routing, GET fallback, and safe Puter loading with zero raw HTTP 402 crashes."
+      "src": "assets/news-v270-sharedusage.svg",
+      "tag": "Shared Limit",
+      "title": "Shared Usage Across All 3 AIs",
+      "caption": "Switching between Gemini, Claude, and OpenAI keeps the exact same usage % and reset clock."
     }
   ]
 }

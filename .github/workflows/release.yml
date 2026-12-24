@@ -81,7 +81,7 @@ jobs:
 
       - name: Build Brief Windows Setup & Archive
         env:
-          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.1/brief-package.zip
+          BRIEF_DOWNLOAD_URL: https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.0/brief-package.zip
           BRIEF_CERT_PFX_BASE64: ${{ secrets.BRIEF_CERT_PFX_BASE64 }}
           BRIEF_CERT_PASSWORD: ${{ secrets.BRIEF_CERT_PASSWORD }}
         run: node scripts/build-installer.js
@@ -224,7 +224,7 @@ jobs:
           gradle -p android assembleRelease --no-daemon
           mkdir -p download-site/public/downloads
           cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android.apk
-          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.6.1.apk
+          cp android/app/build/outputs/apk/release/app-release.apk download-site/public/downloads/Brief-Android-v2.7.0.apk
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
@@ -252,8 +252,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v2.6.1"
-          NOTES="Brief v2.6.1 (Build 291 — Official Release, #TEAMBRIEF) by ALBRHE1466 for Windows, Linux and Android. Fixes HTTP 402 errors completely in API-free mode (switches Puter.js to the origin-safe dynamic loader, routes through openai-fast with smart cooldown retry + lightweight GET fallback, and stops double-POST hammering). Upgrades the first-time setup flow shown right after login: Welcome to Brief -> Your Name -> Choose your AI (Gemini, Claude, or OpenAI — OpenRouter removed from active setup & UI). Applies exact tier usage limits: Light/Fast (Luna, Flash-Lite, Haiku 5.5) 2-4% normal / 10% Ultra; Balanced (Sonnet, Terra, Sol, Neon, Helium, Hydrogen) 5-7% normal / 35-50% Ultra; Flagship (Astra, Opus, Carbon, Fable) 15-28% normal / 55-70% Ultra."
+          TAG="v2.7.0"
+          NOTES="Brief v2.7.0 (Build 292 — Official Release, #TEAMBRIEF) by ALBRHE1466 for Windows, Linux and Android. Upgrades ALL 14 models to 100% REAL exact model IDs via Puter's official OpenAI-compatible gateway — zero fake or older-model swaps (Opus 5.6, Sonnet 5.6, Haiku 5.5, Fable 5.2, Gemini 3.5 Flash-Lite, 3.8 Flash, 4 Hydrogen, Helium, 4 Neon, 4 Carbon, GPT-6 Luna, 6.1 Terra, 6.2 Sol, and 6.3 Astra). Adds one-click official Puter browser loopback sign-in (encrypted via OS DPAPI/Keychain on Desktop, encrypted token vault on Android) in Onboarding, Settings & the Select Model popover. Replaces per-provider usage meters with a single SHARED unified usage meter across Gemini, Claude, and OpenAI so switching AIs keeps the exact same usage percentage and reset clock."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --prerelease=false --latest
           fi

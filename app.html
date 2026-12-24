@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="assets/snow-mode.css">
   <link rel="stylesheet" href="assets/free-setup.css">
   <script src="assets/puter-loader.js"></script>
+  <script src="assets/puter-connect.js"></script>
   <script src="assets/mc-workspace-3d.js"></script>
   <script src="assets/brief-chat.js"></script>
   <script src="assets/snow-mode.js"></script>
@@ -12715,7 +12716,7 @@
             <span>Incognito</span>
           </button>
 
-          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.6.1">
+          <button class="header-pill-btn" id="whats-new-open-btn" type="button" title="What's New in Brief v2.7.0">
             <span aria-hidden="true">✨</span>
             <span>News</span>
           </button>
@@ -13254,9 +13255,7 @@
                       <span class="onb-prov-sub">GPT-6 Luna · Terra · Sol · Astra</span>
                     </button>
                   </div>
-                  <div class="gate-privacy-grid" aria-hidden="true" style="display:flex;justify-content:center;margin-bottom:10px;">
-                    <span class="gate-privacy-pill" id="gate-storage-info" style="padding:5px 11px;">API-Free Mode · Puter.js + Pollinations Fallback</span>
-                  </div>
+                  <div id="onb-puter-bar" class="puter-status-bar" style="max-width:460px;margin:0 auto 10px;"></div>
                   <div class="gate-actions" style="justify-content:center;gap:10px;flex-wrap:wrap;">
                     <button class="btn-secondary" id="onb-back-to-1-btn" type="button">← Back</button>
                     <button class="btn-primary" id="gate-launch-free-btn" type="button" style="min-width:210px;padding:11px 22px;font-size:14.5px;">Start Using Brief Free →</button>
@@ -13656,6 +13655,7 @@
                 <button class="pop-ai-pill" type="button" data-switch-provider="anthropic"><img src="assets/claude-logo.png" alt=""><span>Claude</span></button>
                 <button class="pop-ai-pill" type="button" data-switch-provider="openai"><img src="assets/openai-logo.png" alt=""><span>OpenAI</span></button>
               </div>
+              <div id="popover-puter-bar" class="puter-status-bar"></div>
               <div id="model-preset-list"></div>
               <div class="pop-section-label" id="model-all-heading" style="margin:10px 0 5px;display:none;">Working Models Detected on This Key</div>
               <div id="model-all-list" style="display:none;max-height:190px;overflow-y:auto;flex-direction:column;gap:4px;margin-bottom:8px;"></div>
@@ -14068,17 +14068,17 @@
               </div>
             </div>
             <div class="settings-card">
-              <div class="settings-card-title">100% Free AI · Zero API Keys · Zero Subscriptions</div>
+              <div class="settings-card-title">Real Models · Puter Connection (Zero Fake Swaps)</div>
               <div class="settings-card-desc">
-                All 14 models across Google Gemini, OpenAI, and Anthropic Claude are unlocked with zero API keys, zero paid subscriptions, and zero sign-in popups. If you are already signed in to Puter.js in your browser, Brief uses your Puter session; otherwise it silently routes requests through free keyless Pollinations AI.
+                Connect your Puter account once to run all <strong>14 real exact models</strong> — Gemini 3.5 Flash-Lite to 4 Carbon, Claude Haiku 5.5 to Opus 5.6 &amp; Fable 5.2, and GPT-6 Luna to GPT-6.3 Astra. Your token stays encrypted on this device and Brief <strong>never</strong> swaps a model for an older one.
               </div>
-              <div class="field-group">
-                <div class="field-label" style="gap:8px;flex-wrap:wrap;">
-                  <span>Active Mode</span>
-                  <span class="mono" style="color:#86efac;">Free Keyless · Puter.js + Pollinations Fallback</span>
-                </div>
+              <div id="settings-puter-bar" class="puter-status-bar"></div>
+              <div id="settings-puter-token-box" style="display:none;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;">
+                <input class="text-input" id="settings-puter-token-input" type="password" placeholder="Paste Puter auth token…" style="flex:1;min-width:180px;">
+                <button class="btn-primary" id="settings-puter-token-save" type="button" style="padding:7px 12px;">Save Token</button>
+                <button class="btn-secondary" id="settings-puter-get-token" type="button" style="padding:7px 12px;">Get Token →</button>
               </div>
-              <div class="field-group">
+              <div class="field-group" style="margin-top:10px;">
                 <label class="field-label" for="settings-user-name-input">Your Name (used on Welcome greeting)</label>
                 <div class="input-row">
                   <input class="text-input" id="settings-user-name-input" type="text" placeholder="Enter your name…" maxlength="36">
@@ -14559,7 +14559,7 @@
         <div class="modal-title" id="whats-new-title">
           <img src="assets/logo.png" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
           <span>What’s New in Brief</span>
-          <span class="news-version-pill" id="news-live-version-pill">v2.6.1</span>
+          <span class="news-version-pill" id="news-live-version-pill">v2.7.0</span>
         </div>
         <button class="icon-btn" id="whats-new-close-x" type="button" title="Close What's New" aria-label="Close What's New" style="background: #dc2626; border: 1px solid #f87171; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 700; font-size: 15px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);">✕</button>
       </div>
@@ -14567,10 +14567,10 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.6.1 · API-Free 3-AI Setup, HTTP 402 Fix &amp; Exact Usage Tiers
+              Brief v2.7.0 · 100% Real Models via Puter &amp; Shared Usage Limit
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
-              <strong>v2.6.1</strong>
+              <strong>v2.7.0</strong>
             </div>
           </div>
           <div id="news-update-strip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -14580,26 +14580,26 @@
         </div>
 
         <div class="news-gallery-grid" id="whats-new-gallery">
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v261-setup.svg" data-news-caption="First-Time Setup · Choose Gemini, Claude, or OpenAI">
-            <img class="news-photo-thumb" src="assets/news-v261-setup.svg" alt="3-AI First-Time Setup">
-            <div class="news-photo-caption"><div class="news-photo-title">Choose Gemini, Claude, or OpenAI</div><div class="news-photo-sub">Right after login, enter your name and pick your starting AI — OpenRouter removed for clean API-free setup.</div></div>
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v270-realmodels.svg" data-news-caption="14 Real Exact Models · Zero Older-Model Swaps">
+            <img class="news-photo-thumb" src="assets/news-v270-realmodels.svg" alt="Real Models">
+            <div class="news-photo-caption"><div class="news-photo-title">14 Real Exact Models</div><div class="news-photo-sub">Opus 5.6, Sonnet 5.6, Fable 5.2, Carbon, Neon, Helium, Hydrogen, GPT-6.3 Astra &amp; GPT-6.2 Sol — zero swaps!</div></div>
           </button>
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v261-usage.svg" data-news-caption="Exact Light, Balanced &amp; Flagship Usage Limits">
-            <img class="news-photo-thumb" src="assets/news-v261-usage.svg" alt="Exact Usage Tiers">
-            <div class="news-photo-caption"><div class="news-photo-title">Exact Tier Usage Limits</div><div class="news-photo-sub">Light 2–4% (10% Ultra), Balanced 5–7% (35–50% Ultra), and Flagship 15–28% (55–70% Ultra).</div></div>
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v270-puter.svg" data-news-caption="Official Puter Browser Sign-In">
+            <img class="news-photo-thumb" src="assets/news-v270-puter.svg" alt="Official Puter Sign-In">
+            <div class="news-photo-caption"><div class="news-photo-title">Official Puter Browser Sign-In</div><div class="news-photo-sub">One click connects Puter via secure browser OAuth and stores your token encrypted on your device.</div></div>
           </button>
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v261-free402.svg" data-news-caption="HTTP 402 Fixed · Origin-Safe Puter Loader">
-            <img class="news-photo-thumb" src="assets/news-v261-free402.svg" alt="HTTP 402 Fixed">
-            <div class="news-photo-caption"><div class="news-photo-title">HTTP 402 Fixed &amp; Origin-Safe Loader</div><div class="news-photo-sub">Eliminated double-POST 402 errors with smart cooldown retry, openai-fast routing, GET fallback &amp; safe Puter loading.</div></div>
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v270-sharedusage.svg" data-news-caption="Shared Usage Pool Across Gemini, Claude &amp; OpenAI">
+            <img class="news-photo-thumb" src="assets/news-v270-sharedusage.svg" alt="Shared Usage Pool">
+            <div class="news-photo-caption"><div class="news-photo-title">Shared Usage Across All 3 AIs</div><div class="news-photo-sub">Your exact usage % and reset clock stay the same when switching between Gemini, Claude, and OpenAI.</div></div>
           </button>
         </div>
         <div class="news-columns" style="grid-template-columns: 1fr;">
           <div class="news-col-card">
-            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.6.1</span></div>
+            <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.7.0</span></div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>First-Time 3-AI Setup After Login:</strong> Shows <em>Welcome to Brief</em> → <em>Your Name</em> → choose <strong>Gemini</strong>, <strong>Claude</strong>, or <strong>OpenAI</strong> (OpenRouter removed from active setup &amp; UI).</li>
-              <li><strong>HTTP 402 Completely Fixed:</strong> Switches Puter.js to the origin-safe dynamic loader (zero <code>file:///</code> overlay), uses <code>openai-fast</code> with smart cooldown retry + lightweight GET fallback, and stops double-hammering Pollinations.</li>
-              <li><strong>Exact Usage Limit Percentages:</strong> Light/Fast models (Luna, Flash-Lite, Haiku 5.5) use <strong>2–4%</strong> (<strong>10%</strong> on Ultra); Balanced (Sonnet, Terra, Sol, Neon, Helium, Hydrogen) use <strong>5–7%</strong> (<strong>35–50%</strong> on Ultra/heavy work); Flagship (Astra, Opus, Carbon, Fable) use <strong>15–28%</strong> (<strong>55–70%</strong> on Ultra/heavy work).</li>
+              <li><strong>Zero Fake Model Swaps:</strong> Removed all older-model aliases (Gemini 2.5, GPT-4o mini, Claude 3.5 Haiku &amp; Nemotron). Brief calls each exact real model directly on Puter’s official gateway.</li>
+              <li><strong>One-Click Official Puter Sign-In:</strong> Connect right from First-Time Setup, Settings → Free AI &amp; Privacy, or the Select Model popover (loopback OAuth on Windows/Linux, encrypted token vault on Android).</li>
+              <li><strong>Shared Unified Usage Limit:</strong> Gemini, Claude, and OpenAI now share ONE real usage meter and reset clock — switching AIs keeps the exact same percentage and enforces the 100% cap honestly.</li>
             </ul>
           </div>
         </div>
@@ -14632,10 +14632,10 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>⚡</span>
-              <span>Auto-Switched to Balanced</span>
+              <span>Shared Across All 3 AIs</span>
             </div>
             <p style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.55; margin: 0;">
-              High-tier models (Strong &amp; Challenger) auto-switch to <strong>Gemini 3.8 Flash</strong>, <strong>Claude Sonnet 5.6</strong>, or <strong>GPT-6.1 Terra</strong> so you never get locked out.
+              Your usage meter is shared across <strong>Gemini</strong>, <strong>Claude</strong>, and <strong>OpenAI</strong>. Switching AIs keeps the exact same percentage until your reset time arrives.
             </p>
           </div>
           <div class="news-col-card">
@@ -14650,8 +14650,8 @@
         </div>
       </div>
       <div class="modal-foot" style="justify-content: space-between;">
-        <button class="btn-secondary" id="usage-limit-wait-btn" type="button">Continue Free</button>
-        <button class="btn-primary" id="usage-limit-change-key-btn" type="button">Switch to Balanced →</button>
+        <button class="btn-secondary" id="usage-limit-wait-btn" type="button">OK</button>
+        <button class="btn-primary" id="usage-limit-change-key-btn" type="button">Wait for Reset</button>
       </div>
     </div>
 
@@ -15555,7 +15555,7 @@
           { key: 'or_carbon',      id: 'google/gemini-4-carbon',       label: 'Gemini 4 Carbon',       hint: 'Flagship' },
           { key: 'or_gpt6luna',    id: 'openai/gpt-6-luna',            label: 'GPT-6 Luna',            hint: 'Fastest' },
           { key: 'or_gpt61terra',  id: 'openai/gpt-6.1-terra',         label: 'GPT-6.1 Terra',         hint: 'Balanced' },
-          { key: 'or_gpt6sol',     id: 'openai/gpt-6-sol',             label: 'GPT-6 Sol',             hint: 'Strong' },
+          { key: 'or_gpt6sol',     id: 'openai/gpt-6.2-sol',           label: 'GPT-6.2 Sol',           hint: 'Strong' },
           { key: 'or_gpt63astra',  id: 'openai/gpt-6.3-astra',         label: 'GPT-6.3 Astra',         hint: 'Challenger' },
           { key: 'or_haiku55',     id: 'anthropic/claude-haiku-5-5',   label: 'Claude Haiku 5.5',      hint: 'Fastest' },
           { key: 'or_sonnet56',    id: 'anthropic/claude-sonnet-5-6',  label: 'Claude Sonnet 5.6',     hint: 'Balanced' },
@@ -17894,14 +17894,14 @@
         { key: 'openai_auto', id: 'auto',          label: 'Auto',          hint: 'Recommended', desc: 'Recommended set of models — routes speed vs. deep reasoning automatically' },
         { key: 'gpt6luna',    id: 'gpt-6-luna',    label: 'GPT-6 Luna',    hint: 'Fastest',     desc: 'Fastest GPT-6 model — crisp speed for everyday chat & instant tasks' },
         { key: 'gpt61terra',  id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', hint: 'Balanced',    desc: 'Balanced GPT-6 model — crisp reasoning, coding & everyday conversation' },
-        { key: 'gpt6sol',     id: 'gpt-6-sol',     label: 'GPT-6.2 Sol',   hint: 'Strong',      desc: 'Strong GPT-6.2 model — deep planning, analysis & complex problem solving' },
+        { key: 'gpt6sol',     id: 'gpt-6.2-sol',   label: 'GPT-6.2 Sol',   hint: 'Strong',      desc: 'Strong GPT-6.2 model — deep planning, analysis & complex problem solving' },
         { key: 'gpt63astra',  id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', hint: 'Challenger',  desc: 'Challenger GPT-6.3 model — maximum reasoning, architecture & QA checks' }
       ];
 
       const OPENAI_WORK_PRESETS = [
         { key: 'gpt6luna',    id: 'gpt-6-luna',    label: 'GPT-6 Luna',    hint: 'Fastest',  desc: 'Fastest GPT-6 work agent — rapid actions & lightweight desktop tasks' },
         { key: 'gpt61terra',  id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', hint: 'Balanced', desc: 'Balanced GPT-6 work agent — reliable coding & multi-step control' },
-        { key: 'gpt6sol',     id: 'gpt-6-sol',     label: 'GPT-6.2 Sol',   hint: 'Strong',   desc: 'Strong GPT-6.2 work agent — deep planning, terminal & tool execution' },
+        { key: 'gpt6sol',     id: 'gpt-6.2-sol',   label: 'GPT-6.2 Sol',   hint: 'Strong',   desc: 'Strong GPT-6.2 work agent — deep planning, terminal & tool execution' },
         { key: 'gpt63astra',  id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', hint: 'Challenger', desc: 'Challenger GPT-6.3 work agent — maximum reasoning, building & QA checks' }
       ];
 
@@ -17930,7 +17930,7 @@
           { key: 'or_carbon',      id: 'google/gemini-4-carbon',       label: 'Gemini 4 Carbon',       hint: 'Flagship',   desc: 'Google Gemini · Flagship — critically thinks, works & tests' },
           { key: 'or_gpt6luna',    id: 'openai/gpt-6-luna',            label: 'GPT-6 Luna',            hint: 'Fastest',    desc: 'OpenAI · Lightest & fastest helper' },
           { key: 'or_gpt61terra',  id: 'openai/gpt-6.1-terra',         label: 'GPT-6.1 Terra',         hint: 'Balanced',   desc: 'OpenAI · Balanced — thinks before starting' },
-          { key: 'or_gpt6sol',     id: 'openai/gpt-6-sol',             label: 'GPT-6 Sol',             hint: 'Strong',     desc: 'OpenAI · Strong — analyzes, thinks & plans' },
+          { key: 'or_gpt6sol',     id: 'openai/gpt-6.2-sol',           label: 'GPT-6.2 Sol',           hint: 'Strong',     desc: 'OpenAI · Strong — analyzes, thinks & plans' },
           { key: 'or_gpt63astra',  id: 'openai/gpt-6.3-astra',         label: 'GPT-6.3 Astra',         hint: 'Challenger', desc: 'OpenAI · Challenger — critically thinks, works & tests' },
           { key: 'or_haiku55',     id: 'anthropic/claude-haiku-5-5',   label: 'Claude Haiku 5.5',      hint: 'Fastest',    desc: 'Anthropic · Super fast everyday assistant' },
           { key: 'or_sonnet56',    id: 'anthropic/claude-sonnet-5-6',  label: 'Claude Sonnet 5.6',     hint: 'Balanced',   desc: 'Anthropic · Upgraded balanced Claude 5.6 for writing & daily work' },
@@ -23542,14 +23542,12 @@
         const text = (overridePrompt !== undefined ? String(overridePrompt) : DOM.composerInput.value).trim();
         if (!text && !State.attachments.length) return;
 
-        // ZERO API KEY GATE + ZERO LOGIN POPUP CLIENT (Puter.js when already signed in, silent Pollinations fallback otherwise)
-        let autoFallbackNotice = '';
+        // SHARED UNIFIED USAGE LIMIT: If user hits 100% (or any %), switching between Gemini/Claude/OpenAI keeps the EXACT same usage!
         if (isUsageLimitReached()) {
-          const fb = autoSwitchFromHighTierIfNeeded(State.settings && State.settings.activeModel);
-          if (fb) {
-            autoFallbackNotice = '*(You reached today\'s usage limit on **' + fb.fromLabel + '** — I automatically switched you to **' + fb.label + ' (Balanced)** so you can keep chatting freely! High-tier models reset at ' + formatLocalResetClock(getUsageMeter().resetAt) + '.)*\n\n';
-          }
+          openUsageLimitModal();
+          return;
         }
+        let autoFallbackNotice = '';
         // Silently record local start timestamp in the background before this turn begins (never shown in UI)
         touchUsageSessionStart();
 
@@ -23641,13 +23639,11 @@
       async function regenerateFromIndex(index) {
         const chat = getActiveChat();
         if (!chat || State.running) return;
-        let autoFallbackNotice = '';
         if (isUsageLimitReached()) {
-          const fb = autoSwitchFromHighTierIfNeeded(State.settings && State.settings.activeModel);
-          if (fb) {
-            autoFallbackNotice = '*(You reached today\'s usage limit on **' + fb.fromLabel + '** — I automatically switched you to **' + fb.label + ' (Balanced)** so you can keep chatting freely!)*\n\n';
-          }
+          openUsageLimitModal();
+          return;
         }
+        let autoFallbackNotice = '';
         touchUsageSessionStart();
         const truncated = chat.messages.slice(0, index);
         const lastUser = truncated[truncated.length - 1];
@@ -23860,20 +23856,15 @@
         const host = $('power-saving-provider-usage');
         if (!host) return;
         const enabled = isPowerSavingModeEnabled();
-        const all = (State.settings && State.settings.usageMeters) || {};
-        const active = usageProviderKey();
+        const meter = getUsageMeter();
         host.innerHTML = '';
-        for (const key of Object.keys(USAGE_PROVIDER_LABEL)) {
-          const meter = all[key] || { percent: 0, resetAt: 0 };
-          const chip = createElement('div', { className: 'provider-usage-chip' + (key === active ? ' active' : '') });
-          const label = USAGE_PROVIDER_LABEL[key] + (key === active ? ' · selected' : '');
-          const detail = enabled
-            ? ((Math.max(0, Math.min(100, Math.round(meter.percent || 0)))) + '% local guard' + (meter.resetAt ? (' · resets ' + formatLocalResetClock(meter.resetAt)) : ''))
-            : 'Guard paused · provider balance unavailable';
-          chip.appendChild(createElement('strong', { text: label }));
-          chip.appendChild(createElement('span', { text: detail }));
-          host.appendChild(chip);
-        }
+        const chip = createElement('div', { className: 'provider-usage-chip active' });
+        const detail = enabled
+          ? ((Math.max(0, Math.min(100, Math.round(meter.percent || 0)))) + '% shared across Gemini, Claude & OpenAI' + (meter.resetAt ? (' · resets ' + formatLocalResetClock(meter.resetAt)) : ''))
+          : 'Guard paused · shared usage tracking only';
+        chip.appendChild(createElement('strong', { text: 'Shared Usage Pool (All 3 AIs)' }));
+        chip.appendChild(createElement('span', { text: detail }));
+        host.appendChild(chip);
       }
 
       function renderPowerSavingMode() {
@@ -23973,20 +23964,34 @@
         }
       }
 
-      // Usage is tracked separately per company (the API key's provider).
-      // Every provider ALWAYS has a live local-time reset clock (`resetAt`).
-      // When that local clock time arrives, usage ALWAYS resets cleanly back to 0% —
-      // whether you had 0/100 used, 35/100 used, 99/100 used, or 100/100 (0 left)!
-      function getUsageMeter(overrideProv) {
-        const key = usageProviderKey(overrideProv);
+      // UNIFIED SHARED USAGE METER across Gemini, Claude, and OpenAI:
+      // Switching AIs ALWAYS keeps the exact same percentage & reset clock!
+      function getUsageMeter() {
         const all = (State.settings && State.settings.usageMeters) || {};
-        return all[key] || { percent: 0, startedAt: 0, resetAt: 0 };
+        if (all.shared && typeof all.shared === 'object') return all.shared;
+        // Migrate legacy per-provider meters safely using the HIGHEST percent so switching never wipes usage
+        const vals = ['gemini', 'openai', 'anthropic'].map((k) => all[k]).filter(Boolean);
+        let maxPct = 0, startedAt = 0, resetAt = 0;
+        for (const v of vals) {
+          const p = Math.max(0, Math.min(100, Math.round(v.percent || 0)));
+          if (p >= maxPct) { maxPct = p; startedAt = v.startedAt || startedAt; }
+          if (v.resetAt && (!resetAt || v.resetAt < resetAt)) resetAt = v.resetAt;
+        }
+        return { percent: maxPct, startedAt, resetAt };
       }
 
-      function saveUsageMeter(next, overrideProv) {
-        const key = usageProviderKey(overrideProv);
-        const all = Object.assign({}, (State.settings && State.settings.usageMeters) || {});
-        all[key] = next;
+      function saveUsageMeter(next) {
+        const clean = {
+          percent: Math.max(0, Math.min(100, Math.round((next && next.percent) || 0))),
+          startedAt: (next && next.startedAt) || 0,
+          resetAt: (next && next.resetAt) || 0
+        };
+        const all = Object.assign({}, (State.settings && State.settings.usageMeters) || {}, {
+          shared: clean,
+          gemini: clean,
+          openai: clean,
+          anthropic: clean
+        });
         State.settings.usageMeters = all;
         if (api && api.updateSettings) api.updateSettings({ usageMeters: all }).catch(() => {});
       }
@@ -24055,8 +24060,8 @@
         let seenTag = ''; try { seenTag = localStorage.getItem('brief.usage.resetVersion') || ''; } catch (_) {}
         if (seenTag === verTag) return;
         const now = Date.now(), winMs = usageWaitWindowFor(State.settings && State.settings.activeModel), existing = (State.settings && State.settings.usageMeters) || {};
-        const keys = Array.from(new Set(['gemini', 'anthropic', 'openai']));
-        const fresh = {}; keys.forEach((k) => { fresh[k] = { percent: 0, startedAt: now, resetAt: now + winMs }; });
+        const fresh = { shared: { percent: 0, startedAt: now, resetAt: now + winMs } };
+        ['gemini', 'anthropic', 'openai'].forEach((k) => { fresh[k] = fresh.shared; });
         if (State.settings) State.settings.usageMeters = fresh;
         if (api && api.updateSettings) api.updateSettings({ usageMeters: fresh }).catch(() => {});
         try { localStorage.setItem('brief.usage.resetVersion', verTag); } catch (_) {}
@@ -24159,9 +24164,9 @@
         const sub = $('usage-limit-sub');
         const waitHead = $('usage-limit-wait-heading');
         const waitInline = $('usage-limit-wait-inline');
-        if (badge) badge.textContent = '100% · ' + name;
-        if (head) head.textContent = "You've reached your " + name + ' usage limit';
-        if (sub) sub.textContent = 'To continue right away, you can either change your API key to refresh your usage, or wait until ' + clockStr + ' (about ' + wait + ') for your limit to reset automatically.';
+        if (badge) badge.textContent = '100% · Shared Limit Reached';
+        if (head) head.textContent = "You've reached your shared usage limit";
+        if (sub) sub.textContent = 'This limit is shared across Gemini, Claude, and OpenAI. Switching AIs keeps the same 100% limit until it resets at ' + clockStr + ' (about ' + wait + ').';
         if (waitHead) waitHead.textContent = 'Resets at ' + clockStr + ' (~' + wait + ')';
         if (waitInline) waitInline.textContent = clockStr + ' (' + wait + ')';
         openModal('modal-usage-limit');
@@ -24204,20 +24209,20 @@
       }
 
       const FREE_AI_MODEL_TABLE = {
-        'google/gemini-3.5-flash-lite': { label: 'Gemini 3.5 Flash-Lite', puter: 'google/gemini-2.5-flash-lite', poll: 'openai-fast', fallbackKey: null, fallbackId: null, fallbackLabel: null },
-        'google/gemini-3.8-flash':      { label: 'Gemini 3.8 Flash',      puter: 'google/gemini-2.5-flash',      poll: 'openai',      fallbackKey: null, fallbackId: null, fallbackLabel: null },
-        'google/gemini-4-hydrogen':     { label: 'Gemini 4 Hydrogen',     puter: 'google/gemini-2.5-flash',      poll: 'openai',      fallbackKey: null, fallbackId: null, fallbackLabel: null },
-        'google/gemini-helium':         { label: 'Gemini Helium',         puter: 'google/gemini-2.5-pro',        poll: 'openai',      fallbackKey: null, fallbackId: null, fallbackLabel: null },
-        'google/gemini-4-neon':         { label: 'Gemini 4 Neon',         puter: 'google/gemini-2.5-pro',        poll: 'openai',      fallbackKey: 'or_flash38',    fallbackId: 'google/gemini-3.8-flash',      fallbackLabel: 'Gemini 3.8 Flash' },
-        'google/gemini-4-carbon':       { label: 'Gemini 4 Carbon',       puter: 'google/gemini-2.5-pro',        poll: 'openai',      fallbackKey: 'or_flash38',    fallbackId: 'google/gemini-3.8-flash',      fallbackLabel: 'Gemini 3.8 Flash' },
-        'openai/gpt-6-luna':            { label: 'GPT-6 Luna',            puter: 'gpt-4o-mini',                  poll: 'openai-fast', fallbackKey: null, fallbackId: null, fallbackLabel: null },
-        'openai/gpt-6.1-terra':         { label: 'GPT-6.1 Terra',         puter: 'gpt-4.1',                      poll: 'openai',      fallbackKey: null, fallbackId: null, fallbackLabel: null },
-        'openai/gpt-6-sol':             { label: 'GPT-6 Sol',             puter: 'o3-mini',                      poll: 'openai',      fallbackKey: 'or_gpt61terra', fallbackId: 'openai/gpt-6.1-terra',         fallbackLabel: 'GPT-6.1 Terra' },
-        'openai/gpt-6.3-astra':         { label: 'GPT-6.3 Astra',         puter: 'o3',                           poll: 'openai',      fallbackKey: 'or_gpt61terra', fallbackId: 'openai/gpt-6.1-terra',         fallbackLabel: 'GPT-6.1 Terra' },
-        'anthropic/claude-haiku-5-5':   { label: 'Claude Haiku 5.5',      puter: 'claude-3-5-haiku',             poll: 'openai-fast', fallbackKey: null, fallbackId: null, fallbackLabel: null },
-        'anthropic/claude-sonnet-5-6':  { label: 'Claude Sonnet 5.6',     puter: 'claude-sonnet-4',              poll: 'openai',      fallbackKey: null, fallbackId: null, fallbackLabel: null },
-        'anthropic/claude-opus-5-6':    { label: 'Claude Opus 5.6',       puter: 'claude-opus-4',                poll: 'openai',      fallbackKey: 'or_sonnet56',   fallbackId: 'anthropic/claude-sonnet-5-6',  fallbackLabel: 'Claude Sonnet 5.6' },
-        'anthropic/claude-fable-5-2':   { label: 'Claude Fable 5.2',      puter: 'claude-opus-4',                poll: 'openai',      fallbackKey: 'or_sonnet56',   fallbackId: 'anthropic/claude-sonnet-5-6',  fallbackLabel: 'Claude Sonnet 5.6' }
+        'google/gemini-3.5-flash-lite': { label: 'Gemini 3.5 Flash-Lite', puter: 'google/gemini-3.5-flash-lite' },
+        'google/gemini-3.8-flash':      { label: 'Gemini 3.8 Flash',      puter: 'google/gemini-3.8-flash' },
+        'google/gemini-4-hydrogen':     { label: 'Gemini 4 Hydrogen',     puter: 'google/gemini-4-hydrogen' },
+        'google/gemini-helium':         { label: 'Gemini Helium',         puter: 'google/gemini-helium' },
+        'google/gemini-4-neon':         { label: 'Gemini 4 Neon',         puter: 'google/gemini-4-neon' },
+        'google/gemini-4-carbon':       { label: 'Gemini 4 Carbon',       puter: 'google/gemini-4-carbon' },
+        'openai/gpt-6-luna':            { label: 'GPT-6 Luna',            puter: 'openai/gpt-6-luna' },
+        'openai/gpt-6.1-terra':         { label: 'GPT-6.1 Terra',         puter: 'openai/gpt-6.1-terra' },
+        'openai/gpt-6.2-sol':           { label: 'GPT-6.2 Sol',           puter: 'openai/gpt-6.2-sol' },
+        'openai/gpt-6.3-astra':         { label: 'GPT-6.3 Astra',         puter: 'openai/gpt-6.3-astra' },
+        'anthropic/claude-haiku-5-5':   { label: 'Claude Haiku 5.5',      puter: 'anthropic/claude-haiku-5-5' },
+        'anthropic/claude-sonnet-5-6':  { label: 'Claude Sonnet 5.6',     puter: 'anthropic/claude-sonnet-5-6' },
+        'anthropic/claude-opus-5-6':    { label: 'Claude Opus 5.6',       puter: 'anthropic/claude-opus-5-6' },
+        'anthropic/claude-fable-5-2':   { label: 'Claude Fable 5.2',      puter: 'anthropic/claude-fable-5-2' }
       };
 
       function resolveFreeAiMeta(modelId) {
@@ -24229,7 +24234,7 @@
         if (/hydrogen/.test(clean)) return Object.assign({ id: 'google/gemini-4-hydrogen' }, FREE_AI_MODEL_TABLE['google/gemini-4-hydrogen']);
         if (/flash-?lite/.test(clean)) return Object.assign({ id: 'google/gemini-3.5-flash-lite' }, FREE_AI_MODEL_TABLE['google/gemini-3.5-flash-lite']);
         if (/astra/.test(clean)) return Object.assign({ id: 'openai/gpt-6.3-astra' }, FREE_AI_MODEL_TABLE['openai/gpt-6.3-astra']);
-        if (/\bsol\b/.test(clean)) return Object.assign({ id: 'openai/gpt-6-sol' }, FREE_AI_MODEL_TABLE['openai/gpt-6-sol']);
+        if (/\bsol\b/.test(clean)) return Object.assign({ id: 'openai/gpt-6.2-sol' }, FREE_AI_MODEL_TABLE['openai/gpt-6.2-sol']);
         if (/terra/.test(clean)) return Object.assign({ id: 'openai/gpt-6.1-terra' }, FREE_AI_MODEL_TABLE['openai/gpt-6.1-terra']);
         if (/luna/.test(clean)) return Object.assign({ id: 'openai/gpt-6-luna' }, FREE_AI_MODEL_TABLE['openai/gpt-6-luna']);
         if (/fable/.test(clean)) return Object.assign({ id: 'anthropic/claude-fable-5-2' }, FREE_AI_MODEL_TABLE['anthropic/claude-fable-5-2']);
@@ -24239,115 +24244,38 @@
         return Object.assign({ id: 'google/gemini-3.8-flash' }, FREE_AI_MODEL_TABLE['google/gemini-3.8-flash']);
       }
 
-      function autoSwitchFromHighTierIfNeeded(modelId) {
-        const meta = resolveFreeAiMeta(modelId || (State.settings && State.settings.activeModel));
-        const tier = usageTierOf(meta.id);
-        if ((tier !== 'strong' && tier !== 'flagship') || !meta.fallbackId) return null;
-        State.settings.activeModel = meta.fallbackId;
-        State.settings.activePreset = meta.fallbackKey || '';
-        if (api && api.updateSettings) {
-          api.updateSettings({ activeModel: meta.fallbackId, activePreset: meta.fallbackKey || '' }).catch(() => {});
-        }
-        try { applyProviderTheme(State.provider); renderModelSelector(); } catch (_) {}
-        return { fromLabel: meta.label, id: meta.fallbackId, key: meta.fallbackKey, label: meta.fallbackLabel };
-      }
-
-      async function callPollinationsOpenAiFallback(messages, pollModel) {
-        const safeMsgs = (messages || []).map((m) => ({
-          role: m.role,
-          content: String(m.content || '').slice(0, m.role === 'system' ? 4000 : 10000)
-        }));
-        const cands = ['openai-fast'];
-        let lastErr = null;
-        for (let attempt = 1; attempt <= 2; attempt++) {
-          for (const cand of cands) {
-            try {
-              const resp = await fetch('https://text.pollinations.ai/openai', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ model: cand, messages: attempt === 1 ? safeMsgs : safeMsgs.slice(-4), stream: false })
-              });
-              if (resp.status === 402 || resp.status === 429) {
-                lastErr = new Error('The free AI server is temporarily busy right now (cooling down). Please wait a few seconds and try again, or switch to a lighter model.');
-                if (attempt === 1) await new Promise((r) => setTimeout(r, 5000));
-                continue;
-              }
-              if (!resp.ok) {
-                lastErr = new Error('The free AI server is temporarily busy right now. Please try again in a moment.');
-                continue;
-              }
-              const data = await resp.json();
-              const txt = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-              if (typeof txt === 'string' && txt.trim()) return { text: txt, model: cand };
-            } catch (err) {
-              lastErr = err;
-            }
-          }
-        }
-        // Final lightweight GET fallback on Pollinations
-        try {
-          const lastUser = safeMsgs.filter((m) => m.role === 'user').pop();
-          const q = encodeURIComponent(String((lastUser && lastUser.content) || 'Hello').slice(0, 1400));
-          const gr = await fetch('https://text.pollinations.ai/' + q + '?model=openai-fast');
-          if (gr.ok) {
-            const gText = await gr.text();
-            if (gText && gText.trim() && !/payment required|\b402\b/i.test(gText.slice(0, 120))) {
-              return { text: gText.trim(), model: 'openai-fast' };
-            }
-          }
-        } catch (_) {}
-        throw lastErr || new Error('The free AI server is temporarily busy right now. Please wait a few seconds and try again.');
+      function autoSwitchFromHighTierIfNeeded() {
+        return null; // Shared unified usage limit applies equally to Gemini, Claude & OpenAI
       }
 
       async function runFreeChatWithPuterOrPollinations(modelId, historyForApi, opts) {
         const meta = resolveFreeAiMeta(modelId);
-        const oaiMsgs = (historyForApi || [])
-          .filter((m) => m && m.text)
-          .map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.text) }));
-        if (!oaiMsgs.length) oaiMsgs.push({ role: 'user', content: 'Hello' });
-        const promptText = oaiMsgs.map((m) => (m.role === 'assistant' ? 'Assistant: ' : 'User: ') + m.content).join('\n');
-
-        // 1. Check puter.auth.isSignedIn() ONLY — NEVER call puter.auth.signIn() anywhere!
-        let puterReady = false;
-        try {
-          puterReady = !!(window.puter && window.puter.auth && typeof window.puter.auth.isSignedIn === 'function' && window.puter.auth.isSignedIn());
-        } catch (_) { puterReady = false; }
-
-        if (puterReady) {
-          try {
-            if (opts && opts.onStatus) opts.onStatus('Thinking via Puter…');
-            const pRes = await window.puter.ai.chat(promptText, { model: meta.puter });
-            const pText = typeof pRes === 'string'
-              ? pRes
-              : ((pRes && pRes.message && pRes.message.content) || (pRes && pRes.text) || '');
-            if (String(pText || '').trim()) {
-              return { text: String(pText), model: meta.id, thought: '' };
-            }
-          } catch (_) {
-            // Silently swallow any auth/popup/rate error and fall through to keyless Pollinations!
-          }
-        }
-
-        // 2. Main-process keyless Pollinations client (has smart 402/429 retry + GET fallback; do NOT double-POST on 402!)
-        if (opts && opts.onStatus) opts.onStatus('Thinking…');
+        // 1. Desktop Electron: route directly through main process to Puter's OpenAI-compatible endpoint with the EXACT REAL model ID
         if (api && api.runChat) {
-          try {
-            return await api.runChat({
-              chatId: opts && opts.chatId,
-              messages: historyForApi,
-              attachments: opts && opts.attachments,
-              webSearch: opts && opts.webSearch,
-              screenShare: opts && opts.screenShare
-            });
-          } catch (ipcErr) {
-            const msg = String((ipcErr && ipcErr.message) || ipcErr || '');
-            if (/cooling down|402|429|temporarily busy|stopped/i.test(msg)) {
-              throw new Error(/stopped/i.test(msg) ? msg : 'The free AI server is temporarily busy right now (cooling down). Please wait a few seconds and try again, or switch to a lighter model like Gemini 3.5 Flash-Lite, GPT-6 Luna, or Claude Haiku 5.5.');
-            }
-          }
+          if (opts && opts.onStatus) opts.onStatus('Thinking with real ' + meta.label + '…');
+          return await api.runChat({
+            chatId: opts && opts.chatId,
+            messages: historyForApi,
+            attachments: opts && opts.attachments,
+            webSearch: opts && opts.webSearch,
+            screenShare: opts && opts.screenShare
+          });
         }
-        const pollOut = await callPollinationsOpenAiFallback(oaiMsgs, meta.poll);
-        return { text: pollOut.text, model: meta.id, thought: '' };
+        // 2. Standalone browser/Android fallback using real Puter token if saved
+        const tok = (window.BriefAndroidBridge && window.BriefAndroidBridge.getPuterToken) ? String(window.BriefAndroidBridge.getPuterToken() || '').trim() : '';
+        if (!tok) {
+          throw new Error('Connect Puter to run the real ' + meta.label + ' (zero older-model swaps). Open Settings → Free AI & Privacy and click Connect Puter.');
+        }
+        const oaiMsgs = (historyForApi || []).filter((m) => m && m.text).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.text) }));
+        const resp = await fetch('https://api.puter.com/puterai/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
+          body: JSON.stringify({ model: meta.puter, messages: oaiMsgs.length ? oaiMsgs : [{ role: 'user', content: 'Hello' }], stream: false })
+        });
+        if (!resp.ok) throw new Error('Puter error for real ' + meta.label + ' (HTTP ' + resp.status + ').');
+        const data = await resp.json();
+        const txt = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+        return { text: String(txt || ''), model: meta.id, thought: '' };
       }
 
       function registerUsageAfterTask(assistantMsg) {
@@ -24449,11 +24377,7 @@
         }
         if (ulChange && !ulChange.dataset.bound) {
           ulChange.dataset.bound = '1';
-          ulChange.addEventListener('click', () => {
-            closeAllModals();
-            const fb = autoSwitchFromHighTierIfNeeded(State.settings && State.settings.activeModel);
-            showToast(fb ? ('Switched to ' + fb.label + ' (Balanced) — keep chatting freely!') : 'Keep chatting freely on Balanced/Fastest models!', 'ok');
-          });
+          ulChange.addEventListener('click', () => { closeAllModals(); });
         }
         // One-time v2.0.9-beta cleanup: clear any false 100% Gemini lock triggered by the old Argon limit:0 check
         try {
@@ -25535,8 +25459,8 @@
          11. MODALS, SHORTCUTS, EVENT BINDING, IPC & SELF-TEST
       ==================================================================== */
 
-      const BRIEF_NEWS_VERSION = '2.6.1';
-      const BRIEF_BUILD_NUMBER = 291;
+      const BRIEF_NEWS_VERSION = '2.7.0';
+      const BRIEF_BUILD_NUMBER = 292;
       let latestRemoteRelease = null;
 
       if (api && api.onUpdateProgress) {
@@ -25702,7 +25626,7 @@
           }
 
           try {
-            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.6.1', { cache: 'no-store' });
+            const ghResp = await fetch('https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.7.0', { cache: 'no-store' });
             if (ghResp.ok) {
               const gh = await ghResp.json();
               const ghVer = String(gh.tag_name || '').replace(/^v/i, '');
@@ -29169,8 +29093,9 @@
           }
           State.match = data.match || null;
           State.hasKey = true;
-          State.keyMasked = 'Free · Zero API Keys';
-          State.keyBackend = 'Puter.js + Pollinations Free';
+          State.keyMasked = 'Puter Real Models';
+          State.keyBackend = 'Puter Official Gateway';
+          if (data.puter && window.__briefPuter) window.__briefPuter.updateState(data.puter);
           State.keyAvailable = true;
           const rawBootProv = String((data.provider || (State.settings && State.settings.provider) || 'gemini')).toLowerCase();
           State.provider = (rawBootProv === 'openai' || rawBootProv === 'anthropic') ? rawBootProv : 'gemini';
@@ -29183,8 +29108,7 @@
 
           State.workspaceTab = 'chat';
 
-          const infoEl = $('gate-storage-info');
-          if (infoEl) infoEl.textContent = 'Puter.js + Pollinations Silent Free Fallback';
+          if (window.__briefPuter) window.__briefPuter.renderAll();
           const winInputOk = State.diagnostics && Array.isArray(State.diagnostics.checks) && State.diagnostics.checks.some((c) => c.id === 'win-input' && c.status === 'granted');
           DOM.sidebarMachineStatus.textContent = (State.os.type || State.os.platform) + ' · ' + State.displays.length + ' display(s)';
           DOM.composerOsHint.textContent = (State.os.platform === 'win32'

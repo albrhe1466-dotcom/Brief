@@ -34,6 +34,7 @@ const { createBackend, getOsPermissionsInfo } = require('./automation');
 const { AgentRunner } = require('./agent');
 const { McpManager } = require('./mcp');
 const { AuthManager } = require('./auth');
+const { PuterAuthFlow } = require('./puterAuth');
 const { BriefChatManager, buildGoogleMapsUrl } = require('./briefChat');
 const { TOOLS, resolvePath, runLiveWebSearch } = require('./tools');
 const {
@@ -221,7 +222,8 @@ const authManager = new AuthManager({
   settingsStore,
   logoPath: path.join(ROOT, 'assets', 'logo.png')
 });
-const gemini = new ProviderRouter(() => getActiveProviderKey(), () => getConfirmedProvider());
+const puterAuth = new PuterAuthFlow();
+const gemini = new ProviderRouter(() => getActiveProviderKey(), () => getConfirmedProvider(), () => keyStore.get('puter') || '');
 const screenSvc = new ScreenService(() => settingsStore.get());
 const automation = createBackend((m) => console.log('[automation]', m));
 screenSvc.setAutomation(automation);
@@ -1281,8 +1283,9 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 291,
+      buildNumber: 292,
       auth: authManager.status(),
+      puter: { connected: !!keyStore.get('puter'), masked: keyStore.masked('puter') },
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
@@ -1455,7 +1458,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.6.1'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.7.0'
     ]) {
       try {
         const gr = await fetch(apiUrl, {
@@ -1713,6 +1716,51 @@ function setupIpc() {
     lastValidatedCandidate = null;
     agent.clearModelCooldowns();
     return { has: true, masked: 'Free · Zero API Keys', slots: keyStore.slots() };
+  });
+
+  // Official Puter.com Auth (encrypted via Electron safeStorage; unlocks ALL 14 REAL models)
+  ipcMain.handle('puter:status', async () => {
+    await keyStore.init();
+    const tok = await keyStore.getAsync('puter');
+    return { connected: !!tok, masked: tok ? keyStore.masked('puter') : '' };
+  });
+
+  ipcMain.handle('puter:signin', async () => {
+    try {
+      const token = await puterAuth.signIn((url) => shell.openExternal(url));
+      if (!token) return { ok: false, error: 'No Puter token returned.' };
+      await keyStore.setAuxiliary('puter', token);
+      agent.clearModelCooldowns();
+      const status = { ok: true, connected: true, masked: keyStore.masked('puter') };
+      broadcast('puter:updated', status);
+      return status;
+    } catch (e) {
+      if (e && e.canceled) return { ok: false, canceled: true };
+      return { ok: false, error: e && e.message ? e.message : String(e) };
+    }
+  });
+
+  ipcMain.handle('puter:cancel-signin', () => {
+    puterAuth.cancel();
+    return { ok: true };
+  });
+
+  ipcMain.handle('puter:save-token', async (_e, { token } = {}) => {
+    const clean = String(token || '').trim();
+    if (clean.length < 16) return { ok: false, error: 'Please paste a valid Puter auth token from puter.com/dashboard#account.' };
+    await keyStore.setAuxiliary('puter', clean);
+    agent.clearModelCooldowns();
+    const status = { ok: true, connected: true, masked: keyStore.masked('puter') };
+    broadcast('puter:updated', status);
+    return status;
+  });
+
+  ipcMain.handle('puter:signout', () => {
+    keyStore.removeAuxiliary('puter');
+    agent.clearModelCooldowns();
+    const status = { ok: true, connected: false, masked: '' };
+    broadcast('puter:updated', status);
+    return status;
   });
 
   ipcMain.handle('models:refresh', async () => {

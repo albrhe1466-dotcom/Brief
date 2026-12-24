@@ -372,7 +372,7 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   const overlayHtml = fs.readFileSync(path.join(ROOT, 'src/renderer/cursor-overlay.html'), 'utf8');
   assert(overlayHtml.includes('data-provider="minecraft"') && overlayHtml.includes('mc-edge-particles-canvas'), 'cursor-overlay.html missing v2.4.0 green & white particle desktop aura');
   assert(appHtml.includes('mc-steps-card') && appHtml.includes('mc-step-dots4'), 'app.html missing sleek Build Steps card CSS');
-  assert(appHtml.includes('news-v261-setup.svg') && appHtml.includes('news-v261-usage.svg') && appHtml.includes('news-v261-free402.svg') && !appHtml.includes('news-v236-mc-builder.svg'), 'app.html static News modal must showcase v2.6.1 3-AI Setup, Exact Usage Tiers & HTTP 402 Fix without old Minecraft news photos');
+  assert(appHtml.includes('news-v270-realmodels.svg') && appHtml.includes('news-v270-puter.svg') && appHtml.includes('news-v270-sharedusage.svg') && !appHtml.includes('news-v236-mc-builder.svg'), 'app.html static News modal must showcase v2.7.0 Real Models, Puter Sign-In & Shared Usage without old Minecraft news photos');
   assert(appHtml.includes('animation-play-state: paused !important'), 'Idle voxel cube animations must pause when Builder is closed');
   assert(mainJs.includes('if (!javaRes.ok || !javaRes.seenDone)'), 'main.js must never fake Java build completion without latest.log confirmation');
   assert(fs.existsSync(path.join(ROOT, 'assets/fonts/PressStart2P-Regular.ttf')), 'Bundled PressStart2P font missing');
