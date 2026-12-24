@@ -1010,7 +1010,7 @@ async function main() {
 
   fs.rmSync(WORK_DIR, { recursive: true, force: true });
 
-  console.log('SUCCESS: Built native Windows installer and app archive (v2.2.8):');
+  console.log('SUCCESS: Built native Windows installer and app archive (v2.6.0):');
   console.log('  Setup Wizard EXE :', SETUP_EXE_OUT, `(${(exeBytes / 1024).toFixed(1)} KB, sha256=${shaExe.slice(0, 16)}...)`);
   console.log('  Payload Archive  :', ZIP_OUT, `(${(zipBytes / (1024 * 1024)).toFixed(1)} MB, sha256=${shaZip.slice(0, 16)}...)`);
   console.log('  SHA-256 Manifest :', sumsOut);

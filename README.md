@@ -27,9 +27,9 @@
 
 ### What's New in `v2.6.0` (Build 290 — 2026-12-24)
 
-- **Winter Snow Mode (Windows &amp; Linux Desktop):** New snowflake toggle left of Incognito adds serene falling snow, provider-tinted frost edges, and a sculpted snow cap on the chat bar (hidden on phones).
-- **Interactive Snowball Physics:** Hold &amp; drag snow to pack a snowball, flick fast downward with gravity, and crash it into the sidebar so it shatters into icy pieces with a melting splat.
-- **All 4 Providers &amp; 3 Winter Greetings:** Animated across Gemini, Claude, OpenAI &amp; OpenRouter cycling strictly through *Snow day, {name}?*, *Happy winter, {name}!*, and *Hot chocolate time and Brief?*.
+- **Chat-Only Winter Snow Mode + 7s Storm Cloud (Windows &amp; Linux Desktop):** Light falling snow strictly inside the chat area (never on the sidebar, fading to 45% behind settings/modals). Turning it on drops a 7-second storm cloud pouring fast snow; turning it off rushes remaining flakes swiftly off screen.
+- **Real Depleting Snow Cap &amp; Snowflake Click Bursts:** Dynamic snow cap on the chat bar physically removes snow where you scoop/drag (slowly regrowing as flakes land) to pack snowballs that shatter on the sidebar. Button clicks burst into a crisp snowflake &amp; small snowballs instead of a circle.
+- **All 4 Providers &amp; 3 Winter Greetings:** Animated across Gemini, Claude, OpenAI &amp; OpenRouter cycling strictly through *Snow day, {name}?*, *Happy winter, {name}!*, and *Cocoa time and Brief?*.
 
 ### Previous — `v2.5.8` (Build 289 — 2026-12-23)
 

@@ -14625,9 +14625,9 @@
           <div class="news-col-card">
             <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.6.0</span></div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Winter Snow Mode (Windows &amp; Linux):</strong> New crisp vector snowflake button left of Incognito activates calm falling snow, subtle provider-tinted frost edges, and a sculpted snow cap along the chat bar (not shown on phones).</li>
-              <li><strong>Interactive Snowball Physics:</strong> Hold &amp; drag the snow cap or empty background to pack a snowball, flick it fast with gravity, and crash it into the sidebar so it shatters into icy pieces with a melting splat.</li>
-              <li><strong>3 Winter Greetings Across All 4 Providers:</strong> Rotates exclusively through <em>Snow day, {name}?</em>, <em>Happy winter, {name}!</em>, and <em>Hot chocolate time and Brief?</em> with smooth animations on Gemini, Claude, OpenAI &amp; OpenRouter.</li>
+              <li><strong>Chat-Only Snow Mode + 7s Storm Cloud (Windows &amp; Linux):</strong> Snow falls gently inside the chat area only (never on the sidebar, fading behind settings/modals at 45%). Turning Snow Mode on brings a 7-second storm cloud pouring fast snow; turning it off rushes remaining flakes swiftly off screen.</li>
+              <li><strong>Real Depleting Snow Cap &amp; Click Burst:</strong> Scooping snow off the chat bar actually removes snow where you drag (slowly regrowing as flakes land) and packs a shaded snowball you can flick downward to shatter on the sidebar. Button clicks now burst into a crisp snowflake + small snowballs instead of a circle.</li>
+              <li><strong>3 Winter Greetings Across All 4 Providers:</strong> Rotates exclusively through <em>Snow day, {name}?</em>, <em>Happy winter, {name}!</em>, and <em>Cocoa time and Brief?</em> with smooth animations on Gemini, Claude, OpenAI &amp; OpenRouter.</li>
             </ul>
           </div>
         </div>
@@ -26560,12 +26560,9 @@
           getAudioContextUnlocked();
           const hit = e.target && e.target.closest ? e.target.closest('button, .sb-item, .model-choice, .perm-option, .mode-seg-btn, .settings-tab-btn, .search-result-item, .nav-rail-btn') : null;
           if (!hit || hit.disabled) return;
-          const wave = document.createElement('div');
-          wave.className = 'ui-click-wave';
-          wave.style.left = Math.round(e.clientX) + 'px';
-          wave.style.top = Math.round(e.clientY) + 'px';
-          document.body.appendChild(wave);
-          setTimeout(() => wave.remove(), 460);
+          if (window.__spawnBriefSnowClickBurst) {
+            window.__spawnBriefSnowClickBurst(e.clientX, e.clientY);
+          }
         }, { passive: true });
       }
 

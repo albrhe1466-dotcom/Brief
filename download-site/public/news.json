@@ -7,11 +7,11 @@
   "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/Brief-Android-v2.6.0.apk",
   "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/Brief-Setup.exe",
   "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/Brief-Linux-x64.deb",
-  "headline": "Brief v2.6.0 · Winter Snow Mode, Snow-Capped Composer & Interactive Snowball Physics",
+  "headline": "Brief v2.6.0 · Winter Snow Mode, Storm Cloud Intro & Real Snowball Physics",
   "bullets": [
-    "Winter Snow Mode (Windows & Linux Desktop Only): A crisp vector snowflake toggle immediately left of Incognito turns on gentle falling snow, subtle provider-tinted frost edges, and a sculpted snow cap draped over the chat bar (kept clean and hidden on phones).",
-    "Interactive Snowball Drag, Throw & Sidebar Crash Physics: Hold and drag snow off the chat bar or empty background to pack a shaded snowball, flick it fast with gravity downward, and watch it crash and shatter into icy pieces with a melting splat on the sidebar.",
-    "3 Cozy Winter Greetings Across All 4 Providers: Always rotates through 'Snow day, {name}?', 'Happy winter, {name}!', and 'Hot chocolate time and Brief?' with smooth animations across Gemini, Claude, OpenAI & OpenRouter."
+    "Chat-Only Winter Snow Mode + 7s Storm Cloud (Windows & Linux Desktop Only): Light gentle snow falls strictly inside the chat area (never on the sidebar, fading behind settings/modals at 45%). Turning Snow Mode on brings a 7-second storm cloud pouring fast snow; turning it off rushes remaining flakes swiftly off screen.",
+    "Real Depleting Snow Cap & Snowflake Click Bursts: Scooping snow off the chat bar actually removes snow where you drag (slowly regrowing as flakes land) and packs a shaded snowball you can flick downward to shatter on the sidebar. Button clicks burst into a crisp snowflake and small snowballs instead of a circle.",
+    "3 Cozy Winter Greetings Across All 4 Providers: Always rotates through 'Snow day, {name}?', 'Happy winter, {name}!', and 'Cocoa time and Brief?' with smooth animations across Gemini, Claude, OpenAI & OpenRouter."
   ],
   "photos": [
     {

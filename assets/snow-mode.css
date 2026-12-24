@@ -1,6 +1,6 @@
 /* Brief v2.6.0 — Interactive Desktop Winter Snow Mode (Windows & Linux only; hidden on phones/Android) */
 
-/* Strictly hide Snowflake toggle & snow overlays on phones / Android */
+/* Strictly hide Snowflake toggle & all snow elements on phones / Android */
 html[data-platform="android"] #snow-toggle-btn,
 html[data-device="phone"] #snow-toggle-btn,
 html[data-platform="android"] #brief-snow-canvas,
@@ -8,7 +8,9 @@ html[data-device="phone"] #brief-snow-canvas,
 html[data-platform="android"] .brief-snow-cap,
 html[data-device="phone"] .brief-snow-cap,
 html[data-platform="android"] .brief-snow-frost-vignette,
-html[data-device="phone"] .brief-snow-frost-vignette {
+html[data-device="phone"] .brief-snow-frost-vignette,
+html[data-platform="android"] .brief-snow-click-burst,
+html[data-device="phone"] .brief-snow-click-burst {
   display: none !important;
 }
 
@@ -47,94 +49,102 @@ html[data-device="phone"] .brief-snow-frost-vignette {
   to { transform: rotate(360deg); }
 }
 
-/* Full-screen snowfall & snowball physics canvas (pointer-events:none keeps UI 100% clickable) */
+/* Chat-only snowfall & snowball canvas:
+   z-index: 11 places snow strictly BEHIND #top-header (12), #sidebar (15), #icon-rail (20), popovers (70) & #modal-backdrop (80)! */
 #brief-snow-canvas {
   position: fixed;
   inset: 0;
   width: 100vw;
   height: 100vh;
   pointer-events: none;
-  z-index: 120;
+  z-index: 11;
   opacity: 0;
-  transition: opacity 0.42s ease;
+  transition: opacity 0.4s ease;
 }
-body.snow-mode #brief-snow-canvas {
+body.snow-mode #brief-snow-canvas,
+body.snow-draining #brief-snow-canvas {
   opacity: 1;
 }
 
-/* Subtle provider-aware winter frost vignette */
+/* Subtle provider-aware winter frost vignette (confined to chat area via JS clip/bounds & behind overlays) */
 .brief-snow-frost-vignette {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: var(--snow-chat-left, 0px);
   pointer-events: none;
   z-index: 3;
   opacity: 0;
-  transition: opacity 0.5s ease, background 0.4s ease;
-  background: radial-gradient(ellipse 85% 75% at 50% 42%, transparent 52%, rgba(186, 230, 253, 0.065) 100%);
+  transition: opacity 0.45s ease, background 0.4s ease, left 0.24s ease;
+  background: radial-gradient(ellipse 86% 76% at 50% 42%, transparent 52%, rgba(186, 230, 253, 0.06) 100%);
 }
 body.snow-mode .brief-snow-frost-vignette {
   opacity: 1;
 }
 body.snow-mode[data-provider="gemini"] .brief-snow-frost-vignette {
-  background: radial-gradient(ellipse 82% 72% at 50% 40%, transparent 48%, rgba(96, 165, 250, 0.095) 100%);
+  background: radial-gradient(ellipse 82% 72% at 50% 40%, transparent 48%, rgba(96, 165, 250, 0.09) 100%);
 }
 body.snow-mode[data-provider="anthropic"] .brief-snow-frost-vignette {
   background:
     radial-gradient(ellipse 68% 48% at 50% 45%, rgba(217, 119, 87, 0.045), transparent 65%),
-    radial-gradient(ellipse 84% 76% at 50% 46%, transparent 50%, rgba(226, 232, 240, 0.075) 100%);
+    radial-gradient(ellipse 84% 76% at 50% 46%, transparent 50%, rgba(226, 232, 240, 0.07) 100%);
 }
 body.snow-mode[data-provider="openai"] .brief-snow-frost-vignette {
-  background: radial-gradient(ellipse 82% 74% at 50% 44%, transparent 50%, rgba(241, 245, 249, 0.08) 100%);
+  background: radial-gradient(ellipse 82% 74% at 50% 44%, transparent 50%, rgba(241, 245, 249, 0.075) 100%);
 }
 body.snow-mode[data-provider="openrouter"] .brief-snow-frost-vignette {
-  background: radial-gradient(ellipse 82% 74% at 50% 44%, transparent 48%, rgba(165, 180, 252, 0.095) 100%);
+  background: radial-gradient(ellipse 82% 74% at 50% 44%, transparent 48%, rgba(165, 180, 252, 0.09) 100%);
 }
 
-/* Sculpted Snow Cap Draped Along Top of Chat Bar (#composer-capsule) */
+/* Fade snow softly to 45% behind Settings / Modals / Drawers / Popovers */
+body.snow-mode.snow-behind-overlay #brief-snow-canvas,
+body.snow-mode.snow-behind-overlay .brief-snow-frost-vignette,
+body.snow-mode.snow-behind-overlay .brief-snow-cap {
+  opacity: 0.45 !important;
+}
+
+/* Dynamic Real-Physics Snow Cap Canvas draped along top of #composer-capsule */
 body.snow-mode #composer-capsule {
   position: relative;
-  border-top-color: rgba(240, 249, 255, 0.56) !important;
+  border-top-color: rgba(240, 249, 255, 0.42) !important;
   box-shadow:
     0 12px 34px rgba(0, 0, 0, 0.48),
-    0 -3px 18px rgba(186, 230, 253, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+    0 -3px 16px rgba(186, 230, 253, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
 }
 .brief-snow-cap {
   position: absolute;
   left: -1px;
   right: -1px;
-  top: -11px;
-  height: 22px;
+  top: -22px;
+  height: 36px;
   pointer-events: none;
   z-index: 8;
   opacity: 0;
-  transform: translateY(-6px) scaleY(0.4);
-  transform-origin: center bottom;
-  transition: opacity 0.42s ease, transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.45s ease;
   overflow: visible;
 }
-body.snow-mode .brief-snow-cap {
+body.snow-mode .brief-snow-cap,
+body.snow-draining .brief-snow-cap {
   opacity: 1;
-  transform: translateY(0) scaleY(1);
+}
+body.snow-mode .brief-snow-cap {
   pointer-events: auto;
   cursor: grab;
 }
 body.snow-mode .brief-snow-cap:active {
   cursor: grabbing;
 }
-.brief-snow-cap svg {
+body.snow-draining .brief-snow-cap {
+  pointer-events: none;
+  opacity: 0.72;
+}
+.brief-snow-cap-canvas {
   width: 100%;
   height: 100%;
   display: block;
   overflow: visible;
-  filter: drop-shadow(0 2px 6px rgba(186, 230, 253, 0.35));
-}
-.brief-snow-cap.is-scooped svg {
-  transform: scaleY(0.84) translateY(1px);
-  transition: transform 0.18s ease;
-}
-.brief-snow-cap:not(.is-scooped) svg {
-  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Snow-dusted welcome heading & cool animations for ALL 4 providers */
@@ -151,9 +161,9 @@ body.snow-mode #welcome-heading.snow-greeting-pop {
   100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
 }
 
-/* Soft frosted edge on sidebar when snow hits it */
+/* Subtle sidebar shake + frost border pulse when a thrown snowball crashes into it */
 body.snow-mode #sidebar {
-  border-right-color: rgba(224, 242, 254, 0.18) !important;
+  border-right-color: rgba(224, 242, 254, 0.16) !important;
   transition: border-color 0.35s ease;
 }
 body.snow-mode #sidebar.snow-hit-pulse {
@@ -166,12 +176,11 @@ body.snow-mode #sidebar.snow-hit-pulse {
   100% { transform: translateX(0); }
 }
 
-/* Delicate snow sparkle shimmer on top header */
 body.snow-mode #top-header {
   border-bottom-color: rgba(224, 242, 254, 0.08) !important;
 }
 
-/* Tiny snow cursor grab feedback while rolling a snowball */
+/* Grabbing cursor feedback while rolling/packing a snowball */
 body.snow-mode.snow-dragging {
   cursor: grabbing !important;
   user-select: none !important;
@@ -180,8 +189,10 @@ body.snow-mode.snow-dragging * {
   cursor: grabbing !important;
   user-select: none !important;
 }
-/* Hide snow layer when Minecraft Builder or Juno AI fullscreen views are open */
+
+/* Hide snow layer when fullscreen screens are open */
 #main-area.mc-screen-open ~ .brief-snow-frost-vignette,
+#main-area.briefchat-open ~ .brief-snow-frost-vignette,
 body.is-auth #brief-snow-canvas,
 body.is-auth .brief-snow-frost-vignette,
 body.is-key-gate #brief-snow-canvas,
@@ -190,7 +201,7 @@ body.is-key-gate .brief-snow-frost-vignette {
   pointer-events: none !important;
 }
 
-/* Subtle provider-themed snow-greeting pill badge pulse */
+/* Provider logo bounce when Snow Mode activates */
 body.snow-mode #welcome-starburst {
   filter: drop-shadow(0 0 12px rgba(224, 242, 253, 0.28));
   transition: filter 0.35s ease, transform 0.35s ease;
@@ -202,4 +213,46 @@ body.snow-mode #welcome-starburst.snow-burst-pop {
   0% { transform: scale(0.84) rotate(-12deg); }
   65% { transform: scale(1.1) rotate(5deg); }
   100% { transform: scale(1) rotate(0deg); }
+}
+
+/* Crisp Snowflake + Small Snowballs Click Burst (replaces old circular .ui-click-wave) */
+.brief-snow-click-burst {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 9999;
+}
+.brief-snow-click-flake {
+  position: absolute;
+  left: -10px;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+  color: #e0f2fe;
+  filter: drop-shadow(0 0 6px rgba(125, 211, 252, 0.72));
+  animation: briefClickFlakePop 0.54s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+@keyframes briefClickFlakePop {
+  0% { opacity: 0.96; transform: scale(0.35) rotate(-25deg); }
+  45% { opacity: 0.92; transform: scale(1.08) rotate(32deg); }
+  100% { opacity: 0; transform: scale(0.65) rotate(88deg) translateY(8px); }
+}
+.brief-snow-click-ball {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e0f2fe 65%, #93c5fd 100%);
+  box-shadow: 0 0 5px rgba(186, 230, 253, 0.65);
+  animation: briefClickBallFly 0.52s cubic-bezier(0.18, 0.85, 0.35, 1) forwards;
+  will-change: transform, opacity;
+}
+@keyframes briefClickBallFly {
+  0% { opacity: 0.95; transform: translate(0, 0) scale(0.95); }
+  70% { opacity: 0.72; transform: translate(var(--tx), var(--ty)) scale(0.75); }
+  100% { opacity: 0; transform: translate(calc(var(--tx) * 1.12), calc(var(--ty) + 12px)) scale(0.28); }
 }
