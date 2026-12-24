@@ -6,12 +6,12 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const appHtml = fs.readFileSync(path.join(ROOT, 'app.html'), 'utf8');
-const freeClientJs = fs.readFileSync(path.join(ROOT, 'src/main/freeClient.js'), 'utf8');
-const puterLoaderJs = fs.readFileSync(path.join(ROOT, 'assets/puter-loader.js'), 'utf8');
-const freeSetupCss = fs.readFileSync(path.join(ROOT, 'assets/free-setup.css'), 'utf8');
-const agentJs = fs.readFileSync(path.join(ROOT, 'src/main/agent.js'), 'utf8');
-const providersJs = fs.readFileSync(path.join(ROOT, 'src/main/providers.js'), 'utf8');
+const appHtml = fs.readFileSync(path.join(ROOT, 'app.html'), 'utf8').replace(/\r\n/g, '\n');
+const freeClientJs = fs.readFileSync(path.join(ROOT, 'src/main/freeClient.js'), 'utf8').replace(/\r\n/g, '\n');
+const puterLoaderJs = fs.readFileSync(path.join(ROOT, 'assets/puter-loader.js'), 'utf8').replace(/\r\n/g, '\n');
+const freeSetupCss = fs.readFileSync(path.join(ROOT, 'assets/free-setup.css'), 'utf8').replace(/\r\n/g, '\n');
+const agentJs = fs.readFileSync(path.join(ROOT, 'src/main/agent.js'), 'utf8').replace(/\r\n/g, '\n');
+const providersJs = fs.readFileSync(path.join(ROOT, 'src/main/providers.js'), 'utf8').replace(/\r\n/g, '\n');
 
 // 1. Origin-safe Puter loader (never load js.puter.com directly inside file:/// app.html!)
 assert(!appHtml.includes('https://js.puter.com/v2/'), 'app.html must NOT load js.puter.com directly on file:///');
