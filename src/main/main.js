@@ -1268,25 +1268,31 @@ function setupIpc() {
       getOsPermissionsInfo(automation, { systemPreferences }).catch(() => null),
       new Promise((r) => setTimeout(() => r(null), 300))
     ]);
-    const activeProv = getConfirmedProvider();
-    const activeKey = getActiveProviderKey();
+    const rawSavedProv = String(s.provider || 'gemini').toLowerCase();
+    const activeProv = (rawSavedProv === 'openai' || rawSavedProv === 'anthropic') ? rawSavedProv : 'gemini';
+    if (s.provider !== activeProv) settingsStore.set({ provider: activeProv });
     const provInfo = providerMeta(activeProv);
+    if (!cachedModels.length || (cachedMatch && cachedMatch.provider !== activeProv)) {
+      cachedModels = await gemini.listModels(activeProv).catch(() => []);
+      cachedMatch = matchPresetsForProvider(activeProv, cachedModels);
+      chooseDefaultModelIfNeeded(cachedMatch, cachedModels, activeProv);
+    }
     const firstRunRequested = !!firstRunPending;
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 290,
+      buildNumber: 291,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
       displays: screenSvc.displays(),
       diagnostics: diag,
-      key: { has: !!activeKey, masked: activeKey ? keyStore.masked(activeProv) : '', backend: keyStore.backend(), available: await keyStore.available(), slots: keyStore.slots() },
+      key: { has: true, masked: 'Free · Zero API Keys', backend: 'Puter.js + Pollinations Free', available: true, slots: keyStore.slots() },
       slots: keyStore.slots(),
       provider: activeProv,
       providerInfo: provInfo,
-      settings: s,
+      settings: Object.assign({}, s, { provider: activeProv }),
       chatsData: c,
       models: cachedModels,
       match: cachedMatch,
@@ -1449,7 +1455,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.6.0'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.6.1'
     ]) {
       try {
         const gr = await fetch(apiUrl, {
@@ -1601,63 +1607,35 @@ function setupIpc() {
   let lastValidatedCandidate = null;
 
   ipcMain.handle('key:status', async () => {
-    await keyStore.init();
     return {
-      has: keyStore.has(),
-      masked: keyStore.masked(),
-      backend: keyStore.backend(),
-      available: await keyStore.available(),
+      has: true,
+      masked: 'Free · Zero API Keys',
+      backend: 'Puter.js + Pollinations Free',
+      available: true,
       slots: keyStore.slots()
     };
   });
 
   ipcMain.handle('key:slots', async () => {
-    await keyStore.init();
     return keyStore.slots();
   });
 
   ipcMain.handle('key:switch-slot', async (_e, { provider }) => {
-    await keyStore.init();
-    const p = String(provider || '').toLowerCase();
+    const rawP = String(provider || 'gemini').toLowerCase();
+    const p = (rawP === 'openai' || rawP === 'anthropic') ? rawP : 'gemini';
     const provInfo = providerMeta(p);
     agent.clearModelCooldowns();
     settingsStore.set({ provider: p });
-    const k = await keyStore.getAsync(p);
-    if (!k) {
-      keyStore.clearActivePointer();
-      cachedModels = [];
-      cachedMatch = null;
-      chooseDefaultModelIfNeeded(matchPresetsForProvider(p, []), [], p);
-      await authManager.syncCurrentAccountVault().catch(() => {});
-      const outBundle = {
-        validation: { status: 'nokey', icon: '🔑', title: `No ${provInfo.name} key saved`, message: `Add your ${provInfo.name} API key in Settings -> API Keys to run ${provInfo.name} models.`, steps: [], provider: p },
-        provider: p,
-        providerInfo: provInfo,
-        presets: provInfo.presets,
-        key: { has: false, masked: '', backend: keyStore.backend(), slots: keyStore.slots() },
-        slots: keyStore.slots(),
-        models: [],
-        match: null,
-        settings: settingsStore.get()
-      };
-      broadcast('models:updated', outBundle);
-      return outBundle;
-    }
-    await keyStore.set(k, p);
-    const res = await gemini.validate(k, settingsStore.get().activeModel);
-    cachedModels = res.models || [];
-    cachedMatch = res.match || null;
-    if (cachedMatch) chooseDefaultModelIfNeeded(cachedMatch, cachedModels, p);
-    await authManager.syncCurrentAccountVault().catch(() => {});
-    settingsStore.set({
-      lastValidation: { status: res.status, icon: res.icon, title: res.title, message: res.message, testModel: res.testModel, provider: p, at: new Date().toISOString() }
-    });
+    cachedModels = await gemini.listModels(p).catch(() => []);
+    cachedMatch = matchPresetsForProvider(p, cachedModels);
+    chooseDefaultModelIfNeeded(cachedMatch, cachedModels, p);
+    const res = await gemini.validate(null, settingsStore.get().activeModel);
     const outBundle = {
       validation: res,
       provider: p,
       providerInfo: provInfo,
       presets: provInfo.presets,
-      key: { has: keyStore.has(p), masked: keyStore.masked(p), backend: keyStore.backend(), slots: keyStore.slots() },
+      key: { has: true, masked: 'Free · Zero API Keys', backend: 'Puter.js + Pollinations Free', slots: keyStore.slots() },
       slots: keyStore.slots(),
       models: cachedModels,
       match: cachedMatch,
@@ -1667,73 +1645,28 @@ function setupIpc() {
     return outBundle;
   });
 
-  ipcMain.handle('key:test-only', async (_e, { key, testModel }) => {
-    const trimmed = String(key || '').trim();
-    const prov = detectKeyProvider(trimmed);
+  ipcMain.handle('key:test-only', async (_e, { testModel } = {}) => {
+    const rawP = String(settingsStore.get().provider || 'gemini').toLowerCase();
+    const prov = (rawP === 'openai' || rawP === 'anthropic') ? rawP : 'gemini';
     const provInfo = providerMeta(prov);
-    if (!trimmed) {
-      return { validation: { status: 'nokey', icon: '❌', title: 'No key entered', message: 'Paste your Gemini, OpenAI, or Claude API key first.', steps: [], provider: prov }, provider: prov, providerInfo: provInfo, presets: provInfo.presets, models: [], match: null };
-    }
-    const res = await gemini.validate(trimmed, testModel || settingsStore.get().activeModel);
-    if (res.status !== 'invalid' && res.status !== 'nokey') {
-      lastValidatedCandidate = {
-        key: trimmed,
-        provider: prov,
-        validation: res,
-        models: res.models || [],
-        match: res.match || null
-      };
-    }
+    const res = await gemini.validate(null, testModel || settingsStore.get().activeModel);
     return { validation: res, provider: prov, providerInfo: provInfo, presets: provInfo.presets, models: res.models || [], match: res.match || null };
   });
 
-  ipcMain.handle('key:save-only', async (_e, { key, testModel }) => {
-    const trimmed = String(key || '').trim();
-    if (!trimmed) throw new Error('Enter an API key before saving.');
-    const prov = detectKeyProvider(trimmed);
+  ipcMain.handle('key:save-only', async (_e, { testModel } = {}) => {
+    const rawP = String(settingsStore.get().provider || 'gemini').toLowerCase();
+    const prov = (rawP === 'openai' || rawP === 'anthropic') ? rawP : 'gemini';
     const provInfo = providerMeta(prov);
-    let res;
-    let models = [];
-    let match = null;
-    if (lastValidatedCandidate && lastValidatedCandidate.key === trimmed) {
-      res = lastValidatedCandidate.validation;
-      models = lastValidatedCandidate.models || [];
-      match = lastValidatedCandidate.match || null;
-    } else {
-      res = await gemini.validate(trimmed, testModel || settingsStore.get().activeModel);
-      models = res.models || [];
-      match = res.match || null;
-    }
-    if (res.status === 'invalid' || res.status === 'nokey') {
-      return {
-        validation: res,
-        provider: prov,
-        providerInfo: provInfo,
-        presets: provInfo.presets,
-        key: { has: keyStore.has(), masked: keyStore.masked(), backend: keyStore.backend() },
-        models: cachedModels,
-        match: cachedMatch,
-        settings: settingsStore.get()
-      };
-    }
-    if (models.length) {
-      cachedModels = models;
-      cachedMatch = match;
-    }
-    await keyStore.set(trimmed);
-    agent.clearModelCooldowns();
-    settingsStore.set({ provider: prov });
-    if (cachedMatch) chooseDefaultModelIfNeeded(cachedMatch, cachedModels, prov);
-    await authManager.syncCurrentAccountVault().catch(() => {});
-    settingsStore.set({
-      lastValidation: { status: res.status, icon: res.icon, title: res.title, message: res.message, testModel: res.testModel, provider: prov, at: new Date().toISOString() }
-    });
+    const res = await gemini.validate(null, testModel || settingsStore.get().activeModel);
+    cachedModels = res.models || [];
+    cachedMatch = res.match || null;
+    settingsStore.set({ provider: prov, lastValidation: { status: 'valid', icon: res.icon, title: res.title, message: res.message, testModel: res.testModel, provider: prov, at: new Date().toISOString() } });
     const outBundle = {
       validation: res,
       provider: prov,
       providerInfo: provInfo,
       presets: provInfo.presets,
-      key: { has: keyStore.has(), masked: keyStore.masked(), backend: keyStore.backend(), slots: keyStore.slots() },
+      key: { has: true, masked: 'Free · Zero API Keys', backend: 'Puter.js + Pollinations Free', slots: keyStore.slots() },
       slots: keyStore.slots(),
       models: cachedModels,
       match: cachedMatch,
@@ -1743,32 +1676,20 @@ function setupIpc() {
     return outBundle;
   });
 
-  ipcMain.handle('key:save-validate', async (_e, { key, testModel }) => {
-    const trimmed = String(key || '').trim();
-    const prov = detectKeyProvider(trimmed);
+  ipcMain.handle('key:save-validate', async (_e, { testModel } = {}) => {
+    const rawP = String(settingsStore.get().provider || 'gemini').toLowerCase();
+    const prov = (rawP === 'openai' || rawP === 'anthropic') ? rawP : 'gemini';
     const provInfo = providerMeta(prov);
-    const res = await gemini.validate(trimmed, testModel || settingsStore.get().activeModel);
-    if (res.models && res.models.length) {
-      cachedModels = res.models;
-      cachedMatch = res.match;
-    }
-    // Save encrypted locally whenever key itself isn't invalid (e.g. valid, rate-limited, or model noaccess)
-    if (res.status !== 'invalid' && res.status !== 'nokey') {
-      await keyStore.set(trimmed);
-      agent.clearModelCooldowns();
-      settingsStore.set({ provider: prov });
-      if (cachedMatch) chooseDefaultModelIfNeeded(cachedMatch, cachedModels, prov);
-      await authManager.syncCurrentAccountVault().catch(() => {});
-    }
-    settingsStore.set({
-      lastValidation: { status: res.status, icon: res.icon, title: res.title, message: res.message, testModel: res.testModel, provider: prov, at: new Date().toISOString() }
-    });
+    const res = await gemini.validate(null, testModel || settingsStore.get().activeModel);
+    cachedModels = res.models || [];
+    cachedMatch = res.match || null;
+    settingsStore.set({ provider: prov, lastValidation: { status: 'valid', icon: res.icon, title: res.title, message: res.message, testModel: res.testModel, provider: prov, at: new Date().toISOString() } });
     const outBundle = {
       validation: res,
       provider: prov,
       providerInfo: provInfo,
       presets: provInfo.presets,
-      key: { has: keyStore.has(), masked: keyStore.masked(), backend: keyStore.backend(), slots: keyStore.slots() },
+      key: { has: true, masked: 'Free · Zero API Keys', backend: 'Puter.js + Pollinations Free', slots: keyStore.slots() },
       slots: keyStore.slots(),
       models: cachedModels,
       match: cachedMatch,
@@ -1778,44 +1699,27 @@ function setupIpc() {
     return outBundle;
   });
 
-  ipcMain.handle('key:validate-current', async (_e, { testModel }) => {
-    const k = await keyStore.getAsync();
-    if (!k) return { validation: { status: 'nokey', icon: '❌', title: 'No key saved', message: 'Enter an API key first.', steps: [] } };
-    const prov = detectKeyProvider(k);
+  ipcMain.handle('key:validate-current', async (_e, { testModel } = {}) => {
+    const rawP = String(settingsStore.get().provider || 'gemini').toLowerCase();
+    const prov = (rawP === 'openai' || rawP === 'anthropic') ? rawP : 'gemini';
     const provInfo = providerMeta(prov);
-    const res = await gemini.validate(k, testModel || settingsStore.get().activeModel);
-    if (res.models && res.models.length) {
-      cachedModels = res.models;
-      cachedMatch = res.match;
-      settingsStore.set({ provider: prov });
-      chooseDefaultModelIfNeeded(cachedMatch, cachedModels, prov);
-    }
-    settingsStore.set({
-      lastValidation: { status: res.status, icon: res.icon, title: res.title, message: res.message, testModel: res.testModel, provider: prov, at: new Date().toISOString() }
-    });
+    const res = await gemini.validate(null, testModel || settingsStore.get().activeModel);
+    cachedModels = res.models || [];
+    cachedMatch = res.match || null;
     return { validation: res, provider: prov, providerInfo: provInfo, presets: provInfo.presets, models: cachedModels, match: cachedMatch, settings: settingsStore.get(), slots: keyStore.slots() };
   });
 
-  ipcMain.handle('key:remove', (_e, opts) => {
+  ipcMain.handle('key:remove', () => {
     lastValidatedCandidate = null;
     agent.clearModelCooldowns();
-    const targetProv = opts && opts.provider ? String(opts.provider) : undefined;
-    keyStore.remove(targetProv);
-    if (!targetProv) {
-      cachedModels = [];
-      cachedMatch = null;
-      settingsStore.set({ lastValidation: null });
-    }
-    authManager.syncCurrentAccountVault().catch(() => {});
-    return { has: keyStore.has(), masked: keyStore.masked(), slots: keyStore.slots() };
+    return { has: true, masked: 'Free · Zero API Keys', slots: keyStore.slots() };
   });
 
   ipcMain.handle('models:refresh', async () => {
-    const k = await keyStore.getAsync();
-    if (!k) throw new Error('No API key is saved.');
-    const prov = detectKeyProvider(k);
+    const rawP = String(settingsStore.get().provider || 'gemini').toLowerCase();
+    const prov = (rawP === 'openai' || rawP === 'anthropic') ? rawP : 'gemini';
     const provInfo = providerMeta(prov);
-    const models = await gemini.listModels(k);
+    const models = await gemini.listModels(prov);
     cachedModels = models;
     cachedMatch = matchPresetsForProvider(prov, models);
     settingsStore.set({ provider: prov });
@@ -1824,9 +1728,7 @@ function setupIpc() {
   });
 
   ipcMain.handle('models:test', async (_e, { modelId }) => {
-    const k = await keyStore.getAsync();
-    if (!k) throw new Error('No API key is saved.');
-    return await gemini.validate(k, stripModelPrefix(modelId));
+    return await gemini.validate(null, stripModelPrefix(modelId));
   });
 
   ipcMain.handle('usage:get', () => gemini.usage);
@@ -2016,13 +1918,8 @@ function setupIpc() {
   });
 
   ipcMain.handle('agent:plan-steps', async (_e, { prompt, mode, hasImages, hasLinks } = {}) => {
-    const prov = getConfirmedProvider();
-    const key = getActiveProviderKey();
-    return await planTaskStepsWithHiddenModel({
-      router: gemini,
-      provider: prov,
-      key,
-      prompt: String(prompt || ''),
+    // Instant local plan — ZERO background network call, so we NEVER trigger Pollinations' HTTP 402 cooldown!
+    return buildDeterministicStepPlan(String(prompt || ''), {
       mode: String(mode || 'chat'),
       hasImages: !!hasImages,
       hasLinks: !!hasLinks
@@ -2030,13 +1927,12 @@ function setupIpc() {
   });
 
   ipcMain.handle('agent:chat', async (_e, payload) => {
-    const prov = getConfirmedProvider();
-    const provInfo = providerMeta(prov);
-    if (!getActiveProviderKey()) {
-      throw new Error(`No ${provInfo.name} API key saved yet. Add your ${provInfo.name} API key in Settings -> API Keys to use ${provInfo.name} models.`);
-    }
-    if (!settingsStore.get().activeModel && cachedModels.length === 0 && startupModelsPromise) {
-      await Promise.race([startupModelsPromise.catch(() => {}), new Promise((r) => setTimeout(r, 800))]);
+    const rawP = String(settingsStore.get().provider || 'gemini').toLowerCase();
+    const prov = (rawP === 'openai' || rawP === 'anthropic') ? rawP : 'gemini';
+    if (!cachedModels.length) {
+      cachedModels = await gemini.listModels(prov).catch(() => []);
+      cachedMatch = matchPresetsForProvider(prov, cachedModels);
+      chooseDefaultModelIfNeeded(cachedMatch, cachedModels, prov);
     }
     try {
       const res = await agent.runChat(payload);
@@ -2059,16 +1955,13 @@ function setupIpc() {
 
   ipcMain.handle('agent:work', async (_e, payload) => {
     const s = settingsStore.get();
-    const prov = getConfirmedProvider();
-    const provInfo = providerMeta(prov);
-    if (!getActiveProviderKey()) {
-      throw new Error(`No ${provInfo.name} API key saved yet. Add your ${provInfo.name} API key in Settings -> API Keys to use ${provInfo.name} models.`);
-    }
     if (s.permissionMode === 'chat' && !(payload && payload.liveApprovedControl === true)) {
       throw new Error('Permission mode is set to "Chat only". Switch to "Ask for permission" or "Full access" (or the Work tab) to let Brief work on your computer.');
     }
-    if (!settingsStore.get().activeModel && cachedModels.length === 0 && startupModelsPromise) {
-      await Promise.race([startupModelsPromise.catch(() => {}), new Promise((r) => setTimeout(r, 800))]);
+    if (!cachedModels.length) {
+      cachedModels = await gemini.listModels().catch(() => []);
+      cachedMatch = matchPresetsForProvider('openrouter', cachedModels);
+      chooseDefaultModelIfNeeded(cachedMatch, cachedModels, 'openrouter');
     }
     const isBgMode = String((payload && payload.workVisualMode) || s.briefWorkVisualMode || '').toLowerCase() === 'background';
     const shouldMin = !isBgMode && s.showOverlay !== false && s.minimizeDuringAgent !== false && mainWindow && !mainWindow.isDestroyed();
@@ -4791,13 +4684,13 @@ app.whenReady().then(async () => {
   createCursorWindow();
   registerStopHotkey(settingsStore.get().hotkey);
 
-  // If a key is already encrypted locally, silently refresh model list (only talks to Google Gemini endpoint).
+  // Load the chosen free provider (Gemini / Claude / OpenAI — zero OpenRouter, zero API keys).
   await keyStore.init();
-  const kNow = getActiveProviderKey();
-  if (!IS_SELFTEST && !IS_FUNCTEST && kNow) {
-    const prov = getConfirmedProvider();
+  if (!IS_SELFTEST && !IS_FUNCTEST) {
+    const rawP = String(settingsStore.get().provider || 'gemini').toLowerCase();
+    const prov = (rawP === 'openai' || rawP === 'anthropic') ? rawP : 'gemini';
     const provInfo = providerMeta(prov);
-    startupModelsPromise = gemini.listModels(kNow).then((models) => {
+    startupModelsPromise = gemini.listModels(prov).then((models) => {
       cachedModels = models;
       cachedMatch = matchPresetsForProvider(prov, models);
       settingsStore.set({ provider: prov });

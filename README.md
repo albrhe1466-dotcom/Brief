@@ -2,30 +2,36 @@
   <img src="assets/brief-wordmark.png" alt="Brief AI Logo" width="320">
 </p>
 
-<h1 align="center">Brief AI · v2.6.0 (Official Release) · #TEAMBRIEF</h1>
+<h1 align="center">Brief AI · v2.6.1 (Official Release) · #TEAMBRIEF</h1>
 
 <p align="center">
   <strong>Brief AI by ALBRHE1466 — Free, open, subscription-free multi-platform AI assistant &amp; autonomous screen agent for Windows, Linux, and Android using your own Gemini, OpenAI, Claude, or OpenRouter API keys.</strong><br>
   Real-time Live Voice &amp; Vision, autonomous desktop/phone control, Artifacts Studio (Live HTML + Console Log, Docs, Projector Slides, Infinite Canvas Design, 3D Modeling Studio), real MCP Bridge (stdio/HTTP/SSE), Ghost Incognito mode, and hardware-encrypted local API keys.
 </p>
 
-> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), [llms.txt](llms.txt), and [llms-full.txt](llms-full.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.6.0`, Build `290`).
+> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), [llms.txt](llms.txt), and [llms-full.txt](llms-full.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.6.1`, Build `291`).
 
 ---
 
-## Latest Release — Brief v2.6.0 (Build 290, December 2026)
+## Latest Release — Brief v2.6.1 (Build 291, December 2026)
 
 - **Official Website (GitHub Pages):** https://albrhe1466-dotcom.github.io/Brief/
 - **Latest GitHub Release (Always Current):** https://github.com/albrhe1466-dotcom/Brief/releases/latest
-- **Direct v2.6.0 Downloads:**
-  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/Brief-Setup.exe)
-  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/brief-package.zip)
-  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.6.0.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/Brief-Android-v2.6.0.apk)
+- **Direct v2.6.1 Downloads:**
+  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.1/Brief-Setup.exe)
+  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.1/brief-package.zip)
+  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.6.1.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.1/Brief-Android-v2.6.1.apk)
   - **Linux Desktop Packages (x64 &amp; ARM64):**
-    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/Brief-Linux-x64.tar.gz)
-    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/Brief-Linux-arm64.tar.gz)
+    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.1/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.1/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.1/Brief-Linux-x64.tar.gz)
+    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.1/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.1/Brief-Linux-arm64.tar.gz)
 
-### What's New in `v2.6.0` (Build 290 — 2026-12-24)
+### What's New in `v2.6.1` (Build 291 — 2026-12-24)
+
+- **First-Time 3-AI Setup Right After Login:** Shows *Welcome to Brief* → *Your Name* → choose **Gemini**, **Claude**, or **OpenAI** (OpenRouter removed from active setup &amp; UI).
+- **HTTP 402 Fixed &amp; Origin-Safe Puter Loader:** Loads Puter.js on HTTP(S) origins only (no `file:///` overlay), switches free fallback to `openai-fast` with smart retry + lightweight GET fallback, and stops double-POST 402 hammering.
+- **Exact Tier Usage Limits:** Light/Fast (`Luna`, `Flash-Lite`, `Haiku 5.5`) = **2–4%** (**10%** Ultra); Balanced (`Sonnet`, `Terra`, `Sol`, `Neon`, `Helium`, `Hydrogen`) = **5–7%** (**35–50%** Ultra); Flagship (`Astra`, `Opus`, `Carbon`, `Fable`) = **15–28%** (**55–70%** Ultra).
+
+### Previous — `v2.6.0` (Build 290 — 2026-12-24)
 
 - **Chat-Only Winter Snow Mode + 7s Storm Cloud (Windows &amp; Linux Desktop):** Light falling snow strictly inside the chat area (never on the sidebar, fading to 45% behind settings/modals). Turning it on drops a 7-second storm cloud pouring fast snow; turning it off rushes remaining flakes swiftly off screen.
 - **Real Depleting Snow Cap &amp; Snowflake Click Bursts:** Dynamic snow cap on the chat bar physically removes snow where you scoop/drag (slowly regrowing as flakes land) to pack snowballs that shatter on the sidebar. Button clicks burst into a crisp snowflake &amp; small snowballs instead of a circle.

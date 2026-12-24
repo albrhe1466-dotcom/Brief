@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="bgUsg" cx="50%" cy="20%" r="85%">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="65%" stop-color="#0b0d14"/>
+      <stop offset="100%" stop-color="#05070b"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" rx="22" fill="url(#bgUsg)"/>
+  <text x="320" y="54" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="22" font-weight="800">Exact Tier Usage Limits</text>
+  <text x="320" y="78" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="13">Balanced quota scaling across Light, Balanced &amp; Flagship models</text>
+
+  <!-- Light / Fast Card -->
+  <rect x="46" y="114" width="170" height="190" rx="18" fill="rgba(34,197,94,0.11)" stroke="rgba(74,222,128,0.48)"/>
+  <text x="131" y="146" text-anchor="middle" fill="#86efac" font-family="system-ui,sans-serif" font-size="15" font-weight="800">Light / Fast</text>
+  <text x="131" y="167" text-anchor="middle" fill="#bbf7d0" font-family="system-ui,sans-serif" font-size="11">Luna · Flash-Lite · Haiku 5.5</text>
+  <text x="131" y="218" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="26" font-weight="800">2% – 4%</text>
+  <text x="131" y="246" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="12">Normal thinking</text>
+  <rect x="76" y="262" width="110" height="26" rx="13" fill="rgba(34,197,94,0.2)"/>
+  <text x="131" y="279" text-anchor="middle" fill="#dcfce7" font-family="system-ui,sans-serif" font-size="12" font-weight="700">Ultra: 10%</text>
+
+  <!-- Balanced Card -->
+  <rect x="235" y="114" width="170" height="190" rx="18" fill="rgba(234,179,8,0.11)" stroke="rgba(250,204,21,0.48)"/>
+  <text x="320" y="146" text-anchor="middle" fill="#fde047" font-family="system-ui,sans-serif" font-size="15" font-weight="800">Balanced</text>
+  <text x="320" y="167" text-anchor="middle" fill="#fef08a" font-family="system-ui,sans-serif" font-size="10.5">Sonnet · Terra · Sol · Neon</text>
+  <text x="320" y="182" text-anchor="middle" fill="#fef08a" font-family="system-ui,sans-serif" font-size="10.5">Helium · Hydrogen</text>
+  <text x="320" y="218" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="26" font-weight="800">5% – 7%</text>
+  <text x="320" y="246" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="12">Normal thinking</text>
+  <rect x="255" y="262" width="130" height="26" rx="13" fill="rgba(234,179,8,0.2)"/>
+  <text x="320" y="279" text-anchor="middle" fill="#fef9c3" font-family="system-ui,sans-serif" font-size="12" font-weight="700">Ultra: 35% – 50%</text>
+
+  <!-- Flagship Card -->
+  <rect x="424" y="114" width="170" height="190" rx="18" fill="rgba(239,68,68,0.12)" stroke="rgba(248,113,113,0.52)"/>
+  <text x="509" y="146" text-anchor="middle" fill="#fca5a5" font-family="system-ui,sans-serif" font-size="15" font-weight="800">Flagship</text>
+  <text x="509" y="167" text-anchor="middle" fill="#fecaca" font-family="system-ui,sans-serif" font-size="11">Astra · Opus · Carbon · Fable</text>
+  <text x="509" y="218" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="26" font-weight="800">15% – 28%</text>
+  <text x="509" y="246" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="12">Normal thinking</text>
+  <rect x="444" y="262" width="130" height="26" rx="13" fill="rgba(239,68,68,0.22)"/>
+  <text x="509" y="279" text-anchor="middle" fill="#fee2e2" font-family="system-ui,sans-serif" font-size="12" font-weight="700">Ultra: 55% – 70%</text>
+</svg>

@@ -32,6 +32,7 @@ const jsFiles = [
   'src/main/briefChat.js',
   'src/main/automation.js',
   'src/main/gemini.js',
+  'src/main/freeClient.js',
   'src/main/keystore.js',
   'src/main/mcp.js',
   'src/main/minecraft.js',
@@ -45,6 +46,7 @@ const jsFiles = [
   'assets/mc-workspace-3d.js',
   'assets/brief-chat.js',
   'assets/snow-mode.js',
+  'assets/puter-loader.js',
   'assets/boot-splash.js',
   'scripts/launch.js',
   'scripts/build-win.js',
@@ -59,7 +61,8 @@ const jsFiles = [
   'scripts/test-release-news.js',
   'scripts/test-minecraft.js',
   'scripts/test-brief-chat.js',
-  'scripts/test-snow-mode.js'
+  'scripts/test-snow-mode.js',
+  'scripts/test-free-setup.js'
 ];
 
 for (const rel of jsFiles) {

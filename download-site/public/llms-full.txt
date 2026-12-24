@@ -3,17 +3,22 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.6.0
-Build Number: 290
+Latest Version: 2.6.1
+Build Number: 291
 Release Date: 2026-12-24
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
-Price: Free (subscription-free; Bring Your Own API Key for Google Gemini, OpenAI, Claude, or OpenRouter)
+Price: Free (subscription-free; API-free Gemini, Claude, or OpenAI setup)
 
 ## Overview
-Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted API keys (Windows DPAPI, OS Keychain, Android Hardware Keystore).
+Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted storage.
 
-## Latest Release Highlights — v2.6.0 (Build 290)
+## Latest Release Highlights — v2.6.1 (Build 291)
+- **First-Time 3-AI Setup Right After Login** (`app.html`, `assets/free-setup.css`): Displays `Welcome to Brief` → `Your Name` → choose **Gemini**, **Claude**, or **OpenAI** (OpenRouter removed from active setup, defaults, and usage meter chips).
+- **HTTP 402 Fixed & Origin-Safe Puter Loader** (`assets/puter-loader.js`, `src/main/freeClient.js`, `app.html`): Loads Puter.js dynamically on HTTP(S) web origins only (zero `file:///` overlay on Electron/Android), routes anonymous free traffic to `openai-fast` with smart retry + lightweight GET fallback, and stops double-POST hammering so raw `HTTP 402` errors never appear.
+- **Exact Tier Usage Limits**: Light/Fast (`Luna`, `Flash-Lite`, `Haiku 5.5`) = **2–4%** normal (**10%** Ultra); Balanced (`Sonnet`, `Terra`, `Sol`, `Neon`, `Helium`, `Hydrogen`, `3.8 Flash`) = **5–7%** normal (**35–50%** Ultra/heavy work); Flagship (`Astra`, `Opus`, `Carbon`, `Fable`) = **15–28%** normal (**55–70%** Ultra/heavy work).
+
+## Previous Release — v2.6.0 (Build 290)
 - **Winter Snow Mode (Windows & Linux Desktop Only)** (`assets/snow-mode.css`, `assets/snow-mode.js`): Added a crisp vector snowflake toggle immediately left of Incognito (`#snow-toggle-btn`, strictly hidden on Android & phones). Snow falls lightly inside the chat area only (never over the sidebar; sits behind settings/modals at 45% fade). Turning Snow Mode on brings a 7-second storm cloud pouring fast snow; turning it off rushes remaining flakes swiftly off screen.
 - **Real Depleting Snow Cap, Snowball Crash & Snowflake Click Bursts**: Scooping snow from the dynamic chat bar snow cap actually removes snow where you drag (and slowly regrows as flakes land) to pack a 3D-shaded snowball that shatters into icy pieces on the sidebar (`#sidebar` / `#icon-rail`). Circular click waves are replaced with a crisp snowflake and small snowballs burst.
 - **All 4 Providers & 3 Exact Winter Greetings**: Smoothly animated across Gemini, Claude, OpenAI, and OpenRouter, cycling exclusively through `Snow day, {name}?`, `Happy winter, {name}!`, and `Cocoa time and Brief?`.
@@ -144,6 +149,11 @@ Brief AI is a free, private, subscription-free multi-platform AI assistant and a
 # Brief AI Changelog
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
+
+## v2.6.1 (Build 291) — 2026-12-24
+- **First-Time 3-AI Setup Right After Login (`app.html`, `assets/free-setup.css`):** Displays `Welcome to Brief` → `Your Name` → choose **Gemini**, **Claude**, or **OpenAI** (OpenRouter removed from active setup, defaults, settings copy, and usage meter chips). Automatically launches after first sign-in / login when onboarding isn't completed.
+- **HTTP 402 Fixed & Origin-Safe Puter Loader (`assets/puter-loader.js`, `src/main/freeClient.js`, `src/main/agent.js`, `app.html`):** Replaces direct `js.puter.com` tag with the origin-safe dynamic loader (zero `file:///` overlay), switches Pollinations primary route to `openai-fast` with smart cooldown retry + lightweight GET fallback, prevents double-POST hammering on 402/429, removes the 46s post-success stall, and fixes the nested `!agentModel.id` bug in `src/main/agent.js`.
+- **Exact Tier Usage Limits:** Light/Fast (`GPT-6 Luna`, `Gemini 3.5 Flash-Lite`, `Claude Haiku 5.5`) = **2–4%** normal / **10%** Ultra; Balanced (`Sonnet 5.6`, `Terra`, `Sol`, `Neon`, `Helium`, `Hydrogen`, `3.8 Flash`) = **5–7%** normal / **35–50%** Ultra/heavy work; Flagship (`Astra`, `Opus 5.6`, `Carbon`, `Fable 5.2`) = **15–28%** normal / **55–70%** Ultra/heavy work.
 
 ## v2.6.0 (Build 290) — 2026-12-24
 - **Chat-Only Winter Snow Mode + 7s Storm Cloud (`assets/snow-mode.css`, `assets/snow-mode.js`, `app.html`):** Crisp vector snowflake toggle left of Incognito (Windows & Linux desktop only — hidden on Android & phones). Snow falls lightly inside `#main-area` only (never on the sidebar, fading behind settings/modals at 45%). Turning Snow Mode on brings a 7-second storm cloud pouring fast snow before calming; turning it off rushes remaining flakes swiftly off screen.

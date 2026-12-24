@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="bg402" cx="50%" cy="22%" r="85%">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="62%" stop-color="#0a1214"/>
+      <stop offset="100%" stop-color="#05070a"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" rx="22" fill="url(#bg402)"/>
+  <text x="320" y="56" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="22" font-weight="800">HTTP 402 Fixed · Smooth Free AI</text>
+  <text x="320" y="81" text-anchor="middle" fill="#a7f3d0" font-family="system-ui,sans-serif" font-size="13">Smart retry, prompt safety &amp; origin-safe Puter loader</text>
+
+  <!-- Old box struck out -->
+  <rect x="74" y="136" width="206" height="118" rx="16" fill="rgba(239,68,68,0.14)" stroke="rgba(248,113,113,0.55)"/>
+  <text x="177" y="176" text-anchor="middle" fill="#fca5a5" font-family="system-ui,sans-serif" font-size="14" font-weight="800">Before (v2.6.0)</text>
+  <text x="177" y="205" text-anchor="middle" fill="#fecaca" font-family="monospace" font-size="16" font-weight="700">Task Error: HTTP 402</text>
+  <text x="177" y="229" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11">Double-POST + raw status crash</text>
+
+  <!-- Arrow -->
+  <text x="320" y="203" text-anchor="middle" fill="#6ee7b7" font-family="system-ui,sans-serif" font-size="28" font-weight="800">→</text>
+
+  <!-- New box -->
+  <rect x="360" y="136" width="206" height="118" rx="16" fill="rgba(34,197,94,0.15)" stroke="rgba(74,222,128,0.68)"/>
+  <text x="463" y="176" text-anchor="middle" fill="#86efac" font-family="system-ui,sans-serif" font-size="14" font-weight="800">Now (v2.6.1)</text>
+  <text x="463" y="205" text-anchor="middle" fill="#ecfdf5" font-family="system-ui,sans-serif" font-size="15" font-weight="800">Zero Raw 402 Errors</text>
+  <text x="463" y="229" text-anchor="middle" fill="#d1fae5" font-family="system-ui,sans-serif" font-size="11">openai-fast · auto-retry · GET fallback</text>
+
+  <text x="320" y="308" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="12.5">Electron &amp; Android load Puter safely only on HTTP(S) origins — zero popups</text>
+</svg>

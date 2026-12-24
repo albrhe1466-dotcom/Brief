@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="bgSet" cx="50%" cy="20%" r="85%">
+      <stop offset="0%" stop-color="#172554"/>
+      <stop offset="62%" stop-color="#0b0f1a"/>
+      <stop offset="100%" stop-color="#05070c"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" rx="22" fill="url(#bgSet)"/>
+  <text x="320" y="54" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="22" font-weight="800">First-Time Setup · Choose Your AI</text>
+  <text x="320" y="79" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="13">Welcome to Brief → Your Name → Pick Gemini, Claude, or OpenAI (API-Free)</text>
+
+  <!-- Step pills -->
+  <rect x="135" y="102" width="110" height="28" rx="14" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)"/>
+  <text x="190" y="120" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11.5" font-weight="600">1 · Welcome</text>
+  <rect x="265" y="102" width="110" height="28" rx="14" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)"/>
+  <text x="320" y="120" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11.5" font-weight="600">2 · Your Name</text>
+  <rect x="395" y="102" width="118" height="28" rx="14" fill="rgba(59,130,246,0.28)" stroke="rgba(96,165,250,0.75)"/>
+  <text x="454" y="120" text-anchor="middle" fill="#eff6ff" font-family="system-ui,sans-serif" font-size="11.5" font-weight="700">3 · Choose AI</text>
+
+  <!-- 3 Provider Cards (ZERO OpenRouter) -->
+  <rect x="64" y="156" width="158" height="126" rx="18" fill="rgba(59,130,246,0.16)" stroke="rgba(96,165,250,0.85)" stroke-width="1.8"/>
+  <text x="143" y="206" text-anchor="middle" fill="#dbeafe" font-family="system-ui,sans-serif" font-size="17" font-weight="800">Gemini</text>
+  <text x="143" y="229" text-anchor="middle" fill="#93c5fd" font-family="system-ui,sans-serif" font-size="11.5">Flash-Lite · Hydrogen</text>
+  <text x="143" y="246" text-anchor="middle" fill="#93c5fd" font-family="system-ui,sans-serif" font-size="11.5">Helium · Neon · Carbon</text>
+  <text x="204" y="180" text-anchor="middle" fill="#eff6ff" font-family="system-ui,sans-serif" font-size="14" font-weight="800">✓</text>
+
+  <rect x="241" y="156" width="158" height="126" rx="18" fill="rgba(217,119,87,0.14)" stroke="rgba(234,151,119,0.55)" stroke-width="1.4"/>
+  <text x="320" y="206" text-anchor="middle" fill="#ffedd5" font-family="system-ui,sans-serif" font-size="17" font-weight="800">Claude</text>
+  <text x="320" y="229" text-anchor="middle" fill="#fdba74" font-family="system-ui,sans-serif" font-size="11.5">Haiku 5.5 · Sonnet 5.6</text>
+  <text x="320" y="246" text-anchor="middle" fill="#fdba74" font-family="system-ui,sans-serif" font-size="11.5">Opus 5.6 · Fable 5.2</text>
+
+  <rect x="418" y="156" width="158" height="126" rx="18" fill="rgba(226,232,240,0.09)" stroke="rgba(226,232,240,0.42)" stroke-width="1.4"/>
+  <text x="497" y="206" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="17" font-weight="800">OpenAI</text>
+  <text x="497" y="229" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11.5">GPT-6 Luna · Terra</text>
+  <text x="497" y="246" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11.5">Sol · GPT-6.3 Astra</text>
+
+  <text x="320" y="318" text-anchor="middle" fill="#86efac" font-family="system-ui,sans-serif" font-size="12.5" font-weight="700">100% API-Free · OpenRouter Removed · Shown Right After Login</text>
+</svg>

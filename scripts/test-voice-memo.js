@@ -90,9 +90,9 @@ assert(!transcriptElement.classList.contains('is-empty') && !transcriptWrap.clas
 assert.strictEqual(context.effortLabelForTier('low'), 'Light', 'Low tier must be renamed to Light in Select effort');
 assert.strictEqual(context.effortLabelForTier('extra'), 'Extra High');
 assert.strictEqual(context.effortLabelForTier('ultra'), 'Ultra');
-assert.deepStrictEqual(Array.from(context.getEffortStopsForModel('gpt-6-luna')), ['low', 'medium', 'high', 'extra'], 'Fast GPT-6 Luna must cap at Extra High (100% full bar)');
-assert.deepStrictEqual(Array.from(context.getEffortStopsForModel('gemini-3.5-flash-lite')), ['low', 'medium', 'high', 'extra'], 'Fast Gemini 3.5 Flash-Lite must cap at Extra High');
-assert.deepStrictEqual(Array.from(context.getEffortStopsForModel('claude-haiku-5-5')), ['low', 'medium', 'high', 'extra'], 'Fast Claude Haiku 5.5 must cap at Extra High');
+assert.deepStrictEqual(Array.from(context.getEffortStopsForModel('gpt-6-luna')), ['low', 'medium', 'high', 'extra', 'ultra'], 'Fast GPT-6 Luna allows Ultra (at 10% usage cost)');
+assert.deepStrictEqual(Array.from(context.getEffortStopsForModel('gemini-3.5-flash-lite')), ['low', 'medium', 'high', 'extra', 'ultra'], 'Fast Gemini 3.5 Flash-Lite allows Ultra (at 10% usage cost)');
+assert.deepStrictEqual(Array.from(context.getEffortStopsForModel('claude-haiku-5-5')), ['low', 'medium', 'high', 'extra', 'ultra'], 'Fast Claude Haiku 5.5 allows Ultra (at 10% usage cost)');
 assert.deepStrictEqual(Array.from(context.getEffortStopsForModel('gpt-6.1-terra')), ['low', 'medium', 'high', 'extra', 'ultra'], 'Balanced GPT-6.1 Terra must unlock Ultra');
 assert.deepStrictEqual(Array.from(context.getEffortStopsForModel('gemini-4-carbon')), ['low', 'medium', 'high', 'extra', 'ultra'], 'Flagship Gemini 4 Carbon must unlock Ultra');
 assert.deepStrictEqual(Array.from(context.getEffortStopsForModel('claude-fable-5-2')), ['low', 'medium', 'high', 'extra', 'ultra'], 'Challenger Claude Fable 5.2 must unlock Ultra');
@@ -162,15 +162,10 @@ assert(systemPrompt.includes('EXPLAIN CAUSES CLEARLY'), 'Chat answers must expla
 assert(agentSource.includes('? 180000'), 'Ultra Chat requests must receive a deep 180s reasoning timeout so answers never cut off');
 assert(agentSource.includes('Math.min(8000, Math.max(1200, retryMs'), 'Busy-provider retries must not leave Chat waiting for an excessive backoff');
 
-// Verify key selection still routes Chat to each of the four supported providers.
-const providerRouter = new ProviderRouter(() => '', () => 'gemini');
-for (const [key, expected] of [
-  ['AIzaTestKey', 'gemini'],
-  ['sk-test-openai', 'openai'],
-  ['sk-ant-test-key', 'anthropic'],
-  ['sk-or-test-key', 'openrouter']
-]) {
-  assert.strictEqual(providerRouter.activeProvider(key), expected, `${expected} key must route to its provider`);
+// Verify keyless provider selection routes Chat cleanly to Gemini, OpenAI, and Anthropic Claude (OpenRouter removed).
+for (const expected of ['gemini', 'openai', 'anthropic']) {
+  const providerRouter = new ProviderRouter(() => '', () => expected);
+  assert.strictEqual(providerRouter.activeProvider(), expected, `${expected} must route to its provider`);
   assert(providerRouter.clientFor(expected), `${expected} client must be registered`);
 }
 

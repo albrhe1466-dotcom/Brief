@@ -2,6 +2,11 @@
 
 All notable official releases of **Brief AI** by **ALBRHE1466** (`https://github.com/albrhe1466-dotcom/Brief`, `#TEAMBRIEF`).
 
+## v2.6.1 (Build 291) — 2026-12-24
+- **First-Time 3-AI Setup Right After Login (`app.html`, `assets/free-setup.css`):** Displays `Welcome to Brief` → `Your Name` → choose **Gemini**, **Claude**, or **OpenAI** (OpenRouter removed from active setup, defaults, settings copy, and usage meter chips). Automatically launches after first sign-in / login when onboarding isn't completed.
+- **HTTP 402 Fixed & Origin-Safe Puter Loader (`assets/puter-loader.js`, `src/main/freeClient.js`, `src/main/agent.js`, `app.html`):** Replaces direct `js.puter.com` tag with the origin-safe dynamic loader (zero `file:///` overlay), switches Pollinations primary route to `openai-fast` with smart cooldown retry + lightweight GET fallback, prevents double-POST hammering on 402/429, removes the 46s post-success stall, and fixes the nested `!agentModel.id` bug in `src/main/agent.js`.
+- **Exact Tier Usage Limits:** Light/Fast (`GPT-6 Luna`, `Gemini 3.5 Flash-Lite`, `Claude Haiku 5.5`) = **2–4%** normal / **10%** Ultra; Balanced (`Sonnet 5.6`, `Terra`, `Sol`, `Neon`, `Helium`, `Hydrogen`, `3.8 Flash`) = **5–7%** normal / **35–50%** Ultra/heavy work; Flagship (`Astra`, `Opus 5.6`, `Carbon`, `Fable 5.2`) = **15–28%** normal / **55–70%** Ultra/heavy work.
+
 ## v2.6.0 (Build 290) — 2026-12-24
 - **Chat-Only Winter Snow Mode + 7s Storm Cloud (`assets/snow-mode.css`, `assets/snow-mode.js`, `app.html`):** Crisp vector snowflake toggle left of Incognito (Windows & Linux desktop only — hidden on Android & phones). Snow falls lightly inside `#main-area` only (never on the sidebar, fading behind settings/modals at 45%). Turning Snow Mode on brings a 7-second storm cloud pouring fast snow before calming; turning it off rushes remaining flakes swiftly off screen.
 - **Real Depleting Snow Cap, Snowball Crash & Snowflake Click Bursts:** Dynamic heightmap snow cap on `#composer-capsule` physically removes snow where you scoop/drag and slowly regrows as flakes land (and when snowballs splatter back). Thrown snowballs shatter into bouncing icy pieces with a melting splat on the sidebar. Button clicks now burst into a crisp snowflake + small snowballs instead of a circular ripple.

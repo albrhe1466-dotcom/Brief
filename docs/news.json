@@ -1,36 +1,36 @@
 {
-  "version": "2.6.0",
-  "build": 290,
+  "version": "2.6.1",
+  "build": 291,
   "releasedAt": "2026-12-24",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/Brief-Android-v2.6.0.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.0/Brief-Linux-x64.deb",
-  "headline": "Brief v2.6.0 · Winter Snow Mode, Storm Cloud Intro & Real Snowball Physics",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.1/Brief-Android-v2.6.1.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.1/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.6.1/Brief-Linux-x64.deb",
+  "headline": "Brief v2.6.1 · API-Free 3-AI Setup, HTTP 402 Fix & Exact Usage Tiers",
   "bullets": [
-    "Chat-Only Winter Snow Mode + 7s Storm Cloud (Windows & Linux Desktop Only): Light gentle snow falls strictly inside the chat area (never on the sidebar, fading behind settings/modals at 45%). Turning Snow Mode on brings a 7-second storm cloud pouring fast snow; turning it off rushes remaining flakes swiftly off screen.",
-    "Real Depleting Snow Cap & Snowflake Click Bursts: Scooping snow off the chat bar actually removes snow where you drag (slowly regrowing as flakes land) and packs a shaded snowball you can flick downward to shatter on the sidebar. Button clicks burst into a crisp snowflake and small snowballs instead of a circle.",
-    "3 Cozy Winter Greetings Across All 4 Providers: Always rotates through 'Snow day, {name}?', 'Happy winter, {name}!', and 'Cocoa time and Brief?' with smooth animations across Gemini, Claude, OpenAI & OpenRouter."
+    "First-Time 3-AI Setup Right After Login: Welcome to Brief -> Your Name -> Choose Gemini, Claude, or OpenAI (OpenRouter removed from active setup & UI).",
+    "HTTP 402 Completely Fixed: Switches Puter.js to the origin-safe dynamic loader (zero file:/// overlay), uses openai-fast with smart cooldown retry + lightweight GET fallback, and stops double-POST hammering.",
+    "Exact Tier Usage Limits: Light/Fast models (Luna, Flash-Lite, Haiku 5.5) use 2-4% (10% Ultra); Balanced (Sonnet, Terra, Sol, Neon, Helium, Hydrogen) use 5-7% (35-50% Ultra); Flagship (Astra, Opus, Carbon, Fable) use 15-28% (55-70% Ultra)."
   ],
   "photos": [
     {
-      "src": "assets/news-v260-snow.svg",
-      "tag": "v2.6.0",
-      "title": "Snow Mode & Snow-Capped Composer",
-      "caption": "Click the snowflake left of Incognito on Windows & Linux for falling snow and a sculpted snow cap on the chat bar."
+      "src": "assets/news-v261-setup.svg",
+      "tag": "v2.6.1",
+      "title": "Choose Gemini, Claude, or OpenAI",
+      "caption": "Right after login, enter your name and pick your starting AI — OpenRouter removed for clean API-free setup."
     },
     {
-      "src": "assets/news-v260-snowball.svg",
-      "tag": "Physics",
-      "title": "Snowball Throw & Sidebar Crash",
-      "caption": "Hold and drag snow to pack a snowball, flick fast downward, and watch it shatter into pieces when hitting the sidebar."
+      "src": "assets/news-v261-usage.svg",
+      "tag": "Usage Limits",
+      "title": "Exact Light, Balanced & Flagship Tiers",
+      "caption": "Light 2-4% (10% Ultra), Balanced 5-7% (35-50% Ultra), and Flagship 15-28% (55-70% Ultra)."
     },
     {
-      "src": "assets/news-v260-winter.svg",
-      "tag": "All 4 Providers",
-      "title": "Gemini, Claude, OpenAI & OpenRouter",
-      "caption": "Animated frosted themes cycling exclusively through the 3 cozy winter greetings on desktop."
+      "src": "assets/news-v261-free402.svg",
+      "tag": "Bug Fix",
+      "title": "HTTP 402 Fixed & Origin-Safe Loader",
+      "caption": "Smart retry, openai-fast routing, GET fallback, and safe Puter loading with zero raw HTTP 402 crashes."
     }
   ]
 }

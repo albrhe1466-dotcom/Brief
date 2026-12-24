@@ -6,6 +6,7 @@
  * Work mode (desktop control, 4K screenshots, MCP, cursor) runs identically across all providers.
  */
 const { GeminiClient, PRESETS: GEMINI_PRESETS, matchPresets: matchGeminiPresets, stripModelPrefix, ApiError, abortError } = require('./gemini');
+const { FREE_MODELS, FreeKeylessClient, normalizeFreeProvider } = require('./freeClient');
 
 const OPENAI_PRESETS = [
   {
@@ -1683,13 +1684,15 @@ class OpenRouterClient {
 
 class ProviderRouter {
   constructor(getKey, getProvider) {
-    this.getKey = getKey;
-    this.getProvider = getProvider || (() => detectKeyProvider(getKey()));
-    this.gemini = new GeminiClient(getKey);
+    this.getKey = getKey || (() => '');
+    this.getProvider = getProvider || (() => 'gemini');
+    this.gemini = new GeminiClient(() => '');
     const record = (model, meta) => this.gemini.recordUsage(model, meta);
-    this.openai = new OpenAIClient(getKey, record);
-    this.anthropic = new AnthropicClient(getKey, record);
-    this.openrouter = new OpenRouterClient(getKey, record);
+    this.freeClient = new FreeKeylessClient(record);
+    // Keep legacy properties pointing at the free keyless router so zero API keys are ever required.
+    this.openai = this.freeClient;
+    this.anthropic = this.freeClient;
+    this.openrouter = this.freeClient;
   }
 
   get usage() { return this.gemini.usage; }
@@ -1697,46 +1700,35 @@ class ProviderRouter {
   resetUsage() { return this.gemini.resetUsage(); }
   recordUsage(model, meta) { return this.gemini.recordUsage(model, meta); }
 
-  activeProvider(overrideKey) {
-    if (overrideKey) return detectKeyProvider(overrideKey);
+  activeProvider() {
     const explicitProv = this.getProvider ? String(this.getProvider() || '').toLowerCase() : '';
-    if (explicitProv) return explicitProv;
-    const k = this.getKey();
-    if (k) return detectKeyProvider(k);
-    return 'gemini';
+    return normalizeFreeProvider(explicitProv || 'gemini');
   }
 
-  clientFor(provider) {
-    if (provider === 'openai') return this.openai;
-    if (provider === 'anthropic') return this.anthropic;
-    if (provider === 'openrouter') return this.openrouter;
-    return this.gemini;
+  clientFor() {
+    return this.freeClient;
   }
 
-  async listModels(key) {
-    const prov = this.activeProvider(key);
-    return await this.clientFor(prov).listModels(key);
+  async listModels(providerOverride) {
+    const prov = providerOverride ? normalizeFreeProvider(providerOverride) : this.activeProvider();
+    return await this.freeClient.listModels(prov);
   }
 
-  async validate(key, preferredModel) {
-    const prov = this.activeProvider(key);
-    const res = await this.clientFor(prov).validate(key, preferredModel);
+  async validate(_key, preferredModel) {
+    const prov = this.activeProvider();
+    const res = await this.freeClient.validate(null, preferredModel, prov);
     res.provider = prov;
     res.providerInfo = providerMeta(prov);
-    if (!res.match) res.match = matchPresetsForProvider(prov, res.models || []);
+    res.match = matchPresetsForProvider(prov, res.models || []);
     return res;
   }
 
   async generate(model, body, opts) {
-    const prov = this.activeProvider(opts && opts.key);
-    const cleanBody = prov === 'gemini' ? stripToolIdsForGemini(body) : body;
-    return await this.clientFor(prov).generate(model, cleanBody, opts);
+    return await this.freeClient.generate(model, body, opts || {});
   }
 
   async stream(model, body, opts) {
-    const prov = this.activeProvider(opts && opts.key);
-    const cleanBody = prov === 'gemini' ? stripToolIdsForGemini(body) : body;
-    return await this.clientFor(prov).stream(model, cleanBody, opts);
+    return await this.freeClient.stream(model, body, opts || {});
   }
 }
 
