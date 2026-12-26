@@ -34,7 +34,6 @@ const { createBackend, getOsPermissionsInfo } = require('./automation');
 const { AgentRunner } = require('./agent');
 const { McpManager } = require('./mcp');
 const { AuthManager } = require('./auth');
-const { validateCloudRouterUrl, DEFAULT_BRIEF_CLOUD_URL } = require('./freeClient');
 const { TOOLS, resolvePath, runLiveWebSearch } = require('./tools');
 const {
   MinecraftController,
@@ -221,44 +220,7 @@ const authManager = new AuthManager({
   settingsStore,
   logoPath: path.join(ROOT, 'assets', 'logo.png')
 });
-function ensureCloudDeviceId() {
-  try {
-    const existing = String((settingsStore && settingsStore.get().cloudDeviceId) || '').trim();
-    if (existing) return existing;
-    const id = require('crypto').randomUUID();
-    settingsStore.set({ cloudDeviceId: id });
-    return id;
-  } catch (_) {
-    return 'desktop';
-  }
-}
-
-function getCloudStatusSummary() {
-  const s = settingsStore.get() || {};
-  const url = String(s.cloudRouterUrl || process.env.BRIEF_CLOUD_URL || DEFAULT_BRIEF_CLOUD_URL).trim().replace(/\/+$/, '');
-  const activeProv = getConfirmedProvider();
-  const hasPersonalKey = !!getActiveProviderKey();
-  return {
-    configured: !!url || hasPersonalKey,
-    hasWorkerUrl: !!url,
-    url,
-    deviceId: ensureCloudDeviceId(),
-    hasPersonalKey,
-    personalKeyMasked: hasPersonalKey ? keyStore.masked(activeProv) : '',
-    activeProvider: activeProv,
-    personalSlots: keyStore.slots()
-  };
-}
-
-const gemini = new ProviderRouter(
-  () => getActiveProviderKey(),
-  () => getConfirmedProvider(),
-  () => ({
-    url: String((settingsStore.get().cloudRouterUrl || process.env.BRIEF_CLOUD_URL || DEFAULT_BRIEF_CLOUD_URL)).trim().replace(/\/+$/, ''),
-    deviceId: ensureCloudDeviceId(),
-    clientToken: keyStore.get('cloud_token') || ''
-  })
-);
+const gemini = new ProviderRouter(() => getActiveProviderKey(), () => getConfirmedProvider());
 const screenSvc = new ScreenService(() => settingsStore.get());
 const automation = createBackend((m) => console.log('[automation]', m));
 screenSvc.setAutomation(automation);
@@ -1281,32 +1243,25 @@ function setupIpc() {
       getOsPermissionsInfo(automation, { systemPreferences }).catch(() => null),
       new Promise((r) => setTimeout(() => r(null), 300))
     ]);
-    const rawSavedProv = String(s.provider || 'gemini').toLowerCase();
-    const activeProv = (rawSavedProv === 'openai' || rawSavedProv === 'anthropic') ? rawSavedProv : 'gemini';
-    if (s.provider !== activeProv) settingsStore.set({ provider: activeProv });
+    const activeProv = getConfirmedProvider();
+    const activeKey = getActiveProviderKey();
     const provInfo = providerMeta(activeProv);
-    if (!cachedModels.length || (cachedMatch && cachedMatch.provider !== activeProv)) {
-      cachedModels = await gemini.listModels(activeProv).catch(() => []);
-      cachedMatch = matchPresetsForProvider(activeProv, cachedModels);
-      chooseDefaultModelIfNeeded(cachedMatch, cachedModels, activeProv);
-    }
     const firstRunRequested = !!firstRunPending;
     firstRunPending = false;
     return {
       version: app.getVersion(),
       buildNumber: 292,
       auth: authManager.status(),
-      cloud: getCloudStatusSummary(),
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
       displays: screenSvc.displays(),
       diagnostics: diag,
-      key: { has: true, masked: 'Brief Cloud · 14 Real Models', backend: 'Brief Cloud Router', available: true, slots: keyStore.slots() },
+      key: { has: !!activeKey, masked: activeKey ? keyStore.masked(activeProv) : '', backend: keyStore.backend(), available: await keyStore.available(), slots: keyStore.slots() },
       slots: keyStore.slots(),
       provider: activeProv,
       providerInfo: provInfo,
-      settings: Object.assign({}, s, { provider: activeProv }),
+      settings: s,
       chatsData: c,
       models: cachedModels,
       match: cachedMatch,
@@ -1621,35 +1576,63 @@ function setupIpc() {
   let lastValidatedCandidate = null;
 
   ipcMain.handle('key:status', async () => {
+    await keyStore.init();
     return {
-      has: true,
-      masked: 'Free · Zero API Keys',
-      backend: 'Brief Cloud Router',
-      available: true,
+      has: keyStore.has(),
+      masked: keyStore.masked(),
+      backend: keyStore.backend(),
+      available: await keyStore.available(),
       slots: keyStore.slots()
     };
   });
 
   ipcMain.handle('key:slots', async () => {
+    await keyStore.init();
     return keyStore.slots();
   });
 
   ipcMain.handle('key:switch-slot', async (_e, { provider }) => {
-    const rawP = String(provider || 'gemini').toLowerCase();
-    const p = (rawP === 'openai' || rawP === 'anthropic') ? rawP : 'gemini';
+    await keyStore.init();
+    const p = String(provider || '').toLowerCase();
     const provInfo = providerMeta(p);
     agent.clearModelCooldowns();
     settingsStore.set({ provider: p });
-    cachedModels = await gemini.listModels(p).catch(() => []);
-    cachedMatch = matchPresetsForProvider(p, cachedModels);
-    chooseDefaultModelIfNeeded(cachedMatch, cachedModels, p);
-    const res = await gemini.validate(null, settingsStore.get().activeModel);
+    const k = await keyStore.getAsync(p);
+    if (!k) {
+      keyStore.clearActivePointer();
+      cachedModels = [];
+      cachedMatch = null;
+      chooseDefaultModelIfNeeded(matchPresetsForProvider(p, []), [], p);
+      await authManager.syncCurrentAccountVault().catch(() => {});
+      const outBundle = {
+        validation: { status: 'nokey', icon: '🔑', title: `No ${provInfo.name} key saved`, message: `Add your ${provInfo.name} API key in Settings -> API Keys to run ${provInfo.name} models.`, steps: [], provider: p },
+        provider: p,
+        providerInfo: provInfo,
+        presets: provInfo.presets,
+        key: { has: false, masked: '', backend: keyStore.backend(), slots: keyStore.slots() },
+        slots: keyStore.slots(),
+        models: [],
+        match: null,
+        settings: settingsStore.get()
+      };
+      broadcast('models:updated', outBundle);
+      return outBundle;
+    }
+    await keyStore.set(k, p);
+    const res = await gemini.validate(k, settingsStore.get().activeModel);
+    cachedModels = res.models || [];
+    cachedMatch = res.match || null;
+    if (cachedMatch) chooseDefaultModelIfNeeded(cachedMatch, cachedModels, p);
+    await authManager.syncCurrentAccountVault().catch(() => {});
+    settingsStore.set({
+      lastValidation: { status: res.status, icon: res.icon, title: res.title, message: res.message, testModel: res.testModel, provider: p, at: new Date().toISOString() }
+    });
     const outBundle = {
       validation: res,
       provider: p,
       providerInfo: provInfo,
       presets: provInfo.presets,
-      key: { has: true, masked: 'Brief Cloud · 14 Real Models', backend: 'Brief Cloud Router', slots: keyStore.slots() },
+      key: { has: keyStore.has(p), masked: keyStore.masked(p), backend: keyStore.backend(), slots: keyStore.slots() },
       slots: keyStore.slots(),
       models: cachedModels,
       match: cachedMatch,
@@ -1659,28 +1642,73 @@ function setupIpc() {
     return outBundle;
   });
 
-  ipcMain.handle('key:test-only', async (_e, { testModel } = {}) => {
-    const rawP = String(settingsStore.get().provider || 'gemini').toLowerCase();
-    const prov = (rawP === 'openai' || rawP === 'anthropic') ? rawP : 'gemini';
+  ipcMain.handle('key:test-only', async (_e, { key, testModel }) => {
+    const trimmed = String(key || '').trim();
+    const prov = detectKeyProvider(trimmed);
     const provInfo = providerMeta(prov);
-    const res = await gemini.validate(null, testModel || settingsStore.get().activeModel);
+    if (!trimmed) {
+      return { validation: { status: 'nokey', icon: '❌', title: 'No key entered', message: 'Paste your Gemini, OpenAI, or Claude API key first.', steps: [], provider: prov }, provider: prov, providerInfo: provInfo, presets: provInfo.presets, models: [], match: null };
+    }
+    const res = await gemini.validate(trimmed, testModel || settingsStore.get().activeModel);
+    if (res.status !== 'invalid' && res.status !== 'nokey') {
+      lastValidatedCandidate = {
+        key: trimmed,
+        provider: prov,
+        validation: res,
+        models: res.models || [],
+        match: res.match || null
+      };
+    }
     return { validation: res, provider: prov, providerInfo: provInfo, presets: provInfo.presets, models: res.models || [], match: res.match || null };
   });
 
-  ipcMain.handle('key:save-only', async (_e, { testModel } = {}) => {
-    const rawP = String(settingsStore.get().provider || 'gemini').toLowerCase();
-    const prov = (rawP === 'openai' || rawP === 'anthropic') ? rawP : 'gemini';
+  ipcMain.handle('key:save-only', async (_e, { key, testModel }) => {
+    const trimmed = String(key || '').trim();
+    if (!trimmed) throw new Error('Enter an API key before saving.');
+    const prov = detectKeyProvider(trimmed);
     const provInfo = providerMeta(prov);
-    const res = await gemini.validate(null, testModel || settingsStore.get().activeModel);
-    cachedModels = res.models || [];
-    cachedMatch = res.match || null;
-    settingsStore.set({ provider: prov, lastValidation: { status: 'valid', icon: res.icon, title: res.title, message: res.message, testModel: res.testModel, provider: prov, at: new Date().toISOString() } });
+    let res;
+    let models = [];
+    let match = null;
+    if (lastValidatedCandidate && lastValidatedCandidate.key === trimmed) {
+      res = lastValidatedCandidate.validation;
+      models = lastValidatedCandidate.models || [];
+      match = lastValidatedCandidate.match || null;
+    } else {
+      res = await gemini.validate(trimmed, testModel || settingsStore.get().activeModel);
+      models = res.models || [];
+      match = res.match || null;
+    }
+    if (res.status === 'invalid' || res.status === 'nokey') {
+      return {
+        validation: res,
+        provider: prov,
+        providerInfo: provInfo,
+        presets: provInfo.presets,
+        key: { has: keyStore.has(), masked: keyStore.masked(), backend: keyStore.backend() },
+        models: cachedModels,
+        match: cachedMatch,
+        settings: settingsStore.get()
+      };
+    }
+    if (models.length) {
+      cachedModels = models;
+      cachedMatch = match;
+    }
+    await keyStore.set(trimmed);
+    agent.clearModelCooldowns();
+    settingsStore.set({ provider: prov });
+    if (cachedMatch) chooseDefaultModelIfNeeded(cachedMatch, cachedModels, prov);
+    await authManager.syncCurrentAccountVault().catch(() => {});
+    settingsStore.set({
+      lastValidation: { status: res.status, icon: res.icon, title: res.title, message: res.message, testModel: res.testModel, provider: prov, at: new Date().toISOString() }
+    });
     const outBundle = {
       validation: res,
       provider: prov,
       providerInfo: provInfo,
       presets: provInfo.presets,
-      key: { has: true, masked: 'Brief Cloud · 14 Real Models', backend: 'Brief Cloud Router', slots: keyStore.slots() },
+      key: { has: keyStore.has(), masked: keyStore.masked(), backend: keyStore.backend(), slots: keyStore.slots() },
       slots: keyStore.slots(),
       models: cachedModels,
       match: cachedMatch,
@@ -1690,20 +1718,32 @@ function setupIpc() {
     return outBundle;
   });
 
-  ipcMain.handle('key:save-validate', async (_e, { testModel } = {}) => {
-    const rawP = String(settingsStore.get().provider || 'gemini').toLowerCase();
-    const prov = (rawP === 'openai' || rawP === 'anthropic') ? rawP : 'gemini';
+  ipcMain.handle('key:save-validate', async (_e, { key, testModel }) => {
+    const trimmed = String(key || '').trim();
+    const prov = detectKeyProvider(trimmed);
     const provInfo = providerMeta(prov);
-    const res = await gemini.validate(null, testModel || settingsStore.get().activeModel);
-    cachedModels = res.models || [];
-    cachedMatch = res.match || null;
-    settingsStore.set({ provider: prov, lastValidation: { status: 'valid', icon: res.icon, title: res.title, message: res.message, testModel: res.testModel, provider: prov, at: new Date().toISOString() } });
+    const res = await gemini.validate(trimmed, testModel || settingsStore.get().activeModel);
+    if (res.models && res.models.length) {
+      cachedModels = res.models;
+      cachedMatch = res.match;
+    }
+    // Save encrypted locally whenever key itself isn't invalid (e.g. valid, rate-limited, or model noaccess)
+    if (res.status !== 'invalid' && res.status !== 'nokey') {
+      await keyStore.set(trimmed);
+      agent.clearModelCooldowns();
+      settingsStore.set({ provider: prov });
+      if (cachedMatch) chooseDefaultModelIfNeeded(cachedMatch, cachedModels, prov);
+      await authManager.syncCurrentAccountVault().catch(() => {});
+    }
+    settingsStore.set({
+      lastValidation: { status: res.status, icon: res.icon, title: res.title, message: res.message, testModel: res.testModel, provider: prov, at: new Date().toISOString() }
+    });
     const outBundle = {
       validation: res,
       provider: prov,
       providerInfo: provInfo,
       presets: provInfo.presets,
-      key: { has: true, masked: 'Brief Cloud · 14 Real Models', backend: 'Brief Cloud Router', slots: keyStore.slots() },
+      key: { has: keyStore.has(), masked: keyStore.masked(), backend: keyStore.backend(), slots: keyStore.slots() },
       slots: keyStore.slots(),
       models: cachedModels,
       match: cachedMatch,
@@ -1713,74 +1753,44 @@ function setupIpc() {
     return outBundle;
   });
 
-  ipcMain.handle('key:validate-current', async (_e, { testModel } = {}) => {
-    const rawP = String(settingsStore.get().provider || 'gemini').toLowerCase();
-    const prov = (rawP === 'openai' || rawP === 'anthropic') ? rawP : 'gemini';
+  ipcMain.handle('key:validate-current', async (_e, { testModel }) => {
+    const k = await keyStore.getAsync();
+    if (!k) return { validation: { status: 'nokey', icon: '❌', title: 'No key saved', message: 'Enter an API key first.', steps: [] } };
+    const prov = detectKeyProvider(k);
     const provInfo = providerMeta(prov);
-    const res = await gemini.validate(null, testModel || settingsStore.get().activeModel);
-    cachedModels = res.models || [];
-    cachedMatch = res.match || null;
+    const res = await gemini.validate(k, testModel || settingsStore.get().activeModel);
+    if (res.models && res.models.length) {
+      cachedModels = res.models;
+      cachedMatch = res.match;
+      settingsStore.set({ provider: prov });
+      chooseDefaultModelIfNeeded(cachedMatch, cachedModels, prov);
+    }
+    settingsStore.set({
+      lastValidation: { status: res.status, icon: res.icon, title: res.title, message: res.message, testModel: res.testModel, provider: prov, at: new Date().toISOString() }
+    });
     return { validation: res, provider: prov, providerInfo: provInfo, presets: provInfo.presets, models: cachedModels, match: cachedMatch, settings: settingsStore.get(), slots: keyStore.slots() };
   });
 
-  ipcMain.handle('key:remove', () => {
+  ipcMain.handle('key:remove', (_e, opts) => {
     lastValidatedCandidate = null;
     agent.clearModelCooldowns();
-    return { has: true, masked: 'Free · Zero API Keys', slots: keyStore.slots() };
-  });
-
-  // Brief Cloud Router (Option 6 · $0/mo Cloudflare Worker) + optional personal API key
-  ipcMain.handle('cloud:status', () => getCloudStatusSummary());
-
-  ipcMain.handle('cloud:save-url', async (_e, { url } = {}) => {
-    const v = validateCloudRouterUrl(url);
-    if (!v.ok) return { ok: false, error: v.error };
-    settingsStore.set({ cloudRouterUrl: v.url });
-    agent.clearModelCooldowns();
-    let health = null;
-    let healthErr = '';
-    if (v.url) {
-      const h = await gemini.freeClient.checkHealth(v.url);
-      if (h.ok) health = h.health;
-      else healthErr = h.error || 'Could not verify Worker health.';
+    const targetProv = opts && opts.provider ? String(opts.provider) : undefined;
+    keyStore.remove(targetProv);
+    if (!targetProv) {
+      cachedModels = [];
+      cachedMatch = null;
+      settingsStore.set({ lastValidation: null });
     }
-    const status = Object.assign({ ok: true, health, warning: healthErr }, getCloudStatusSummary());
-    broadcast('cloud:updated', status);
-    return status;
-  });
-
-  ipcMain.handle('cloud:test', async () => {
-    const cur = getCloudStatusSummary();
-    if (!cur.url) return { ok: false, error: 'Enter your Cloudflare Worker URL first.' };
-    return await gemini.freeClient.checkHealth(cur.url);
-  });
-
-  ipcMain.handle('cloud:save-optional-key', async (_e, { key } = {}) => {
-    const clean = String(key || '').trim();
-    if (clean.length < 16) return { ok: false, error: 'Enter a valid official API key (Gemini, Claude, OpenAI, or OpenRouter).' };
-    const detected = detectKeyProvider(clean);
-    await keyStore.set(clean, detected);
-    agent.clearModelCooldowns();
-    const status = Object.assign({ ok: true, savedProvider: detected }, getCloudStatusSummary());
-    broadcast('cloud:updated', status);
-    return status;
-  });
-
-  ipcMain.handle('cloud:clear-optional-key', (_e, { provider } = {}) => {
-    const p = String(provider || '').toLowerCase().trim();
-    if (p && ['gemini', 'openai', 'anthropic', 'openrouter'].includes(p)) keyStore.remove(p);
-    else keyStore.remove();
-    agent.clearModelCooldowns();
-    const status = Object.assign({ ok: true }, getCloudStatusSummary());
-    broadcast('cloud:updated', status);
-    return status;
+    authManager.syncCurrentAccountVault().catch(() => {});
+    return { has: keyStore.has(), masked: keyStore.masked(), slots: keyStore.slots() };
   });
 
   ipcMain.handle('models:refresh', async () => {
-    const rawP = String(settingsStore.get().provider || 'gemini').toLowerCase();
-    const prov = (rawP === 'openai' || rawP === 'anthropic') ? rawP : 'gemini';
+    const k = await keyStore.getAsync();
+    if (!k) throw new Error('No API key is saved.');
+    const prov = detectKeyProvider(k);
     const provInfo = providerMeta(prov);
-    const models = await gemini.listModels(prov);
+    const models = await gemini.listModels(k);
     cachedModels = models;
     cachedMatch = matchPresetsForProvider(prov, models);
     settingsStore.set({ provider: prov });
@@ -1789,7 +1799,9 @@ function setupIpc() {
   });
 
   ipcMain.handle('models:test', async (_e, { modelId }) => {
-    return await gemini.validate(null, stripModelPrefix(modelId));
+    const k = await keyStore.getAsync();
+    if (!k) throw new Error('No API key is saved.');
+    return await gemini.validate(k, stripModelPrefix(modelId));
   });
 
   ipcMain.handle('usage:get', () => gemini.usage);
@@ -1979,8 +1991,13 @@ function setupIpc() {
   });
 
   ipcMain.handle('agent:plan-steps', async (_e, { prompt, mode, hasImages, hasLinks } = {}) => {
-    // Instant local plan — ZERO background network call, so we NEVER trigger Pollinations' HTTP 402 cooldown!
-    return buildDeterministicStepPlan(String(prompt || ''), {
+    const prov = getConfirmedProvider();
+    const key = getActiveProviderKey();
+    return await planTaskStepsWithHiddenModel({
+      router: gemini,
+      provider: prov,
+      key,
+      prompt: String(prompt || ''),
       mode: String(mode || 'chat'),
       hasImages: !!hasImages,
       hasLinks: !!hasLinks
@@ -1988,12 +2005,13 @@ function setupIpc() {
   });
 
   ipcMain.handle('agent:chat', async (_e, payload) => {
-    const rawP = String(settingsStore.get().provider || 'gemini').toLowerCase();
-    const prov = (rawP === 'openai' || rawP === 'anthropic') ? rawP : 'gemini';
-    if (!cachedModels.length) {
-      cachedModels = await gemini.listModels(prov).catch(() => []);
-      cachedMatch = matchPresetsForProvider(prov, cachedModels);
-      chooseDefaultModelIfNeeded(cachedMatch, cachedModels, prov);
+    const prov = getConfirmedProvider();
+    const provInfo = providerMeta(prov);
+    if (!getActiveProviderKey()) {
+      throw new Error(`No ${provInfo.name} API key saved yet. Add your ${provInfo.name} API key in Settings -> API Keys to use ${provInfo.name} models.`);
+    }
+    if (!settingsStore.get().activeModel && cachedModels.length === 0 && startupModelsPromise) {
+      await Promise.race([startupModelsPromise.catch(() => {}), new Promise((r) => setTimeout(r, 800))]);
     }
     try {
       const res = await agent.runChat(payload);
@@ -2016,13 +2034,16 @@ function setupIpc() {
 
   ipcMain.handle('agent:work', async (_e, payload) => {
     const s = settingsStore.get();
+    const prov = getConfirmedProvider();
+    const provInfo = providerMeta(prov);
+    if (!getActiveProviderKey()) {
+      throw new Error(`No ${provInfo.name} API key saved yet. Add your ${provInfo.name} API key in Settings -> API Keys to use ${provInfo.name} models.`);
+    }
     if (s.permissionMode === 'chat' && !(payload && payload.liveApprovedControl === true)) {
       throw new Error('Permission mode is set to "Chat only". Switch to "Ask for permission" or "Full access" (or the Work tab) to let Brief work on your computer.');
     }
-    if (!cachedModels.length) {
-      cachedModels = await gemini.listModels().catch(() => []);
-      cachedMatch = matchPresetsForProvider('openrouter', cachedModels);
-      chooseDefaultModelIfNeeded(cachedMatch, cachedModels, 'openrouter');
+    if (!settingsStore.get().activeModel && cachedModels.length === 0 && startupModelsPromise) {
+      await Promise.race([startupModelsPromise.catch(() => {}), new Promise((r) => setTimeout(r, 800))]);
     }
     const isBgMode = String((payload && payload.workVisualMode) || s.briefWorkVisualMode || '').toLowerCase() === 'background';
     const shouldMin = !isBgMode && s.showOverlay !== false && s.minimizeDuringAgent !== false && mainWindow && !mainWindow.isDestroyed();
@@ -4668,13 +4689,13 @@ app.whenReady().then(async () => {
   createCursorWindow();
   registerStopHotkey(settingsStore.get().hotkey);
 
-  // Load the chosen free provider (Gemini / Claude / OpenAI — zero OpenRouter, zero API keys).
+  // If a key is already encrypted locally, silently refresh model list (only talks to Google Gemini endpoint).
   await keyStore.init();
-  if (!IS_SELFTEST && !IS_FUNCTEST) {
-    const rawP = String(settingsStore.get().provider || 'gemini').toLowerCase();
-    const prov = (rawP === 'openai' || rawP === 'anthropic') ? rawP : 'gemini';
+  const kNow = getActiveProviderKey();
+  if (!IS_SELFTEST && !IS_FUNCTEST && kNow) {
+    const prov = getConfirmedProvider();
     const provInfo = providerMeta(prov);
-    startupModelsPromise = gemini.listModels(prov).then((models) => {
+    startupModelsPromise = gemini.listModels(kNow).then((models) => {
       cachedModels = models;
       cachedMatch = matchPresetsForProvider(prov, models);
       settingsStore.set({ provider: prov });

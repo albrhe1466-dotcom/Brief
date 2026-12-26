@@ -19,7 +19,6 @@
     "test:security": "node scripts/test-security.js",
     "test:minecraft": "node scripts/test-minecraft.js",
     "test:snow-mode": "node scripts/test-snow-mode.js",
-    "test:free-setup": "node scripts/test-free-setup.js",
     "build:win": "node scripts/build-win.js",
     "build:linux": "node scripts/build-linux.js",
     "build:installer": "node scripts/build-installer.js",

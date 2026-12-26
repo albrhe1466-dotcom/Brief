@@ -31,7 +31,6 @@ const jsFiles = [
   'src/main/auth.js',
   'src/main/automation.js',
   'src/main/gemini.js',
-  'src/main/freeClient.js',
   'src/main/keystore.js',
   'src/main/mcp.js',
   'src/main/minecraft.js',
@@ -44,7 +43,6 @@ const jsFiles = [
   'src/preload/overlay-preload.js',
   'assets/mc-workspace-3d.js',
   'assets/snow-mode.js',
-  'assets/brief-cloud.js',
   'assets/boot-splash.js',
   'scripts/launch.js',
   'scripts/build-win.js',
@@ -58,8 +56,7 @@ const jsFiles = [
   'scripts/test-security.js',
   'scripts/test-release-news.js',
   'scripts/test-minecraft.js',
-  'scripts/test-snow-mode.js',
-  'scripts/test-free-setup.js'
+  'scripts/test-snow-mode.js'
 ];
 
 for (const rel of jsFiles) {

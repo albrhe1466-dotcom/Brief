@@ -7,30 +7,30 @@
   "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.0/Brief-Android-v2.7.0.apk",
   "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.0/Brief-Setup.exe",
   "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.0/Brief-Linux-x64.deb",
-  "headline": "Brief v2.7.0 · Brief Cloud Router (Zero Login) & 14 Real Models",
+  "headline": "Brief v2.7.0 · 4 Official API Keys Back (Gemini, Claude, OpenAI & OpenRouter)",
   "bullets": [
-    "Brief Cloud Router (Option 6 · $0/mo Cloudflare Worker): Zero login, zero Puter — deploy worker/index.js once on Cloudflare's free tier, keep all provider secrets safely server-side, and route Gemini, Claude, OpenAI, and optional free open-weight pools (Groq, Cerebras, Workers AI, OpenRouter) cleanly.",
-    "Zero Fake Model Swaps: Every single one of the 14 Brief models sends its exact real model ID — Opus 5.6, Sonnet 5.6, Haiku 5.5, Fable 5.2, Gemini 3.5 Flash-Lite to 4 Carbon (incl. Helium & Neon), and GPT-6 Luna, 6.1 Terra, 6.2 Sol & 6.3 Astra — with zero older-model swaps.",
-    "Shared Unified 4–5 Hour Usage Limit: Gemini, Claude, and OpenAI share ONE real usage meter and reset clock both in the app and server-side on the Worker — switching AIs keeps the exact same percentage and enforces the 100% limit until reset."
+    "4 Official API Providers Restored: Bring your own encrypted API key for Google Gemini, Anthropic Claude, OpenAI, and OpenRouter — with the exact original onboarding, logo morphing, and multi-slot key vault animations.",
+    "Direct Official Endpoints & Zero Fake Swaps: Every request goes straight from your device to the official provider API using your exact chosen model — zero proxies, zero third-party sign-in, and zero older-model swaps.",
+    "Cleaner Launch & 4–5 Hour Timezone Reset: Removed the duplicate breathing logo veil so only the main boot splash plays, and upgraded the usage reset window to 4–5 hours with your local time zone (still refreshes instantly when changing keys)."
   ],
   "photos": [
     {
       "src": "assets/news-v270-realmodels.svg",
       "tag": "v2.7.0",
       "title": "14 Real Exact Models",
-      "caption": "Zero older-model swaps: Opus 5.6, Sonnet 5.6, Carbon, Helium, Hydrogen, GPT-6.3 Astra & GPT-6.2 Sol."
+      "caption": "Direct official API calls for Gemini, Claude, OpenAI & OpenRouter — zero older-model swaps."
     },
     {
-      "src": "assets/news-v270-cloud.svg",
-      "tag": "Brief Cloud",
-      "title": "Brief Cloud Router · Zero Login",
-      "caption": "Your own $0/mo Cloudflare Worker keeps all keys safe server-side with automatic multi-provider routing."
+      "src": "assets/news-v270-byok.svg",
+      "tag": "API Keys",
+      "title": "4 Official API Keys Back",
+      "caption": "Gemini, Anthropic Claude, OpenAI & OpenRouter with full original animations and OS-encrypted vault."
     },
     {
       "src": "assets/news-v270-sharedusage.svg",
-      "tag": "Shared Limit",
-      "title": "Shared Usage Across All 3 AIs",
-      "caption": "Switching between Gemini, Claude, and OpenAI keeps the exact same usage % and 4–5 hour reset clock."
+      "tag": "4–5h Reset",
+      "title": "4–5h Reset & Single Splash",
+      "caption": "Single crisp boot splash, local timezone reset clock, and instant refresh on API key switch."
     }
   ]
 }

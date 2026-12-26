@@ -313,10 +313,8 @@ class PhoneAgentRunner(
 
         val isBgVisual = workVisualMode.equals("background", ignoreCase = true)
         val provider = vault.getActiveProvider()
-        val apiKey = vault.getKey(provider) ?: ""
-        if (apiKey.isBlank() && aiClient.cloudRouterUrl.isBlank()) {
-            return "Set your Brief Cloud Worker URL ($0/mo on Cloudflare Workers) or add an optional ${provider.displayName} API key in Settings → Free AI & Privacy."
-        }
+        val apiKey = vault.getKey(provider)
+            ?: return "Please open Setup and verify your ${provider.displayName} API key first."
         val rawModel = vault.getActiveModel(provider)
         val isComplexPrompt = workMode || prompt.length > 160 ||
             Regex("\\b(code|debug|fix|implement|build|refactor|analyze|compare|prove|calculate|step[- ]by[- ]step|plan|youtube|search|channel|video|short)\\b|```", RegexOption.IGNORE_CASE).containsMatchIn(prompt)

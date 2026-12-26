@@ -15,7 +15,7 @@ const feeds = [
 ].map((rel) => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8')));
 
 assert(feeds.every((feed) => feed.version === version && feed.build === 292), 'All public feeds must advertise v2.7.0 build 292');
-assert(feeds.every((feed) => feed.photos.some((p) => String(p.src).includes('news-v270-realmodels.svg')) && feed.photos.some((p) => String(p.src).includes('news-v270-cloud.svg')) && feed.photos.some((p) => String(p.src).includes('news-v270-sharedusage.svg'))), 'All news feeds must highlight v2.7.0 Real Models, Brief Cloud Router & Shared Usage');
+assert(feeds.every((feed) => feed.photos.some((p) => String(p.src).includes('news-v270-realmodels.svg')) && feed.photos.some((p) => String(p.src).includes('news-v270-byok.svg')) && feed.photos.some((p) => String(p.src).includes('news-v270-sharedusage.svg'))), 'All news feeds must highlight v2.7.0 Real Models, 4 Official API Keys & 4-5h Reset');
 assert(feeds.every((feed) => !feed.photos.some((p) => /news-v23[67]-mc/i.test(String(p.src)))), 'All news feeds must remove old Minecraft What\'s New photos');
 assert(feeds.every((feed) => feed.headline && feed.bullets.length && feed.photos.length), 'Every platform feed must contain the new release notes');
 assert.strictEqual(new Set(feeds.map((feed) => JSON.stringify(feed))).size, 1, 'Root, GitHub Pages, and download-site feeds must match');

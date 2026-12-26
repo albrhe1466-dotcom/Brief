@@ -216,8 +216,6 @@ const DEFAULT_SETTINGS = {
   selectedVoiceId: 'gemini:Orus',
   threeDModelingPower: false,
   provider: 'gemini',
-  cloudRouterUrl: 'https://brief-cloud-router.albrhe1466.workers.dev',
-  cloudDeviceId: '',
   userName: '',
   onboardingCompleted: false,
   seenNewsVersion: '',

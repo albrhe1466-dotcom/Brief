@@ -806,7 +806,8 @@ class AgentRunner extends EventEmitter {
     const runId = ++this.runId;
     const modelInfo = this.resolveModelForJob('chat');
     if (!modelInfo.id) {
-      modelInfo.id = 'google/gemini-3.8-flash';
+      this.running = false;
+      throw new Error('No AI model is selected or available on this API key. Check Settings → API Key & Models.');
     }
     this.setStatus({ running: true, state: 'thinking', mode: 'chat', model: modelInfo.id, stepText: 'Chatting...' });
     this.emitLog({ kind: 'chat', status: 'started', model: modelInfo.id, tool: 'chat_stream', detail: 'Streaming reply using ' + modelInfo.id });
@@ -970,10 +971,8 @@ class AgentRunner extends EventEmitter {
 
       // ULTRA MULTI-STAGE DEEP REASONING PIPELINE (Highest Effort):
       // Think & Look -> Analyze & Look Deeper (topic-aware Check & Search) -> Verify Work & Plan -> Set Things Up & Deliver Best Answer!
-      // Free keyless mode performs Ultra reasoning in ONE deep pass so we never burn Pollinations' per-IP cooldown
-      const isKeylessSinglePass = !!(this.gemini && this.gemini.freeClient);
       let ultraFallbackDraft = '';
-      if (isUltraLevel && !isKeylessSinglePass && !isTrivialGreeting && rawPrompt.length > 2) {
+      if (isUltraLevel && !isTrivialGreeting && rawPrompt.length > 2) {
         const runUltraInternalPass = async (stageSystemInstruction, passContents) => {
           const tCfgPass = buildThinkingConfig(activeChatModel, 'ultra', this.getModels());
           const payload = {
@@ -1783,7 +1782,8 @@ class AgentRunner extends EventEmitter {
     const plannerModel = this.resolveModelForJob('planner');
 
     if (!agentModel.id) {
-      agentModel.id = 'google/gemini-3.8-flash';
+      this.running = false;
+      throw new Error('No AI model is selected or available on this API key. Open Settings → API Key & Models.');
     }
 
     const roster = this.resolveTeamRoster();

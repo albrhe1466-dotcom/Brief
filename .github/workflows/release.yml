@@ -63,9 +63,6 @@ jobs:
       - name: Run Winter Snow Mode desktop physics & greeting tests
         run: npm run test:snow-mode
 
-      - name: Run API-Free 3-AI setup, HTTP 402 fix & exact usage tier tests
-        run: npm run test:free-setup
-
       - name: Configure Google OAuth Credentials (CI Secrets)
         env:
           BRIEF_GOOGLE_CLIENT_ID: ${{ secrets.BRIEF_GOOGLE_CLIENT_ID }}
@@ -250,7 +247,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v2.7.0"
-          NOTES="Brief v2.7.0 (Build 292 — Official Release, #TEAMBRIEF) by ALBRHE1466 for Windows, Linux and Android. Upgrades ALL 14 models to 100% REAL exact model IDs via Puter's official OpenAI-compatible gateway — zero fake or older-model swaps (Opus 5.6, Sonnet 5.6, Haiku 5.5, Fable 5.2, Gemini 3.5 Flash-Lite, 3.8 Flash, 4 Hydrogen, Helium, 4 Neon, 4 Carbon, GPT-6 Luna, 6.1 Terra, 6.2 Sol, and 6.3 Astra). Adds one-click official Puter browser loopback sign-in (encrypted via OS DPAPI/Keychain on Desktop, encrypted token vault on Android) in Onboarding, Settings & the Select Model popover. Replaces per-provider usage meters with a single SHARED unified usage meter across Gemini, Claude, and OpenAI so switching AIs keeps the exact same usage percentage and reset clock."
+          NOTES="Brief v2.7.0 (Build 292 — Official Release, #TEAMBRIEF) by ALBRHE1466 for Windows, Linux and Android. Restores direct official encrypted API keys for all 4 providers (Google Gemini, Anthropic Claude, OpenAI, and OpenRouter) with the exact original onboarding, provider logo morphing, and multi-slot key vault animations. Every call goes straight from your device to the official provider endpoint with zero proxies and zero older-model swaps. Also keeps the single clean boot splash (no duplicate breathing logo veil), upgrades the usage reset window to 4-5 hours with your local time zone, and keeps Juno AI permanently removed."
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "${{ github.repository }}" --title "Brief $TAG (Windows · Linux · Android Phones & Tablets)" --notes "$NOTES" --prerelease=false --latest
           fi

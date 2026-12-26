@@ -93,7 +93,6 @@ import java.util.concurrent.TimeUnit
  * Darkening disabled (zero muddy gray wash!) and hardware-accelerated 60-120fps animations.
  */
 class MainActivity : AppCompatActivity() {
-    private val defaultBriefCloudUrl = "https://brief-cloud-router.albrhe1466.workers.dev"
     private lateinit var vault: ApiKeyVault
     private val aiClient = BriefAiClient()
     private val minecraftBridge = MinecraftBridge()
@@ -169,14 +168,6 @@ class MainActivity : AppCompatActivity() {
 
         vault = ApiKeyVault(this)
         uiPrefs = getSharedPreferences("brief_ui_state_v201", Context.MODE_PRIVATE)
-        val savedCloudUrl = uiPrefs.getString("brief_cloud_router_url", "")?.trim().orEmpty().ifEmpty { defaultBriefCloudUrl }
-        var savedCloudDevId = uiPrefs.getString("brief_cloud_device_id", "")?.trim().orEmpty()
-        if (savedCloudDevId.isEmpty()) {
-            savedCloudDevId = java.util.UUID.randomUUID().toString()
-            uiPrefs.edit().putString("brief_cloud_device_id", savedCloudDevId).apply()
-        }
-        aiClient.cloudRouterUrl = savedCloudUrl
-        aiClient.cloudDeviceId = savedCloudDevId
         agent = PhoneAgentRunner(this, aiClient, vault)
         minecraftBridge.onConnectionChanged = { connected, port ->
             emitJsEvent(
@@ -292,7 +283,6 @@ class MainActivity : AppCompatActivity() {
                         host == "raw.githubusercontent.com" -> path.startsWith("/albrhe1466-dotcom/Brief/main/")
                         host == "albrhe1466-dotcom.github.io" -> path.startsWith("/Brief/")
                         host == "api.github.com" -> (path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.7.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.6.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.6.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.5.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.4.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.7" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.6" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.5" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.4" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.3" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.2" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.1" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.3.0" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.9" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.8" || path == "/repos/albrhe1466-dotcom/Brief/releases/tags/v2.2.0-beta" || path == "/repos/albrhe1466-dotcom/Brief/releases/latest")
-                        host.endsWith(".workers.dev") -> path.startsWith("/v1/") || path == "/health"
                         host == "fonts.googleapis.com" || host == "fonts.gstatic.com" -> true
                         host == "www.google.com" || host.endsWith(".gstatic.com") -> true
                         else -> false
@@ -835,72 +825,6 @@ class MainActivity : AppCompatActivity() {
             val p = ProviderId.fromWire(providerWire)
             vault.setActiveProvider(p)
             return buildBundleObject().toString()
-        }
-
-        @JavascriptInterface
-        fun cloudStatusJson(): String {
-            val url = uiPrefs.getString("brief_cloud_router_url", "")?.trim().orEmpty().ifEmpty { defaultBriefCloudUrl }
-            val activeProv = vault.getActiveProvider()
-            val k = vault.getKey(activeProv).orEmpty().trim()
-            val masked = if (k.length > 10) k.take(4) + "••••••" + k.takeLast(4) else if (k.isNotEmpty()) "••••••" else ""
-            return JSONObject()
-                .put("configured", url.isNotEmpty() || k.isNotEmpty())
-                .put("hasWorkerUrl", url.isNotEmpty())
-                .put("url", url)
-                .put("hasPersonalKey", k.isNotEmpty())
-                .put("personalKeyMasked", masked)
-                .put("activeProvider", activeProv.wireId)
-                .toString()
-        }
-
-        @JavascriptInterface
-        fun getCloudRouterUrl(): String = uiPrefs.getString("brief_cloud_router_url", "")?.trim().orEmpty().ifEmpty { defaultBriefCloudUrl }
-
-        @JavascriptInterface
-        fun saveCloudRouterUrlJson(rawUrl: String): String {
-            val clean = rawUrl.trim().trimEnd('/')
-            if (clean.isNotEmpty()) {
-                val parsed = runCatching { Uri.parse(clean) }.getOrNull()
-                val scheme = parsed?.scheme?.lowercase().orEmpty()
-                val host = parsed?.host?.lowercase().orEmpty()
-                val ok = scheme == "https" || (scheme == "http" && (host == "127.0.0.1" || host == "localhost"))
-                if (!ok) {
-                    return JSONObject().put("ok", false).put("error", "Worker URL must use https://").toString()
-                }
-            }
-            uiPrefs.edit().putString("brief_cloud_router_url", clean).apply()
-            aiClient.cloudRouterUrl = clean
-            val st = JSONObject(cloudStatusJson())
-            st.put("ok", true)
-            emitJsEvent("cloud:updated", st)
-            return st.toString()
-        }
-
-        @JavascriptInterface
-        fun saveOptionalKeyJson(rawKey: String): String {
-            val clean = rawKey.trim()
-            if (clean.length < 16) return JSONObject().put("ok", false).put("error", "Invalid API key").toString()
-            val detected = when {
-                clean.startsWith("sk-or-", ignoreCase = true) -> ProviderId.OPENROUTER
-                clean.startsWith("sk-ant-", ignoreCase = true) -> ProviderId.ANTHROPIC
-                clean.startsWith("sk-", ignoreCase = true) -> ProviderId.OPENAI
-                else -> ProviderId.GEMINI
-            }
-            vault.saveKey(detected, clean)
-            val st = JSONObject(cloudStatusJson())
-            st.put("ok", true).put("savedProvider", detected.wireId)
-            emitJsEvent("cloud:updated", st)
-            return st.toString()
-        }
-
-        @JavascriptInterface
-        fun clearOptionalKeyJson(providerWire: String): String {
-            val p = if (providerWire.isNotBlank()) ProviderId.fromWire(providerWire) else vault.getActiveProvider()
-            vault.clearKey(p)
-            val st = JSONObject(cloudStatusJson())
-            st.put("ok", true)
-            emitJsEvent("cloud:updated", st)
-            return st.toString()
         }
 
         @JavascriptInterface

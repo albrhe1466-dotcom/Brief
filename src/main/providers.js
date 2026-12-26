@@ -6,7 +6,6 @@
  * Work mode (desktop control, 4K screenshots, MCP, cursor) runs identically across all providers.
  */
 const { GeminiClient, PRESETS: GEMINI_PRESETS, matchPresets: matchGeminiPresets, stripModelPrefix, ApiError, abortError } = require('./gemini');
-const { FREE_MODELS, BriefCloudClient, normalizeFreeProvider, findFreeModelMeta } = require('./freeClient');
 
 const OPENAI_PRESETS = [
   {
@@ -35,7 +34,7 @@ const OPENAI_PRESETS = [
     label: 'GPT-6.2 Sol',
     hint: 'Strong',
     match: (m) => /gpt-?6(?:\.2)?-?sol/i.test(m.id),
-    base: 'gpt-6.2-sol'
+    base: 'gpt-6-sol'
   },
   {
     key: 'gpt63astra',
@@ -102,7 +101,7 @@ const OPENAI_ALLOWLIST = [
   { id: 'auto', name: 'models/auto', displayName: 'Auto', description: 'Automatically selects speed vs. deep reasoning by prompt complexity', methods: ['generateContent'], inputTokenLimit: 128000, outputTokenLimit: 16384, thinking: true },
   { id: 'gpt-6-luna', name: 'models/gpt-6-luna', displayName: 'GPT-6 Luna', description: 'Fastest', methods: ['generateContent'], inputTokenLimit: 128000, outputTokenLimit: 16384, thinking: true },
   { id: 'gpt-6.1-terra', name: 'models/gpt-6.1-terra', displayName: 'GPT-6.1 Terra', description: 'Balanced', methods: ['generateContent'], inputTokenLimit: 128000, outputTokenLimit: 16384, thinking: true },
-  { id: 'gpt-6.2-sol', name: 'models/gpt-6.2-sol', displayName: 'GPT-6.2 Sol', description: 'Strong', methods: ['generateContent'], inputTokenLimit: 128000, outputTokenLimit: 16384, thinking: true },
+  { id: 'gpt-6-sol', name: 'models/gpt-6-sol', displayName: 'GPT-6.2 Sol', description: 'Strong', methods: ['generateContent'], inputTokenLimit: 128000, outputTokenLimit: 16384, thinking: true },
   { id: 'gpt-6.3-astra', name: 'models/gpt-6.3-astra', displayName: 'GPT-6.3 Astra', description: 'Challenger', methods: ['generateContent'], inputTokenLimit: 1050000, outputTokenLimit: 128000, thinking: true }
 ];
 
@@ -1683,20 +1682,14 @@ class OpenRouterClient {
 /* ------------------------------------------------------------------ */
 
 class ProviderRouter {
-  constructor(getKey, getProvider, getCloudConfig) {
-    this.getKey = getKey || (() => '');
-    this.getProvider = getProvider || (() => 'gemini');
-    this.getCloudConfig = typeof getCloudConfig === 'function' ? getCloudConfig : (() => ({ url: '', deviceId: '', clientToken: '' }));
-    this.gemini = new GeminiClient(() => '');
+  constructor(getKey, getProvider) {
+    this.getKey = getKey;
+    this.getProvider = getProvider || (() => detectKeyProvider(getKey()));
+    this.gemini = new GeminiClient(getKey);
     const record = (model, meta) => this.gemini.recordUsage(model, meta);
-    this.freeClient = new BriefCloudClient(record, this.getCloudConfig);
-    this.directGemini = new GeminiClient(this.getKey);
-    this.directOpenai = new OpenAIClient(this.getKey);
-    this.directAnthropic = new AnthropicClient(this.getKey);
-    this.directOpenrouter = new OpenRouterClient(this.getKey);
-    this.openai = this.freeClient;
-    this.anthropic = this.freeClient;
-    this.openrouter = this.freeClient;
+    this.openai = new OpenAIClient(getKey, record);
+    this.anthropic = new AnthropicClient(getKey, record);
+    this.openrouter = new OpenRouterClient(getKey, record);
   }
 
   get usage() { return this.gemini.usage; }
@@ -1704,80 +1697,46 @@ class ProviderRouter {
   resetUsage() { return this.gemini.resetUsage(); }
   recordUsage(model, meta) { return this.gemini.recordUsage(model, meta); }
 
-  activeProvider() {
+  activeProvider(overrideKey) {
+    if (overrideKey) return detectKeyProvider(overrideKey);
     const explicitProv = this.getProvider ? String(this.getProvider() || '').toLowerCase() : '';
-    return normalizeFreeProvider(explicitProv || 'gemini');
+    if (explicitProv) return explicitProv;
+    const k = this.getKey();
+    if (k) return detectKeyProvider(k);
+    return 'gemini';
   }
 
-  _directClientIfPersonalKey() {
-    const key = String((this.getKey && this.getKey()) || '').trim();
-    if (!key) return null;
-    const keyProv = detectKeyProvider(key);
-    if (keyProv === 'openrouter') return { client: this.directOpenrouter, key, viaOpenRouter: true };
-    const active = this.activeProvider();
-    if (keyProv === active) {
-      if (active === 'openai') return { client: this.directOpenai, key, viaOpenRouter: false };
-      if (active === 'anthropic') return { client: this.directAnthropic, key, viaOpenRouter: false };
-      return { client: this.directGemini, key, viaOpenRouter: false };
-    }
-    return null;
+  clientFor(provider) {
+    if (provider === 'openai') return this.openai;
+    if (provider === 'anthropic') return this.anthropic;
+    if (provider === 'openrouter') return this.openrouter;
+    return this.gemini;
   }
 
-  clientFor() {
-    const d = this._directClientIfPersonalKey();
-    return d ? d.client : this.freeClient;
+  async listModels(key) {
+    const prov = this.activeProvider(key);
+    return await this.clientFor(prov).listModels(key);
   }
 
-  async listModels(providerOverride) {
-    const prov = providerOverride ? normalizeFreeProvider(providerOverride) : this.activeProvider();
-    return await this.freeClient.listModels(prov);
-  }
-
-  async validate(_key, preferredModel) {
-    const prov = this.activeProvider();
-    const d = this._directClientIfPersonalKey();
-    const res = d
-      ? {
-          status: 'valid',
-          icon: '🔑',
-          title: `Personal ${providerMeta(prov).name} Key Active`,
-          message: `Using your encrypted optional ${d.viaOpenRouter ? 'OpenRouter' : providerMeta(prov).name} key directly for exact real models.`,
-          models: await this.freeClient.listModels(prov),
-          match: null,
-          testModel: findFreeModelMeta(preferredModel).id,
-          usage: null,
-          provider: prov,
-          steps: [{ step: 'personal-key', ok: true, detail: `Optional ${d.viaOpenRouter ? 'OpenRouter' : providerMeta(prov).name} key active` }]
-        }
-      : await this.freeClient.validate(null, preferredModel, prov);
+  async validate(key, preferredModel) {
+    const prov = this.activeProvider(key);
+    const res = await this.clientFor(prov).validate(key, preferredModel);
     res.provider = prov;
     res.providerInfo = providerMeta(prov);
-    res.match = matchPresetsForProvider(prov, res.models || []);
+    if (!res.match) res.match = matchPresetsForProvider(prov, res.models || []);
     return res;
   }
 
-  _routeModelId(model, direct) {
-    const meta = findFreeModelMeta(model);
-    if (direct.viaOpenRouter) return meta.routerModel;
-    return meta.id;
-  }
-
   async generate(model, body, opts) {
-    const d = this._directClientIfPersonalKey();
-    if (d) {
-      const targetModel = this._routeModelId(model, d);
-      return await d.client.generate(targetModel, body, Object.assign({}, opts || {}, { key: d.key }));
-    }
-    return await this.freeClient.generate(model, body, opts || {});
+    const prov = this.activeProvider(opts && opts.key);
+    const cleanBody = prov === 'gemini' ? stripToolIdsForGemini(body) : body;
+    return await this.clientFor(prov).generate(model, cleanBody, opts);
   }
 
   async stream(model, body, opts) {
-    const d = this._directClientIfPersonalKey();
-    if (d) {
-      const targetModel = this._routeModelId(model, d);
-      return await d.client.stream(targetModel, body, Object.assign({}, opts || {}, { key: d.key }));
-    }
-    return await this.freeClient.stream(model, body, opts || {});
+    const prov = this.activeProvider(opts && opts.key);
+    const cleanBody = prov === 'gemini' ? stripToolIdsForGemini(body) : body;
+    return await this.clientFor(prov).stream(model, cleanBody, opts);
   }
 }
 

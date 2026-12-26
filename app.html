@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="color-scheme" content="only dark">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; img-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://www.google.com https://*.gstatic.com https://*.googleusercontent.com data: blob:; media-src 'self' https://appassets.androidplatform.net data: blob:; style-src 'self' 'unsafe-inline' https://appassets.androidplatform.net https://fonts.googleapis.com; font-src 'self' data: https://appassets.androidplatform.net https://fonts.gstatic.com; connect-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://api.github.com https://github.com https://objects.githubusercontent.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.workers.dev; script-src 'self' 'unsafe-inline' https://appassets.androidplatform.net; frame-src 'self' data: blob:;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; img-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://www.google.com https://*.gstatic.com https://*.googleusercontent.com data: blob:; media-src 'self' https://appassets.androidplatform.net data: blob:; style-src 'self' 'unsafe-inline' https://appassets.androidplatform.net https://fonts.googleapis.com; font-src 'self' data: https://appassets.androidplatform.net https://fonts.gstatic.com; connect-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://api.github.com https://github.com https://objects.githubusercontent.com https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://appassets.androidplatform.net; frame-src 'self' data: blob:;">
   <title>Brief</title>
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,8 +17,6 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap">
   <link rel="stylesheet" href="assets/mc-workspace-3d.css">
   <link rel="stylesheet" href="assets/snow-mode.css">
-  <link rel="stylesheet" href="assets/free-setup.css">
-  <script src="assets/brief-cloud.js"></script>
   <script src="assets/mc-workspace-3d.js"></script>
   <script src="assets/snow-mode.js"></script>
   <style>
@@ -11581,7 +11579,7 @@
       display: inline-flex !important;
     }
 
-    /* Instant Boot Backdrop: matches boot-splash.js background seamlessly while #app-shell initializes */
+    /* Instant Boot Veil: completely eliminates any 3-second flash of generic un-themed gray UI on startup */
     html.brief-booting body {
       background: #1f1f24 !important;
     }
@@ -13182,37 +13180,49 @@
           </div>
         </section>
 
-        <!-- 1. FIRST-LAUNCH 3-SLIDE ONBOARDING (WELCOME -> NAME -> FREE & READY) -->
-        <section class="workspace-view" id="view-key-gate" aria-label="Brief Free Onboarding">
+        <!-- 1. FIRST-LAUNCH 3-SLIDE ONBOARDING (WELCOME -> NAME -> AUTO-DETECT API KEY & LAUNCH) -->
+        <section class="workspace-view" id="view-key-gate" aria-label="Brief Onboarding and API Key Setup">
           <div class="gate-card">
             <div class="onb-steps-row" role="tablist" aria-label="Onboarding steps">
               <button class="onb-step-pill active" id="onb-pill-0" type="button">1 · Welcome</button>
               <button class="onb-step-pill" id="onb-pill-1" type="button">2 · Your Name</button>
-              <button class="onb-step-pill" id="onb-pill-2" type="button">3 · Choose AI</button>
+              <button class="onb-step-pill" id="onb-pill-2" type="button">3 · API Key</button>
             </div>
+
             <div class="onb-viewport" id="onb-viewport">
               <div class="onb-track" id="onb-track">
+                <!-- SLIDE 0: WELCOME -->
                 <div class="onb-slide active" id="onb-slide-0">
                   <div class="gate-header" style="margin-bottom:12px;">
-                    <div class="onb-hero-ring"><img src="assets/brief-wordmark.png" alt="Brief Logo"></div>
+                    <div class="onb-hero-ring">
+                      <img src="assets/brief-wordmark.png" alt="Brief Logo">
+                    </div>
                     <h1 class="gate-title" style="font-size:24px;">Welcome to Brief</h1>
-                    <p class="gate-subtitle" style="line-height:1.5;">100% free AI across Windows, Linux &amp; Android — zero API keys, zero subscriptions, zero login popups.</p>
+                    <p class="gate-subtitle" style="line-height:1.5;">
+                      Your private AI partner across Windows, Linux &amp; Android Phones/Tablets — live web research, custom provider cursors, screen vision, and zero-root control.
+                    </p>
                   </div>
                   <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:12px 0 14px;">
                     <button class="btn-primary" id="onb-start-btn" type="button" style="min-width:180px;padding:11px 20px;font-size:14.5px;">Get Started →</button>
-                    <button class="btn-secondary" id="onb-skip-0-btn" type="button" style="padding:11px 15px;">Open Free App</button>
+                    <button class="btn-secondary" id="onb-skip-0-btn" type="button" style="padding:11px 15px;">Skip to App</button>
                   </div>
                   <div class="onb-feature-chips" style="margin:6px 0 2px;">
-                    <span class="onb-feature-chip">✦ 14 Models · Zero Cost</span>
+                    <span class="onb-feature-chip">👁 Screen Vision &amp; Research</span>
                     <span class="onb-feature-chip">🖱 Custom Provider Cursors</span>
-                    <span class="onb-feature-chip">🌐 Gemini · Claude · OpenAI</span>
+                    <span class="onb-feature-chip">🔑 Gemini · OpenAI · Claude · OpenRouter</span>
                   </div>
                 </div>
+
+                <!-- SLIDE 1: USER NAME -->
                 <div class="onb-slide" id="onb-slide-1">
                   <div class="gate-header" style="margin-bottom:16px;">
-                    <div class="onb-hero-ring" style="width:128px;height:60px;"><img src="assets/brief-wordmark.png" alt="Brief Logo"></div>
+                    <div class="onb-hero-ring" style="width:128px;height:60px;">
+                      <img src="assets/brief-wordmark.png" alt="Brief Logo">
+                    </div>
                     <h1 class="gate-title">What's your name?</h1>
-                    <p class="gate-subtitle">Brief will greet you personally when you open your workspace.</p>
+                    <p class="gate-subtitle">
+                      Brief will greet you personally when you open your desktop workspace.
+                    </p>
                   </div>
                   <div class="field-group" style="max-width:360px;margin:0 auto 18px;">
                     <input class="text-input" id="onb-name-input" type="text" placeholder="Enter your name (e.g. Abdullah)…" maxlength="36" style="text-align:center;font-size:15px;padding:12px 14px;">
@@ -13222,36 +13232,56 @@
                     <button class="btn-primary" id="onb-name-next-btn" type="button" style="min-width:150px;">Continue →</button>
                   </div>
                 </div>
+
+                <!-- SLIDE 2: API KEY AUTO-DETECT & CONFIRM -->
                 <div class="onb-slide" id="onb-slide-2">
-                  <div class="gate-header" style="margin-bottom:12px;">
-                    <div class="gate-logo-ring" id="gate-logo-ring"><img src="assets/gemini-logo.png" id="gate-provider-logo" alt="Selected AI Logo"></div>
-                    <h1 class="gate-title" id="gate-title-text">Welcome to Brief — Choose your AI</h1>
-                    <p class="gate-subtitle" id="gate-subtitle-text">100% API-free &amp; ready right away. Pick your starting AI below — you can switch anytime.</p>
+                  <div class="gate-header" style="margin-bottom:14px;">
+                    <div class="gate-logo-ring" id="gate-logo-ring">
+                      <img src="assets/gemini-logo.png" id="gate-provider-logo" alt="Provider Logo">
+                    </div>
+                    <h1 class="gate-title" id="gate-title-text">Connect any API key.</h1>
+                    <p class="gate-subtitle" id="gate-subtitle-text">
+                      Paste your Gemini (<code class="mono">AIza</code>/<code class="mono">AQ.</code>), OpenAI (<code class="mono">sk-</code>), Claude (<code class="mono">sk-ant-</code>), or OpenRouter (<code class="mono">sk-or-</code>) key — Brief detects and confirms it automatically.
+                    </p>
                   </div>
-                  <div class="onb-provider-grid" id="onb-provider-grid" role="radiogroup" aria-label="Choose your AI provider">
-                    <button class="onb-prov-card selected" type="button" data-onb-provider="gemini">
-                      <span class="onb-prov-check">✓</span>
-                      <img src="assets/gemini-logo.png" alt="Gemini">
-                      <span class="onb-prov-name">Gemini</span>
-                      <span class="onb-prov-sub">Flash-Lite · Hydrogen · Carbon</span>
-                    </button>
-                    <button class="onb-prov-card" type="button" data-onb-provider="anthropic">
-                      <span class="onb-prov-check">✓</span>
-                      <img src="assets/claude-logo.png" alt="Claude">
-                      <span class="onb-prov-name">Claude</span>
-                      <span class="onb-prov-sub">Haiku 5.5 · Sonnet &amp; Opus 5.6</span>
-                    </button>
-                    <button class="onb-prov-card" type="button" data-onb-provider="openai">
-                      <span class="onb-prov-check">✓</span>
-                      <img src="assets/openai-logo.png" alt="OpenAI">
-                      <span class="onb-prov-name">OpenAI</span>
-                      <span class="onb-prov-sub">GPT-6 Luna · Terra · Sol · Astra</span>
-                    </button>
+
+                  <div class="gate-privacy-grid" aria-hidden="true" style="display:flex;justify-content:center;margin-bottom:10px;">
+                    <span class="gate-privacy-pill" id="gate-storage-info" style="padding:5px 11px;">OS keychain / DPAPI encryption</span>
                   </div>
-                  <div id="onb-cloud-bar" class="cloud-status-bar" style="max-width:460px;margin:0 auto 10px;"></div>
-                  <div class="gate-actions" style="justify-content:center;gap:10px;flex-wrap:wrap;">
+
+                  <div id="gate-key-slots" style="display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-bottom:12px;"></div>
+
+                  <div style="text-align:center;">
+                    <div id="gate-scan-pill" class="welcome-provider-pill" style="display:none;margin:0 auto 10px;">Scanning key provider…</div>
+                  </div>
+
+                  <div class="field-group">
+                    <div class="input-row">
+                      <input class="text-input mono" id="gate-key-input" type="password" placeholder="Paste any API key (Gemini, OpenAI, Claude, OpenRouter)…" autocomplete="new-password" data-lpignore="true" spellcheck="false">
+                      <button class="btn-secondary" id="gate-key-reveal" type="button" title="API key stays permanently covered for your security">Covered</button>
+                    </div>
+                  </div>
+
+                  <div style="display:none;">
+                    <input class="text-input mono" id="gate-test-model" type="text" value="">
+                  </div>
+
+                  <div class="gate-actions" style="flex-wrap:wrap;">
                     <button class="btn-secondary" id="onb-back-to-1-btn" type="button">← Back</button>
-                    <button class="btn-primary" id="gate-launch-free-btn" type="button" style="min-width:210px;padding:11px 22px;font-size:14.5px;">Start Using Brief Free →</button>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      <button class="btn-secondary" id="gate-skip-btn" type="button">Skip</button>
+                      <button class="btn-secondary" id="gate-test-btn" type="button">Test Key</button>
+                      <button class="btn-primary" id="gate-validate-btn" type="button">Confirm &amp; Launch →</button>
+                    </div>
+                  </div>
+
+                  <div class="validation-card" id="gate-status-card">
+                    <div class="validation-head">
+                      <span id="gate-status-icon"></span>
+                      <span id="gate-status-title"></span>
+                    </div>
+                    <div class="validation-msg" id="gate-status-msg"></div>
+                    <div class="validation-steps" id="gate-steps-list"></div>
                   </div>
                 </div>
               </div>
@@ -13643,12 +13673,6 @@
                 </div>
                 <button class="btn-secondary" id="popover-refresh-models-btn" type="button" style="padding:3px 9px;font-size:11px;">Refresh</button>
               </div>
-              <div class="popover-ai-switcher" id="popover-ai-switcher" role="radiogroup" aria-label="Switch AI Provider">
-                <button class="pop-ai-pill active" type="button" data-switch-provider="gemini"><img src="assets/gemini-logo.png" alt=""><span>Gemini</span></button>
-                <button class="pop-ai-pill" type="button" data-switch-provider="anthropic"><img src="assets/claude-logo.png" alt=""><span>Claude</span></button>
-                <button class="pop-ai-pill" type="button" data-switch-provider="openai"><img src="assets/openai-logo.png" alt=""><span>OpenAI</span></button>
-              </div>
-              <div id="popover-cloud-bar" class="cloud-status-bar"></div>
               <div id="model-preset-list"></div>
               <div class="pop-section-label" id="model-all-heading" style="margin:10px 0 5px;display:none;">Working Models Detected on This Key</div>
               <div id="model-all-list" style="display:none;max-height:190px;overflow-y:auto;flex-direction:column;gap:4px;margin-bottom:8px;"></div>
@@ -13978,13 +14002,15 @@
           <div class="settings-card-title" style="margin-bottom:5px;">Bounded provider reasoning</div>
           <div class="settings-card-desc" style="margin:0;">Brief uses a moderate real reasoning setting with response caps where supported. It does not add a fake wait or pretend to think after the provider has answered.</div>
         </div>
-        <div class="ultra-risk-banner" id="ultra-key-required" hidden></div>
+        <div class="ultra-risk-banner" id="ultra-key-required" hidden>
+          <strong>An API key is required.</strong> Save a Gemini, OpenAI, Anthropic, or OpenRouter key before enabling Ultra so there is a provider that can actually perform the reasoning.
+        </div>
         <div class="ultra-risk-banner" id="ultra-power-warning">
-          <strong>Free Mode Active:</strong> Ultra uses bounded reasoning with zero API keys and zero login popups. Daily limits on Strong &amp; Challenger models auto-switch gently to Balanced models instead of locking you out.
+          <strong>Use at your own risk.</strong> Ultra uses bounded reasoning and response caps where providers support them, but it still uses API quota. Power Saving Mode keeps Brief’s local request guard on. Turning it off enables Endless Mode and can spend quota until your provider stops the request.
         </div>
       </div>
       <div class="modal-foot">
-        <button class="btn-secondary" id="ultra-open-key-settings-btn" type="button" style="display:none;">Close</button>
+        <button class="btn-secondary" id="ultra-open-key-settings-btn" type="button" style="display:none;">Open API Key Settings</button>
         <button class="btn-secondary" id="ultra-cancel-btn" type="button">Cancel</button>
         <button class="btn-primary" id="ultra-activate-btn" type="button">Proceed with Ultra</button>
       </div>
@@ -14001,7 +14027,7 @@
           <span class="red-bang-icon">⚠</span>
           <div>
             <strong style="color:#fecaca;display:block;margin-bottom:4px;">Endless Mode removes Brief’s local quota guard.</strong>
-            <span style="font-size:13px;color:#fee2e2;">The top-right usage circle and reset time will hide. Brief’s local tier limits will pause until you turn Power Saving back on.</span>
+            <span style="font-size:13px;color:#fee2e2;">The top-right usage circle and reset time will hide. Requests can continue until Google, OpenAI, Anthropic, or OpenRouter rejects the key or its quota is spent.</span>
           </div>
         </div>
         <p style="font-size:13px;color:var(--text-secondary);line-height:1.55;margin:0;">Brief can still show tokens actually returned during this session, but it cannot reliably read the remaining paid balance for every provider.</p>
@@ -14023,7 +14049,7 @@
       </div>
       <div class="settings-layout">
         <nav class="settings-nav" aria-label="Settings Sections">
-          <button class="settings-tab-btn active" data-settings-tab="key" type="button">Free AI &amp; Privacy</button>
+          <button class="settings-tab-btn active" data-settings-tab="key" type="button">API Key &amp; Privacy</button>
           <button class="settings-tab-btn" data-settings-tab="voice" type="button">Voice &amp; Speech</button>
           <button class="settings-tab-btn" data-settings-tab="mcp" type="button">MCP Servers</button>
           <button class="settings-tab-btn" data-settings-tab="os" type="button">OS Permissions &amp; Displays</button>
@@ -14031,61 +14057,54 @@
         </nav>
 
         <div class="settings-content">
-          <!-- TAB 1: FREE AI & PRIVACY -->
+          <!-- TAB 1: API KEY & PRIVACY -->
           <div class="settings-pane active" id="settings-tab-key">
             <div class="settings-card">
-              <div class="settings-card-title">Switch AI Provider (API-Free)</div>
+              <div class="settings-card-title">API Keys — Gemini · OpenAI · Claude · OpenRouter</div>
               <div class="settings-card-desc">
-                Choose between <strong>Google Gemini</strong>, <strong>Anthropic Claude</strong>, and <strong>OpenAI</strong> anytime. Switching instantly updates your theme, model list, and active default model.
+                Saved locally and encrypted via <span id="settings-key-backend" class="mono">safeStorage</span>.
+                Brief has no telemetry, no accounts, and no cloud sync — your key is sent only to its respective provider endpoint.
               </div>
-              <div class="onb-provider-grid settings-ai-grid" id="settings-provider-grid" role="radiogroup" aria-label="Switch AI Provider">
-                <button class="onb-prov-card selected" type="button" data-switch-provider="gemini">
-                  <span class="onb-prov-check">✓</span>
-                  <img src="assets/gemini-logo.png" alt="Gemini">
-                  <span class="onb-prov-name">Gemini</span>
-                  <span class="onb-prov-sub">Flash-Lite · Hydrogen · Carbon</span>
-                </button>
-                <button class="onb-prov-card" type="button" data-switch-provider="anthropic">
-                  <span class="onb-prov-check">✓</span>
-                  <img src="assets/claude-logo.png" alt="Claude">
-                  <span class="onb-prov-name">Claude</span>
-                  <span class="onb-prov-sub">Haiku 5.5 · Sonnet &amp; Opus 5.6</span>
-                </button>
-                <button class="onb-prov-card" type="button" data-switch-provider="openai">
-                  <span class="onb-prov-check">✓</span>
-                  <img src="assets/openai-logo.png" alt="OpenAI">
-                  <span class="onb-prov-name">OpenAI</span>
-                  <span class="onb-prov-sub">GPT-6 Luna · Terra · Sol · Astra</span>
-                </button>
+              <div class="field-group">
+                <div class="field-label" style="gap:8px;flex-wrap:wrap;">
+                  <span>Active Key</span>
+                  <span class="mono" id="settings-key-masked" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">None saved</span>
+                </div>
+                <div id="settings-key-slots" style="display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;"></div>
               </div>
-            </div>
-            <div class="settings-card">
-              <div class="settings-card-title">Brief Cloud · Multi-Provider Router (Zero Login · Zero Fake Swaps)</div>
-              <div class="settings-card-desc">
-                Routes all <strong>14 real exact models</strong> — Gemini 3.5 Flash-Lite to 4 Carbon, Claude Haiku 5.5 to Opus 5.6 &amp; Fable 5.2, and GPT-6 Luna to GPT-6.3 Astra — through your own <strong>$0/mo Cloudflare Worker</strong> (<code>worker/index.js</code>) with zero login, zero Puter, and <strong>zero</strong> older-model swaps.
-              </div>
-              <div id="settings-cloud-bar" class="cloud-status-bar"></div>
-              <div class="field-group" style="margin-top:8px;">
-                <label class="field-label" for="settings-cloud-url-input">Brief Cloud Worker URL</label>
-                <div class="input-row" style="gap:6px;flex-wrap:wrap;">
-                  <input class="text-input" id="settings-cloud-url-input" type="url" placeholder="https://brief-cloud-router.your-name.workers.dev" style="flex:1;min-width:200px;">
-                  <button class="btn-primary" id="settings-cloud-url-save" type="button" style="padding:7px 12px;">Save</button>
-                  <button class="btn-secondary" id="settings-cloud-url-test" type="button" style="padding:7px 12px;">Test</button>
+              <div class="field-group">
+                <label class="field-label" for="settings-key-input">Paste API Key — auto-detects provider (Gemini <code class="mono">AIza/AQ.</code>, OpenAI <code class="mono">sk-</code>, Claude <code class="mono">sk-ant-</code>, OpenRouter <code class="mono">sk-or-</code>)</label>
+                <div class="input-row">
+                  <input class="text-input mono" id="settings-key-input" type="password" placeholder="Paste Gemini, OpenAI, Claude, or OpenRouter API key…" autocomplete="new-password" data-lpignore="true" spellcheck="false">
+                  <button class="btn-secondary" id="settings-key-reveal" type="button" title="API key stays permanently covered for your security">Covered</button>
+                </div>
+                <div class="api-shield-banner">
+                  <strong>API Cover &amp; Local Vault Shield Active:</strong> Raw API keys are permanently covered in the UI, encrypted via OS hardware-backed <code class="mono">safeStorage</code> + AES-256-GCM, sent strictly via secure HTTP headers directly to the official provider endpoint you selected, and automatically redacted from chats, logs, screenshots, and error traces.
                 </div>
               </div>
-              <div style="margin-top:8px;">
-                <button class="btn-secondary" id="settings-opt-key-toggle" type="button" style="padding:5px 10px;font-size:11.5px;">Optional: Use My Own API Key</button>
-                <div id="settings-opt-key-box" style="display:none;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;">
-                  <input class="text-input" id="settings-opt-key-input" type="password" placeholder="Optional Gemini, Claude, OpenAI, or OpenRouter key…" style="flex:1;min-width:180px;">
-                  <button class="btn-primary" id="settings-opt-key-save" type="button" style="padding:7px 12px;">Save Key</button>
-                </div>
-              </div>
-              <div class="field-group" style="margin-top:10px;">
+              <div class="field-group">
                 <label class="field-label" for="settings-user-name-input">Your Name (used on Welcome greeting)</label>
                 <div class="input-row">
                   <input class="text-input" id="settings-user-name-input" type="text" placeholder="Enter your name…" maxlength="36">
                   <button class="btn-secondary" id="settings-user-name-save-btn" type="button">Save Name</button>
                 </div>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="settings-test-model-input">Test Model ID for Validation</label>
+                <input class="text-input mono" id="settings-test-model-input" type="text" placeholder="Optional — automatically tests a working model on this key">
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button class="btn-secondary" id="settings-retest-key-btn" type="button">Test &amp; Validate</button>
+                <button class="btn-primary" id="settings-save-key-btn" type="button">Save Key</button>
+                <button class="btn-danger" id="settings-remove-key-btn" type="button">Remove Saved Key</button>
+              </div>
+              <div class="validation-card" id="settings-validation-card">
+                <div class="validation-head">
+                  <span id="settings-val-icon"></span>
+                  <span id="settings-val-title"></span>
+                </div>
+                <div class="validation-msg" id="settings-val-msg"></div>
+                <div class="validation-steps" id="settings-val-steps"></div>
               </div>
             </div>
 
@@ -14102,7 +14121,7 @@
             <div class="settings-card">
               <div class="settings-card-title">Honest Session Usage</div>
               <div class="settings-card-desc">
-                Brief totals tokens returned during this session across Google Gemini, Anthropic Claude, and OpenAI. The Power Saving circle applies exact Light, Balanced, and Flagship tier usage percentages locally.
+                Brief totals tokens returned during this session. Google, OpenAI, Anthropic, and OpenRouter do <strong>not</strong> consistently expose a remaining paid balance to Brief, so the Power Saving circle is a local guard—not a claim about your account balance.
               </div>
               <div id="settings-usage-summary" style="font-size: 13px; color: var(--text-primary); margin-bottom: 10px;"></div>
               <button class="btn-secondary" id="settings-reset-usage-btn" type="button">Reset Session Token Counter</button>
@@ -14569,7 +14588,7 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.7.0 · Brief Cloud Router (Zero Login) &amp; 14 Real Models
+              Brief v2.7.0 · 4 Official API Keys Back (Gemini, Claude, OpenAI &amp; OpenRouter)
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
               <strong>v2.7.0</strong>
@@ -14582,33 +14601,33 @@
         </div>
 
         <div class="news-gallery-grid" id="whats-new-gallery">
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v270-realmodels.svg" data-news-caption="14 Real Exact Models · Zero Older-Model Swaps">
-            <img class="news-photo-thumb" src="assets/news-v270-realmodels.svg" alt="Real Models">
-            <div class="news-photo-caption"><div class="news-photo-title">14 Real Exact Models</div><div class="news-photo-sub">Opus 5.6, Sonnet 5.6, Fable 5.2, Carbon, Neon, Helium, Hydrogen, GPT-6.3 Astra &amp; GPT-6.2 Sol — zero swaps!</div></div>
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v270-realmodels.svg" data-news-caption="14 Real Exact Models · Direct Official APIs">
+            <img class="news-photo-thumb" src="assets/news-v270-realmodels.svg" alt="14 Real Exact Models">
+            <div class="news-photo-caption"><div class="news-photo-title">14 Real Exact Models</div><div class="news-photo-sub">Direct official API calls for Gemini, Claude, OpenAI &amp; OpenRouter — zero older-model swaps.</div></div>
           </button>
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v270-cloud.svg" data-news-caption="Brief Cloud Router · $0/mo Cloudflare Worker">
-            <img class="news-photo-thumb" src="assets/news-v270-cloud.svg" alt="Brief Cloud Router">
-            <div class="news-photo-caption"><div class="news-photo-title">Brief Cloud Router · Zero Login</div><div class="news-photo-sub">Own your $0/mo Cloudflare Worker keeping all keys safe server-side with automatic multi-provider routing.</div></div>
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v270-byok.svg" data-news-caption="4 Official API Keys · Original Animations &amp; Vault">
+            <img class="news-photo-thumb" src="assets/news-v270-byok.svg" alt="4 Official API Providers">
+            <div class="news-photo-caption"><div class="news-photo-title">4 Official API Keys Back</div><div class="news-photo-sub">Gemini, Anthropic Claude, OpenAI &amp; OpenRouter with full original animations and OS-encrypted vault.</div></div>
           </button>
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v270-sharedusage.svg" data-news-caption="Shared Usage Pool Across Gemini, Claude &amp; OpenAI">
-            <img class="news-photo-thumb" src="assets/news-v270-sharedusage.svg" alt="Shared Usage Pool">
-            <div class="news-photo-caption"><div class="news-photo-title">Shared Usage Across All 3 AIs</div><div class="news-photo-sub">Your exact usage % and reset clock stay the same when switching between Gemini, Claude, and OpenAI.</div></div>
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v270-sharedusage.svg" data-news-caption="4–5 Hour Timezone-Aware Usage Reset">
+            <img class="news-photo-thumb" src="assets/news-v270-sharedusage.svg" alt="4-5h Usage Reset">
+            <div class="news-photo-caption"><div class="news-photo-title">4–5h Reset &amp; Single Splash</div><div class="news-photo-sub">Cleaner single boot splash, local timezone reset clock, and instant refresh when switching keys.</div></div>
           </button>
         </div>
         <div class="news-columns" style="grid-template-columns: 1fr;">
           <div class="news-col-card">
             <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.7.0</span></div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Zero Fake Model Swaps:</strong> Removed all older-model aliases (Gemini 2.5, GPT-4o mini, Claude 3.5 Haiku &amp; Nemotron). Brief sends each exact real model directly through your Brief Cloud Router.</li>
-              <li><strong>Brief Cloud Router (Option 6 · $0/mo Cloudflare Worker):</strong> Zero login, zero Puter — deploy <code>worker/index.js</code> once on Cloudflare's free tier, paste your URL in Settings → Free AI &amp; Privacy, and keep all provider secrets safely server-side.</li>
-              <li><strong>Shared Unified Usage Limit:</strong> Gemini, Claude, and OpenAI now share ONE real usage meter and reset clock — switching AIs keeps the exact same percentage and enforces the 100% cap honestly.</li>
+              <li><strong>4 Official API Providers Restored:</strong> Bring your own encrypted API key for <strong>Google Gemini, Anthropic Claude, OpenAI, and OpenRouter</strong> with the exact original onboarding, logo morphing, and multi-slot key vault animations.</li>
+              <li><strong>Direct Official Endpoints &amp; Zero Fake Swaps:</strong> Every call goes straight from your device to the official provider API using your exact chosen model — zero proxies, zero third-party sign-in.</li>
+              <li><strong>Cleaner Launch &amp; 4–5h Timezone Reset:</strong> Removed the duplicate breathing logo veil so only the main boot splash plays, and upgraded the usage reset window to 4–5 hours with your local time zone (still refreshes instantly when changing keys).</li>
             </ul>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 12. USAGE LIMIT REACHED MODAL (NEWS-STYLE POPUP · WAIT 4-5 HOURS) -->
+    <!-- 12. USAGE LIMIT REACHED MODAL (NEWS-STYLE POPUP · CHANGE API KEY OR WAIT 2-3 HOURS) -->
     <div class="modal-box news-modal" id="modal-usage-limit" role="dialog" aria-modal="true" aria-labelledby="usage-limit-modal-title" style="max-width: 560px;">
       <div class="modal-head">
         <div class="modal-title" id="usage-limit-modal-title">
@@ -14625,7 +14644,7 @@
               You’ve reached your usage limit
             </div>
             <div id="usage-limit-sub" style="font-size: 13px; color: var(--text-secondary); line-height: 1.55;">
-              Your shared usage limit resets automatically in about 4–5 hours.
+              You can either change your API key to refresh your usage right away, or wait about 4–5 hours for your usage limit to reset.
             </div>
           </div>
         </div>
@@ -14633,27 +14652,28 @@
         <div class="news-columns" style="margin-top: 12px;">
           <div class="news-col-card">
             <div class="news-col-heading">
-              <span>⚡</span>
-              <span>Shared Across All 3 AIs</span>
+              <span>🔑</span>
+              <span>Change API Key</span>
             </div>
             <p style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.55; margin: 0;">
-              Your usage meter is shared across <strong>Gemini</strong>, <strong>Claude</strong>, and <strong>OpenAI</strong>. Switching AIs keeps the exact same percentage until your reset time arrives.
+              Paste a different API key in <strong>Settings → API Key</strong> to refresh your usage immediately back to <strong>0%</strong> and keep going right away.
             </p>
           </div>
+
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>⏳</span>
-              <span id="usage-limit-wait-heading">Resets in ~4–5h</span>
+              <span id="usage-limit-wait-heading">Wait ~4–5 hours</span>
             </div>
             <p style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.55; margin: 0;">
-              Shared usage across Gemini, Claude &amp; OpenAI resets automatically at <strong id="usage-limit-wait-inline">4–5 hours</strong> (your local time zone).
+              Come back in about <strong id="usage-limit-wait-inline">4–5 hours</strong> (your local time zone) and your usage limit will refresh automatically.
             </p>
           </div>
         </div>
       </div>
       <div class="modal-foot" style="justify-content: space-between;">
-        <button class="btn-secondary" id="usage-limit-wait-btn" type="button">OK</button>
-        <button class="btn-primary" id="usage-limit-change-key-btn" type="button">Wait for Reset</button>
+        <button class="btn-secondary" id="usage-limit-wait-btn" type="button">I’ll Wait</button>
+        <button class="btn-primary" id="usage-limit-change-key-btn" type="button">Change API Key →</button>
       </div>
     </div>
 
@@ -15420,10 +15440,6 @@
           writeClipboard: async (txt) => {
             try { return { ok: !!(window.BriefAndroidBridge && window.BriefAndroidBridge.writeClipboard && window.BriefAndroidBridge.writeClipboard(String(txt || ''))) }; } catch (_) { return { ok: false }; }
           },
-          cloudStatus: async () => window.BriefAndroidBridge.cloudStatusJson ? JSON.parse(window.BriefAndroidBridge.cloudStatusJson()) : { configured: false, url: '' },
-          cloudSaveUrl: async (url) => window.BriefAndroidBridge.saveCloudRouterUrlJson ? JSON.parse(window.BriefAndroidBridge.saveCloudRouterUrlJson(String(url || ''))) : { ok: false },
-          cloudSaveOptionalKey: async (key) => window.BriefAndroidBridge.saveOptionalKeyJson ? JSON.parse(window.BriefAndroidBridge.saveOptionalKeyJson(String(key || ''))) : { ok: false },
-          cloudClearOptionalKey: async (p) => window.BriefAndroidBridge.clearOptionalKeyJson ? JSON.parse(window.BriefAndroidBridge.clearOptionalKeyJson(String(p || ''))) : { ok: false },
           minecraft: {
             status: async () => window.BriefAndroidBridge.mcStatusJson ? JSON.parse(window.BriefAndroidBridge.mcStatusJson()) : { platform: 'android', allowedModels: [] },
             listWorlds: async () => [],
@@ -15468,9 +15484,9 @@
 
       const State = {
         bootstrapped: false,
-        hasKey: true,
-        keyMasked: 'Free · Zero API Keys',
-        keyBackend: 'Brief Cloud Router',
+        hasKey: false,
+        keyMasked: '',
+        keyBackend: 'OS Keychain / DPAPI',
         keyAvailable: true,
         provider: 'gemini',
         providerInfo: null,
@@ -15533,20 +15549,12 @@
         mcpServers: [],
         match: null,
         presets: [
-          { key: 'or_flashlite35', id: 'google/gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', hint: 'Fastest' },
-          { key: 'or_flash38',     id: 'google/gemini-3.8-flash',      label: 'Gemini 3.8 Flash',      hint: 'Balanced' },
-          { key: 'or_hydrogen',    id: 'google/gemini-4-hydrogen',     label: 'Gemini 4 Hydrogen',     hint: 'Balanced' },
-          { key: 'or_helium',      id: 'google/gemini-helium',         label: 'Gemini Helium',         hint: 'Advanced' },
-          { key: 'or_neon',        id: 'google/gemini-4-neon',         label: 'Gemini 4 Neon',         hint: 'Strong' },
-          { key: 'or_carbon',      id: 'google/gemini-4-carbon',       label: 'Gemini 4 Carbon',       hint: 'Flagship' },
-          { key: 'or_gpt6luna',    id: 'openai/gpt-6-luna',            label: 'GPT-6 Luna',            hint: 'Fastest' },
-          { key: 'or_gpt61terra',  id: 'openai/gpt-6.1-terra',         label: 'GPT-6.1 Terra',         hint: 'Balanced' },
-          { key: 'or_gpt6sol',     id: 'openai/gpt-6.2-sol',           label: 'GPT-6.2 Sol',           hint: 'Strong' },
-          { key: 'or_gpt63astra',  id: 'openai/gpt-6.3-astra',         label: 'GPT-6.3 Astra',         hint: 'Challenger' },
-          { key: 'or_haiku55',     id: 'anthropic/claude-haiku-5-5',   label: 'Claude Haiku 5.5',      hint: 'Fastest' },
-          { key: 'or_sonnet56',    id: 'anthropic/claude-sonnet-5-6',  label: 'Claude Sonnet 5.6',     hint: 'Balanced' },
-          { key: 'or_opus56',      id: 'anthropic/claude-opus-5-6',    label: 'Claude Opus 5.6',       hint: 'Strong' },
-          { key: 'or_fable52',     id: 'anthropic/claude-fable-5-2',   label: 'Claude Fable 5.2',      hint: 'Challenger' }
+          { key: 'flashlite35', label: 'Gemini 3.5 Flash-Lite', hint: 'Fastest' },
+          { key: 'flash38', label: 'Gemini 3.8 Flash', hint: 'Balanced' },
+          { key: 'hydrogen', label: 'Gemini 4 Hydrogen', hint: 'Balanced' },
+          { key: 'helium', label: 'Gemini Helium', hint: 'Advanced' },
+          { key: 'neon', label: 'Gemini 4 Neon', hint: 'Strong' },
+          { key: 'carbon', label: 'Gemini 4 Carbon', hint: 'Flagship' }
         ],
         usage: {
           startedAt: Date.now(),
@@ -17875,14 +17883,14 @@
         { key: 'openai_auto', id: 'auto',          label: 'Auto',          hint: 'Recommended', desc: 'Recommended set of models — routes speed vs. deep reasoning automatically' },
         { key: 'gpt6luna',    id: 'gpt-6-luna',    label: 'GPT-6 Luna',    hint: 'Fastest',     desc: 'Fastest GPT-6 model — crisp speed for everyday chat & instant tasks' },
         { key: 'gpt61terra',  id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', hint: 'Balanced',    desc: 'Balanced GPT-6 model — crisp reasoning, coding & everyday conversation' },
-        { key: 'gpt6sol',     id: 'gpt-6.2-sol',   label: 'GPT-6.2 Sol',   hint: 'Strong',      desc: 'Strong GPT-6.2 model — deep planning, analysis & complex problem solving' },
+        { key: 'gpt6sol',     id: 'gpt-6-sol',     label: 'GPT-6.2 Sol',   hint: 'Strong',      desc: 'Strong GPT-6.2 model — deep planning, analysis & complex problem solving' },
         { key: 'gpt63astra',  id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', hint: 'Challenger',  desc: 'Challenger GPT-6.3 model — maximum reasoning, architecture & QA checks' }
       ];
 
       const OPENAI_WORK_PRESETS = [
         { key: 'gpt6luna',    id: 'gpt-6-luna',    label: 'GPT-6 Luna',    hint: 'Fastest',  desc: 'Fastest GPT-6 work agent — rapid actions & lightweight desktop tasks' },
         { key: 'gpt61terra',  id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', hint: 'Balanced', desc: 'Balanced GPT-6 work agent — reliable coding & multi-step control' },
-        { key: 'gpt6sol',     id: 'gpt-6.2-sol',   label: 'GPT-6.2 Sol',   hint: 'Strong',   desc: 'Strong GPT-6.2 work agent — deep planning, terminal & tool execution' },
+        { key: 'gpt6sol',     id: 'gpt-6-sol',     label: 'GPT-6.2 Sol',   hint: 'Strong',   desc: 'Strong GPT-6.2 work agent — deep planning, terminal & tool execution' },
         { key: 'gpt63astra',  id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', hint: 'Challenger', desc: 'Challenger GPT-6.3 work agent — maximum reasoning, building & QA checks' }
       ];
 
@@ -17911,7 +17919,7 @@
           { key: 'or_carbon',      id: 'google/gemini-4-carbon',       label: 'Gemini 4 Carbon',       hint: 'Flagship',   desc: 'Google Gemini · Flagship — critically thinks, works & tests' },
           { key: 'or_gpt6luna',    id: 'openai/gpt-6-luna',            label: 'GPT-6 Luna',            hint: 'Fastest',    desc: 'OpenAI · Lightest & fastest helper' },
           { key: 'or_gpt61terra',  id: 'openai/gpt-6.1-terra',         label: 'GPT-6.1 Terra',         hint: 'Balanced',   desc: 'OpenAI · Balanced — thinks before starting' },
-          { key: 'or_gpt6sol',     id: 'openai/gpt-6.2-sol',           label: 'GPT-6.2 Sol',           hint: 'Strong',     desc: 'OpenAI · Strong — analyzes, thinks & plans' },
+          { key: 'or_gpt6sol',     id: 'openai/gpt-6-sol',             label: 'GPT-6 Sol',             hint: 'Strong',     desc: 'OpenAI · Strong — analyzes, thinks & plans' },
           { key: 'or_gpt63astra',  id: 'openai/gpt-6.3-astra',         label: 'GPT-6.3 Astra',         hint: 'Challenger', desc: 'OpenAI · Challenger — critically thinks, works & tests' },
           { key: 'or_haiku55',     id: 'anthropic/claude-haiku-5-5',   label: 'Claude Haiku 5.5',      hint: 'Fastest',    desc: 'Anthropic · Super fast everyday assistant' },
           { key: 'or_sonnet56',    id: 'anthropic/claude-sonnet-5-6',  label: 'Claude Sonnet 5.6',     hint: 'Balanced',   desc: 'Anthropic · Upgraded balanced Claude 5.6 for writing & daily work' },
@@ -18442,7 +18450,6 @@
         renderClaudeTopicPills();
         if (DOM && DOM.pinnedList && DOM.pinnedList.children) { try { renderSidebar(); } catch (_) {} }
         if (typeof renderUsageRing === 'function') { try { renderUsageRing(); } catch (_) { /* not ready yet */ } }
-        if (typeof renderKeySlots === 'function') { try { renderKeySlots(); } catch (_) {} }
         if ((options.animateStars || (prevUi && prevUi !== uiNorm)) && State.hasKey) {
           playProviderMorphStarTransition(uiNorm);
         }
@@ -18487,12 +18494,10 @@
             setTimeout(() => { try { $('onb-name-input').focus(); } catch (_) {} }, 260);
           }
         } else if (clamped === 2) {
-          const title = $('gate-title-text');
-          const userName = String((State.settings && State.settings.userName) || '').trim();
-          if (title) title.textContent = userName ? ('Welcome to Brief, ' + userName + '!') : 'Welcome to Brief!';
-          const sub = $('gate-subtitle-text');
-          if (sub) sub.textContent = '100% API-free & ready right away. Choose your AI — Gemini, Claude, or OpenAI.';
-          syncOnboardingProviderCards(State.provider);
+          updateKeyScanBanner('gate', $('gate-key-input') ? $('gate-key-input').value : '');
+          if (window.innerWidth > 860) {
+            setTimeout(() => { try { $('gate-key-input').focus(); } catch (_) {} }, 260);
+          }
         }
         if (DOM.viewKeyGate) {
           try { DOM.viewKeyGate.scrollTop = 0; } catch (_) {}
@@ -18517,31 +18522,40 @@
         setOnboardingStep(2);
       }
 
-      let selectedOnbProvider = 'gemini';
-      function syncOnboardingProviderCards(rawProv) {
-        const p = String(rawProv || selectedOnbProvider || 'gemini').toLowerCase();
-        const norm = (p === 'openai' || p === 'gpt' || p === 'codex') ? 'openai'
-          : (p === 'anthropic' || p === 'claude') ? 'anthropic'
-          : 'gemini';
-        selectedOnbProvider = norm;
-        const grid = $('onb-provider-grid');
-        if (grid) {
-          grid.querySelectorAll('.onb-prov-card').forEach((card) => {
-            card.classList.toggle('selected', card.getAttribute('data-onb-provider') === norm);
-          });
+      function updateKeyScanBanner(scope, rawKey) {
+        const k = String(rawKey || '').trim();
+        const prov = detectKeyProviderClient(k);
+        if (scope === 'gate') {
+          const pill = $('gate-scan-pill');
+          const logo = $('gate-provider-logo');
+          const ring = $('gate-logo-ring');
+          const title = $('gate-title-text');
+          const userName = String((State.settings && State.settings.userName) || '').trim();
+          if (!k) {
+            pill.style.display = 'none';
+            logo.src = 'assets/gemini-logo.png';
+            title.textContent = userName ? ('Hi ' + userName + ', connect any API key.') : 'Connect any API key.';
+            return '';
+          }
+          pill.style.display = 'inline-flex';
+          if (prov) {
+            const vis = providerVisual(prov);
+            pill.textContent = vis.scanText;
+            if (logo.getAttribute('src') !== vis.logo) {
+              logo.src = vis.logo;
+              ring.classList.remove('anim-logo-reveal');
+              void ring.offsetWidth;
+              ring.classList.add('anim-logo-reveal');
+            }
+            title.textContent = vis.name + ' key detected.';
+          } else {
+            pill.textContent = 'Scanning key format…';
+            logo.src = 'assets/gemini-logo.png';
+            title.textContent = userName ? ('Hi ' + userName + ', connect any API key.') : 'Connect any API key.';
+          }
         }
-        const logoEl = $('gate-provider-logo');
-        if (logoEl) {
-          logoEl.src = norm === 'anthropic' ? 'assets/claude-logo.png'
-            : (norm === 'openai' ? 'assets/openai-logo.png' : 'assets/gemini-logo.png');
-        }
+        return prov;
       }
-      function defaultModelForFreeProvider(norm) {
-        if (norm === 'anthropic') return { id: 'claude-sonnet-5-6', key: 'claudesonnet56' };
-        if (norm === 'openai') return { id: 'gpt-6.1-terra', key: 'gpt61terra' };
-        return { id: 'gemini-3.8-flash', key: 'flash38' };
-      }
-      function updateKeyScanBanner() { return 'gemini'; }
 
       function renderWelcomeView(opts) {
         applyProviderTheme(State.provider);
@@ -18617,7 +18631,10 @@
       }
 
       function modelSupportsUltraEffort(modelId) {
-        return true; // All tiers allow Ultra; Light models cost 10%, Balanced 35-50%, Flagship 55-70%
+        const id = String(modelId || '').toLowerCase().replace(/^(?:models|google|openai|anthropic)\//, '');
+        if (!id) return true;
+        if (/flash-?lite|gemini-?2|luna|haiku/.test(id)) return false;
+        return usageTierOf(id) !== 'fastest';
       }
 
       function getEffortStopsForModel(modelId) {
@@ -18891,15 +18908,21 @@
       }
 
       function openUltraThinkingModal() {
+        const hasKey = !!State.hasKey;
         const required = $('ultra-key-required');
         const activate = $('ultra-activate-btn');
         const openKey = $('ultra-open-key-settings-btn');
         const warning = $('ultra-power-warning');
-        if (required) required.hidden = true;
-        if (activate) { activate.disabled = false; activate.title = ''; }
-        if (openKey) openKey.style.display = 'none';
+        if (required) required.hidden = hasKey;
+        if (activate) {
+          activate.disabled = !hasKey;
+          activate.title = hasKey ? '' : 'Save an API key before activating Ultra Thinking';
+        }
+        if (openKey) openKey.style.display = hasKey ? 'none' : '';
         if (warning) {
-          warning.innerHTML = '<strong>100% Free Mode Active:</strong> Zero API keys and zero login popups. Daily limits on Strong &amp; Challenger models auto-switch gently to Balanced models instead of locking you out.';
+          warning.innerHTML = isPowerSavingModeEnabled()
+            ? '<strong>Use at your own risk.</strong> Ultra uses bounded reasoning and response caps where providers support them, but it still uses API quota. Power Saving Mode keeps Brief’s local request guard on.'
+            : '<strong>Use at your own risk.</strong> Power Saving Mode is off. Endless Mode can keep sending requests until your provider rejects the key or its quota is spent.';
         }
         openModal('modal-ultra-thinking');
       }
@@ -21457,10 +21480,10 @@
             btnRow.appendChild(createElement('button', {
               className: 'btn-primary',
               type: 'button',
-              text: 'Switch to Balanced →',
+              text: 'Change API Key →',
               onClick: () => {
-                const fb = autoSwitchFromHighTierIfNeeded(msg.model);
-                if (fb) showToast('Switched to ' + fb.label + ' (Balanced).', 'ok');
+                openSettingsModal('key');
+                setTimeout(() => { const inp = $('settings-key-input'); if (inp) inp.focus(); }, 120);
               }
             }));
             btnRow.appendChild(createElement('button', {
@@ -21529,7 +21552,16 @@
         }
         col.appendChild(prose);
 
-        // Free mode: never show legacy "Enter Your API Key" buttons on older chat messages.
+        if (msg.needsKey) {
+          const keyRow = createElement('div', { style: 'margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;' });
+          keyRow.appendChild(createElement('button', {
+            className: 'btn-primary',
+            type: 'button',
+            text: 'Enter Your API Key',
+            onClick: () => setView('key-gate')
+          }));
+          col.appendChild(keyRow);
+        }
 
         if (!msg.streaming) {
           const acts = createElement('div', { className: 'msg-actions' });
@@ -23523,12 +23555,81 @@
         const text = (overridePrompt !== undefined ? String(overridePrompt) : DOM.composerInput.value).trim();
         if (!text && !State.attachments.length) return;
 
-        // SHARED UNIFIED USAGE LIMIT: If user hits 100% (or any %), switching between Gemini/Claude/OpenAI keeps the EXACT same usage!
+        // Always intercept & cover standalone API key pastes (even when a key is already saved!) so raw keys NEVER enter chat history or LLM prompts
+        const looksLikeStandaloneKey = /^(?:AIza[0-9A-Za-z_-]{16,}|AQ\.[0-9A-Za-z_.~-]{16,}|sk-ant-[0-9A-Za-z_-]{16,}|sk-or-[0-9A-Za-z_-]{16,}|sk-(?:proj-|live-|svcacct-)?[0-9A-Za-z_-]{18,})$/.test(text);
+        if (looksLikeStandaloneKey && api && api.saveAndValidateKey) {
+          const chat = ensureActiveChat(State.workspaceTab || 'chat');
+          chat.title = 'Protected API Key Update';
+          chat.messages.push({ id: uid('msg'), role: 'user', text: text.slice(0, 4) + '••••••••••••[COVERED]••••' + text.slice(-4), attachments: [], at: new Date().toISOString() });
+          const replyMsg = { id: uid('msg'), role: 'assistant', mode: 'chat', model: 'Brief', text: '', streaming: true, at: new Date().toISOString() };
+          chat.messages.push(replyMsg);
+          if (overridePrompt === undefined) {
+            DOM.composerInput.value = '';
+            autoResizeComposer();
+            updateComposerMathPreview();
+          }
+          setView('chat');
+          renderSidebar();
+          renderThread();
+          try {
+            const res = await api.saveAndValidateKey(text, '');
+            applyKeyValidationBundle(res);
+            const v = res.validation || {};
+            const usable = v.status !== 'invalid' && v.status !== 'nokey';
+            if (usable) resetUsageMeterForProvider(res.provider || State.provider);
+            const replyText = (v.icon || '') + ' **' + (v.title || 'Checked') + '**\n\n' + redactUiSecrets(v.message || '') +
+              (usable ? '\n\nYour API key is encrypted and covered locally. Ask me anything or switch to **Work**.' : '');
+            replyMsg.needsKey = !usable;
+            await animateAssistantText(chat, replyMsg, replyText);
+          } catch (e) {
+            replyMsg.needsKey = !State.hasKey;
+            await animateAssistantText(chat, replyMsg, '❌ Could not validate API key: ' + redactUiSecrets(e.message));
+          } finally {
+            replyMsg.streaming = false;
+            saveChatsNow();
+            renderThread();
+          }
+          return;
+        }
+
+        // First-turn API key prompt right in chat if user sends a message before saving a key
+        if (!State.hasKey) {
+
+          const chat = ensureActiveChat(State.workspaceTab || 'chat');
+          chat.title = text ? text.slice(0, 56) : 'Setup API Key';
+          chat.messages.push({ id: uid('msg'), role: 'user', text, attachments: [], at: new Date().toISOString() });
+          const promptReply = {
+            id: uid('msg'),
+            role: 'assistant',
+            mode: 'chat',
+            model: 'Brief',
+            text: '',
+            needsKey: true,
+            streaming: true,
+            at: new Date().toISOString()
+          };
+          chat.messages.push(promptReply);
+          if (overridePrompt === undefined) {
+            DOM.composerInput.value = '';
+            autoResizeComposer();
+            updateComposerMathPreview();
+          }
+          setView('chat');
+          renderSidebar();
+          renderThread();
+          await animateAssistantText(chat, promptReply, 'Okay — first give me your Gemini API key in order to work. You can paste your `AQ...` or `AIza...` key right here in the chat or click **Enter Your API Key** below.');
+          promptReply.streaming = false;
+          saveChatsNow();
+          renderThread();
+          return;
+        }
+
         if (isUsageLimitReached()) {
+          const limitMsg = usageLimitMessage();
+          if (DOM.composerStatusHint) DOM.composerStatusHint.textContent = limitMsg;
           openUsageLimitModal();
           return;
         }
-        let autoFallbackNotice = '';
         // Silently record local start timestamp in the background before this turn begins (never shown in UI)
         touchUsageSessionStart();
 
@@ -23568,10 +23669,9 @@
           role: 'assistant',
           mode,
           taskPrompt: text,
-          model: State.settings.activeModel || 'google/gemini-3.8-flash',
+          model: State.settings.activeModel || '',
           thinkingLevel: State.settings.thinkingLevel || 'medium',
-          text: autoFallbackNotice || '',
-          _prefixNotice: autoFallbackNotice || '',
+          text: '',
           thought: '',
           thoughts: [],
           steps: [],
@@ -23624,7 +23724,6 @@
           openUsageLimitModal();
           return;
         }
-        let autoFallbackNotice = '';
         touchUsageSessionStart();
         const truncated = chat.messages.slice(0, index);
         const lastUser = truncated[truncated.length - 1];
@@ -23637,10 +23736,9 @@
           role: 'assistant',
           mode,
           taskPrompt: regenPrompt,
-          model: State.settings.activeModel || 'google/gemini-3.8-flash',
+          model: State.settings.activeModel || '',
           thinkingLevel: State.settings.thinkingLevel || 'medium',
-          text: autoFallbackNotice || '',
-          _prefixNotice: autoFallbackNotice || '',
+          text: '',
           thought: '',
           thoughts: [],
           steps: [],
@@ -23690,24 +23788,21 @@
           const webSearch = true;
           const activeShare = null;
           if (mode === 'chat') {
-            // Route through Brief Cloud Worker (Option 6) or optional personal API key with exact real model IDs.
-            const res = await runFreeChatWithBriefCloud(
-              assistantMsg.model || (State.settings && State.settings.activeModel) || 'google/gemini-3.8-flash',
-              historyForApi,
-              {
-                chatId: chat.id,
-                attachments,
-                webSearch,
-                screenShare: activeShare,
-                onStatus: (statusMsg) => {
-                  assistantMsg.liveStatus = statusMsg;
-                  const activeRow = document.querySelector('[data-msg-id="' + assistantMsg.id + '"]');
-                  if (activeRow) syncProviderLiveIndicatorInRow(activeRow, assistantMsg, statusMsg);
-                }
+            const res = await runWithSmartReconnect(() => api.runChat({
+              chatId: chat.id,
+              messages: historyForApi,
+              attachments,
+              webSearch,
+              screenShare: activeShare
+            }), {
+              maxAttempts: 5,
+              onStatus: (statusMsg) => {
+                assistantMsg.liveStatus = statusMsg;
+                const activeRow = document.querySelector('[data-msg-id="' + assistantMsg.id + '"]');
+                if (activeRow) syncProviderLiveIndicatorInRow(activeRow, assistantMsg, statusMsg);
               }
-            );
-            const prefix = assistantMsg._prefixNotice || '';
-            const finalChatTxt = prefix + ((res && res.text) ? String(res.text) : (assistantMsg.text || ''));
+            });
+            const finalChatTxt = (res && res.text) ? String(res.text) : (assistantMsg.text || '');
             assistantMsg.thought = (res && res.thought) ? res.thought : (assistantMsg.thought || '');
             assistantMsg.model = (res && res.model) || assistantMsg.model;
             assistantMsg._liveWebSearching = false;
@@ -23793,12 +23888,9 @@
             }
           }
         } catch (err) {
-          const rawErr = redactUiSecrets(String((err && err.message) || err || 'Unknown error')
+          const cleanErr = redactUiSecrets(String((err && err.message) || err || 'Unknown error')
             .replace(/^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/i, '')
             .trim());
-          const cleanErr = /\b402\b|payment required|rate limit|free ai queue/i.test(rawErr)
-            ? 'The free AI server is temporarily busy right now (cooling down). Please wait a few seconds and try again, or switch to a lighter model like Gemini 3.5 Flash-Lite, GPT-6 Luna, or Claude Haiku 5.5.'
-            : rawErr;
           assistantMsg.error = cleanErr;
           const firstLine = cleanErr.split('\n')[0].slice(0, 120);
           showToast(firstLine, 'error');
@@ -23825,7 +23917,7 @@
       /* ===================================================================
          USAGE LIMIT METER (ring next to Settings)
          Tracks local time silently in the background (NEVER shown in UI).
-         Gives 4 hours (fast/balanced) or 5 hours (strong/flagship) cooldown,
+         Gives 2 hours (fast/balanced) or 3 hours (strong/flagship) cooldown,
          pops up a News-style notice, and refreshes instantly on API key change.
       ==================================================================== */
       function isPowerSavingModeEnabled() {
@@ -23836,15 +23928,20 @@
         const host = $('power-saving-provider-usage');
         if (!host) return;
         const enabled = isPowerSavingModeEnabled();
-        const meter = getUsageMeter();
+        const all = (State.settings && State.settings.usageMeters) || {};
+        const active = usageProviderKey();
         host.innerHTML = '';
-        const chip = createElement('div', { className: 'provider-usage-chip active' });
-        const detail = enabled
-          ? ((Math.max(0, Math.min(100, Math.round(meter.percent || 0)))) + '% shared across Gemini, Claude & OpenAI' + (meter.resetAt ? (' · resets ' + formatLocalResetClock(meter.resetAt)) : ''))
-          : 'Guard paused · shared usage tracking only';
-        chip.appendChild(createElement('strong', { text: 'Shared Usage Pool (All 3 AIs)' }));
-        chip.appendChild(createElement('span', { text: detail }));
-        host.appendChild(chip);
+        for (const key of Object.keys(USAGE_PROVIDER_LABEL)) {
+          const meter = all[key] || { percent: 0, resetAt: 0 };
+          const chip = createElement('div', { className: 'provider-usage-chip' + (key === active ? ' active' : '') });
+          const label = USAGE_PROVIDER_LABEL[key] + (key === active ? ' · selected' : '');
+          const detail = enabled
+            ? ((Math.max(0, Math.min(100, Math.round(meter.percent || 0)))) + '% local guard' + (meter.resetAt ? (' · resets ' + formatLocalResetClock(meter.resetAt)) : ''))
+            : 'Guard paused · provider balance unavailable';
+          chip.appendChild(createElement('strong', { text: label }));
+          chip.appendChild(createElement('span', { text: detail }));
+          host.appendChild(chip);
+        }
       }
 
       function renderPowerSavingMode() {
@@ -23884,15 +23981,16 @@
       const USAGE_WAIT_4H_MS = 4 * 60 * 60 * 1000;
       const USAGE_WAIT_5H_MS = 5 * 60 * 60 * 1000;
       const USAGE_COST = {
-        fastest:  { low: 2,  medium: 3,  high: 4,  extra: 7,  ultra: 10 },
-        balanced: { low: 5,  medium: 6,  high: 7,  extra: 18, ultra: 35 },
-        strong:   { low: 5,  medium: 6,  high: 7,  extra: 18, ultra: 35 },
-        flagship: { low: 15, medium: 20, high: 28, extra: 42, ultra: 55 }
+        fastest:  { low: 1,  medium: 1,  high: 2,  extra: 3,  ultra: 4 },
+        balanced: { low: 3,  medium: 4,  high: 5,  extra: 6,  ultra: 8 },
+        strong:   { low: 10, medium: 11, high: 12, extra: 13, ultra: 16 },
+        flagship: { low: 14, medium: 15, high: 16, extra: 18, ultra: 22 }
       };
 
       function usageTierOf(modelId) {
         const id = String(modelId || '').toLowerCase().replace(/^(?:models|google|openai|anthropic)\//, '');
-        if (/carbon|argon|astra|opus|fable/.test(id)) return 'flagship';
+        if (/carbon|argon|astra|fable/.test(id)) return 'flagship';
+        if (/neon|\bsol\b|\bopus\b/.test(id)) return 'strong';
         if (/flash-?lite|luna|haiku/.test(id)) return 'fastest';
         return 'balanced';
       }
@@ -23926,7 +24024,8 @@
       const USAGE_PROVIDER_LABEL = {
         gemini: 'Google Gemini',
         openai: 'OpenAI',
-        anthropic: 'Anthropic Claude'
+        anthropic: 'Anthropic Claude',
+        openrouter: 'OpenRouter'
       };
 
       function usageProviderKey(overrideProv) {
@@ -23944,34 +24043,20 @@
         }
       }
 
-      // UNIFIED SHARED USAGE METER across Gemini, Claude, and OpenAI:
-      // Switching AIs ALWAYS keeps the exact same percentage & reset clock!
-      function getUsageMeter() {
+      // Usage is tracked separately per company (the API key's provider).
+      // Every provider ALWAYS has a live local-time reset clock (`resetAt`).
+      // When that local clock time arrives, usage ALWAYS resets cleanly back to 0% —
+      // whether you had 0/100 used, 35/100 used, 99/100 used, or 100/100 (0 left)!
+      function getUsageMeter(overrideProv) {
+        const key = usageProviderKey(overrideProv);
         const all = (State.settings && State.settings.usageMeters) || {};
-        if (all.shared && typeof all.shared === 'object') return all.shared;
-        // Migrate legacy per-provider meters safely using the HIGHEST percent so switching never wipes usage
-        const vals = ['gemini', 'openai', 'anthropic'].map((k) => all[k]).filter(Boolean);
-        let maxPct = 0, startedAt = 0, resetAt = 0;
-        for (const v of vals) {
-          const p = Math.max(0, Math.min(100, Math.round(v.percent || 0)));
-          if (p >= maxPct) { maxPct = p; startedAt = v.startedAt || startedAt; }
-          if (v.resetAt && (!resetAt || v.resetAt < resetAt)) resetAt = v.resetAt;
-        }
-        return { percent: maxPct, startedAt, resetAt };
+        return all[key] || { percent: 0, startedAt: 0, resetAt: 0 };
       }
 
-      function saveUsageMeter(next) {
-        const clean = {
-          percent: Math.max(0, Math.min(100, Math.round((next && next.percent) || 0))),
-          startedAt: (next && next.startedAt) || 0,
-          resetAt: (next && next.resetAt) || 0
-        };
-        const all = Object.assign({}, (State.settings && State.settings.usageMeters) || {}, {
-          shared: clean,
-          gemini: clean,
-          openai: clean,
-          anthropic: clean
-        });
+      function saveUsageMeter(next, overrideProv) {
+        const key = usageProviderKey(overrideProv);
+        const all = Object.assign({}, (State.settings && State.settings.usageMeters) || {});
+        all[key] = next;
         State.settings.usageMeters = all;
         if (api && api.updateSettings) api.updateSettings({ usageMeters: all }).catch(() => {});
       }
@@ -23991,7 +24076,7 @@
       }
 
       // Live local-time auto-reset check:
-      // - Always ensures a real scheduled local reset time exists (4h fast/balanced, 5h strong/flagship).
+      // - Always ensures a real scheduled local reset time exists (2h fast/balanced, 3h strong/flagship).
       // - Whenever local clock reaches `resetAt`, UNCONDITIONALLY resets usage back to 0% (whether at 0%, 35%, 99%, or 100%)
       //   and schedules the next local cycle automatically!
       function syncBackgroundUsageTimer(overrideProv) {
@@ -24040,8 +24125,8 @@
         let seenTag = ''; try { seenTag = localStorage.getItem('brief.usage.resetVersion') || ''; } catch (_) {}
         if (seenTag === verTag) return;
         const now = Date.now(), winMs = usageWaitWindowFor(State.settings && State.settings.activeModel), existing = (State.settings && State.settings.usageMeters) || {};
-        const fresh = { shared: { percent: 0, startedAt: now, resetAt: now + winMs } };
-        ['gemini', 'anthropic', 'openai'].forEach((k) => { fresh[k] = fresh.shared; });
+        const keys = Array.from(new Set(['gemini', 'anthropic', 'openai', 'openrouter', ...Object.keys(existing)]));
+        const fresh = {}; keys.forEach((k) => { fresh[k] = { percent: 0, startedAt: now, resetAt: now + winMs }; });
         if (State.settings) State.settings.usageMeters = fresh;
         if (api && api.updateSettings) api.updateSettings({ usageMeters: fresh }).catch(() => {});
         try { localStorage.setItem('brief.usage.resetVersion', verTag); } catch (_) {}
@@ -24130,7 +24215,7 @@
         const um = getUsageMeter();
         const wait = usageLimitWaitLabel();
         const clockStr = formatLocalResetClock(um.resetAt);
-        return "You've reached your shared usage limit across Gemini, Claude, and OpenAI. Resets at " + clockStr + ' (about ' + wait + ').';
+        return "You've reached your " + name + ' usage limit. Change your API key to refresh immediately, or wait until ' + clockStr + ' (about ' + wait + ').';
       }
 
       function openUsageLimitModal() {
@@ -24144,9 +24229,9 @@
         const sub = $('usage-limit-sub');
         const waitHead = $('usage-limit-wait-heading');
         const waitInline = $('usage-limit-wait-inline');
-        if (badge) badge.textContent = '100% · Shared Limit Reached';
-        if (head) head.textContent = "You've reached your shared usage limit";
-        if (sub) sub.textContent = 'This limit is shared across Gemini, Claude, and OpenAI. Switching AIs keeps the same 100% limit until it resets at ' + clockStr + ' (about ' + wait + ').';
+        if (badge) badge.textContent = '100% · ' + name;
+        if (head) head.textContent = "You've reached your " + name + ' usage limit';
+        if (sub) sub.textContent = 'To continue right away, you can either change your API key to refresh your usage, or wait until ' + clockStr + ' (about ' + wait + ') for your limit to reset automatically.';
         if (waitHead) waitHead.textContent = 'Resets at ' + clockStr + ' (~' + wait + ')';
         if (waitInline) waitInline.textContent = clockStr + ' (' + wait + ')';
         openModal('modal-usage-limit');
@@ -24188,106 +24273,33 @@
         return ((h ? +h[1] : 0) * 3600 + (mi ? +mi[1] : 0) * 60 + (s ? +s[1] : 0)) * 1000;
       }
 
-      const FREE_AI_MODEL_TABLE = {
-        'google/gemini-3.5-flash-lite': { label: 'Gemini 3.5 Flash-Lite', router: 'google/gemini-3.5-flash-lite' },
-        'google/gemini-3.8-flash':      { label: 'Gemini 3.8 Flash',      router: 'google/gemini-3.8-flash' },
-        'google/gemini-4-hydrogen':     { label: 'Gemini 4 Hydrogen',     router: 'google/gemini-4-hydrogen' },
-        'google/gemini-helium':         { label: 'Gemini Helium',         router: 'google/gemini-helium' },
-        'google/gemini-4-neon':         { label: 'Gemini 4 Neon',         router: 'google/gemini-4-neon' },
-        'google/gemini-4-carbon':       { label: 'Gemini 4 Carbon',       router: 'google/gemini-4-carbon' },
-        'openai/gpt-6-luna':            { label: 'GPT-6 Luna',            router: 'openai/gpt-6-luna' },
-        'openai/gpt-6.1-terra':         { label: 'GPT-6.1 Terra',         router: 'openai/gpt-6.1-terra' },
-        'openai/gpt-6.2-sol':           { label: 'GPT-6.2 Sol',           router: 'openai/gpt-6.2-sol' },
-        'openai/gpt-6.3-astra':         { label: 'GPT-6.3 Astra',         router: 'openai/gpt-6.3-astra' },
-        'anthropic/claude-haiku-5-5':   { label: 'Claude Haiku 5.5',      router: 'anthropic/claude-haiku-5-5' },
-        'anthropic/claude-sonnet-5-6':  { label: 'Claude Sonnet 5.6',     router: 'anthropic/claude-sonnet-5-6' },
-        'anthropic/claude-opus-5-6':    { label: 'Claude Opus 5.6',       router: 'anthropic/claude-opus-5-6' },
-        'anthropic/claude-fable-5-2':   { label: 'Claude Fable 5.2',      router: 'anthropic/claude-fable-5-2' }
-      };
-
-      function resolveFreeAiMeta(modelId) {
-        const clean = String(modelId || '').toLowerCase().replace(/^models\//, '');
-        if (FREE_AI_MODEL_TABLE[clean]) return Object.assign({ id: clean }, FREE_AI_MODEL_TABLE[clean]);
-        if (/carbon|argon/.test(clean)) return Object.assign({ id: 'google/gemini-4-carbon' }, FREE_AI_MODEL_TABLE['google/gemini-4-carbon']);
-        if (/neon/.test(clean)) return Object.assign({ id: 'google/gemini-4-neon' }, FREE_AI_MODEL_TABLE['google/gemini-4-neon']);
-        if (/helium/.test(clean)) return Object.assign({ id: 'google/gemini-helium' }, FREE_AI_MODEL_TABLE['google/gemini-helium']);
-        if (/hydrogen/.test(clean)) return Object.assign({ id: 'google/gemini-4-hydrogen' }, FREE_AI_MODEL_TABLE['google/gemini-4-hydrogen']);
-        if (/flash-?lite/.test(clean)) return Object.assign({ id: 'google/gemini-3.5-flash-lite' }, FREE_AI_MODEL_TABLE['google/gemini-3.5-flash-lite']);
-        if (/astra/.test(clean)) return Object.assign({ id: 'openai/gpt-6.3-astra' }, FREE_AI_MODEL_TABLE['openai/gpt-6.3-astra']);
-        if (/\bsol\b/.test(clean)) return Object.assign({ id: 'openai/gpt-6.2-sol' }, FREE_AI_MODEL_TABLE['openai/gpt-6.2-sol']);
-        if (/terra/.test(clean)) return Object.assign({ id: 'openai/gpt-6.1-terra' }, FREE_AI_MODEL_TABLE['openai/gpt-6.1-terra']);
-        if (/luna/.test(clean)) return Object.assign({ id: 'openai/gpt-6-luna' }, FREE_AI_MODEL_TABLE['openai/gpt-6-luna']);
-        if (/fable/.test(clean)) return Object.assign({ id: 'anthropic/claude-fable-5-2' }, FREE_AI_MODEL_TABLE['anthropic/claude-fable-5-2']);
-        if (/opus/.test(clean)) return Object.assign({ id: 'anthropic/claude-opus-5-6' }, FREE_AI_MODEL_TABLE['anthropic/claude-opus-5-6']);
-        if (/sonnet/.test(clean)) return Object.assign({ id: 'anthropic/claude-sonnet-5-6' }, FREE_AI_MODEL_TABLE['anthropic/claude-sonnet-5-6']);
-        if (/haiku/.test(clean)) return Object.assign({ id: 'anthropic/claude-haiku-5-5' }, FREE_AI_MODEL_TABLE['anthropic/claude-haiku-5-5']);
-        return Object.assign({ id: 'google/gemini-3.8-flash' }, FREE_AI_MODEL_TABLE['google/gemini-3.8-flash']);
-      }
-
-      function autoSwitchFromHighTierIfNeeded() {
-        return null; // Shared unified usage limit applies equally to Gemini, Claude & OpenAI
-      }
-
-      async function runFreeChatWithBriefCloud(modelId, historyForApi, opts) {
-        const meta = resolveFreeAiMeta(modelId);
-        // 1. Desktop Electron & Android native runner: route directly through main/native Brief Cloud client
-        if (api && api.runChat) {
-          if (opts && opts.onStatus) opts.onStatus('Thinking with real ' + meta.label + '…');
-          return await api.runChat({
-            chatId: opts && opts.chatId,
-            messages: historyForApi,
-            attachments: opts && opts.attachments,
-            webSearch: opts && opts.webSearch,
-            screenShare: opts && opts.screenShare
-          });
-        }
-        // 2. Standalone browser fallback calling the configured Brief Cloud Worker directly
-        const cloudUrl = (((window.BriefAndroidBridge && window.BriefAndroidBridge.getCloudRouterUrl) ? String(window.BriefAndroidBridge.getCloudRouterUrl() || '') : (State.cloudRouterUrl || '')) || 'https://brief-cloud-router.albrhe1466.workers.dev').trim().replace(/\/+$/, '');
-        if (!cloudUrl) {
-          throw new Error('Set your Brief Cloud Worker URL ($0/mo on Cloudflare Workers) or add an optional personal API key in Settings → Free AI & Privacy to run the real ' + meta.label + ' (zero fake swaps).');
-        }
-        const oaiMsgs = (historyForApi || []).filter((m) => m && m.text).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.text) }));
-        const resp = await fetch(cloudUrl + '/v1/chat/completions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Brief-Device': (State.settings && State.settings.cloudDeviceId) || 'web' },
-          body: JSON.stringify({ model: meta.router, messages: oaiMsgs.length ? oaiMsgs : [{ role: 'user', content: 'Hello' }], stream: false })
-        });
-        if (!resp.ok) throw new Error('Brief Cloud error for real ' + meta.label + ' (HTTP ' + resp.status + ').');
-        const data = await resp.json();
-        const txt = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-        return { text: String(txt || ''), model: meta.id, thought: '' };
-      }
-
       function registerUsageAfterTask(assistantMsg) {
         if (!assistantMsg) return;
         const modelId = assistantMsg.model || (State.settings && State.settings.activeModel);
         const err = String(assistantMsg.error || '');
         if (err) {
           if (/stopped/i.test(err)) return;
-          if (/quota|rate limit|too many requests|429|credit balance|insufficient_quota|RESOURCE_EXHAUSTED|requests\/day|usage limit/i.test(err)) {
-            const fb = autoSwitchFromHighTierIfNeeded(modelId);
-            if (fb) {
-              showToast('Switched from ' + fb.fromLabel + ' to ' + fb.label + ' (Balanced) so you can keep chatting freely!', 'warn');
+          // Do NOT lock the entire provider to 100% on a single model's free-tier limit: 0 restriction!
+          const isSingleModelTierZero = /limit:\s*0\b|not enabled on this API key/i.test(err);
+          if (!isSingleModelTierZero && /quota|rate limit|too many requests|429|credit balance|insufficient_quota|RESOURCE_EXHAUSTED|requests\/day|usage limit/i.test(err)) {
+            const waitMs = usageWaitWindowFor(modelId);
+            setUsageMeter(100, Date.now() + waitMs, modelId);
+            if (!isPowerSavingModeEnabled()) {
+              showToast('Your provider rejected this request because of a quota or rate limit. Power Saving Mode is off, so Brief marked usage 100% without blocking locally.', 'warn');
+              return;
             }
+            openUsageLimitModal();
           }
           return;
         }
-        const tier = usageTierOf(modelId);
-        const effLvl = String(assistantMsg.thinkingLevel || (State.settings && State.settings.thinkingLevel) || 'medium').toLowerCase();
-        const baseCost = usageCostFor(modelId, effLvl);
-        const workBoost = assistantMsg.mode === 'work' ? 1.35 : 1;
+        const baseCost = usageCostFor(modelId, assistantMsg.thinkingLevel || (State.settings && State.settings.thinkingLevel));
         const mult = Math.max(1, Math.min(5, Number(assistantMsg.costMultiplier) || 1));
-        const maxPerTurn = tier === 'flagship' ? (effLvl === 'ultra' ? 70 : 45)
-          : (tier === 'balanced' ? (effLvl === 'ultra' ? 50 : 25) : 10);
-        const cost = Math.min(maxPerTurn, Math.round(baseCost * Math.max(1, mult * workBoost)));
+        const cost = baseCost * mult;
         const cur = getUsageMeter().percent || 0;
         const nextPct = Math.min(100, cur + cost);
         setUsageMeter(nextPct, 0, modelId);
         if (isPowerSavingModeEnabled() && nextPct >= 100) {
-          const fb = autoSwitchFromHighTierIfNeeded(modelId);
-          if (fb) {
-            showToast('Daily limit reached on ' + fb.fromLabel + ' — auto-switched to ' + fb.label + ' (Balanced)!', 'ok');
-          }
+          openUsageLimitModal();
         }
       }
 
@@ -24357,7 +24369,14 @@
         }
         if (ulChange && !ulChange.dataset.bound) {
           ulChange.dataset.bound = '1';
-          ulChange.addEventListener('click', () => { closeAllModals(); });
+          ulChange.addEventListener('click', () => {
+            closeAllModals();
+            openSettingsModal('key');
+            setTimeout(() => {
+              const inp = $('settings-key-input');
+              if (inp) inp.focus();
+            }, 140);
+          });
         }
         // One-time v2.0.9-beta cleanup: clear any false 100% Gemini lock triggered by the old Argon limit:0 check
         try {
@@ -24436,53 +24455,275 @@
          8. API KEY GATE, VALIDATION RESULTS & HONEST USAGE TRACKER
       ==================================================================== */
 
-      function renderValidationCard() {}
-      async function handleGateTestOnly() {}
-      async function handleGateValidate() {}
-      async function handleSettingsSaveKey() {}
-      async function handleSettingsRetestKey() {}
-      async function handleSettingsRemoveKey() {}
-      function renderKeySlots() {
-        const p = String(State.provider || (State.settings && State.settings.provider) || 'gemini').toLowerCase();
-        const norm = (p === 'openai' || p === 'gpt' || p === 'codex') ? 'openai'
-          : (p === 'anthropic' || p === 'claude') ? 'anthropic'
-          : 'gemini';
-        document.querySelectorAll('#settings-provider-grid [data-switch-provider]').forEach((card) => {
-          card.classList.toggle('selected', card.getAttribute('data-switch-provider') === norm);
-        });
-        document.querySelectorAll('#popover-ai-switcher [data-switch-provider]').forEach((pill) => {
-          pill.classList.toggle('active', pill.getAttribute('data-switch-provider') === norm);
-        });
+      function renderValidationCard(prefix, validation) {
+        const card = $(prefix === 'gate' ? 'gate-status-card' : 'settings-validation-card');
+        const iconEl = $(prefix === 'gate' ? 'gate-status-icon' : 'settings-val-icon');
+        const titleEl = $(prefix === 'gate' ? 'gate-status-title' : 'settings-val-title');
+        const msgEl = $(prefix === 'gate' ? 'gate-status-msg' : 'settings-val-msg');
+        const stepsEl = $(prefix === 'gate' ? 'gate-steps-list' : 'settings-val-steps');
+
+        if (!card || !validation) return;
+        card.className = 'validation-card visible ' + (validation.status || 'error');
+        iconEl.textContent = validation.icon || 'ℹ️';
+        titleEl.textContent = validation.title || 'Validation result';
+        msgEl.textContent = validation.message || '';
+
+        stepsEl.innerHTML = '';
+        if (Array.isArray(validation.steps)) {
+          for (const st of validation.steps) {
+            const row = createElement('div', { className: 'validation-step-item' });
+            row.appendChild(createElement('span', { text: st.ok ? '✅' : '❌' }));
+            row.appendChild(createElement('strong', { className: 'mono', text: st.step }));
+            row.appendChild(createElement('span', { text: '— ' + st.detail }));
+            stepsEl.appendChild(row);
+          }
+        }
       }
 
-      async function switchFreeAiProvider(rawProv, opts) {
-        const p = String(rawProv || 'gemini').toLowerCase();
-        const norm = (p === 'openai' || p === 'gpt' || p === 'codex') ? 'openai'
-          : (p === 'anthropic' || p === 'claude') ? 'anthropic'
-          : 'gemini';
-        const def = defaultModelForFreeProvider(norm);
-        State.provider = norm;
-        State.settings.provider = norm;
-        State.settings.activeModel = def.id;
-        State.settings.activePreset = def.key;
-        if (typeof syncOnboardingProviderCards === 'function') syncOnboardingProviderCards(norm);
-        if (api && api.switchKeySlot) {
-          try {
-            const res = await api.switchKeySlot(norm);
-            if (res && Array.isArray(res.models)) State.models = res.models;
-            if (res && res.match) State.match = res.match;
-          } catch (_) {}
+      async function handleGateTestOnly() {
+        const input = $('gate-key-input');
+        const testModelInput = $('gate-test-model');
+        const btn = $('gate-test-btn');
+        const key = input.value.trim();
+        if (!key) {
+          showToast('Please paste your Gemini, OpenAI, or Claude API key first.', 'warn');
+          input.focus();
+          return;
         }
-        if (api && api.updateSettings) {
-          await api.updateSettings({ provider: norm, activeModel: def.id, activePreset: def.key }).catch(() => {});
+        updateKeyScanBanner('gate', key);
+        btn.disabled = true;
+        btn.textContent = 'Testing…';
+        try {
+          const res = await api.testKeyOnly(key, testModelInput.value.trim());
+          renderValidationCard('gate', res.validation);
+          if (res.validation && res.validation.status === 'valid') {
+            showToast('✅ Key is real and ready! Click "Save & Continue" to use it.', 'ok');
+          } else {
+            showToast((res.validation.icon || '') + ' ' + res.validation.title, 'warn');
+          }
+        } catch (e) {
+          renderValidationCard('gate', { status: 'error', icon: '❌', title: 'Test failed', message: e.message, steps: [] });
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Test & Validate';
         }
-        applyProviderTheme(norm);
-        renderKeySlots();
+      }
+
+      async function handleGateValidate() {
+        const input = $('gate-key-input');
+        const testModelInput = $('gate-test-model');
+        const btn = $('gate-validate-btn');
+        const key = input.value.trim();
+        if (!key) {
+          showToast('Please paste any API key (Gemini, OpenAI, Claude, or OpenRouter).', 'warn');
+          input.focus();
+          return;
+        }
+        updateKeyScanBanner('gate', key);
+        btn.disabled = true;
+        btn.textContent = 'Detecting & Confirming…';
+        try {
+          const res = (api && api.saveAndValidateKey)
+            ? await api.saveAndValidateKey(key, testModelInput.value.trim())
+            : await api.saveKeyOnly(key, testModelInput.value.trim());
+          applyKeyValidationBundle(res);
+          renderValidationCard('gate', res.validation);
+          if (res.validation && res.validation.status !== 'invalid' && res.validation.status !== 'nokey') {
+            resetUsageMeterForProvider(res.provider || State.provider);
+            const vis = providerVisual(res.provider || State.provider);
+            const who = String((State.settings && State.settings.userName) || '').trim();
+            State.settings.onboardingCompleted = true;
+            if (api && api.updateSettings) {
+              api.updateSettings({ onboardingCompleted: true }).catch(() => {});
+            }
+            showToast('✅ Confirmed! ' + vis.name + ' active' + (who ? (', welcome ' + who) : '') + ' — Taking you to Brief…', 'ok');
+            setTimeout(() => {
+              if (State.hasKey) {
+                setView('welcome', 'right');
+                renderWelcomeView({ triggerLogoAnim: true });
+                if (DOM.composerInput) DOM.composerInput.focus();
+                if (shouldShowWhatsNew()) {
+                  setTimeout(() => openWhatsNewModal(), 280);
+                }
+              }
+            }, 720);
+          } else {
+            showToast((res.validation.icon || '') + ' ' + res.validation.title, 'warn');
+          }
+        } catch (e) {
+          renderValidationCard('gate', {
+            status: 'error',
+            icon: '❌',
+            title: 'Validation error',
+            message: e.message,
+            steps: []
+          });
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Confirm & Launch →';
+        }
+      }
+
+      async function handleSettingsSaveKey() {
+        const key = $('settings-key-input').value.trim();
+        const rawTestModel = $('settings-test-model-input').value.trim();
+        const testModel = /^(?:sk-|AIza|AQ\.)/i.test(rawTestModel) ? '' : rawTestModel;
+        if (rawTestModel && !testModel) $('settings-test-model-input').value = '';
+        const btn = $('settings-save-key-btn');
+        if (!key) {
+          showToast('Paste your API key into the box first.', 'warn');
+          $('settings-key-input').focus();
+          return;
+        }
+        const detectedProv = detectKeyProviderClient(key);
+        if (detectedProv) applyProviderTheme(detectedProv);
+        btn.disabled = true;
+        btn.textContent = 'Saving…';
+        try {
+          const res = await api.saveKeyOnly(key, testModel);
+          applyKeyValidationBundle(res);
+          if (detectedProv) applyProviderTheme(res.provider || detectedProv);
+          renderValidationCard('settings', res.validation);
+          if (res.validation && res.validation.status !== 'invalid' && res.validation.status !== 'nokey') {
+            resetUsageMeterForProvider(res.provider || detectedProv || State.provider);
+            const vis = providerVisual(res.provider || State.provider);
+            showToast('✅ ' + vis.name + ' API key saved — usage refreshed to 0%!', 'ok');
+          } else {
+            showToast((res.validation.icon || '') + ' ' + res.validation.title, 'warn');
+          }
+        } catch (e) {
+          showToast(e.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Save Key';
+        }
+      }
+
+      async function handleSettingsRetestKey() {
+        const key = $('settings-key-input').value.trim();
+        const rawTestModel = $('settings-test-model-input').value.trim();
+        const testModel = /^(?:sk-|AIza|AQ\.)/i.test(rawTestModel) ? '' : rawTestModel;
+        if (rawTestModel && !testModel) $('settings-test-model-input').value = '';
+        const btn = $('settings-retest-key-btn');
+        btn.disabled = true;
+        btn.textContent = 'Testing…';
+        try {
+          const res = key
+            ? await api.testKeyOnly(key, testModel)
+            : await api.validateCurrentKey(testModel);
+          if (!key) applyKeyValidationBundle(res);
+          else {
+            const det = res.provider || detectKeyProviderClient(key);
+            if (det) applyProviderTheme(det);
+          }
+          renderValidationCard('settings', res.validation);
+          if (res.validation && res.validation.status === 'valid') {
+            showToast('✅ Real & Ready! Click Save Key to store and use it.', 'ok');
+          } else {
+            showToast((res.validation.icon || '') + ' ' + res.validation.title, 'warn');
+          }
+        } catch (e) {
+          showToast(e.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Test & Validate';
+        }
+      }
+
+      async function handleSettingsRemoveKey() {
+        if (!api || !api.removeKey) return;
+        await api.removeKey();
+        State.hasKey = false;
+        State.keyMasked = '';
+        State.provider = 'gemini';
+        State.providerInfo = null;
+        State.presets = PROVIDER_DEFAULT_PRESETS.gemini.slice();
+        State.models = [];
+        State.match = null;
+        State.settings.lastValidation = null;
+        renderKeyHeaderIndicator();
         renderModelSelector();
+        if (window.__refreshMcModelsForProvider) window.__refreshMcModelsForProvider();
         renderWelcomeView({ triggerLogoAnim: false });
-        if (!opts || !opts.silent) {
-          const nice = norm === 'anthropic' ? 'Claude' : (norm === 'openai' ? 'OpenAI' : 'Gemini');
-          showToast('Switched AI to ' + nice, 'ok');
+        renderSettingsTab();
+        closeAllModals();
+        setView('key-gate');
+        showToast('Saved API key deleted from local encrypted storage.', 'warn');
+      }
+
+      function renderKeySlots() {
+        const shortMask = (m) => {
+          const s = String(m || '').trim();
+          if (!s) return '';
+          if (s.length <= 16) return s;
+          return s.slice(0, 4) + '••••' + s.slice(-4);
+        };
+        const slotDefs = [
+          { id: 'gemini',     name: 'Gemini',     logo: 'assets/gemini-logo.png',     prefix: 'AIza… / AQ.…' },
+          { id: 'openai',     name: 'OpenAI',     logo: 'assets/openai-logo.png',     prefix: 'sk-…' },
+          { id: 'anthropic',  name: 'Claude',     logo: 'assets/claude-logo.png',     prefix: 'sk-ant-…' },
+          { id: 'openrouter', name: 'OpenRouter', logo: 'assets/openrouter-logo.png', prefix: 'sk-or-…' }
+        ];
+        const slots = State.keySlots || {};
+        for (const containerId of ['gate-key-slots', 'settings-key-slots']) {
+          const el = $(containerId);
+          if (!el) continue;
+          el.innerHTML = '';
+          el.className = 'settings-provider-tabs';
+          for (const d of slotDefs) {
+            const info = slots[d.id] || { has: State.hasKey && State.provider === d.id, masked: State.provider === d.id ? State.keyMasked : '' };
+            const isActive = State.provider === d.id;
+            const btn = createElement('button', {
+              type: 'button',
+              className: 'settings-prov-tab' + (isActive ? ' active' : ''),
+              dataset: { prov: d.id },
+              title: info.has ? ('Key saved for ' + d.name + ' (' + shortMask(info.masked) + ')') : ('No key saved for ' + d.name),
+              onClick: async () => {
+                if ($('settings-test-model-input')) $('settings-test-model-input').value = '';
+                if (api && api.switchKeySlot) {
+                  try {
+                    const bundle = await api.switchKeySlot(d.id);
+                    applyKeyValidationBundle(bundle);
+                    if (window.__refreshMcModelsForProvider) window.__refreshMcModelsForProvider();
+                    showToast(info.has ? ('Switched active provider to ' + d.name + '.') : ('Switched to ' + d.name + ' — add a ' + d.name + ' API key to chat or build.'), info.has ? 'ok' : 'warn');
+                    return;
+                  } catch (_) { /* fall through */ }
+                }
+                State.provider = d.id;
+                State.hasKey = !!info.has;
+                State.models = [];
+                applyProviderTheme(d.id);
+                State.presets = (PROVIDER_DEFAULT_PRESETS[d.id] || PROVIDER_DEFAULT_PRESETS.gemini).slice();
+                renderModelSelector();
+                renderKeySlots();
+                renderWelcomeView({ triggerLogoAnim: true });
+                if (window.__refreshMcModelsForProvider) window.__refreshMcModelsForProvider();
+                const inp = containerId === 'gate-key-slots' ? $('gate-key-input') : $('settings-key-input');
+                if (inp) {
+                  inp.placeholder = 'Paste ' + d.name + ' API key (' + d.prefix + ')…';
+                  inp.focus();
+                }
+              }
+            });
+            const tabLabel = createElement('span', { style: 'display:inline-flex;align-items:center;gap:6px;font-weight:700;' });
+            if (d.logo) {
+              tabLabel.appendChild(createElement('img', { src: d.logo, alt: '', style: 'width:15px;height:15px;object-fit:contain;display:block;' }));
+            }
+            tabLabel.appendChild(document.createTextNode(d.name));
+            btn.appendChild(tabLabel);
+            const dot = createElement('span', {
+              className: 'prov-status-dot' + (info.has ? ' saved' : ''),
+              title: info.has ? ('Key saved: ' + (shortMask(info.masked) || '')) : 'No key saved'
+            });
+            btn.appendChild(dot);
+            el.appendChild(btn);
+          }
+        }
+        const maskedEl = $('settings-key-masked');
+        if (maskedEl) {
+          maskedEl.textContent = State.hasKey
+            ? (providerVisual(State.provider).name + ' · ' + shortMask(State.keyMasked))
+            : 'None saved';
         }
       }
 
@@ -24605,10 +24846,16 @@
         if (tabName) State.ui.activeSettingsTab = tabName;
         const vLangSel = $('voice-lang-select');
         if (vLangSel) vLangSel.value = (State.settings && State.settings.voiceLanguage) || 'auto';
+        const keyInput = $('settings-key-input');
+        if (keyInput) {
+          keyInput.value = '';
+          keyInput.placeholder = State.hasKey
+            ? 'Saved key stays protected. Enter a new key to replace it…'
+            : 'Paste Gemini, OpenAI, Claude, or OpenRouter API key…';
+        }
         renderSettingsTab();
         openModal('modal-settings');
       }
-      window.openSettingsModal = openSettingsModal;
 
       const SETTINGS_TAB_ORDER = ['key', 'voice', 'models', 'mcp', 'os', 'safety', 'tools', 'usage'];
       function switchSettingsTab(tabName) {
@@ -24640,9 +24887,16 @@
           pane.classList.toggle('active', pane.id === 'settings-tab-' + tab);
         });
 
+        $('settings-key-backend').textContent = State.keyBackend || 'safeStorage';
+        $('settings-key-masked').textContent = State.hasKey ? (providerVisual(State.provider).name + ' · ' + State.keyMasked) : 'None saved';
         const nameInp = $('settings-user-name-input');
         if (nameInp && document.activeElement !== nameInp) {
           nameInp.value = (State.settings && State.settings.userName) || '';
+        }
+        $('settings-retest-key-btn').disabled = false;
+        $('settings-remove-key-btn').disabled = !State.hasKey;
+        if (State.settings.lastValidation) {
+          renderValidationCard('settings', State.settings.lastValidation);
         }
         renderUsageIndicators();
 
@@ -26469,51 +26723,28 @@
           setOnboardingStep(0);
           setView('key-gate', 'left');
         });
-        document.querySelectorAll('#settings-provider-grid [data-switch-provider], #popover-ai-switcher [data-switch-provider]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            switchFreeAiProvider(btn.getAttribute('data-switch-provider'));
-          });
+        $('gate-key-reveal').addEventListener('click', () => {
+          const inp = $('gate-key-input');
+          if (inp) inp.type = 'password';
+          showToast('API key stays permanently covered for your security & privacy.', 'ok');
         });
-        const onbProvGrid = $('onb-provider-grid');
-        if (onbProvGrid) {
-          onbProvGrid.querySelectorAll('.onb-prov-card').forEach((card) => {
-            card.addEventListener('click', () => {
-              const chosen = card.getAttribute('data-onb-provider') || 'gemini';
-              syncOnboardingProviderCards(chosen);
-              const def = defaultModelForFreeProvider(chosen);
-              State.provider = chosen;
-              State.settings.provider = chosen;
-              State.settings.activeModel = def.id;
-              State.settings.activePreset = def.key;
-              applyProviderTheme(chosen);
-              renderModelSelector();
-            });
-          });
+        for (const evName of ['copy', 'cut', 'dragstart']) {
+          $('gate-key-input').addEventListener(evName, (ev) => ev.preventDefault());
         }
-        const launchFreeBtn = $('gate-launch-free-btn');
-        if (launchFreeBtn) {
-          launchFreeBtn.addEventListener('click', async () => {
-            const chosen = (selectedOnbProvider === 'openai' || selectedOnbProvider === 'anthropic') ? selectedOnbProvider : 'gemini';
-            const def = defaultModelForFreeProvider(chosen);
-            State.provider = chosen;
-            State.settings.provider = chosen;
-            State.settings.activeModel = def.id;
-            State.settings.activePreset = def.key;
-            State.settings.onboardingCompleted = true;
-            if (api && api.switchKeySlot) {
-              await api.switchKeySlot(chosen).catch(() => {});
-            }
-            if (api && api.updateSettings) {
-              await api.updateSettings({ provider: chosen, activeModel: def.id, activePreset: def.key, onboardingCompleted: true }).catch(() => {});
-            }
-            applyProviderTheme(chosen);
-            renderModelSelector();
-            setView('welcome', 'right');
-            renderWelcomeView({ triggerLogoAnim: true });
-            if (DOM.composerInput) DOM.composerInput.focus();
-            if (shouldShowWhatsNew()) setTimeout(() => openWhatsNewModal(), 280);
-          });
-        }
+        $('gate-key-input').addEventListener('input', (e) => updateKeyScanBanner('gate', e.target.value));
+        $('gate-test-btn').addEventListener('click', () => handleGateTestOnly());
+        $('gate-validate-btn').addEventListener('click', () => handleGateValidate());
+        $('gate-key-input').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') handleGateValidate();
+        });
+        $('gate-skip-btn').addEventListener('click', () => {
+          State.settings.onboardingCompleted = true;
+          if (api && api.updateSettings) api.updateSettings({ onboardingCompleted: true }).catch(() => {});
+          setView('welcome', 'right');
+          if (shouldShowWhatsNew()) {
+            setTimeout(() => openWhatsNewModal(), 280);
+          }
+        });
 
         // Welcome & Settings User Name
         $('welcome-name-save-btn').addEventListener('click', () => saveEnteredUserName($('welcome-name-input').value, 'welcome'));
@@ -27182,6 +27413,17 @@
         document.querySelectorAll('.settings-tab-btn').forEach((btn) => {
           btn.addEventListener('click', () => switchSettingsTab(btn.dataset.settingsTab));
         });
+        $('settings-key-reveal').addEventListener('click', () => {
+          const inp = $('settings-key-input');
+          if (inp) inp.type = 'password';
+          showToast('API key stays permanently covered for your security & privacy.', 'ok');
+        });
+        for (const evName of ['copy', 'cut', 'dragstart']) {
+          $('settings-key-input').addEventListener(evName, (ev) => ev.preventDefault());
+        }
+        $('settings-save-key-btn').addEventListener('click', () => handleSettingsSaveKey());
+        $('settings-retest-key-btn').addEventListener('click', () => handleSettingsRetestKey());
+        $('settings-remove-key-btn').addEventListener('click', () => handleSettingsRemoveKey());
         $('settings-reset-usage-btn').addEventListener('click', async () => {
           if (api && api.resetUsage) {
             State.usage = await api.resetUsage();
@@ -29024,13 +29266,8 @@
         setTimeout(finishBootReveal, 3200);
 
         if (!api) {
-          DOM.sidebarMachineStatus.textContent = '100% Free Mode';
-          State.hasKey = true;
-          State.provider = 'gemini';
-          applyProviderTheme('gemini');
-          renderModelSelector();
-          renderWelcomeView({ triggerLogoAnim: false });
-          bindUsageRing();
+          DOM.sidebarMachineStatus.textContent = 'Preview Mode';
+          renderKeySlots();
           setView('welcome');
           resetAllUsageMetersOnUpdate();
           finishBootReveal();
@@ -29070,23 +29307,15 @@
             $('mcp-bridge-url').textContent = data.mcpBridge.url + '/mcp/connect';
           }
           State.match = data.match || null;
-          State.hasKey = true;
-          State.keyMasked = 'Brief Cloud · 14 Real Models';
-          State.keyBackend = 'Brief Cloud Router';
-          if (data.cloud && window.__briefCloud) window.__briefCloud.updateState(data.cloud);
-          State.keyAvailable = true;
-          const rawBootProv = String((data.provider || (State.settings && State.settings.provider) || 'gemini')).toLowerCase();
-          State.provider = (rawBootProv === 'openai' || rawBootProv === 'anthropic') ? rawBootProv : 'gemini';
-          selectedOnbProvider = State.provider;
-          if (State.settings) State.settings.provider = State.provider;
-          if (data.providerInfo) State.providerInfo = data.providerInfo;
+          State.provider = data.provider || (data.settings && data.settings.provider) || 'gemini';
+          State.providerInfo = data.providerInfo || null;
           if (Array.isArray(data.presets)) State.presets = data.presets;
           State.usage = data.usage || State.usage;
           State.log = Array.isArray(data.log) ? data.log : [];
 
           State.workspaceTab = 'chat';
 
-          if (window.__briefCloud) window.__briefCloud.renderAll();
+          $('gate-storage-info').textContent = State.keyBackend;
           const winInputOk = State.diagnostics && Array.isArray(State.diagnostics.checks) && State.diagnostics.checks.some((c) => c.id === 'win-input' && c.status === 'granted');
           DOM.sidebarMachineStatus.textContent = (State.os.type || State.os.platform) + ' · ' + State.displays.length + ' display(s)';
           DOM.composerOsHint.textContent = (State.os.platform === 'win32'
@@ -29127,9 +29356,9 @@
             if (api && api.updateSettings) api.updateSettings({ userName: State.auth.account.name }).catch(() => {});
           }
           const hasSavedName = !!String((State.settings && State.settings.userName) || (State.auth && State.auth.account && State.auth.account.name) || '').trim();
-          const showOnboarding = !!data.firstRunRequested || (isSignedIn && !(State.settings && State.settings.onboardingCompleted));
+          const showOnboarding = !!data.firstRunRequested || !State.hasKey;
 
-          if (!isSignedIn && api) {
+          if (!isSignedIn) {
             setAuthPanel('signin');
             setView('auth', '', { noAnim: true });
           } else if (showOnboarding) {
@@ -29450,14 +29679,9 @@
             State.settings.userName = resolvedProfileName;
             if (api && api.updateSettings) api.updateSettings({ userName: resolvedProfileName }).catch(() => {});
           }
-          State.hasKey = true;
-          const rawAuthProv = String((State.settings && State.settings.provider) || State.provider || 'gemini').toLowerCase();
-          State.provider = (rawAuthProv === 'openai' || rawAuthProv === 'anthropic') ? rawAuthProv : 'gemini';
-          selectedOnbProvider = State.provider;
-          applyProviderTheme(State.provider);
-          if (!(State.settings && State.settings.onboardingCompleted)) {
+          if (!State.hasKey) {
             setOnboardingStep(resolvedProfileName ? 2 : 0);
-            setView('key-gate', 'right');
+            setView('key-gate');
           } else {
             startNewChat({ silent: true });
           }
