@@ -11549,42 +11549,13 @@
       display: inline-flex !important;
     }
 
-    /* Instant Boot Veil: completely eliminates any 3-second flash of generic un-themed gray UI on startup */
+    /* Instant Boot Backdrop: matches boot-splash.js background seamlessly while #app-shell initializes */
     html.brief-booting body {
-      background: #060913 !important;
+      background: #1f1f24 !important;
     }
     html.brief-booting #app-shell {
       opacity: 0 !important;
       pointer-events: none !important;
-    }
-    #brief-boot-veil {
-      position: fixed;
-      inset: 0;
-      z-index: 99999;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      background: radial-gradient(ellipse 75% 55% at 50% 35%, rgba(37, 99, 235, 0.16), transparent 72%), #060913;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    html.brief-booting #brief-boot-veil {
-      opacity: 1;
-      pointer-events: auto;
-    }
-    #brief-boot-veil img {
-      width: 56px;
-      height: 56px;
-      border-radius: 16px;
-      box-shadow: 0 0 38px rgba(59, 130, 246, 0.35);
-      animation: briefBootPulse 1.6s ease-in-out infinite;
-    }
-    @keyframes briefBootPulse {
-      0%, 100% { transform: scale(1); opacity: 0.88; }
-      50% { transform: scale(1.06); opacity: 1; }
     }
     #app-shell {
       transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -12363,9 +12334,6 @@
 </head>
 <body>
   <script src="assets/boot-splash.js"></script>
-  <div id="brief-boot-veil" aria-hidden="true">
-    <img src="assets/logo.png" alt="Brief">
-  </div>
   <div id="provider-morph-overlay" aria-hidden="true"></div>
   <div id="app-shell">
     <!-- =================================================================
@@ -14606,7 +14574,7 @@
       </div>
     </div>
 
-    <!-- 12. USAGE LIMIT REACHED MODAL (NEWS-STYLE POPUP · CHANGE API KEY OR WAIT 2-3 HOURS) -->
+    <!-- 12. USAGE LIMIT REACHED MODAL (NEWS-STYLE POPUP · WAIT 4-5 HOURS) -->
     <div class="modal-box news-modal" id="modal-usage-limit" role="dialog" aria-modal="true" aria-labelledby="usage-limit-modal-title" style="max-width: 560px;">
       <div class="modal-head">
         <div class="modal-title" id="usage-limit-modal-title">
@@ -14623,7 +14591,7 @@
               You’ve reached your usage limit
             </div>
             <div id="usage-limit-sub" style="font-size: 13px; color: var(--text-secondary); line-height: 1.55;">
-              You can either change your API key to refresh your usage right away, or wait about 2 hours for your usage limit to reset.
+              Your shared usage limit resets automatically in about 4–5 hours.
             </div>
           </div>
         </div>
@@ -14641,10 +14609,10 @@
           <div class="news-col-card">
             <div class="news-col-heading">
               <span>⏳</span>
-              <span id="usage-limit-wait-heading">High-tier resets in ~2h</span>
+              <span id="usage-limit-wait-heading">Resets in ~4–5h</span>
             </div>
             <p style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.55; margin: 0;">
-              Strong &amp; Challenger models reset at <strong id="usage-limit-wait-inline">2 hours</strong> automatically. Keep chatting freely right now!
+              Shared usage across Gemini, Claude &amp; OpenAI resets automatically at <strong id="usage-limit-wait-inline">4–5 hours</strong> (your local time zone).
             </p>
           </div>
         </div>
@@ -23845,7 +23813,7 @@
       /* ===================================================================
          USAGE LIMIT METER (ring next to Settings)
          Tracks local time silently in the background (NEVER shown in UI).
-         Gives 2 hours (fast/balanced) or 3 hours (strong/flagship) cooldown,
+         Gives 4 hours (fast/balanced) or 5 hours (strong/flagship) cooldown,
          pops up a News-style notice, and refreshes instantly on API key change.
       ==================================================================== */
       function isPowerSavingModeEnabled() {
@@ -23901,8 +23869,8 @@
         }
       }
 
-      const USAGE_WAIT_2H_MS = 2 * 60 * 60 * 1000;
-      const USAGE_WAIT_3H_MS = 3 * 60 * 60 * 1000;
+      const USAGE_WAIT_4H_MS = 4 * 60 * 60 * 1000;
+      const USAGE_WAIT_5H_MS = 5 * 60 * 60 * 1000;
       const USAGE_COST = {
         fastest:  { low: 2,  medium: 3,  high: 4,  extra: 7,  ultra: 10 },
         balanced: { low: 5,  medium: 6,  high: 7,  extra: 18, ultra: 35 },
@@ -23919,7 +23887,7 @@
 
       function usageWaitWindowFor(modelId) {
         const tier = usageTierOf(modelId || (State.settings && State.settings.activeModel));
-        return (tier === 'strong' || tier === 'flagship') ? USAGE_WAIT_3H_MS : USAGE_WAIT_2H_MS;
+        return (tier === 'strong' || tier === 'flagship') ? USAGE_WAIT_5H_MS : USAGE_WAIT_4H_MS;
       }
 
       function usageCostFor(modelId, thinkingLevel) {
@@ -23957,7 +23925,7 @@
       function formatLocalResetClock(ts) {
         if (!ts || !isFinite(ts)) return '--:--';
         try {
-          return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+          return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
         } catch (_) {
           const d = new Date(ts);
           return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
@@ -24011,7 +23979,7 @@
       }
 
       // Live local-time auto-reset check:
-      // - Always ensures a real scheduled local reset time exists (2h fast/balanced, 3h strong/flagship).
+      // - Always ensures a real scheduled local reset time exists (4h fast/balanced, 5h strong/flagship).
       // - Whenever local clock reaches `resetAt`, UNCONDITIONALLY resets usage back to 0% (whether at 0%, 35%, 99%, or 100%)
       //   and schedules the next local cycle automatically!
       function syncBackgroundUsageTimer(overrideProv) {
@@ -24031,7 +23999,7 @@
           }
           return true;
         }
-        if (um.resetAt - now > USAGE_WAIT_3H_MS + 60000) {
+        if (um.resetAt - now > USAGE_WAIT_5H_MS + 60000) {
           saveUsageMeter({ percent: pct, startedAt: um.startedAt || now, resetAt: now + winMs }, overrideProv);
         }
         return false;
@@ -24141,7 +24109,7 @@
         const um = getUsageMeter();
         const fallbackMs = usageWaitWindowFor(State.settings && State.settings.activeModel);
         const rawLeft = um.resetAt ? (um.resetAt - Date.now()) : 0;
-        const clamped = rawLeft > 0 ? Math.min(rawLeft, USAGE_WAIT_3H_MS) : fallbackMs;
+        const clamped = rawLeft > 0 ? Math.min(rawLeft, USAGE_WAIT_5H_MS) : fallbackMs;
         return formatUsageWait(clamped);
       }
 
@@ -24150,7 +24118,7 @@
         const um = getUsageMeter();
         const wait = usageLimitWaitLabel();
         const clockStr = formatLocalResetClock(um.resetAt);
-        return "You've reached your " + name + ' usage limit. Change your API key to refresh immediately, or wait until ' + clockStr + ' (about ' + wait + ').';
+        return "You've reached your shared usage limit across Gemini, Claude, and OpenAI. Resets at " + clockStr + ' (about ' + wait + ').';
       }
 
       function openUsageLimitModal() {
@@ -30944,7 +30912,7 @@
         }
         LiveState._lastSentNorm = normPrompt;
         LiveState._lastSentAt = Date.now();
-        const limitLine = "You've reached your usage limit. we can talk again in about 3 hours (depending on the time and the use)";
+        const limitLine = "You've reached your usage limit. We can talk again at " + formatLocalResetClock(getUsageMeter().resetAt) + " (in about " + usageLimitWaitLabel() + ").";
         if (isUsageLimitReached()) {
           LiveState.sendingTurn = true;
           try {
@@ -32010,7 +31978,7 @@
         const liveUsageBtn = $('live-usage-ring-btn');
         if (liveUsageBtn) liveUsageBtn.addEventListener('click', () => {
           if (isUsageLimitReached()) {
-            const limitLine = "You've reached your usage limit. we can talk again in about 3 hours (depending on the time and the use)";
+            const limitLine = "You've reached your usage limit. We can talk again at " + formatLocalResetClock(getUsageMeter().resetAt) + " (in about " + usageLimitWaitLabel() + ").";
             showLiveCaption(limitLine, false);
             speakBriefButteryVoice(limitLine).catch(() => {});
           } else {

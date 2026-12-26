@@ -92,7 +92,11 @@ for (const m of ['gpt-6.3-astra', 'claude-opus-5-6', 'gemini-4-carbon', 'claude-
   assert.strictEqual(ctx.testCost(m, 'ultra'), 55);
 }
 
-// 6. v2.7.0 showcase SVGs mirrored across assets/, docs/assets/, download-site/public/assets/
+// 6. Single boot splash (no duplicate breathing Brief logo veil) & 4-5h timezone-aware usage reset window
+assert(!appHtml.includes('id="brief-boot-veil"') && !appHtml.includes('briefBootPulse') && appHtml.includes('assets/boot-splash.js'), 'Duplicate breathing Brief logo veil must be removed so only boot-splash.js plays');
+assert(appHtml.includes('USAGE_WAIT_4H_MS = 4 * 60 * 60 * 1000') && appHtml.includes('USAGE_WAIT_5H_MS = 5 * 60 * 60 * 1000') && appHtml.includes("timeZoneName: 'short'"), 'Usage reset window must be 4-5 hours with local timezone display');
+
+// 7. v2.7.0 showcase SVGs mirrored across assets/, docs/assets/, download-site/public/assets/
 for (const svg of ['news-v270-realmodels.svg', 'news-v270-puter.svg', 'news-v270-sharedusage.svg']) {
   for (const dir of ['assets', 'docs/assets', 'download-site/public/assets']) {
     assert(fs.existsSync(path.join(ROOT, dir, svg)), `Missing ${dir}/${svg}`);

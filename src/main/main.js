@@ -730,7 +730,7 @@ function createMainWindow() {
     minHeight: 500,
     title: 'Brief',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
-    backgroundColor: '#212121',
+    backgroundColor: '#1f1f24',
     show: !(IS_SELFTEST || IS_FUNCTEST),
     webPreferences: {
       preload: path.join(ROOT, 'src', 'preload', 'preload.js'),

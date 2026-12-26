@@ -86,7 +86,7 @@ assert(appHtml.includes('background: #04060c !important;'), '#live-mode-screen m
 assert(appHtml.includes('LiveState.wavePhase += 0.016;'), 'Live Aura must move smoothly like a slow ocean wave');
 assert(appHtml.includes('id="view-auth"') && appHtml.includes('Email or password is wrong') && appHtml.includes('Create a new account'), 'Brief must include Sign In / Create Account / 2FA view');
 assert(appHtml.includes('grayscale(100%)') && appHtml.includes("strokeStyle = '#ffffff'"), 'Live Mode highlighter must render pure white border over desaturated gray surround');
-assert(appHtml.includes("You've reached your usage limit. we can talk again in about 3 hours (depending on the time and the use)"), 'Live Mode must enforce and speak exact 3-hour usage limit notice');
+assert(appHtml.includes("You've reached your usage limit. We can talk again at ") && appHtml.includes('USAGE_WAIT_4H_MS') && appHtml.includes('USAGE_WAIT_5H_MS'), 'Live Mode must enforce and speak dynamic 4–5 hour timezone-aware usage limit notice');
 assert(!mainJs.includes('synthesizeWindowsSapiFallbackWav') && fs.existsSync(path.join(root, 'src/main/auth.js')), 'main.js must not use 1999 SAPI WAV fallback and must include encrypted AuthManager');
 assert(!appHtml.includes('data-settings-tab="models"'), 'Settings modal must not show Models & Job Routing tab');
 assert(appHtml.includes('selectedMicDeviceId') && !appHtml.includes('State.settings.selectedMicId'), 'Live Mode must read/write State.settings.selectedMicDeviceId cleanly');
