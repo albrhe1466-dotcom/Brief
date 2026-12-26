@@ -155,6 +155,7 @@ function getConfiguredProviders(env) {
     gemini: !!(env && env.GEMINI_API_KEY),
     anthropic: !!(env && env.ANTHROPIC_API_KEY),
     openai: !!(env && env.OPENAI_API_KEY),
+    vercelGateway: !!(env && env.VERCEL_AI_GATEWAY_KEY),
     openrouter: !!(env && env.OPENROUTER_API_KEY),
     groq: !!(env && env.GROQ_API_KEY),
     cerebras: !!(env && env.CEREBRAS_API_KEY),
@@ -393,6 +394,30 @@ async function callOpenAiCompat(url, apiKey, body, extraHeaders = {}) {
   });
 }
 
+async function callVercelGatewayExact(env, meta, body) {
+  if (!env || !env.VERCEL_AI_GATEWAY_KEY) return { ok: false, skipped: true };
+  // Vercel AI Gateway uses dotted versions for Anthropic (e.g. anthropic/claude-opus-5.6)
+  // and exact routerModel IDs for Google Gemini & OpenAI (zero older-model swaps!).
+  const vercelModel = meta.provider === 'anthropic'
+    ? meta.routerModel.replace(/-(\d+)-(\d+)$/, '-$1.$2')
+    : meta.routerModel;
+  const outBody = { ...body, model: vercelModel, stream: false };
+  delete outBody.brief_thinking_level;
+  const res = await callOpenAiCompat(
+    'https://ai-gateway.vercel.sh/v1/chat/completions',
+    env.VERCEL_AI_GATEWAY_KEY,
+    outBody
+  );
+  if (res.ok) {
+    const json = await res.json();
+    json.model = json.model || vercelModel;
+    json.brief_route = 'vercel-ai-gateway-exact';
+    return { ok: true, data: json };
+  }
+  const errText = (await res.text().catch(() => '')).slice(0, 240);
+  return { ok: false, status: res.status, error: errText };
+}
+
 async function callOpenRouterExact(env, meta, body) {
   if (!env || !env.OPENROUTER_API_KEY) return { ok: false, skipped: true };
   const candidates = [meta.routerModel];
@@ -531,7 +556,7 @@ export async function handleBriefCloudRequest(request, env = {}) {
       provider: m.provider,
       tier: m.tier,
       thinking: m.thinking,
-      available: !!(configuredProviders[m.provider] || configuredProviders.openrouter)
+      available: !!(configuredProviders[m.provider] || configuredProviders.vercelGateway || configuredProviders.openrouter)
     }));
     return jsonResponse({ object: 'list', data: models, zeroFakeSwaps: true, configuredProviders });
   }
@@ -645,14 +670,21 @@ export async function handleBriefCloudRequest(request, env = {}) {
         }
       }
 
-      // 2. Exact-model OpenRouter failover (NEVER swaps to an older model!)
+      // 2. Exact-model Vercel AI Gateway route (all 14 exact models, zero older-model swaps!)
+      if ((!upstream || !upstream.ok) && env.VERCEL_AI_GATEWAY_KEY) {
+        const vRes = await callVercelGatewayExact(env, targetMeta, body);
+        if (vRes.ok) upstream = vRes;
+        else if (!vRes.skipped) lastUpstreamError = { status: vRes.status, error: vRes.error };
+      }
+
+      // 3. Exact-model OpenRouter failover (NEVER swaps to an older model!)
       if ((!upstream || !upstream.ok) && env.OPENROUTER_API_KEY) {
         const orRes = await callOpenRouterExact(env, targetMeta, body);
         if (orRes.ok) upstream = orRes;
         else if (!orRes.skipped) lastUpstreamError = { status: orRes.status, error: orRes.error };
       }
 
-      // 3. Optional open-weight fallback ONLY if owner explicitly enabled it (default: false -> zero fake swaps!)
+      // 4. Optional open-weight fallback ONLY if owner explicitly enabled it (default: false -> zero fake swaps!)
       const allowPoolFallback = String(env.ALLOW_FREE_OPEN_WEIGHT_FALLBACK || 'false').toLowerCase() === 'true';
       if ((!upstream || !upstream.ok) && allowPoolFallback) {
         const poolRes = await callOpenWeightPool(env, '', body);
@@ -667,7 +699,7 @@ export async function handleBriefCloudRequest(request, env = {}) {
             code: 'provider_not_configured',
             provider: targetMeta.provider,
             model: targetMeta.routerModel,
-            message: `Brief Cloud Worker needs a ${provLabel} (or OpenRouter) secret configured for real ${targetMeta.label}, or add your own optional key in Settings → Free AI & Privacy.${detail}`
+            message: `Brief Cloud Worker needs a ${provLabel}, Vercel AI Gateway, or OpenRouter secret configured for real ${targetMeta.label}, or add your own optional key in Settings → Free AI & Privacy.${detail}`
           }
         }, 503);
       }

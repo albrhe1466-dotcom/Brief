@@ -34,7 +34,7 @@ const { createBackend, getOsPermissionsInfo } = require('./automation');
 const { AgentRunner } = require('./agent');
 const { McpManager } = require('./mcp');
 const { AuthManager } = require('./auth');
-const { validateCloudRouterUrl } = require('./freeClient');
+const { validateCloudRouterUrl, DEFAULT_BRIEF_CLOUD_URL } = require('./freeClient');
 const { TOOLS, resolvePath, runLiveWebSearch } = require('./tools');
 const {
   MinecraftController,
@@ -235,7 +235,7 @@ function ensureCloudDeviceId() {
 
 function getCloudStatusSummary() {
   const s = settingsStore.get() || {};
-  const url = String(s.cloudRouterUrl || process.env.BRIEF_CLOUD_URL || '').trim().replace(/\/+$/, '');
+  const url = String(s.cloudRouterUrl || process.env.BRIEF_CLOUD_URL || DEFAULT_BRIEF_CLOUD_URL).trim().replace(/\/+$/, '');
   const activeProv = getConfirmedProvider();
   const hasPersonalKey = !!getActiveProviderKey();
   return {
@@ -254,7 +254,7 @@ const gemini = new ProviderRouter(
   () => getActiveProviderKey(),
   () => getConfirmedProvider(),
   () => ({
-    url: String((settingsStore.get().cloudRouterUrl || process.env.BRIEF_CLOUD_URL || '')).trim().replace(/\/+$/, ''),
+    url: String((settingsStore.get().cloudRouterUrl || process.env.BRIEF_CLOUD_URL || DEFAULT_BRIEF_CLOUD_URL)).trim().replace(/\/+$/, ''),
     deviceId: ensureCloudDeviceId(),
     clientToken: keyStore.get('cloud_token') || ''
   })

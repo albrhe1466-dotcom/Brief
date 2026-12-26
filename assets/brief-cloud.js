@@ -2,10 +2,11 @@
 (function () {
   'use strict';
 
+  const DEFAULT_CLOUD_URL = 'https://brief-cloud-router.albrhe1466.workers.dev';
   const st = {
-    configured: false,
-    hasWorkerUrl: false,
-    url: '',
+    configured: true,
+    hasWorkerUrl: true,
+    url: DEFAULT_CLOUD_URL,
     hasPersonalKey: false,
     personalKeyMasked: '',
     activeProvider: 'gemini',

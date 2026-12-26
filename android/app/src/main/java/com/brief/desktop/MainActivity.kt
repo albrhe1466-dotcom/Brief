@@ -93,6 +93,7 @@ import java.util.concurrent.TimeUnit
  * Darkening disabled (zero muddy gray wash!) and hardware-accelerated 60-120fps animations.
  */
 class MainActivity : AppCompatActivity() {
+    private val defaultBriefCloudUrl = "https://brief-cloud-router.albrhe1466.workers.dev"
     private lateinit var vault: ApiKeyVault
     private val aiClient = BriefAiClient()
     private val minecraftBridge = MinecraftBridge()
@@ -168,7 +169,7 @@ class MainActivity : AppCompatActivity() {
 
         vault = ApiKeyVault(this)
         uiPrefs = getSharedPreferences("brief_ui_state_v201", Context.MODE_PRIVATE)
-        val savedCloudUrl = uiPrefs.getString("brief_cloud_router_url", "")?.trim().orEmpty()
+        val savedCloudUrl = uiPrefs.getString("brief_cloud_router_url", "")?.trim().orEmpty().ifEmpty { defaultBriefCloudUrl }
         var savedCloudDevId = uiPrefs.getString("brief_cloud_device_id", "")?.trim().orEmpty()
         if (savedCloudDevId.isEmpty()) {
             savedCloudDevId = java.util.UUID.randomUUID().toString()
@@ -838,7 +839,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun cloudStatusJson(): String {
-            val url = uiPrefs.getString("brief_cloud_router_url", "")?.trim().orEmpty()
+            val url = uiPrefs.getString("brief_cloud_router_url", "")?.trim().orEmpty().ifEmpty { defaultBriefCloudUrl }
             val activeProv = vault.getActiveProvider()
             val k = vault.getKey(activeProv).orEmpty().trim()
             val masked = if (k.length > 10) k.take(4) + "••••••" + k.takeLast(4) else if (k.isNotEmpty()) "••••••" else ""
@@ -853,7 +854,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun getCloudRouterUrl(): String = uiPrefs.getString("brief_cloud_router_url", "")?.trim().orEmpty()
+        fun getCloudRouterUrl(): String = uiPrefs.getString("brief_cloud_router_url", "")?.trim().orEmpty().ifEmpty { defaultBriefCloudUrl }
 
         @JavascriptInterface
         fun saveCloudRouterUrlJson(rawUrl: String): String {

@@ -9,7 +9,7 @@
  */
 const { ApiError, abortError, stripModelPrefix } = require('./gemini');
 
-const DEFAULT_BRIEF_CLOUD_URL = String(process.env.BRIEF_CLOUD_URL || '').trim().replace(/\/+$/, '');
+const DEFAULT_BRIEF_CLOUD_URL = String(process.env.BRIEF_CLOUD_URL || 'https://brief-cloud-router.albrhe1466.workers.dev').trim().replace(/\/+$/, '');
 
 const FREE_MODELS = [
   // Google Gemini (6) — exact real IDs, zero older-model swaps

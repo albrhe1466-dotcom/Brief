@@ -24242,7 +24242,7 @@
           });
         }
         // 2. Standalone browser fallback calling the configured Brief Cloud Worker directly
-        const cloudUrl = ((window.BriefAndroidBridge && window.BriefAndroidBridge.getCloudRouterUrl) ? String(window.BriefAndroidBridge.getCloudRouterUrl() || '') : (State.cloudRouterUrl || '')).trim().replace(/\/+$/, '');
+        const cloudUrl = (((window.BriefAndroidBridge && window.BriefAndroidBridge.getCloudRouterUrl) ? String(window.BriefAndroidBridge.getCloudRouterUrl() || '') : (State.cloudRouterUrl || '')) || 'https://brief-cloud-router.albrhe1466.workers.dev').trim().replace(/\/+$/, '');
         if (!cloudUrl) {
           throw new Error('Set your Brief Cloud Worker URL ($0/mo on Cloudflare Workers) or add an optional personal API key in Settings → Free AI & Privacy to run the real ' + meta.label + ' (zero fake swaps).');
         }

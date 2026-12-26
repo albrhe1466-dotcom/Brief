@@ -28,7 +28,9 @@ const mainActivityKt = fs.readFileSync(path.join(ROOT, 'android/app/src/main/jav
   assert(appHtml.includes('https://*.workers.dev') && mainActivityKt.includes('host.endsWith(".workers.dev")'), 'Desktop CSP and Android WebView allowlist must permit Cloudflare Workers URLs');
 
   // 2. ZERO fake / older model mappings anywhere in freeClient.js, worker/index.js, or app.html!
-  const { FREE_MODELS, BriefCloudClient, validateCloudRouterUrl } = require(path.join(ROOT, 'src/main/freeClient.js'));
+  const { FREE_MODELS, BriefCloudClient, validateCloudRouterUrl, DEFAULT_BRIEF_CLOUD_URL } = require(path.join(ROOT, 'src/main/freeClient.js'));
+  assert.strictEqual(DEFAULT_BRIEF_CLOUD_URL, 'https://brief-cloud-router.albrhe1466.workers.dev', 'Default Brief Cloud Worker URL must be baked in');
+  assert(!/vck_[A-Za-z0-9]{16,}/.test(workerJs + freeClientJs + appHtml + mainActivityKt + briefCloudJs), 'No raw Vercel AI Gateway key may EVER be committed');
   assert.strictEqual(FREE_MODELS.length, 14, 'Must define all 14 real models');
   const forbiddenFakes = ['gemini-2.5-flash', 'gemini-2.5-pro', 'gpt-4o-mini', 'gpt-4.1', "'o3-mini'", "routerModel: 'o3'", 'claude-3-5-haiku', 'claude-sonnet-4', 'claude-opus-4', 'openai-fast'];
   for (const fake of forbiddenFakes) {
@@ -89,6 +91,14 @@ const mainActivityKt = fs.readFileSync(path.join(ROOT, 'android/app/src/main/jav
         model: 'gpt-6.3-astra',
         choices: [{ index: 0, message: { role: 'assistant', content: 'Hello from real Astra!' }, finish_reason: 'stop' }],
         usage: { prompt_tokens: 4, completion_tokens: 5, total_tokens: 9 }
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (u.includes('ai-gateway.vercel.sh')) {
+      return new Response(JSON.stringify({
+        id: 'vck_test_resp',
+        model: JSON.parse(init.body).model,
+        choices: [{ index: 0, message: { role: 'assistant', content: 'Hello from exact Vercel AI Gateway!' }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 3, completion_tokens: 4, total_tokens: 7 }
       }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
     if (u.includes('openrouter.ai')) {
@@ -184,6 +194,27 @@ const mainActivityKt = fs.readFileSync(path.join(ROOT, 'android/app/src/main/jav
     assert.strictEqual(noFakeRes.status, 503, 'Worker must NEVER silently fall back to open-weight pool for flagship models');
     const noFakeJson = await noFakeRes.json();
     assert.strictEqual(noFakeJson.error.code, 'provider_not_configured');
+
+    // Exact Vercel AI Gateway routing (all 14 exact models, dotted Claude versions!)
+    const vClaudeRes = await handleBriefCloudRequest(new Request('https://brief.workers.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Brief-Device': 'test-dev-vercel-c' },
+      body: JSON.stringify({ model: 'anthropic/claude-opus-5-6', messages: [{ role: 'user', content: 'hi' }] })
+    }), { VERCEL_AI_GATEWAY_KEY: 'vck-test' });
+    assert.strictEqual(vClaudeRes.status, 200);
+    const vClaudeJson = await vClaudeRes.json();
+    assert.strictEqual(vClaudeJson.brief_route, 'vercel-ai-gateway-exact');
+    assert.strictEqual(vClaudeJson.model, 'anthropic/claude-opus-5.6');
+
+    const vGptRes = await handleBriefCloudRequest(new Request('https://brief.workers.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Brief-Device': 'test-dev-vercel-g' },
+      body: JSON.stringify({ model: 'openai/gpt-6.3-astra', messages: [{ role: 'user', content: 'hi' }] })
+    }), { VERCEL_AI_GATEWAY_KEY: 'vck-test' });
+    assert.strictEqual(vGptRes.status, 200);
+    const vGptJson = await vGptRes.json();
+    assert.strictEqual(vGptJson.brief_route, 'vercel-ai-gateway-exact');
+    assert.strictEqual(vGptJson.model, 'openai/gpt-6.3-astra');
 
     // Exact OpenRouter failover preserves exact model ID
     const orRes = await handleBriefCloudRequest(new Request('https://brief.workers.dev/v1/chat/completions', {

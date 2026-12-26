@@ -13,12 +13,13 @@ This is Brief's own **zero-login, zero-Puter multi-provider router**. All provid
    Copy the URL it prints, e.g. `https://brief-cloud-router.<your-name>.workers.dev`.
 3. **Add whichever provider secrets you want** (you can start with just the free Google AI Studio key!):
    ```bash
-   npx wrangler secret put GEMINI_API_KEY       # Free tier available at aistudio.google.com
-   npx wrangler secret put ANTHROPIC_API_KEY    # Optional: real Claude Haiku 5.5 / Sonnet 5.6 / Opus 5.6 / Fable 5.2
-   npx wrangler secret put OPENAI_API_KEY       # Optional: real GPT-6 Luna / 6.1 Terra / 6.2 Sol / 6.3 Astra
-   npx wrangler secret put OPENROUTER_API_KEY   # Optional: exact-model failover for all 3 providers
-   npx wrangler secret put GROQ_API_KEY         # Optional: free open-weight pool (Llama/Qwen/GPT-OSS)
-   npx wrangler secret put CEREBRAS_API_KEY     # Optional: free open-weight pool backup
+   npx wrangler secret put GEMINI_API_KEY         # Free tier available at aistudio.google.com
+   npx wrangler secret put VERCEL_AI_GATEWAY_KEY  # $5/mo free credits on vercel.com -> AI Gateway (exact Claude 5.6 / GPT-6 / Gemini 4)
+   npx wrangler secret put ANTHROPIC_API_KEY      # Optional: direct real Claude Haiku 5.5 / Sonnet 5.6 / Opus 5.6 / Fable 5.2
+   npx wrangler secret put OPENAI_API_KEY         # Optional: direct real GPT-6 Luna / 6.1 Terra / 6.2 Sol / 6.3 Astra
+   npx wrangler secret put OPENROUTER_API_KEY     # Optional: exact-model failover for all 3 providers
+   npx wrangler secret put GROQ_API_KEY           # Optional: free open-weight pool (Llama/Qwen/GPT-OSS)
+   npx wrangler secret put CEREBRAS_API_KEY       # Optional: free open-weight pool backup
    ```
 4. **Paste your Worker URL into Brief:**
    Open Brief → **Settings → Free AI & Privacy → Brief Cloud Worker URL** → **Save & Test**.
