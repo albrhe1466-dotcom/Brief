@@ -547,5 +547,5 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
     }
   }
 
-  console.log('Minecraft Builder tests passed: v2.6.0 Snow Mode + Juno AI + Claude Sonnet/Opus 5.6 + winter snowflakes verified.');
+  console.log('Minecraft Builder tests passed: v2.6.0 Snow Mode + Claude Sonnet/Opus 5.6 + winter snowflakes verified.');
 })();

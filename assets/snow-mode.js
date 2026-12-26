@@ -553,7 +553,7 @@
     if (!target || !target.closest) return false;
     if (target.closest('.brief-snow-cap')) return false;
     return !!target.closest(
-      'button, a, input, textarea, select, label, [contenteditable="true"], .popover-panel, .modal-box, #modal-backdrop.open, #sidebar, #icon-rail, #top-header, #log-drawer, .msg-card, .msg-prose, .code-block, #brief-chat-screen, #minecraft-screen, #live-mode-screen'
+      'button, a, input, textarea, select, label, [contenteditable="true"], .popover-panel, .modal-box, #modal-backdrop.open, #sidebar, #icon-rail, #top-header, #log-drawer, .msg-card, .msg-prose, .code-block, #minecraft-screen, #live-mode-screen'
     );
   }
 
@@ -563,7 +563,7 @@
     if (shouldIgnorePointerDown(e.target)) return;
     if (document.body.classList.contains('is-auth') || document.body.classList.contains('is-key-gate')) return;
     const main = document.getElementById('main-area');
-    if (main && (main.classList.contains('mc-screen-open') || main.classList.contains('briefchat-open'))) return;
+    if (main && main.classList.contains('mc-screen-open')) return;
 
     const fromCap = !!(e.target && e.target.closest && e.target.closest('.brief-snow-cap'));
     let startRadius = 5.5;

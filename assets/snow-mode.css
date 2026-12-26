@@ -192,7 +192,6 @@ body.snow-mode.snow-dragging * {
 
 /* Hide snow layer when fullscreen screens are open */
 #main-area.mc-screen-open ~ .brief-snow-frost-vignette,
-#main-area.briefchat-open ~ .brief-snow-frost-vignette,
 body.is-auth #brief-snow-canvas,
 body.is-auth .brief-snow-frost-vignette,
 body.is-key-gate #brief-snow-canvas,

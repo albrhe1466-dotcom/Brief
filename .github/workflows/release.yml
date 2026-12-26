@@ -60,9 +60,6 @@ jobs:
       - name: Run Minecraft Builder regression tests
         run: npm run test:minecraft
 
-      - name: Run Juno AI proactive reminders & real connector tests
-        run: npm run test:brief-chat
-
       - name: Run Winter Snow Mode desktop physics & greeting tests
         run: npm run test:snow-mode
 

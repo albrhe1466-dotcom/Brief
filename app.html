@@ -16,13 +16,11 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap">
   <link rel="stylesheet" href="assets/mc-workspace-3d.css">
-  <link rel="stylesheet" href="assets/brief-chat.css">
   <link rel="stylesheet" href="assets/snow-mode.css">
   <link rel="stylesheet" href="assets/free-setup.css">
   <script src="assets/puter-loader.js"></script>
   <script src="assets/puter-connect.js"></script>
   <script src="assets/mc-workspace-3d.js"></script>
-  <script src="assets/brief-chat.js"></script>
   <script src="assets/snow-mode.js"></script>
   <style>
     /* =====================================================================
@@ -552,6 +550,41 @@
       width: 19px;
       height: 19px;
       stroke-width: 1.75;
+    }
+
+    #icon-rail .rail-quick-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      margin-top: 2px;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.18s ease;
+    }
+    #icon-rail .rail-quick-btn:hover {
+      transform: translateY(-1px) scale(1.06);
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+    #icon-rail #new-chat-btn:hover {
+      box-shadow: 0 4px 14px rgba(148, 163, 184, 0.2);
+    }
+    #icon-rail #sidebar-minecraft-btn {
+      background: linear-gradient(145deg, rgba(46, 86, 30, 0.34), rgba(16, 26, 20, 0.9));
+      border-color: rgba(124, 189, 59, 0.38);
+    }
+    #icon-rail #sidebar-minecraft-btn:hover,
+    #icon-rail #sidebar-minecraft-btn.active {
+      border-color: #84cc16;
+      background: linear-gradient(145deg, rgba(93, 161, 48, 0.45), rgba(20, 34, 24, 0.96));
+      box-shadow: 0 0 16px rgba(132, 204, 22, 0.32);
     }
 
     .rail-badge-dot {
@@ -12353,11 +12386,6 @@
           <svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true"><polygon points="16,2 29,9 16,16 3,9" fill="#7cbd3b"/><polygon points="3,9 16,16 16,30 3,23" fill="#8b5a2b"/><polygon points="16,16 29,9 29,23 16,30" fill="#6b4423"/><polygon points="3,9 16,16 16,19 3,12" fill="#5da130"/><polygon points="16,16 29,9 29,12 16,19" fill="#4d8a27"/></svg>
         </button>
 
-        <button class="rail-btn rail-quick-btn rail-juno-btn" id="sidebar-briefchat-btn" type="button" title="Juno AI · Reminders &amp; Messages" aria-label="Juno AI">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-          <span class="bc-unread-badge" id="sidebar-briefchat-badge" style="display:none;">0</span>
-        </button>
-
         <button class="rail-btn active" id="rail-btn-home" data-rail="home" title="Chats &amp; Home">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 10.5L12 3l9 7.5"></path>
@@ -12479,7 +12507,6 @@
           </svg>
           <span>Minecraft Builder</span>
         </button>
-        <button class="claude-nav-row" id="claude-briefchat-btn" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Juno AI</span><span class="bc-unread-badge" id="claude-briefchat-badge" style="display:none;">0</span></button>
         <button class="claude-nav-row" id="claude-search-btn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="7"></circle>
@@ -12969,7 +12996,6 @@
           </div>
         </div>
       </section>
-      <section id="brief-chat-screen" aria-label="Brief Chat"></section>
       <div id="workspace-body">
         <!-- 0. SIGN IN / CREATE ACCOUNT / FORGOT PASSWORD / DUAL GOOGLE & REGULAR EMAIL 2FA -->
         <section class="workspace-view" id="view-auth" aria-label="Brief Cloud Vault Sign In and Two-Factor Verification">
@@ -13833,7 +13859,6 @@
             <polygon points="16,16 29,9 29,12 16,19" fill="#4d8a27"/>
           </svg>
         </button>
-        <button class="phone-tab-btn" id="phone-tab-briefchat" type="button" title="Juno AI" aria-label="Juno AI"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span class="bc-unread-badge" id="phone-briefchat-badge" style="display:none;">0</span></button>
         <button class="phone-tab-btn" id="phone-tab-projects" type="button" title="Projects" aria-label="Projects">
           <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16l-1.5 9h-13L4 11z"/><path d="M6 8h12"/><path d="M8 5h8"/></svg>
         </button>
@@ -15398,26 +15423,6 @@
             build: async (payload) => callAndroidAsync('mcBuildAsync', payload || {}),
             stop: async () => window.BriefAndroidBridge.mcStop ? JSON.parse(window.BriefAndroidBridge.mcStop()) : { ok: true },
             onProgress: (fn) => subAndroid('mc:progress', fn)
-          },
-          briefChat: {
-            status: async () => window.BriefAndroidBridge.bcStatusJson ? JSON.parse(window.BriefAndroidBridge.bcStatusJson()) : { ok: false },
-            scan: async (opts) => callAndroidAsync('bcScanAsync', opts || {}),
-            sendMessage: async (p) => callAndroidAsync('bcSendMessageAsync', p || {}),
-            markRead: async () => window.BriefAndroidBridge.bcMarkReadJson ? JSON.parse(window.BriefAndroidBridge.bcMarkReadJson()) : { ok: false },
-            connectSource: async (p) => callAndroidAsync('bcConnectSourceAsync', p || {}),
-            disconnectSource: async (sourceId) => window.BriefAndroidBridge.bcDisconnectSourceJson ? JSON.parse(window.BriefAndroidBridge.bcDisconnectSourceJson(String(sourceId || ''))) : { ok: false },
-            openMaps: async (p) => window.BriefAndroidBridge.bcOpenMapsJson ? JSON.parse(window.BriefAndroidBridge.bcOpenMapsJson(JSON.stringify(p || {}))) : { ok: false },
-            openWhatsApp: async () => window.BriefAndroidBridge.bcOpenWhatsAppJson ? JSON.parse(window.BriefAndroidBridge.bcOpenWhatsAppJson()) : { ok: false },
-            confirmAddEvent: async (p) => callAndroidAsync('bcConfirmAddEventAsync', p || {}),
-            deleteLearning: async (id) => window.BriefAndroidBridge.bcDeleteLearningJson ? JSON.parse(window.BriefAndroidBridge.bcDeleteLearningJson(String(id || ''))) : { ok: false },
-            updatePrefs: async (patch) => window.BriefAndroidBridge.bcUpdatePrefsJson ? JSON.parse(window.BriefAndroidBridge.bcUpdatePrefsJson(JSON.stringify(patch || {}))) : { ok: false },
-            newSession: async () => window.BriefAndroidBridge.bcNewSessionJson ? JSON.parse(window.BriefAndroidBridge.bcNewSessionJson()) : { ok: false },
-            switchSession: async (id) => window.BriefAndroidBridge.bcSwitchSessionJson ? JSON.parse(window.BriefAndroidBridge.bcSwitchSessionJson(String(id || ''))) : { ok: false },
-            deleteSession: async (id) => window.BriefAndroidBridge.bcDeleteSessionJson ? JSON.parse(window.BriefAndroidBridge.bcDeleteSessionJson(String(id || ''))) : { ok: false },
-            resolveSubscription: async (p) => window.BriefAndroidBridge.bcResolveSubscriptionJson ? JSON.parse(window.BriefAndroidBridge.bcResolveSubscriptionJson(JSON.stringify(p || {}))) : { ok: false },
-            syncToPc: async (p) => callAndroidAsync('bcSyncToPcAsync', p || {}),
-            onUpdated: (fn) => subAndroid('briefchat:updated', fn),
-            onStatus: (fn) => subAndroid('briefchat:status', fn)
           },
           onStatus: (fn) => subAndroid('agent:status', fn),
           onLog: (fn) => subAndroid('agent:log', fn),
@@ -17150,7 +17155,6 @@
           artifacts: $('phone-tab-artifacts'),
           code: $('phone-tab-code'),
           minecraft: $('phone-tab-minecraft'),
-          briefchat: $('phone-tab-briefchat'),
           projects: $('phone-tab-projects'),
           chats: $('phone-tab-chats')
         };
@@ -17160,13 +17164,10 @@
         if (stage) {
           stage.classList.toggle('phone-tab-screen-open', tab === 'artifacts' || tab === 'projects');
           if (tab !== 'minecraft') stage.classList.remove('mc-screen-open');
-          if (tab !== 'briefchat' && window.__closeBriefChat) window.__closeBriefChat();
         }
         closeMobileSidebarIfNarrow();
         if (tab === 'minecraft') {
           if (typeof window.__openBriefMinecraft === 'function') window.__openBriefMinecraft();
-        } else if (tab === 'briefchat') {
-          if (typeof window.__openBriefChat === 'function') window.__openBriefChat();
         } else if (tab === 'artifacts') {
           renderPhoneArtifactsView();
         } else if (tab === 'projects') {
@@ -17553,7 +17554,6 @@
       function setView(name, forcedDir, opts) {
         const mcStage = $('main-area');
         if (mcStage) mcStage.classList.remove('mc-screen-open');
-        if (window.__closeBriefChat) window.__closeBriefChat();
         if ($('sidebar-minecraft-btn')) $('sidebar-minecraft-btn').classList.remove('active');
         if ($('claude-minecraft-btn')) $('claude-minecraft-btn').classList.remove('active');
         const noAnim = !!(opts && opts.noAnim);
@@ -26804,9 +26804,6 @@
         $('phone-tab-chats').addEventListener('click', () => switchPhoneTab('chats'));
         $('sidebar-minecraft-btn').addEventListener('click', () => { if (window.__openBriefMinecraft) window.__openBriefMinecraft(); });
         $('claude-minecraft-btn').addEventListener('click', () => { if (window.__openBriefMinecraft) window.__openBriefMinecraft(); });
-        $('sidebar-briefchat-btn').addEventListener('click', () => { if (window.__openBriefChat) window.__openBriefChat(); });
-        $('claude-briefchat-btn').addEventListener('click', () => { if (window.__openBriefChat) window.__openBriefChat(); });
-        $('phone-tab-briefchat').addEventListener('click', () => switchPhoneTab('briefchat'));
         $('phone-artifacts-menu-btn').addEventListener('click', () => toggleSidebar(false, { silent: true }));
         $('phone-artifacts-search-btn').addEventListener('click', () => openSearchModal());
         $('phone-projects-menu-btn').addEventListener('click', () => toggleSidebar(false, { silent: true }));
@@ -33486,7 +33483,7 @@
           if (st && st.lanIp) Mc.lanIp = st.lanIp;
           refreshModelsDropdown(st && st.allowedModels);
           const stage = $('main-area');
-          if (stage) { stage.classList.remove('briefchat-open'); stage.classList.add('mc-screen-open'); }
+          if (stage) stage.classList.add('mc-screen-open');
           if ($('sidebar-minecraft-btn')) $('sidebar-minecraft-btn').classList.add('active');
           if ($('claude-minecraft-btn')) $('claude-minecraft-btn').classList.add('active');
           if (opts && opts.chat && opts.chat.mode === 'minecraft') {

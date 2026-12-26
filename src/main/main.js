@@ -35,7 +35,6 @@ const { AgentRunner } = require('./agent');
 const { McpManager } = require('./mcp');
 const { AuthManager } = require('./auth');
 const { PuterAuthFlow } = require('./puterAuth');
-const { BriefChatManager, buildGoogleMapsUrl } = require('./briefChat');
 const { TOOLS, resolvePath, runLiveWebSearch } = require('./tools');
 const {
   MinecraftController,
@@ -230,30 +229,6 @@ screenSvc.setAutomation(automation);
 const mcpManager = new McpManager(() => settingsStore.get(), (patch) => settingsStore.set(patch));
 mcpManager.on('updated', (servers) => broadcast('mcp:updated', servers));
 const mcController = new MinecraftController();
-const briefChat = new BriefChatManager({
-  userDataDir,
-  keyStore,
-  authManager,
-  settingsStore,
-  router: gemini,
-  getActiveKey: () => getActiveProviderKey(),
-  getConfirmedProvider: () => getConfirmedProvider(),
-  getLanIp: () => getLocalLanIp(),
-  onNotify: ({ title, body }) => {
-    try {
-      if (Notification && typeof Notification.isSupported === 'function' && Notification.isSupported()) {
-        new Notification({ title: title || 'Juno AI Reminder', body: body || '' }).show();
-      }
-    } catch (_) {}
-  },
-  onEvent: (ch, payload) => {
-    if (ch === 'briefchat:open-maps' && payload && payload.url) {
-      shell.openExternal(String(payload.url)).catch(() => {});
-      return;
-    }
-    broadcast(ch, payload);
-  }
-});
 let mcBannerWindow = null;
 
 function ensureMcBannerWindow() {
@@ -3484,83 +3459,6 @@ function setupIpc() {
     }
   });
 
-  ipcMain.handle('bc:status', () => briefChat.getPublicStatus());
-  ipcMain.handle('bc:scan', async (_e, opts = {}) => briefChat.scanNow(opts));
-  ipcMain.handle('bc:send-message', async (_e, payload = {}) => briefChat.sendMessage(payload));
-  ipcMain.handle('bc:mark-read', () => briefChat.markRead());
-  ipcMain.handle('bc:disconnect-source', (_e, { sourceId } = {}) => briefChat.disconnectSource(sourceId));
-  ipcMain.handle('bc:delete-learning', (_e, { id } = {}) => briefChat.deleteLearning(id));
-  ipcMain.handle('bc:update-prefs', (_e, patch = {}) => briefChat.updatePrefs(patch));
-  ipcMain.handle('bc:phone-sync-info', () => briefChat.getPublicStatus().phoneSyncInfo);
-  ipcMain.handle('bc:new-session', () => briefChat.startNewSession());
-  ipcMain.handle('bc:switch-session', (_e, { sessionId } = {}) => briefChat.switchSession(sessionId));
-  ipcMain.handle('bc:delete-session', (_e, { sessionId } = {}) => briefChat.deleteSession(sessionId));
-  ipcMain.handle('bc:subscription-decision', async (_e, { id, decision } = {}) => {
-    const res = briefChat.resolveSubscriptionDecision({ id, decision });
-    if (res && decision === 'end' && res.manageUrl) {
-      shell.openExternal(res.manageUrl).catch(() => {});
-    }
-    return res;
-  });
-  ipcMain.handle('bc:open-maps', async (_e, { destination, url } = {}) => {
-    const targetUrl = (typeof url === 'string' && /^https:\/\/www\.google\.com\/maps/i.test(url))
-      ? url
-      : buildGoogleMapsUrl(destination || '');
-    await shell.openExternal(targetUrl);
-    return { ok: true, url: targetUrl };
-  });
-  ipcMain.handle('bc:confirm-add-event', async (_e, payload = {}) => briefChat.createRealCalendarEvent(payload));
-  ipcMain.handle('bc:open-whatsapp', async () => {
-    try {
-      await shell.openExternal('whatsapp://');
-      return { ok: true, launched: 'whatsapp://' };
-    } catch (_) {
-      try {
-        await shell.openExternal('https://web.whatsapp.com');
-        return { ok: true, launched: 'https://web.whatsapp.com' };
-      } catch (err) {
-        return { ok: false, error: err && err.message ? err.message : 'Could not open WhatsApp.' };
-      }
-    }
-  });
-  ipcMain.handle('bc:connect-source', async (_e, payload = {}) => {
-    const kind = String((payload && payload.source) || '').trim();
-    const mode = String((payload && payload.mode) || '').trim();
-    if (kind === 'whatsapp' && mode !== 'export') {
-      let launched = 'https://web.whatsapp.com';
-      try {
-        await shell.openExternal('whatsapp://');
-        launched = 'whatsapp://';
-      } catch (_) {
-        try { await shell.openExternal('https://web.whatsapp.com'); } catch (__) {}
-      }
-      return { ok: true, openedWhatsApp: true, launched, status: briefChat.getPublicStatus() };
-    }
-    if (kind === 'gmail' && mode === 'imap') {
-      return briefChat.connectGmailImap({ email: payload.email, appPassword: payload.appPassword });
-    }
-    if (kind === 'googleCalendar' && mode === 'ics') {
-      return briefChat.connectCalendarIcsUrl({ icsUrl: payload.icsUrl, label: payload.label });
-    }
-    if (kind === 'gmail' || kind === 'googleCalendar' || kind === 'both') {
-      return briefChat.connectGoogleOAuth({
-        sourceKind: kind,
-        openExternal: (u) => shell.openExternal(u),
-        onFocusWindow: () => focusMainWindowForUser()
-      });
-    }
-    if (kind === 'localFiles' || kind === 'whatsappExport' || kind === 'whatsapp') {
-      const dlgRes = await dialog.showOpenDialog(mainWindow, {
-        title: (kind === 'whatsappExport' || kind === 'whatsapp') ? 'Select WhatsApp Export (.txt)' : 'Select Files or Folder for Juno AI',
-        properties: ['openFile', 'multiSelections'],
-        filters: [{ name: 'Messages & Documents', extensions: ['txt', 'ics', 'md', 'csv', 'eml', 'json'] }, { name: 'All Files', extensions: ['*'] }]
-      });
-      if (dlgRes.canceled || !dlgRes.filePaths.length) return { ok: false, canceled: true };
-      return briefChat.connectLocalFiles(dlgRes.filePaths, kind === 'whatsapp' ? 'whatsappExport' : kind);
-    }
-    return { ok: false, error: 'Unsupported source type.' };
-  });
-
   ipcMain.handle('live:orb-state', (_e, patch) => {
     liveSessionState = Object.assign({}, liveSessionState, patch || {});
     if (!liveSessionState.active || liveSessionState.cameraOn) {
@@ -4754,8 +4652,6 @@ app.whenReady().then(async () => {
     automation.init().catch(() => {});
     mcpManager.startBridge(3847).then(() => broadcast('mcp:updated', mcpManager.list())).catch(() => {});
     mcpManager.connectEnabledOnStartup().catch(() => {});
-    briefChat.startPhoneSyncServer();
-    briefChat.startBackgroundScanner();
     setTimeout(() => { mcpManager.scanAndConnectLive().catch(() => {}); }, 800);
   }
 
@@ -4777,7 +4673,6 @@ app.on('will-quit', () => {
   stopCursorFollow();
   agent.stop('Application exiting.');
   mcController.dispose();
-  briefChat.dispose();
   if (mcBannerWindow && !mcBannerWindow.isDestroyed()) {
     try { mcBannerWindow.destroy(); } catch (_) {}
   }
