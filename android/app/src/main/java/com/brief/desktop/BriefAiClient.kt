@@ -47,6 +47,12 @@ class BriefAiClient {
     @Volatile
     private var discoveredGeminiModels: List<String> = emptyList()
 
+    @Volatile
+    var cloudRouterUrl: String = ""
+
+    @Volatile
+    var cloudDeviceId: String = "android"
+
     fun validateAndSetup(provider: ProviderId, apiKey: String): Pair<Boolean, String> {
         val k = apiKey.trim()
         if (k.isEmpty()) return false to "API key cannot be empty."
@@ -121,6 +127,30 @@ class BriefAiClient {
         history: List<ConversationTurn>,
         toolDefs: JSONArray
     ): AiTurnResult {
+        val routerBase = cloudRouterUrl.trim().trimEnd('/')
+        if (apiKey.isBlank()) {
+            if (routerBase.isEmpty()) {
+                throw IllegalStateException("Set your Brief Cloud Worker URL ($0/mo on Cloudflare Workers) or add an optional personal API key in Settings → Free AI & Privacy.")
+            }
+            val cleanId = modelId.trim().removePrefix("models/")
+                .removePrefix("google/").removePrefix("openai/").removePrefix("anthropic/")
+            val prefixedModel = when (provider) {
+                ProviderId.GEMINI -> "google/$cleanId"
+                ProviderId.ANTHROPIC -> "anthropic/$cleanId"
+                ProviderId.OPENAI, ProviderId.OPENROUTER -> "openai/$cleanId"
+            }
+            return callOpenAiCompatible(
+                url = "$routerBase/v1/chat/completions",
+                apiKey = "",
+                model = prefixedModel,
+                thinking = thinking,
+                systemPrompt = systemPrompt,
+                history = history,
+                toolDefs = toolDefs,
+                isOpenRouter = false,
+                isBriefCloud = true
+            )
+        }
         if (provider == ProviderId.GEMINI && discoveredGeminiModels.isEmpty()) {
             runCatching { validateGemini(apiKey) }
         }
@@ -354,7 +384,8 @@ class BriefAiClient {
         systemPrompt: String,
         history: List<ConversationTurn>,
         toolDefs: JSONArray,
-        isOpenRouter: Boolean
+        isOpenRouter: Boolean,
+        isBriefCloud: Boolean = false
     ): AiTurnResult {
         val msgs = JSONArray()
         msgs.put(JSONObject().put("role", "system").put("content", systemPrompt))
@@ -429,24 +460,34 @@ class BriefAiClient {
                 }
                 put("tools", oaiTools)
             }
-            if (isOpenRouter) {
+            if (isOpenRouter || isBriefCloud) {
                 val eff = when (thinking) {
                     ThinkingLevel.LOW -> "low"
                     ThinkingLevel.MEDIUM -> "medium"
                     ThinkingLevel.HIGH, ThinkingLevel.EXTRA, ThinkingLevel.ULTRA -> "high"
                 }
-                put("reasoning", JSONObject().put("effort", eff))
+                if (isOpenRouter) put("reasoning", JSONObject().put("effort", eff))
+                if (isBriefCloud) {
+                    put("reasoning_effort", eff)
+                    put("brief_thinking_level", thinking.name.lowercase())
+                }
             }
             if (thinking == ThinkingLevel.ULTRA) {
-                put(if (isOpenRouter) "max_tokens" else "max_completion_tokens", 16384)
+                put(if (isOpenRouter || isBriefCloud) "max_tokens" else "max_completion_tokens", 16384)
             }
         }
 
         fun sendOaiPayload(payloadObj: JSONObject): String {
             val rb = Request.Builder()
                 .url(url)
-                .addHeader("Authorization", "Bearer $apiKey")
                 .post(payloadObj.toString().toRequestBody(jsonMedia))
+            if (apiKey.isNotBlank()) {
+                rb.addHeader("Authorization", "Bearer $apiKey")
+            }
+            if (isBriefCloud) {
+                rb.addHeader("X-Brief-Device", cloudDeviceId.ifBlank { "android" })
+                rb.addHeader("X-Brief-Thinking", thinking.name.lowercase())
+            }
             if (isOpenRouter) {
                 rb.addHeader("HTTP-Referer", "https://locally.app").addHeader("X-Title", "LOCALLY")
             }

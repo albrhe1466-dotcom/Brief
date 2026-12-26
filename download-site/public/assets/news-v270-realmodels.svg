@@ -8,7 +8,7 @@
   </defs>
   <rect width="640" height="360" rx="22" fill="url(#bgRm)"/>
   <text x="320" y="52" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="22" font-weight="800">100% Real Models · Zero Fake Swaps</text>
-  <text x="320" y="77" text-anchor="middle" fill="#93c5fd" font-family="system-ui,sans-serif" font-size="13">Every pick sends its exact live model ID directly to Puter</text>
+  <text x="320" y="77" text-anchor="middle" fill="#93c5fd" font-family="system-ui,sans-serif" font-size="13">Every pick sends its exact live model ID through Brief Cloud Router</text>
 
   <rect x="46" y="108" width="170" height="196" rx="18" fill="rgba(59,130,246,0.14)" stroke="rgba(96,165,250,0.58)"/>
   <text x="131" y="140" text-anchor="middle" fill="#dbeafe" font-family="system-ui,sans-serif" font-size="16" font-weight="800">Gemini (6)</text>

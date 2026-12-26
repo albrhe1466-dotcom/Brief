@@ -1,0 +1,17 @@
+name = "brief-cloud-router"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Keep "false" for 100% honest zero-fake-swap routing.
+# Set to "true" ONLY if you intentionally want unavailable paid models to fall back to the free open-weight pool.
+ALLOW_FREE_OPEN_WEIGHT_FALLBACK = "false"
+
+# Optional: Enable Cloudflare Workers AI (10,000 free Neurons/day) for the open-weight pool
+# [ai]
+# binding = "AI"
+
+# Optional: Bind a Cloudflare KV namespace to persist the 4-5h shared usage meter across edge POPs
+# [[kv_namespaces]]
+# binding = "BRIEF_USAGE_KV"
+# id = "YOUR_KV_NAMESPACE_ID"

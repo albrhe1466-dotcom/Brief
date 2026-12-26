@@ -48,7 +48,7 @@ class KeyStore {
     if (this.initialized) return;
     this.initialized = true;
     await this.getAsync();
-    for (const p of ['gemini', 'openai', 'anthropic', 'openrouter', 'elevenlabs', 'puter']) {
+    for (const p of ['gemini', 'openai', 'anthropic', 'openrouter', 'elevenlabs']) {
       await this.getAsync(p);
     }
   }
@@ -213,7 +213,7 @@ class KeyStore {
     this.providerCaches = {};
     try {
       if (fs.existsSync(this.file)) fs.unlinkSync(this.file);
-      for (const p of ['gemini', 'openai', 'anthropic', 'openrouter', 'elevenlabs', 'puter']) {
+      for (const p of ['gemini', 'openai', 'anthropic', 'openrouter', 'elevenlabs']) {
         const pf = this.providerFile(p);
         if (fs.existsSync(pf)) fs.unlinkSync(pf);
       }

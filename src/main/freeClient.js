@@ -1,22 +1,18 @@
 'use strict';
 /**
- * Brief v2.7.0 — Real Exact-Model Client via Puter's OpenAI-Compatible Gateway.
+ * Brief v2.7.0 — Brief Cloud Router Client (Option 6 · $0/mo Cloudflare Worker).
  *
- * ZERO FAKE MODEL SWAPS!
- * Every single one of the 14 Brief models sends its EXACT REAL model ID directly to
- * `https://api.puter.com/puterai/openai/v1/chat/completions` using the user's real
- * Puter auth token (obtained via official browser sign-in or Puter Dashboard token).
- *
- * When Puter is NOT connected, Brief clearly asks the user to connect Puter instead of
- * secretly routing Opus 5.6 / Carbon / Astra to an older or unrelated model.
+ * ZERO LOGIN · ZERO PUTER · ZERO FAKE MODEL SWAPS!
+ * Every single one of the 14 Brief models sends its EXACT REAL model ID directly to the
+ * user's/owner's Brief Cloud Worker (`<workerUrl>/v1/chat/completions`), keeping all provider
+ * secrets safely server-side while enforcing the shared 4–5 hour usage limit.
  */
 const { ApiError, abortError, stripModelPrefix } = require('./gemini');
 
-const PUTER_OPENAI_CHAT_URL = 'https://api.puter.com/puterai/openai/v1/chat/completions';
-const POLLINATIONS_CHAT_URL = 'https://text.pollinations.ai/openai';
+const DEFAULT_BRIEF_CLOUD_URL = String(process.env.BRIEF_CLOUD_URL || '').trim().replace(/\/+$/, '');
 
 const FREE_MODELS = [
-  // Google Gemini (6) — exact real IDs verified live on https://api.puter.com/puterai/chat/models
+  // Google Gemini (6) — exact real IDs, zero older-model swaps
   {
     key: 'flashlite35',
     id: 'gemini-3.5-flash-lite',
@@ -26,8 +22,7 @@ const FREE_MODELS = [
     badge: 'Fastest',
     tier: 'fastest',
     desc: 'Google Gemini · Lightest & fastest helper',
-    puterModel: 'google/gemini-3.5-flash-lite',
-    puterCandidates: ['google/gemini-3.5-flash-lite', 'google:google/gemini-3.5-flash-lite', 'openrouter:google/gemini-3.5-flash-lite'],
+    routerModel: 'google/gemini-3.5-flash-lite',
     inputTokenLimit: 1048576,
     outputTokenLimit: 16384,
     thinking: true
@@ -41,8 +36,7 @@ const FREE_MODELS = [
     badge: 'Balanced',
     tier: 'balanced',
     desc: 'Google Gemini · Balanced — thinks before starting',
-    puterModel: 'google/gemini-3.8-flash',
-    puterCandidates: ['google/gemini-3.8-flash', 'google:google/gemini-3.8-flash', 'openrouter:google/gemini-3.8-flash'],
+    routerModel: 'google/gemini-3.8-flash',
     inputTokenLimit: 1048576,
     outputTokenLimit: 16384,
     thinking: true
@@ -56,8 +50,7 @@ const FREE_MODELS = [
     badge: 'Balanced',
     tier: 'balanced',
     desc: 'Google Gemini · Balanced — thinks before starting',
-    puterModel: 'google/gemini-4-hydrogen',
-    puterCandidates: ['google/gemini-4-hydrogen', 'google:google/gemini-4-hydrogen', 'openrouter:google/gemini-4-hydrogen'],
+    routerModel: 'google/gemini-4-hydrogen',
     inputTokenLimit: 2097152,
     outputTokenLimit: 16384,
     thinking: true
@@ -71,8 +64,7 @@ const FREE_MODELS = [
     badge: 'Advanced',
     tier: 'balanced',
     desc: 'Google Gemini · Advanced — stronger than Hydrogen',
-    puterModel: 'google/gemini-helium',
-    puterCandidates: ['google/gemini-helium', 'infron:google/gemini-helium', 'openrouter:google/gemini-helium'],
+    routerModel: 'google/gemini-helium',
     inputTokenLimit: 2097152,
     outputTokenLimit: 16384,
     thinking: true
@@ -86,8 +78,7 @@ const FREE_MODELS = [
     badge: 'Strong',
     tier: 'balanced',
     desc: 'Google Gemini · Strong — analyzes, thinks & plans',
-    puterModel: 'google/gemini-4-neon',
-    puterCandidates: ['google/gemini-4-neon', 'google:google/gemini-4-neon', 'openrouter:google/gemini-4-neon'],
+    routerModel: 'google/gemini-4-neon',
     inputTokenLimit: 2097152,
     outputTokenLimit: 16384,
     thinking: true
@@ -101,14 +92,13 @@ const FREE_MODELS = [
     badge: 'Challenger · Flagship',
     tier: 'flagship',
     desc: 'Google Gemini · Flagship — critically thinks, works & tests',
-    puterModel: 'google/gemini-4-carbon',
-    puterCandidates: ['google/gemini-4-carbon', 'google:google/gemini-4-carbon', 'openrouter:google/gemini-4-carbon'],
+    routerModel: 'google/gemini-4-carbon',
     inputTokenLimit: 2097152,
     outputTokenLimit: 16384,
     thinking: true
   },
 
-  // OpenAI (4) — exact real IDs verified live on https://api.puter.com/puterai/chat/models
+  // OpenAI (4) — exact real IDs, zero older-model swaps
   {
     key: 'gpt6luna',
     id: 'gpt-6-luna',
@@ -118,8 +108,7 @@ const FREE_MODELS = [
     badge: 'Fastest',
     tier: 'fastest',
     desc: 'OpenAI · Lightest & fastest helper',
-    puterModel: 'openai/gpt-6-luna',
-    puterCandidates: ['openai/gpt-6-luna', 'openai:openai/gpt-6-luna', 'openrouter:openai/gpt-6-luna'],
+    routerModel: 'openai/gpt-6-luna',
     inputTokenLimit: 128000,
     outputTokenLimit: 16384,
     thinking: true
@@ -133,8 +122,7 @@ const FREE_MODELS = [
     badge: 'Balanced',
     tier: 'balanced',
     desc: 'OpenAI · Balanced — thinks before starting',
-    puterModel: 'openai/gpt-6.1-terra',
-    puterCandidates: ['openai/gpt-6.1-terra', 'openai:openai/gpt-6.1-terra', 'openrouter:openai/gpt-6.1-terra'],
+    routerModel: 'openai/gpt-6.1-terra',
     inputTokenLimit: 128000,
     outputTokenLimit: 16384,
     thinking: true
@@ -148,8 +136,7 @@ const FREE_MODELS = [
     badge: 'Strong',
     tier: 'balanced',
     desc: 'OpenAI · Strong — analyzes, thinks & plans',
-    puterModel: 'openai/gpt-6.2-sol',
-    puterCandidates: ['openai/gpt-6.2-sol', 'openai:openai/gpt-6.2-sol', 'openrouter:openai/gpt-6.2-sol'],
+    routerModel: 'openai/gpt-6.2-sol',
     inputTokenLimit: 128000,
     outputTokenLimit: 16384,
     thinking: true
@@ -163,14 +150,13 @@ const FREE_MODELS = [
     badge: 'Challenger',
     tier: 'flagship',
     desc: 'OpenAI · Challenger — critically thinks, works & tests',
-    puterModel: 'openai/gpt-6.3-astra',
-    puterCandidates: ['openai/gpt-6.3-astra', 'openai:openai/gpt-6.3-astra', 'openrouter:openai/gpt-6.3-astra'],
+    routerModel: 'openai/gpt-6.3-astra',
     inputTokenLimit: 1050000,
     outputTokenLimit: 16384,
     thinking: true
   },
 
-  // Anthropic Claude (4) — exact real IDs verified live on https://api.puter.com/puterai/chat/models
+  // Anthropic Claude (4) — exact real IDs, zero older-model swaps
   {
     key: 'claudehaiku55',
     id: 'claude-haiku-5-5',
@@ -180,8 +166,7 @@ const FREE_MODELS = [
     badge: 'Fastest',
     tier: 'fastest',
     desc: 'Anthropic · Super fast everyday assistant',
-    puterModel: 'anthropic/claude-haiku-5-5',
-    puterCandidates: ['anthropic/claude-haiku-5-5', 'anthropic:anthropic/claude-haiku-5-5', 'openrouter:anthropic/claude-haiku-5.5'],
+    routerModel: 'anthropic/claude-haiku-5-5',
     inputTokenLimit: 200000,
     outputTokenLimit: 8192,
     thinking: true
@@ -195,8 +180,7 @@ const FREE_MODELS = [
     badge: 'Balanced',
     tier: 'balanced',
     desc: 'Anthropic · Upgraded balanced Claude 5.6 for writing & daily work',
-    puterModel: 'anthropic/claude-sonnet-5-6',
-    puterCandidates: ['anthropic/claude-sonnet-5-6', 'anthropic:anthropic/claude-sonnet-5-6', 'openrouter:anthropic/claude-sonnet-5.6'],
+    routerModel: 'anthropic/claude-sonnet-5-6',
     inputTokenLimit: 200000,
     outputTokenLimit: 8192,
     thinking: true
@@ -210,8 +194,7 @@ const FREE_MODELS = [
     badge: 'Strong',
     tier: 'flagship',
     desc: 'Anthropic · Upgraded Claude 5.6 for deep coding & research',
-    puterModel: 'anthropic/claude-opus-5-6',
-    puterCandidates: ['anthropic/claude-opus-5-6', 'anthropic:anthropic/claude-opus-5-6', 'openrouter:anthropic/claude-opus-5.6'],
+    routerModel: 'anthropic/claude-opus-5-6',
     inputTokenLimit: 200000,
     outputTokenLimit: 8192,
     thinking: true
@@ -225,13 +208,25 @@ const FREE_MODELS = [
     badge: 'Challenger',
     tier: 'flagship',
     desc: 'Anthropic · Deepest challenger reasoning tier',
-    puterModel: 'anthropic/claude-fable-5-2',
-    puterCandidates: ['anthropic/claude-fable-5-2', 'anthropic:anthropic/claude-fable-5-2', 'openrouter:anthropic/claude-fable-5.2'],
+    routerModel: 'anthropic/claude-fable-5-2',
     inputTokenLimit: 200000,
     outputTokenLimit: 8192,
     thinking: true
   }
 ];
+
+function validateCloudRouterUrl(raw) {
+  const s = String(raw || '').trim().replace(/\/+$/, '');
+  if (!s) return { ok: true, url: '' };
+  let parsed;
+  try { parsed = new URL(s); } catch (_) { return { ok: false, error: 'Enter a valid https:// Cloudflare Worker URL.' }; }
+  const isHttps = parsed.protocol === 'https:';
+  const isLocalHttp = parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost');
+  if (!isHttps && !isLocalHttp) {
+    return { ok: false, error: 'Brief Cloud Worker URL must use https:// (or http://localhost for local testing).' };
+  }
+  return { ok: true, url: parsed.origin + parsed.pathname.replace(/\/+$/, '') };
+}
 
 function normalizeFreeProvider(raw) {
   const p = String(raw || '').toLowerCase().trim();
@@ -241,7 +236,7 @@ function normalizeFreeProvider(raw) {
 }
 
 function findFreeModelMeta(modelId) {
-  const clean = stripModelPrefix(modelId || '').replace(/^(?:google|openai|anthropic|infron|openrouter)[:/]/i, '').replace(/^(?:google|openai|anthropic)\//i, '').toLowerCase();
+  const clean = stripModelPrefix(modelId || '').replace(/^(?:google|openai|anthropic|openrouter)[:/]/i, '').toLowerCase();
   if (!clean) return FREE_MODELS[1];
   const exact = FREE_MODELS.find((m) => m.id.toLowerCase() === clean || m.key.toLowerCase() === clean);
   if (exact) return exact;
@@ -331,6 +326,7 @@ function toOpenAiMessages(payload) {
         toolResponses.push({
           role: 'tool',
           tool_call_id: p.functionResponse.id || ('call_' + (p.functionResponse.name || 'tool')),
+          name: p.functionResponse.name || 'tool',
           content: respText
         });
       }
@@ -353,10 +349,18 @@ function toOpenAiMessages(payload) {
   return out;
 }
 
-function mapReasoningEffort(payload) {
+function mapRawThinkingLevel(payload) {
   const tc = payload && payload.generationConfig && payload.generationConfig.thinkingConfig;
-  const lvl = String((tc && tc.thinkingLevel) || '').toLowerCase();
-  if (!lvl) return null;
+  const lvl = String((tc && tc.thinkingLevel) || 'medium').toLowerCase();
+  if (lvl === 'low' || lvl === 'minimal') return 'low';
+  if (lvl === 'ultra') return 'ultra';
+  if (lvl === 'extra') return 'extra';
+  if (lvl === 'high') return 'high';
+  return 'medium';
+}
+
+function mapReasoningEffort(payload) {
+  const lvl = mapRawThinkingLevel(payload);
   if (lvl === 'low') return 'low';
   if (lvl === 'high' || lvl === 'extra' || lvl === 'ultra') return 'high';
   return 'medium';
@@ -416,15 +420,26 @@ function convertOpenAiChoiceToGemini(json) {
     candidates: parts.length ? [{ content: { role: 'model', parts }, finishReason: choice.finish_reason || 'stop' }] : [],
     usage,
     usageMetadata: usage,
-    actualModel: (json && json.model) || ''
+    actualModel: (json && json.model) || '',
+    briefRoute: (json && json.brief_route) || '',
+    briefUsage: (json && json.brief_usage) || null
   };
 }
 
-class FreeKeylessClient {
-  constructor(onRecordUsage, getPuterToken) {
+class BriefCloudClient {
+  constructor(onRecordUsage, getCloudConfig) {
     this.recordUsage = typeof onRecordUsage === 'function' ? onRecordUsage : (() => {});
-    this.getPuterToken = typeof getPuterToken === 'function' ? getPuterToken : (() => '');
-    this._goodModel = new Map();
+    this.getCloudConfig = typeof getCloudConfig === 'function' ? getCloudConfig : (() => ({ url: DEFAULT_BRIEF_CLOUD_URL, deviceId: '', clientToken: '' }));
+  }
+
+  _cfg() {
+    const raw = this.getCloudConfig() || {};
+    const v = validateCloudRouterUrl(raw.url || DEFAULT_BRIEF_CLOUD_URL);
+    return {
+      url: v.ok ? v.url : '',
+      deviceId: String(raw.deviceId || 'desktop').trim(),
+      clientToken: String(raw.clientToken || '').trim()
+    };
   }
 
   async listModels(providerFilter) {
@@ -443,119 +458,114 @@ class FreeKeylessClient {
     }));
   }
 
-  async _fetchPuterRealModel(meta, payload, token, { signal, timeoutMs = 120000, onActivity } = {}) {
-    const messages = toOpenAiMessages(payload);
-    const tools = toOpenAiTools(payload);
-    const effort = meta.thinking ? mapReasoningEffort(payload) : null;
-    const baseCands = Array.isArray(meta.puterCandidates) && meta.puterCandidates.length
-      ? meta.puterCandidates.slice()
-      : [meta.puterModel];
-    const cached = this._goodModel.get(meta.id);
-    const cands = cached ? [cached, ...baseCands.filter((c) => c !== cached)] : baseCands;
-
-    let lastErr = null;
-    for (const cand of cands) {
-      for (const includeEffort of (effort ? [true, false] : [false])) {
-        const ac = new AbortController();
-        let timedOut = false;
-        const onParent = () => ac.abort();
-        if (signal) {
-          if (signal.aborted) throw abortError();
-          signal.addEventListener('abort', onParent, { once: true });
-        }
-        const timer = timeoutMs > 0 ? setTimeout(() => { timedOut = true; ac.abort(); }, timeoutMs) : null;
-        try {
-          const bodyObj = {
-            model: cand,
-            messages,
-            stream: false
-          };
-          if (tools.length) bodyObj.tools = tools;
-          if (includeEffort && effort) bodyObj.reasoning_effort = effort;
-          if (onActivity) onActivity({ bytes: 0, parts: 0, thoughtChars: 0, textChars: 0, status: `Thinking with real ${meta.label}…` });
-
-          const res = await fetch(PUTER_OPENAI_CHAT_URL, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify(bodyObj),
-            signal: ac.signal
-          });
-
-          if (res.status === 401 || res.status === 403) {
-            throw new ApiError({
-              kind: 'auth',
-              status: res.status,
-              apiStatus: 'puter',
-              message: `Your Puter session expired or needs sign-in to run the real ${meta.label}. Open Settings → Free AI & Privacy and click "Connect Puter".`
-            });
-          }
-
-          if (res.status === 402 || res.status === 429) {
-            const errTxt = await res.text().catch(() => '');
-            throw new ApiError({
-              kind: 'rate',
-              status: res.status,
-              apiStatus: 'puter',
-              message: `Puter reported a temporary limit for ${meta.label}. ${errTxt.slice(0, 140)}`.trim()
-            });
-          }
-
-          if (!res.ok) {
-            const errTxt = await res.text().catch(() => '');
-            if (includeEffort && /reasoning_effort|effort|unsupported|invalid.*param/i.test(errTxt)) {
-              lastErr = new ApiError({ kind: 'error', status: res.status, apiStatus: 'puter', message: errTxt.slice(0, 220) });
-              continue; // Retry exact same real model without reasoning_effort
-            }
-            lastErr = new ApiError({
-              kind: res.status >= 500 ? 'server' : 'error',
-              status: res.status,
-              apiStatus: 'puter',
-              message: `Puter error for ${meta.label} (HTTP ${res.status}): ${errTxt.slice(0, 200)}`
-            });
-            break; // Try next provider alias of the SAME exact real model
-          }
-
-          const json = await res.json();
-          this._goodModel.set(meta.id, cand);
-          const out = convertOpenAiChoiceToGemini(json);
-          out.actualModel = out.actualModel || cand;
-          return out;
-        } catch (e) {
-          if (e && (e.kind === 'aborted' || e.kind === 'auth' || e.kind === 'rate')) throw e;
-          if (timedOut) {
-            lastErr = new ApiError({ kind: 'timeout', status: 408, message: `${meta.label} timed out on Puter. Please try again.` });
-          } else if (e && e.name === 'AbortError') {
-            throw abortError();
-          } else {
-            lastErr = new ApiError({ kind: 'network', status: 0, message: `Network error contacting Puter for ${meta.label}: ${(e && e.message) || e}` });
-          }
-          break;
-        } finally {
-          if (timer) clearTimeout(timer);
-          if (signal) signal.removeEventListener('abort', onParent);
-        }
+  async checkHealth(urlOverride) {
+    const rawUrl = urlOverride !== undefined ? urlOverride : this._cfg().url;
+    const v = validateCloudRouterUrl(rawUrl);
+    if (!v.ok) return { ok: false, error: v.error };
+    if (!v.url) return { ok: false, error: 'Brief Cloud Worker URL is empty.' };
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 12000);
+    try {
+      const res = await fetch(`${v.url}/health`, { method: 'GET', signal: ac.signal });
+      if (!res.ok) return { ok: false, error: `Worker returned HTTP ${res.status}.` };
+      const json = await res.json();
+      if (!json || !json.ok || json.service !== 'brief-cloud-router') {
+        return { ok: false, error: 'Endpoint responded, but does not look like a Brief Cloud Router Worker.' };
       }
+      return { ok: true, health: json };
+    } catch (e) {
+      return { ok: false, error: e && e.name === 'AbortError' ? 'Connection timed out.' : ((e && e.message) || String(e)) };
+    } finally {
+      clearTimeout(timer);
     }
-    throw lastErr || new ApiError({ kind: 'error', status: 500, message: `Could not reach the real ${meta.label} right now.` });
   }
 
   async generate(model, payload, { signal, timeoutMs = 120000, skipUsage = false, onActivity } = {}) {
     const meta = findFreeModelMeta(model);
-    const puterToken = String(this.getPuterToken() || '').trim();
-    if (!puterToken) {
+    const cfg = this._cfg();
+    if (!cfg.url) {
       throw new ApiError({
         kind: 'auth',
-        status: 401,
-        apiStatus: 'puter_not_connected',
-        message: `Connect Puter to run the real ${meta.label} (never swapped for an older model). Click "Connect Puter" in Settings → Free AI & Privacy or inside the model picker.`
+        status: 503,
+        apiStatus: 'cloud_not_configured',
+        message: `Set your Brief Cloud Worker URL ($0/mo on Cloudflare Workers) or add an optional personal API key in Settings → Free AI & Privacy to run the real ${meta.label} (zero fake swaps).`
       });
     }
-    const out = await this._fetchPuterRealModel(meta, payload, puterToken, { signal, timeoutMs, onActivity });
-    if (!skipUsage && out.usage) this.recordUsage(meta.id, out.usage);
-    return out;
+
+    const messages = toOpenAiMessages(payload);
+    const tools = toOpenAiTools(payload);
+    const thinkingLvl = mapRawThinkingLevel(payload);
+    const bodyObj = {
+      model: meta.routerModel,
+      messages,
+      stream: false,
+      brief_thinking_level: thinkingLvl
+    };
+    if (tools.length) bodyObj.tools = tools;
+    if (meta.thinking) bodyObj.reasoning_effort = mapReasoningEffort(payload);
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-Brief-Device': cfg.deviceId || 'desktop',
+      'X-Brief-Thinking': thinkingLvl
+    };
+    if (cfg.clientToken) headers['X-Brief-Client-Token'] = cfg.clientToken;
+
+    const ac = new AbortController();
+    let timedOut = false;
+    const onParent = () => ac.abort();
+    if (signal) {
+      if (signal.aborted) throw abortError();
+      signal.addEventListener('abort', onParent, { once: true });
+    }
+    const timer = timeoutMs > 0 ? setTimeout(() => { timedOut = true; ac.abort(); }, timeoutMs) : null;
+    try {
+      if (onActivity) onActivity({ bytes: 0, parts: 0, thoughtChars: 0, textChars: 0, status: `Thinking with real ${meta.label}…` });
+      const res = await fetch(`${cfg.url}/v1/chat/completions`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(bodyObj),
+        signal: ac.signal
+      });
+
+      if (!res.ok) {
+        let parsed = null;
+        const txt = await res.text().catch(() => '');
+        try { parsed = JSON.parse(txt); } catch (_) {}
+        const errObj = (parsed && parsed.error) || {};
+        const errCode = String(errObj.code || '');
+        const errMsg = String(errObj.message || txt.slice(0, 240) || `HTTP ${res.status}`);
+        if (res.status === 429 || errCode === 'usage_limit_reached') {
+          throw new ApiError({ kind: 'rate', status: 429, apiStatus: 'usage_limit_reached', message: errMsg });
+        }
+        if (res.status === 401 || res.status === 403) {
+          throw new ApiError({ kind: 'auth', status: res.status, apiStatus: 'cloud_auth', message: errMsg });
+        }
+        if (res.status === 503 && errCode === 'provider_not_configured') {
+          throw new ApiError({ kind: 'noaccess', status: 503, apiStatus: 'provider_not_configured', message: errMsg });
+        }
+        throw new ApiError({
+          kind: res.status >= 500 ? 'server' : 'error',
+          status: res.status,
+          apiStatus: 'brief_cloud',
+          message: `Brief Cloud error for ${meta.label} (HTTP ${res.status}): ${errMsg}`
+        });
+      }
+
+      const json = await res.json();
+      const out = convertOpenAiChoiceToGemini(json);
+      out.actualModel = out.actualModel || meta.routerModel;
+      if (!skipUsage && out.usage) this.recordUsage(meta.id, out.usage);
+      return out;
+    } catch (e) {
+      if (e && (e.kind === 'aborted' || e.kind === 'auth' || e.kind === 'rate' || e.kind === 'noaccess' || e.kind === 'server' || e.kind === 'error')) throw e;
+      if (timedOut) throw new ApiError({ kind: 'timeout', status: 408, message: `${meta.label} timed out on Brief Cloud. Please try again.` });
+      if (e && e.name === 'AbortError') throw abortError();
+      throw new ApiError({ kind: 'network', status: 0, message: `Network error contacting Brief Cloud for ${meta.label}: ${(e && e.message) || e}` });
+    } finally {
+      if (timer) clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', onParent);
+    }
   }
 
   async stream(model, payload, { signal, onText, onThought, onActivity, timeoutMs = 120000, skipUsage = false } = {}) {
@@ -570,21 +580,22 @@ class FreeKeylessClient {
     const prov = normalizeFreeProvider(providerHint);
     const models = await this.listModels(prov);
     const meta = findFreeModelMeta(preferredModel);
-    const connected = !!String(this.getPuterToken() || '').trim();
+    const cfg = this._cfg();
+    const healthRes = cfg.url ? await this.checkHealth(cfg.url) : { ok: false, error: 'No Worker URL configured yet.' };
     return {
       status: 'valid',
-      icon: connected ? '✅' : '🔑',
-      title: connected ? 'Real Models Active · Puter Connected' : 'Connect Puter for Real Models',
-      message: connected
-        ? `Calling exact real ${meta.label} (${meta.puterModel}) via Puter — zero older-model swaps.`
-        : `Sign in to Puter once to unlock all 14 real models (Gemini 4, Claude 5.6, GPT-6) with zero fake downgrades.`,
+      icon: healthRes.ok ? '✅' : '☁️',
+      title: healthRes.ok ? 'Brief Cloud Router Active' : 'Configure Brief Cloud Router',
+      message: healthRes.ok
+        ? `Connected to Brief Cloud Worker — calling exact real ${meta.label} (${meta.routerModel}) with zero fake swaps.`
+        : `Add your free $0/mo Cloudflare Worker URL (or optional personal key) in Settings → Free AI & Privacy.`,
       models,
       match: null,
       testModel: meta.id,
       usage: null,
       provider: prov,
       steps: [
-        { step: 'puter-auth', ok: connected, detail: connected ? 'Puter connected (encrypted)' : 'Not connected yet' },
+        { step: 'brief-cloud', ok: healthRes.ok, detail: healthRes.ok ? `Connected (${cfg.url})` : (healthRes.error || 'Not configured yet') },
         { step: 'real-models', ok: true, detail: `${models.length} exact real models ready for ${prov}` }
       ]
     };
@@ -592,10 +603,11 @@ class FreeKeylessClient {
 }
 
 module.exports = {
-  PUTER_OPENAI_CHAT_URL,
-  POLLINATIONS_CHAT_URL,
+  DEFAULT_BRIEF_CLOUD_URL,
   FREE_MODELS,
-  FreeKeylessClient,
+  BriefCloudClient,
+  FreeKeylessClient: BriefCloudClient,
+  validateCloudRouterUrl,
   normalizeFreeProvider,
   findFreeModelMeta,
   isHighTierModel,

@@ -34,7 +34,7 @@ const { createBackend, getOsPermissionsInfo } = require('./automation');
 const { AgentRunner } = require('./agent');
 const { McpManager } = require('./mcp');
 const { AuthManager } = require('./auth');
-const { PuterAuthFlow } = require('./puterAuth');
+const { validateCloudRouterUrl } = require('./freeClient');
 const { TOOLS, resolvePath, runLiveWebSearch } = require('./tools');
 const {
   MinecraftController,
@@ -221,8 +221,44 @@ const authManager = new AuthManager({
   settingsStore,
   logoPath: path.join(ROOT, 'assets', 'logo.png')
 });
-const puterAuth = new PuterAuthFlow();
-const gemini = new ProviderRouter(() => getActiveProviderKey(), () => getConfirmedProvider(), () => keyStore.get('puter') || '');
+function ensureCloudDeviceId() {
+  try {
+    const existing = String((settingsStore && settingsStore.get().cloudDeviceId) || '').trim();
+    if (existing) return existing;
+    const id = require('crypto').randomUUID();
+    settingsStore.set({ cloudDeviceId: id });
+    return id;
+  } catch (_) {
+    return 'desktop';
+  }
+}
+
+function getCloudStatusSummary() {
+  const s = settingsStore.get() || {};
+  const url = String(s.cloudRouterUrl || process.env.BRIEF_CLOUD_URL || '').trim().replace(/\/+$/, '');
+  const activeProv = getConfirmedProvider();
+  const hasPersonalKey = !!getActiveProviderKey();
+  return {
+    configured: !!url || hasPersonalKey,
+    hasWorkerUrl: !!url,
+    url,
+    deviceId: ensureCloudDeviceId(),
+    hasPersonalKey,
+    personalKeyMasked: hasPersonalKey ? keyStore.masked(activeProv) : '',
+    activeProvider: activeProv,
+    personalSlots: keyStore.slots()
+  };
+}
+
+const gemini = new ProviderRouter(
+  () => getActiveProviderKey(),
+  () => getConfirmedProvider(),
+  () => ({
+    url: String((settingsStore.get().cloudRouterUrl || process.env.BRIEF_CLOUD_URL || '')).trim().replace(/\/+$/, ''),
+    deviceId: ensureCloudDeviceId(),
+    clientToken: keyStore.get('cloud_token') || ''
+  })
+);
 const screenSvc = new ScreenService(() => settingsStore.get());
 const automation = createBackend((m) => console.log('[automation]', m));
 screenSvc.setAutomation(automation);
@@ -1260,13 +1296,13 @@ function setupIpc() {
       version: app.getVersion(),
       buildNumber: 292,
       auth: authManager.status(),
-      puter: { connected: !!keyStore.get('puter'), masked: keyStore.masked('puter') },
+      cloud: getCloudStatusSummary(),
       userDataDir,
       firstRunRequested,
       os: { platform: process.platform, release: os.release(), type: os.type(), arch: os.arch(), backendName: automation.name },
       displays: screenSvc.displays(),
       diagnostics: diag,
-      key: { has: true, masked: 'Free · Zero API Keys', backend: 'Puter.js + Pollinations Free', available: true, slots: keyStore.slots() },
+      key: { has: true, masked: 'Brief Cloud · 14 Real Models', backend: 'Brief Cloud Router', available: true, slots: keyStore.slots() },
       slots: keyStore.slots(),
       provider: activeProv,
       providerInfo: provInfo,
@@ -1588,7 +1624,7 @@ function setupIpc() {
     return {
       has: true,
       masked: 'Free · Zero API Keys',
-      backend: 'Puter.js + Pollinations Free',
+      backend: 'Brief Cloud Router',
       available: true,
       slots: keyStore.slots()
     };
@@ -1613,7 +1649,7 @@ function setupIpc() {
       provider: p,
       providerInfo: provInfo,
       presets: provInfo.presets,
-      key: { has: true, masked: 'Free · Zero API Keys', backend: 'Puter.js + Pollinations Free', slots: keyStore.slots() },
+      key: { has: true, masked: 'Brief Cloud · 14 Real Models', backend: 'Brief Cloud Router', slots: keyStore.slots() },
       slots: keyStore.slots(),
       models: cachedModels,
       match: cachedMatch,
@@ -1644,7 +1680,7 @@ function setupIpc() {
       provider: prov,
       providerInfo: provInfo,
       presets: provInfo.presets,
-      key: { has: true, masked: 'Free · Zero API Keys', backend: 'Puter.js + Pollinations Free', slots: keyStore.slots() },
+      key: { has: true, masked: 'Brief Cloud · 14 Real Models', backend: 'Brief Cloud Router', slots: keyStore.slots() },
       slots: keyStore.slots(),
       models: cachedModels,
       match: cachedMatch,
@@ -1667,7 +1703,7 @@ function setupIpc() {
       provider: prov,
       providerInfo: provInfo,
       presets: provInfo.presets,
-      key: { has: true, masked: 'Free · Zero API Keys', backend: 'Puter.js + Pollinations Free', slots: keyStore.slots() },
+      key: { has: true, masked: 'Brief Cloud · 14 Real Models', backend: 'Brief Cloud Router', slots: keyStore.slots() },
       slots: keyStore.slots(),
       models: cachedModels,
       match: cachedMatch,
@@ -1693,48 +1729,50 @@ function setupIpc() {
     return { has: true, masked: 'Free · Zero API Keys', slots: keyStore.slots() };
   });
 
-  // Official Puter.com Auth (encrypted via Electron safeStorage; unlocks ALL 14 REAL models)
-  ipcMain.handle('puter:status', async () => {
-    await keyStore.init();
-    const tok = await keyStore.getAsync('puter');
-    return { connected: !!tok, masked: tok ? keyStore.masked('puter') : '' };
-  });
+  // Brief Cloud Router (Option 6 · $0/mo Cloudflare Worker) + optional personal API key
+  ipcMain.handle('cloud:status', () => getCloudStatusSummary());
 
-  ipcMain.handle('puter:signin', async () => {
-    try {
-      const token = await puterAuth.signIn((url) => shell.openExternal(url));
-      if (!token) return { ok: false, error: 'No Puter token returned.' };
-      await keyStore.setAuxiliary('puter', token);
-      agent.clearModelCooldowns();
-      const status = { ok: true, connected: true, masked: keyStore.masked('puter') };
-      broadcast('puter:updated', status);
-      return status;
-    } catch (e) {
-      if (e && e.canceled) return { ok: false, canceled: true };
-      return { ok: false, error: e && e.message ? e.message : String(e) };
-    }
-  });
-
-  ipcMain.handle('puter:cancel-signin', () => {
-    puterAuth.cancel();
-    return { ok: true };
-  });
-
-  ipcMain.handle('puter:save-token', async (_e, { token } = {}) => {
-    const clean = String(token || '').trim();
-    if (clean.length < 16) return { ok: false, error: 'Please paste a valid Puter auth token from puter.com/dashboard#account.' };
-    await keyStore.setAuxiliary('puter', clean);
+  ipcMain.handle('cloud:save-url', async (_e, { url } = {}) => {
+    const v = validateCloudRouterUrl(url);
+    if (!v.ok) return { ok: false, error: v.error };
+    settingsStore.set({ cloudRouterUrl: v.url });
     agent.clearModelCooldowns();
-    const status = { ok: true, connected: true, masked: keyStore.masked('puter') };
-    broadcast('puter:updated', status);
+    let health = null;
+    let healthErr = '';
+    if (v.url) {
+      const h = await gemini.freeClient.checkHealth(v.url);
+      if (h.ok) health = h.health;
+      else healthErr = h.error || 'Could not verify Worker health.';
+    }
+    const status = Object.assign({ ok: true, health, warning: healthErr }, getCloudStatusSummary());
+    broadcast('cloud:updated', status);
     return status;
   });
 
-  ipcMain.handle('puter:signout', () => {
-    keyStore.removeAuxiliary('puter');
+  ipcMain.handle('cloud:test', async () => {
+    const cur = getCloudStatusSummary();
+    if (!cur.url) return { ok: false, error: 'Enter your Cloudflare Worker URL first.' };
+    return await gemini.freeClient.checkHealth(cur.url);
+  });
+
+  ipcMain.handle('cloud:save-optional-key', async (_e, { key } = {}) => {
+    const clean = String(key || '').trim();
+    if (clean.length < 16) return { ok: false, error: 'Enter a valid official API key (Gemini, Claude, OpenAI, or OpenRouter).' };
+    const detected = detectKeyProvider(clean);
+    await keyStore.set(clean, detected);
     agent.clearModelCooldowns();
-    const status = { ok: true, connected: false, masked: '' };
-    broadcast('puter:updated', status);
+    const status = Object.assign({ ok: true, savedProvider: detected }, getCloudStatusSummary());
+    broadcast('cloud:updated', status);
+    return status;
+  });
+
+  ipcMain.handle('cloud:clear-optional-key', (_e, { provider } = {}) => {
+    const p = String(provider || '').toLowerCase().trim();
+    if (p && ['gemini', 'openai', 'anthropic', 'openrouter'].includes(p)) keyStore.remove(p);
+    else keyStore.remove();
+    agent.clearModelCooldowns();
+    const status = Object.assign({ ok: true }, getCloudStatusSummary());
+    broadcast('cloud:updated', status);
     return status;
   });
 

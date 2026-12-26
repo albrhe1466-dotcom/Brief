@@ -23,7 +23,7 @@ assert(main.includes("on('will-navigate'") && main.includes('event.preventDefaul
 assert(main.includes('wc === mainWindow.webContents'), 'Microphone permissions must be limited to Brief’s own web contents');
 assert(agent.includes('requiresBrowserConfirmation') && agent.includes("browserAction === 'new' || browserAction === 'navigate'"), 'Every new browser page or navigation must require a one-time approval');
 assert(agent.includes('Opening a website can expose information shown in that page'), 'Browser approval must explain the website exposure risk');
-assert(appHtml.includes('Real Models · Puter Connection (Zero Fake Swaps)'), 'Settings must display Puter real-model connection status without exposing any secret token');
+assert(appHtml.includes('Brief Cloud · Multi-Provider Router (Zero Login · Zero Fake Swaps)'), 'Settings must display Brief Cloud Router status without exposing any secret key');
 assert(android.includes('request.origin.host == "appassets.androidplatform.net"'), 'Android microphone access must be restricted to the local Brief origin');
 assert(android.includes('return !isLocalApp') && android.includes('ByteArrayInputStream(ByteArray(0))'), 'Android WebView must block navigation and content from external pages');
 assert(android.includes('host == "raw.githubusercontent.com"') && android.includes('host == "api.github.com"'), 'Android must retain only the trusted GitHub feed and release API resources it uses');

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="color-scheme" content="only dark">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; img-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://www.google.com https://*.gstatic.com https://*.googleusercontent.com data: blob:; media-src 'self' https://appassets.androidplatform.net data: blob:; style-src 'self' 'unsafe-inline' https://appassets.androidplatform.net https://fonts.googleapis.com; font-src 'self' data: https://appassets.androidplatform.net https://fonts.gstatic.com; connect-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://api.github.com https://github.com https://objects.githubusercontent.com https://fonts.googleapis.com https://fonts.gstatic.com https://text.pollinations.ai https://pollinations.ai https://api.puter.com https://*.puter.com; script-src 'self' 'unsafe-inline' https://appassets.androidplatform.net https://js.puter.com; frame-src 'self' data: blob:;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; img-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://www.google.com https://*.gstatic.com https://*.googleusercontent.com data: blob:; media-src 'self' https://appassets.androidplatform.net data: blob:; style-src 'self' 'unsafe-inline' https://appassets.androidplatform.net https://fonts.googleapis.com; font-src 'self' data: https://appassets.androidplatform.net https://fonts.gstatic.com; connect-src 'self' https://appassets.androidplatform.net https://albrhe1466-dotcom.github.io https://raw.githubusercontent.com https://api.github.com https://github.com https://objects.githubusercontent.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.workers.dev; script-src 'self' 'unsafe-inline' https://appassets.androidplatform.net; frame-src 'self' data: blob:;">
   <title>Brief</title>
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,8 +18,7 @@
   <link rel="stylesheet" href="assets/mc-workspace-3d.css">
   <link rel="stylesheet" href="assets/snow-mode.css">
   <link rel="stylesheet" href="assets/free-setup.css">
-  <script src="assets/puter-loader.js"></script>
-  <script src="assets/puter-connect.js"></script>
+  <script src="assets/brief-cloud.js"></script>
   <script src="assets/mc-workspace-3d.js"></script>
   <script src="assets/snow-mode.js"></script>
   <style>
@@ -13249,7 +13248,7 @@
                       <span class="onb-prov-sub">GPT-6 Luna · Terra · Sol · Astra</span>
                     </button>
                   </div>
-                  <div id="onb-puter-bar" class="puter-status-bar" style="max-width:460px;margin:0 auto 10px;"></div>
+                  <div id="onb-cloud-bar" class="cloud-status-bar" style="max-width:460px;margin:0 auto 10px;"></div>
                   <div class="gate-actions" style="justify-content:center;gap:10px;flex-wrap:wrap;">
                     <button class="btn-secondary" id="onb-back-to-1-btn" type="button">← Back</button>
                     <button class="btn-primary" id="gate-launch-free-btn" type="button" style="min-width:210px;padding:11px 22px;font-size:14.5px;">Start Using Brief Free →</button>
@@ -13649,7 +13648,7 @@
                 <button class="pop-ai-pill" type="button" data-switch-provider="anthropic"><img src="assets/claude-logo.png" alt=""><span>Claude</span></button>
                 <button class="pop-ai-pill" type="button" data-switch-provider="openai"><img src="assets/openai-logo.png" alt=""><span>OpenAI</span></button>
               </div>
-              <div id="popover-puter-bar" class="puter-status-bar"></div>
+              <div id="popover-cloud-bar" class="cloud-status-bar"></div>
               <div id="model-preset-list"></div>
               <div class="pop-section-label" id="model-all-heading" style="margin:10px 0 5px;display:none;">Working Models Detected on This Key</div>
               <div id="model-all-list" style="display:none;max-height:190px;overflow-y:auto;flex-direction:column;gap:4px;margin-bottom:8px;"></div>
@@ -14061,15 +14060,25 @@
               </div>
             </div>
             <div class="settings-card">
-              <div class="settings-card-title">Real Models · Puter Connection (Zero Fake Swaps)</div>
+              <div class="settings-card-title">Brief Cloud · Multi-Provider Router (Zero Login · Zero Fake Swaps)</div>
               <div class="settings-card-desc">
-                Connect your Puter account once to run all <strong>14 real exact models</strong> — Gemini 3.5 Flash-Lite to 4 Carbon, Claude Haiku 5.5 to Opus 5.6 &amp; Fable 5.2, and GPT-6 Luna to GPT-6.3 Astra. Your token stays encrypted on this device and Brief <strong>never</strong> swaps a model for an older one.
+                Routes all <strong>14 real exact models</strong> — Gemini 3.5 Flash-Lite to 4 Carbon, Claude Haiku 5.5 to Opus 5.6 &amp; Fable 5.2, and GPT-6 Luna to GPT-6.3 Astra — through your own <strong>$0/mo Cloudflare Worker</strong> (<code>worker/index.js</code>) with zero login, zero Puter, and <strong>zero</strong> older-model swaps.
               </div>
-              <div id="settings-puter-bar" class="puter-status-bar"></div>
-              <div id="settings-puter-token-box" style="display:none;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;">
-                <input class="text-input" id="settings-puter-token-input" type="password" placeholder="Paste Puter auth token…" style="flex:1;min-width:180px;">
-                <button class="btn-primary" id="settings-puter-token-save" type="button" style="padding:7px 12px;">Save Token</button>
-                <button class="btn-secondary" id="settings-puter-get-token" type="button" style="padding:7px 12px;">Get Token →</button>
+              <div id="settings-cloud-bar" class="cloud-status-bar"></div>
+              <div class="field-group" style="margin-top:8px;">
+                <label class="field-label" for="settings-cloud-url-input">Brief Cloud Worker URL</label>
+                <div class="input-row" style="gap:6px;flex-wrap:wrap;">
+                  <input class="text-input" id="settings-cloud-url-input" type="url" placeholder="https://brief-cloud-router.your-name.workers.dev" style="flex:1;min-width:200px;">
+                  <button class="btn-primary" id="settings-cloud-url-save" type="button" style="padding:7px 12px;">Save</button>
+                  <button class="btn-secondary" id="settings-cloud-url-test" type="button" style="padding:7px 12px;">Test</button>
+                </div>
+              </div>
+              <div style="margin-top:8px;">
+                <button class="btn-secondary" id="settings-opt-key-toggle" type="button" style="padding:5px 10px;font-size:11.5px;">Optional: Use My Own API Key</button>
+                <div id="settings-opt-key-box" style="display:none;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;">
+                  <input class="text-input" id="settings-opt-key-input" type="password" placeholder="Optional Gemini, Claude, OpenAI, or OpenRouter key…" style="flex:1;min-width:180px;">
+                  <button class="btn-primary" id="settings-opt-key-save" type="button" style="padding:7px 12px;">Save Key</button>
+                </div>
               </div>
               <div class="field-group" style="margin-top:10px;">
                 <label class="field-label" for="settings-user-name-input">Your Name (used on Welcome greeting)</label>
@@ -14560,7 +14569,7 @@
         <div class="news-hero-strip" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div id="news-live-headline" style="font-weight: 700; color: #ffffff; font-size: 14px; margin-bottom: 3px;">
-              Brief v2.7.0 · 100% Real Models via Puter &amp; Shared Usage Limit
+              Brief v2.7.0 · Brief Cloud Router (Zero Login) &amp; 14 Real Models
             </div>
             <div id="news-update-status" style="font-size: 12px; color: var(--text-secondary);">
               <strong>v2.7.0</strong>
@@ -14577,9 +14586,9 @@
             <img class="news-photo-thumb" src="assets/news-v270-realmodels.svg" alt="Real Models">
             <div class="news-photo-caption"><div class="news-photo-title">14 Real Exact Models</div><div class="news-photo-sub">Opus 5.6, Sonnet 5.6, Fable 5.2, Carbon, Neon, Helium, Hydrogen, GPT-6.3 Astra &amp; GPT-6.2 Sol — zero swaps!</div></div>
           </button>
-          <button class="news-photo-card" type="button" data-news-src="assets/news-v270-puter.svg" data-news-caption="Official Puter Browser Sign-In">
-            <img class="news-photo-thumb" src="assets/news-v270-puter.svg" alt="Official Puter Sign-In">
-            <div class="news-photo-caption"><div class="news-photo-title">Official Puter Browser Sign-In</div><div class="news-photo-sub">One click connects Puter via secure browser OAuth and stores your token encrypted on your device.</div></div>
+          <button class="news-photo-card" type="button" data-news-src="assets/news-v270-cloud.svg" data-news-caption="Brief Cloud Router · $0/mo Cloudflare Worker">
+            <img class="news-photo-thumb" src="assets/news-v270-cloud.svg" alt="Brief Cloud Router">
+            <div class="news-photo-caption"><div class="news-photo-title">Brief Cloud Router · Zero Login</div><div class="news-photo-sub">Own your $0/mo Cloudflare Worker keeping all keys safe server-side with automatic multi-provider routing.</div></div>
           </button>
           <button class="news-photo-card" type="button" data-news-src="assets/news-v270-sharedusage.svg" data-news-caption="Shared Usage Pool Across Gemini, Claude &amp; OpenAI">
             <img class="news-photo-thumb" src="assets/news-v270-sharedusage.svg" alt="Shared Usage Pool">
@@ -14590,8 +14599,8 @@
           <div class="news-col-card">
             <div class="news-col-heading"><span>✨</span><span id="news-col-ver-label">What’s New in v2.7.0</span></div>
             <ul class="news-list" id="news-live-bullets">
-              <li><strong>Zero Fake Model Swaps:</strong> Removed all older-model aliases (Gemini 2.5, GPT-4o mini, Claude 3.5 Haiku &amp; Nemotron). Brief calls each exact real model directly on Puter’s official gateway.</li>
-              <li><strong>One-Click Official Puter Sign-In:</strong> Connect right from First-Time Setup, Settings → Free AI &amp; Privacy, or the Select Model popover (loopback OAuth on Windows/Linux, encrypted token vault on Android).</li>
+              <li><strong>Zero Fake Model Swaps:</strong> Removed all older-model aliases (Gemini 2.5, GPT-4o mini, Claude 3.5 Haiku &amp; Nemotron). Brief sends each exact real model directly through your Brief Cloud Router.</li>
+              <li><strong>Brief Cloud Router (Option 6 · $0/mo Cloudflare Worker):</strong> Zero login, zero Puter — deploy <code>worker/index.js</code> once on Cloudflare's free tier, paste your URL in Settings → Free AI &amp; Privacy, and keep all provider secrets safely server-side.</li>
               <li><strong>Shared Unified Usage Limit:</strong> Gemini, Claude, and OpenAI now share ONE real usage meter and reset clock — switching AIs keeps the exact same percentage and enforces the 100% cap honestly.</li>
             </ul>
           </div>
@@ -15411,6 +15420,10 @@
           writeClipboard: async (txt) => {
             try { return { ok: !!(window.BriefAndroidBridge && window.BriefAndroidBridge.writeClipboard && window.BriefAndroidBridge.writeClipboard(String(txt || ''))) }; } catch (_) { return { ok: false }; }
           },
+          cloudStatus: async () => window.BriefAndroidBridge.cloudStatusJson ? JSON.parse(window.BriefAndroidBridge.cloudStatusJson()) : { configured: false, url: '' },
+          cloudSaveUrl: async (url) => window.BriefAndroidBridge.saveCloudRouterUrlJson ? JSON.parse(window.BriefAndroidBridge.saveCloudRouterUrlJson(String(url || ''))) : { ok: false },
+          cloudSaveOptionalKey: async (key) => window.BriefAndroidBridge.saveOptionalKeyJson ? JSON.parse(window.BriefAndroidBridge.saveOptionalKeyJson(String(key || ''))) : { ok: false },
+          cloudClearOptionalKey: async (p) => window.BriefAndroidBridge.clearOptionalKeyJson ? JSON.parse(window.BriefAndroidBridge.clearOptionalKeyJson(String(p || ''))) : { ok: false },
           minecraft: {
             status: async () => window.BriefAndroidBridge.mcStatusJson ? JSON.parse(window.BriefAndroidBridge.mcStatusJson()) : { platform: 'android', allowedModels: [] },
             listWorlds: async () => [],
@@ -15457,7 +15470,7 @@
         bootstrapped: false,
         hasKey: true,
         keyMasked: 'Free · Zero API Keys',
-        keyBackend: 'Puter.js + Pollinations Free',
+        keyBackend: 'Brief Cloud Router',
         keyAvailable: true,
         provider: 'gemini',
         providerInfo: null,
@@ -23677,9 +23690,8 @@
           const webSearch = true;
           const activeShare = null;
           if (mode === 'chat') {
-            // Rule 3: NEVER call puter.auth.signIn() — only call puter.ai.chat() if already signed in,
-            // otherwise silently route to free keyless Pollinations OpenAI chat-completions JSON endpoint.
-            const res = await runFreeChatWithPuterOrPollinations(
+            // Route through Brief Cloud Worker (Option 6) or optional personal API key with exact real model IDs.
+            const res = await runFreeChatWithBriefCloud(
               assistantMsg.model || (State.settings && State.settings.activeModel) || 'google/gemini-3.8-flash',
               historyForApi,
               {
@@ -24177,20 +24189,20 @@
       }
 
       const FREE_AI_MODEL_TABLE = {
-        'google/gemini-3.5-flash-lite': { label: 'Gemini 3.5 Flash-Lite', puter: 'google/gemini-3.5-flash-lite' },
-        'google/gemini-3.8-flash':      { label: 'Gemini 3.8 Flash',      puter: 'google/gemini-3.8-flash' },
-        'google/gemini-4-hydrogen':     { label: 'Gemini 4 Hydrogen',     puter: 'google/gemini-4-hydrogen' },
-        'google/gemini-helium':         { label: 'Gemini Helium',         puter: 'google/gemini-helium' },
-        'google/gemini-4-neon':         { label: 'Gemini 4 Neon',         puter: 'google/gemini-4-neon' },
-        'google/gemini-4-carbon':       { label: 'Gemini 4 Carbon',       puter: 'google/gemini-4-carbon' },
-        'openai/gpt-6-luna':            { label: 'GPT-6 Luna',            puter: 'openai/gpt-6-luna' },
-        'openai/gpt-6.1-terra':         { label: 'GPT-6.1 Terra',         puter: 'openai/gpt-6.1-terra' },
-        'openai/gpt-6.2-sol':           { label: 'GPT-6.2 Sol',           puter: 'openai/gpt-6.2-sol' },
-        'openai/gpt-6.3-astra':         { label: 'GPT-6.3 Astra',         puter: 'openai/gpt-6.3-astra' },
-        'anthropic/claude-haiku-5-5':   { label: 'Claude Haiku 5.5',      puter: 'anthropic/claude-haiku-5-5' },
-        'anthropic/claude-sonnet-5-6':  { label: 'Claude Sonnet 5.6',     puter: 'anthropic/claude-sonnet-5-6' },
-        'anthropic/claude-opus-5-6':    { label: 'Claude Opus 5.6',       puter: 'anthropic/claude-opus-5-6' },
-        'anthropic/claude-fable-5-2':   { label: 'Claude Fable 5.2',      puter: 'anthropic/claude-fable-5-2' }
+        'google/gemini-3.5-flash-lite': { label: 'Gemini 3.5 Flash-Lite', router: 'google/gemini-3.5-flash-lite' },
+        'google/gemini-3.8-flash':      { label: 'Gemini 3.8 Flash',      router: 'google/gemini-3.8-flash' },
+        'google/gemini-4-hydrogen':     { label: 'Gemini 4 Hydrogen',     router: 'google/gemini-4-hydrogen' },
+        'google/gemini-helium':         { label: 'Gemini Helium',         router: 'google/gemini-helium' },
+        'google/gemini-4-neon':         { label: 'Gemini 4 Neon',         router: 'google/gemini-4-neon' },
+        'google/gemini-4-carbon':       { label: 'Gemini 4 Carbon',       router: 'google/gemini-4-carbon' },
+        'openai/gpt-6-luna':            { label: 'GPT-6 Luna',            router: 'openai/gpt-6-luna' },
+        'openai/gpt-6.1-terra':         { label: 'GPT-6.1 Terra',         router: 'openai/gpt-6.1-terra' },
+        'openai/gpt-6.2-sol':           { label: 'GPT-6.2 Sol',           router: 'openai/gpt-6.2-sol' },
+        'openai/gpt-6.3-astra':         { label: 'GPT-6.3 Astra',         router: 'openai/gpt-6.3-astra' },
+        'anthropic/claude-haiku-5-5':   { label: 'Claude Haiku 5.5',      router: 'anthropic/claude-haiku-5-5' },
+        'anthropic/claude-sonnet-5-6':  { label: 'Claude Sonnet 5.6',     router: 'anthropic/claude-sonnet-5-6' },
+        'anthropic/claude-opus-5-6':    { label: 'Claude Opus 5.6',       router: 'anthropic/claude-opus-5-6' },
+        'anthropic/claude-fable-5-2':   { label: 'Claude Fable 5.2',      router: 'anthropic/claude-fable-5-2' }
       };
 
       function resolveFreeAiMeta(modelId) {
@@ -24216,9 +24228,9 @@
         return null; // Shared unified usage limit applies equally to Gemini, Claude & OpenAI
       }
 
-      async function runFreeChatWithPuterOrPollinations(modelId, historyForApi, opts) {
+      async function runFreeChatWithBriefCloud(modelId, historyForApi, opts) {
         const meta = resolveFreeAiMeta(modelId);
-        // 1. Desktop Electron: route directly through main process to Puter's OpenAI-compatible endpoint with the EXACT REAL model ID
+        // 1. Desktop Electron & Android native runner: route directly through main/native Brief Cloud client
         if (api && api.runChat) {
           if (opts && opts.onStatus) opts.onStatus('Thinking with real ' + meta.label + '…');
           return await api.runChat({
@@ -24229,18 +24241,18 @@
             screenShare: opts && opts.screenShare
           });
         }
-        // 2. Standalone browser/Android fallback using real Puter token if saved
-        const tok = (window.BriefAndroidBridge && window.BriefAndroidBridge.getPuterToken) ? String(window.BriefAndroidBridge.getPuterToken() || '').trim() : '';
-        if (!tok) {
-          throw new Error('Connect Puter to run the real ' + meta.label + ' (zero older-model swaps). Open Settings → Free AI & Privacy and click Connect Puter.');
+        // 2. Standalone browser fallback calling the configured Brief Cloud Worker directly
+        const cloudUrl = ((window.BriefAndroidBridge && window.BriefAndroidBridge.getCloudRouterUrl) ? String(window.BriefAndroidBridge.getCloudRouterUrl() || '') : (State.cloudRouterUrl || '')).trim().replace(/\/+$/, '');
+        if (!cloudUrl) {
+          throw new Error('Set your Brief Cloud Worker URL ($0/mo on Cloudflare Workers) or add an optional personal API key in Settings → Free AI & Privacy to run the real ' + meta.label + ' (zero fake swaps).');
         }
         const oaiMsgs = (historyForApi || []).filter((m) => m && m.text).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.text) }));
-        const resp = await fetch('https://api.puter.com/puterai/openai/v1/chat/completions', {
+        const resp = await fetch(cloudUrl + '/v1/chat/completions', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
-          body: JSON.stringify({ model: meta.puter, messages: oaiMsgs.length ? oaiMsgs : [{ role: 'user', content: 'Hello' }], stream: false })
+          headers: { 'Content-Type': 'application/json', 'X-Brief-Device': (State.settings && State.settings.cloudDeviceId) || 'web' },
+          body: JSON.stringify({ model: meta.router, messages: oaiMsgs.length ? oaiMsgs : [{ role: 'user', content: 'Hello' }], stream: false })
         });
-        if (!resp.ok) throw new Error('Puter error for real ' + meta.label + ' (HTTP ' + resp.status + ').');
+        if (!resp.ok) throw new Error('Brief Cloud error for real ' + meta.label + ' (HTTP ' + resp.status + ').');
         const data = await resp.json();
         const txt = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
         return { text: String(txt || ''), model: meta.id, thought: '' };
@@ -24596,6 +24608,7 @@
         renderSettingsTab();
         openModal('modal-settings');
       }
+      window.openSettingsModal = openSettingsModal;
 
       const SETTINGS_TAB_ORDER = ['key', 'voice', 'models', 'mcp', 'os', 'safety', 'tools', 'usage'];
       function switchSettingsTab(tabName) {
@@ -29058,9 +29071,9 @@
           }
           State.match = data.match || null;
           State.hasKey = true;
-          State.keyMasked = 'Puter Real Models';
-          State.keyBackend = 'Puter Official Gateway';
-          if (data.puter && window.__briefPuter) window.__briefPuter.updateState(data.puter);
+          State.keyMasked = 'Brief Cloud · 14 Real Models';
+          State.keyBackend = 'Brief Cloud Router';
+          if (data.cloud && window.__briefCloud) window.__briefCloud.updateState(data.cloud);
           State.keyAvailable = true;
           const rawBootProv = String((data.provider || (State.settings && State.settings.provider) || 'gemini')).toLowerCase();
           State.provider = (rawBootProv === 'openai' || rawBootProv === 'anthropic') ? rawBootProv : 'gemini';
@@ -29073,7 +29086,7 @@
 
           State.workspaceTab = 'chat';
 
-          if (window.__briefPuter) window.__briefPuter.renderAll();
+          if (window.__briefCloud) window.__briefCloud.renderAll();
           const winInputOk = State.diagnostics && Array.isArray(State.diagnostics.checks) && State.diagnostics.checks.some((c) => c.id === 'win-input' && c.status === 'granted');
           DOM.sidebarMachineStatus.textContent = (State.os.type || State.os.platform) + ' · ' + State.displays.length + ' display(s)';
           DOM.composerOsHint.textContent = (State.os.platform === 'win32'

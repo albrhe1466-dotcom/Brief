@@ -6,7 +6,7 @@
  * Work mode (desktop control, 4K screenshots, MCP, cursor) runs identically across all providers.
  */
 const { GeminiClient, PRESETS: GEMINI_PRESETS, matchPresets: matchGeminiPresets, stripModelPrefix, ApiError, abortError } = require('./gemini');
-const { FREE_MODELS, FreeKeylessClient, normalizeFreeProvider } = require('./freeClient');
+const { FREE_MODELS, BriefCloudClient, normalizeFreeProvider, findFreeModelMeta } = require('./freeClient');
 
 const OPENAI_PRESETS = [
   {
@@ -1683,14 +1683,17 @@ class OpenRouterClient {
 /* ------------------------------------------------------------------ */
 
 class ProviderRouter {
-  constructor(getKey, getProvider, getPuterToken) {
+  constructor(getKey, getProvider, getCloudConfig) {
     this.getKey = getKey || (() => '');
     this.getProvider = getProvider || (() => 'gemini');
-    this.getPuterToken = typeof getPuterToken === 'function' ? getPuterToken : (() => '');
+    this.getCloudConfig = typeof getCloudConfig === 'function' ? getCloudConfig : (() => ({ url: '', deviceId: '', clientToken: '' }));
     this.gemini = new GeminiClient(() => '');
     const record = (model, meta) => this.gemini.recordUsage(model, meta);
-    this.freeClient = new FreeKeylessClient(record, this.getPuterToken);
-    // Route all providers through the real Puter exact-model client (zero older-model swaps).
+    this.freeClient = new BriefCloudClient(record, this.getCloudConfig);
+    this.directGemini = new GeminiClient(this.getKey);
+    this.directOpenai = new OpenAIClient(this.getKey);
+    this.directAnthropic = new AnthropicClient(this.getKey);
+    this.directOpenrouter = new OpenRouterClient(this.getKey);
     this.openai = this.freeClient;
     this.anthropic = this.freeClient;
     this.openrouter = this.freeClient;
@@ -1706,8 +1709,23 @@ class ProviderRouter {
     return normalizeFreeProvider(explicitProv || 'gemini');
   }
 
+  _directClientIfPersonalKey() {
+    const key = String((this.getKey && this.getKey()) || '').trim();
+    if (!key) return null;
+    const keyProv = detectKeyProvider(key);
+    if (keyProv === 'openrouter') return { client: this.directOpenrouter, key, viaOpenRouter: true };
+    const active = this.activeProvider();
+    if (keyProv === active) {
+      if (active === 'openai') return { client: this.directOpenai, key, viaOpenRouter: false };
+      if (active === 'anthropic') return { client: this.directAnthropic, key, viaOpenRouter: false };
+      return { client: this.directGemini, key, viaOpenRouter: false };
+    }
+    return null;
+  }
+
   clientFor() {
-    return this.freeClient;
+    const d = this._directClientIfPersonalKey();
+    return d ? d.client : this.freeClient;
   }
 
   async listModels(providerOverride) {
@@ -1717,18 +1735,48 @@ class ProviderRouter {
 
   async validate(_key, preferredModel) {
     const prov = this.activeProvider();
-    const res = await this.freeClient.validate(null, preferredModel, prov);
+    const d = this._directClientIfPersonalKey();
+    const res = d
+      ? {
+          status: 'valid',
+          icon: '🔑',
+          title: `Personal ${providerMeta(prov).name} Key Active`,
+          message: `Using your encrypted optional ${d.viaOpenRouter ? 'OpenRouter' : providerMeta(prov).name} key directly for exact real models.`,
+          models: await this.freeClient.listModels(prov),
+          match: null,
+          testModel: findFreeModelMeta(preferredModel).id,
+          usage: null,
+          provider: prov,
+          steps: [{ step: 'personal-key', ok: true, detail: `Optional ${d.viaOpenRouter ? 'OpenRouter' : providerMeta(prov).name} key active` }]
+        }
+      : await this.freeClient.validate(null, preferredModel, prov);
     res.provider = prov;
     res.providerInfo = providerMeta(prov);
     res.match = matchPresetsForProvider(prov, res.models || []);
     return res;
   }
 
+  _routeModelId(model, direct) {
+    const meta = findFreeModelMeta(model);
+    if (direct.viaOpenRouter) return meta.routerModel;
+    return meta.id;
+  }
+
   async generate(model, body, opts) {
+    const d = this._directClientIfPersonalKey();
+    if (d) {
+      const targetModel = this._routeModelId(model, d);
+      return await d.client.generate(targetModel, body, Object.assign({}, opts || {}, { key: d.key }));
+    }
     return await this.freeClient.generate(model, body, opts || {});
   }
 
   async stream(model, body, opts) {
+    const d = this._directClientIfPersonalKey();
+    if (d) {
+      const targetModel = this._routeModelId(model, d);
+      return await d.client.stream(targetModel, body, Object.assign({}, opts || {}, { key: d.key }));
+    }
     return await this.freeClient.stream(model, body, opts || {});
   }
 }

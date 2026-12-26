@@ -216,6 +216,8 @@ const DEFAULT_SETTINGS = {
   selectedVoiceId: 'gemini:Orus',
   threeDModelingPower: false,
   provider: 'gemini',
+  cloudRouterUrl: '',
+  cloudDeviceId: '',
   userName: '',
   onboardingCompleted: false,
   seenNewsVersion: '',

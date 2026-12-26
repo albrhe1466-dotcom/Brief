@@ -1,17 +1,17 @@
 {
   "version": "2.7.0",
   "build": 292,
-  "releasedAt": "2026-12-24",
+  "releasedAt": "2026-12-26",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
   "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.0/Brief-Android-v2.7.0.apk",
   "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.0/Brief-Setup.exe",
   "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.0/Brief-Linux-x64.deb",
-  "headline": "Brief v2.7.0 · 100% Real Models via Puter & Shared Usage Limit",
+  "headline": "Brief v2.7.0 · Brief Cloud Router (Zero Login) & 14 Real Models",
   "bullets": [
-    "Zero Fake Model Swaps: Every single one of the 14 Brief models sends its exact real model ID directly to Puter's official OpenAI-compatible gateway — Opus 5.6, Sonnet 5.6, Haiku 5.5, Fable 5.2, Gemini 3.5 Flash-Lite to 4 Carbon (incl. Helium & Neon), and GPT-6 Luna, 6.1 Terra, 6.2 Sol & 6.3 Astra.",
-    "One-Click Official Puter Browser Sign-In: Connect right inside First-Time Setup, Settings -> Free AI & Privacy, or the Select Model popover (secure loopback OAuth on Windows/Linux with DPAPI/Keychain encryption; encrypted token vault on Android).",
-    "Shared Unified Usage Limit Across All 3 AIs: Gemini, Claude, and OpenAI now share ONE real usage meter and reset clock — switching AIs keeps the exact same percentage and enforces the 100% limit until reset."
+    "Brief Cloud Router (Option 6 · $0/mo Cloudflare Worker): Zero login, zero Puter — deploy worker/index.js once on Cloudflare's free tier, keep all provider secrets safely server-side, and route Gemini, Claude, OpenAI, and optional free open-weight pools (Groq, Cerebras, Workers AI, OpenRouter) cleanly.",
+    "Zero Fake Model Swaps: Every single one of the 14 Brief models sends its exact real model ID — Opus 5.6, Sonnet 5.6, Haiku 5.5, Fable 5.2, Gemini 3.5 Flash-Lite to 4 Carbon (incl. Helium & Neon), and GPT-6 Luna, 6.1 Terra, 6.2 Sol & 6.3 Astra — with zero older-model swaps.",
+    "Shared Unified 4–5 Hour Usage Limit: Gemini, Claude, and OpenAI share ONE real usage meter and reset clock both in the app and server-side on the Worker — switching AIs keeps the exact same percentage and enforces the 100% limit until reset."
   ],
   "photos": [
     {
@@ -21,16 +21,16 @@
       "caption": "Zero older-model swaps: Opus 5.6, Sonnet 5.6, Carbon, Helium, Hydrogen, GPT-6.3 Astra & GPT-6.2 Sol."
     },
     {
-      "src": "assets/news-v270-puter.svg",
-      "tag": "Puter Auth",
-      "title": "Official Puter Browser Sign-In",
-      "caption": "Connect once via browser loopback OAuth (desktop) or encrypted token vault (Android)."
+      "src": "assets/news-v270-cloud.svg",
+      "tag": "Brief Cloud",
+      "title": "Brief Cloud Router · Zero Login",
+      "caption": "Your own $0/mo Cloudflare Worker keeps all keys safe server-side with automatic multi-provider routing."
     },
     {
       "src": "assets/news-v270-sharedusage.svg",
       "tag": "Shared Limit",
       "title": "Shared Usage Across All 3 AIs",
-      "caption": "Switching between Gemini, Claude, and OpenAI keeps the exact same usage % and reset clock."
+      "caption": "Switching between Gemini, Claude, and OpenAI keeps the exact same usage % and 4–5 hour reset clock."
     }
   ]
 }
