@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="bgMc271" cx="50%" cy="18%" r="85%">
+      <stop offset="0%" stop-color="#14532d"/>
+      <stop offset="62%" stop-color="#0a1210"/>
+      <stop offset="100%" stop-color="#050807"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" rx="22" fill="url(#bgMc271)"/>
+  <text x="320" y="52" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="22" font-weight="800">Minecraft Builder · All Thinking Efforts</text>
+  <text x="320" y="77" text-anchor="middle" fill="#86efac" font-family="system-ui,sans-serif" font-size="13">Light, Medium, High &amp; Ultra across Gemini, Claude, OpenAI &amp; OpenRouter</text>
+
+  <rect x="44" y="114" width="128" height="148" rx="16" fill="rgba(34,197,94,0.12)" stroke="rgba(74,222,128,0.45)"/>
+  <text x="108" y="150" text-anchor="middle" fill="#dcfce7" font-family="system-ui,sans-serif" font-size="15" font-weight="800">Light</text>
+  <text x="108" y="178" text-anchor="middle" fill="#86efac" font-family="monospace" font-size="11">1–2 stages</text>
+  <text x="108" y="206" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11">Quick blueprints</text>
+  <text x="108" y="226" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11">120s timeout</text>
+
+  <rect x="186" y="114" width="128" height="148" rx="16" fill="rgba(59,130,246,0.14)" stroke="rgba(96,165,250,0.55)"/>
+  <text x="250" y="150" text-anchor="middle" fill="#dbeafe" font-family="system-ui,sans-serif" font-size="15" font-weight="800">Medium</text>
+  <text x="250" y="178" text-anchor="middle" fill="#93c5fd" font-family="monospace" font-size="11">2–4 stages</text>
+  <text x="250" y="206" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11">Balanced craft</text>
+  <text x="250" y="226" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11">180s timeout</text>
+
+  <rect x="328" y="114" width="128" height="148" rx="16" fill="rgba(234,179,8,0.14)" stroke="rgba(250,204,21,0.55)"/>
+  <text x="392" y="150" text-anchor="middle" fill="#fef9c3" font-family="system-ui,sans-serif" font-size="15" font-weight="800">High</text>
+  <text x="392" y="178" text-anchor="middle" fill="#fde047" font-family="monospace" font-size="11">4–6 stages</text>
+  <text x="392" y="206" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11">Voxel QA audit</text>
+  <text x="392" y="226" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11">240s timeout</text>
+
+  <rect x="470" y="114" width="128" height="148" rx="16" fill="rgba(168,85,247,0.15)" stroke="rgba(192,132,252,0.58)"/>
+  <text x="534" y="150" text-anchor="middle" fill="#f3e8ff" font-family="system-ui,sans-serif" font-size="15" font-weight="800">Ultra</text>
+  <text x="534" y="178" text-anchor="middle" fill="#d8b4fe" font-family="monospace" font-size="11">6–10 stages</text>
+  <text x="534" y="206" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11">Deep engineer</text>
+  <text x="534" y="226" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11">300s timeout</text>
+
+  <rect x="96" y="286" width="448" height="40" rx="20" fill="rgba(34,197,94,0.12)" stroke="rgba(74,222,128,0.4)"/>
+  <text x="320" y="311" text-anchor="middle" fill="#bbf7d0" font-family="system-ui,sans-serif" font-size="12.5" font-weight="700">Gemini 4 Neon · Helium · Claude 5.6 · GPT-6.2 Sol · OpenRouter</text>
+</svg>

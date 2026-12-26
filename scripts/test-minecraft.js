@@ -34,7 +34,8 @@ const {
   fuzzyTokenMatch,
   summarizeMinecraftBuild,
   researchBuildSubject,
-  visionNavigateMinecraft
+  visionNavigateMinecraft,
+  generateMinecraftCommands
 } = require('../src/main/minecraft');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -372,7 +373,7 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
   const overlayHtml = fs.readFileSync(path.join(ROOT, 'src/renderer/cursor-overlay.html'), 'utf8');
   assert(overlayHtml.includes('data-provider="minecraft"') && overlayHtml.includes('mc-edge-particles-canvas'), 'cursor-overlay.html missing v2.4.0 green & white particle desktop aura');
   assert(appHtml.includes('mc-steps-card') && appHtml.includes('mc-step-dots4'), 'app.html missing sleek Build Steps card CSS');
-  assert(appHtml.includes('news-v270-realmodels.svg') && appHtml.includes('news-v270-byok.svg') && appHtml.includes('news-v270-sharedusage.svg') && !appHtml.includes('news-v236-mc-builder.svg'), 'app.html static News modal must showcase v2.7.0 Real Models, 4 Official API Keys & 4-5h Reset without old Minecraft news photos');
+  assert(appHtml.includes('news-v271-mc-builder.svg') && appHtml.includes('news-v271-streaming.svg') && appHtml.includes('news-v271-recovery.svg') && !appHtml.includes('news-v236-mc-builder.svg'), 'app.html static News modal must showcase v2.7.1 Minecraft Builder, Live Streaming & Resilient Parser without old Minecraft news photos');
   assert(appHtml.includes('animation-play-state: paused !important'), 'Idle voxel cube animations must pause when Builder is closed');
   assert(mainJs.includes('if (!javaRes.ok || !javaRes.seenDone)'), 'main.js must never fake Java build completion without latest.log confirmation');
   assert(fs.existsSync(path.join(ROOT, 'assets/fonts/PressStart2P-Regular.ttf')), 'Bundled PressStart2P font missing');
@@ -547,5 +548,117 @@ assert(meta194.pack.pack_format === 12 && !('supported_formats' in meta194.pack)
     }
   }
 
-  console.log('Minecraft Builder tests passed: v2.6.0 Snow Mode + Claude Sonnet/Opus 5.6 + winter snowflakes verified.');
+  // 15. v2.7.1 regressions: unclosed/multi-fence extraction, truncated JS SyntaxError recovery, numbered raw commands, streaming + generous timeouts & fatal error propagation
+  const unclosedProseBp = compileBlueprintOrCommands(
+    'Here is your London suspension bridge blueprint!\nLet me explain the cables first.\n```briefmc\nsuspensionBridge(4, 0, 0, 48, 9, 22);\nbox(0, 0, -2, 3, 2, 2, "stone_bricks");',
+    'java',
+    '26.4'
+  );
+  assert(unclosedProseBp.valid.length > 20, 'Unclosed briefmc fence with preceding prose must compile cleanly');
+
+  const multiFenceBp = compileBlueprintOrCommands(
+    '```text\nPhase 1: Foundation\nPhase 2: Twin Towers\n```\nNow the real blueprint:\n```js\narchBridge(4, 0, 0, 36, 8, 12);\n```\nEnjoy!',
+    'java',
+    '26.4'
+  );
+  assert(multiFenceBp.valid.length > 20, 'Multi-fence response must skip prose/text fence and compile the largest blueprint block');
+
+  const truncatedSyntaxBp = compileBlueprintOrCommands(
+    '```briefmc\nbox(0, 0, 0, 10, 0, 10, "smooth_stone");\nfor (let i = 0; i < 6; i++) {\n  tower(4 + i * 4, 0, 4, 2, 8, "stone_bricks", "dark_oak_planks");\n  set(4 + i * 4, 9, 4, "sea_lanter',
+    'java',
+    '26.4'
+  );
+  assert(truncatedSyntaxBp.valid.length > 10, 'Truncated trailing JS line with SyntaxError must salvage all preceding valid commands');
+
+  const numberedRaw = validateCommands([
+    '1. /fill ~0 ~0 ~0 ~10 ~0 ~4 smooth_stone',
+    '- /setblock ~5 ~1 ~2 sea_lantern',
+    '* fill ~0 ~1 ~0 ~10 ~1 ~0 iron_bars',
+    '• setblock ~10 ~1 ~4 torch'
+  ].join('\n'), 'java');
+  assert.strictEqual(numberedRaw.valid.length, 4, 'Numbered/bulleted raw fill/setblock lines must validate cleanly');
+
+  const seenCalls = [];
+  const mockStreamRouter = {
+    async stream(model, payload, opts) {
+      seenCalls.push({ via: 'stream', model, maxOut: payload.generationConfig.maxOutputTokens, timeoutMs: opts && opts.timeoutMs, chunkTimeoutMs: opts && opts.chunkTimeoutMs });
+      const text = payload.systemInstruction.parts[0].text.includes('briefmc')
+        ? 'Here is the London bridge:\n```briefmc\nsuspensionBridge(4, 0, 0, 60, 9, 24);\n```'
+        : 'Coordinate-exact engineering plan for a long London suspension bridge from Y=0 to Y=30 with twin H-towers and parabolic cables.';
+      return {
+        text,
+        candidates: [{ content: { role: 'model', parts: [{ text }] } }],
+        usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 200, totalTokenCount: 300 }
+      };
+    },
+    async generate() { throw new Error('Should prefer stream when available'); }
+  };
+
+  for (const eff of ['medium', 'high', 'ultra']) {
+    seenCalls.length = 0;
+    const res = await generateMinecraftCommands({
+      router: mockStreamRouter,
+      provider: 'gemini',
+      model: 'gemini-4-neon',
+      edition: 'java',
+      mcVersion: '26.4',
+      effort: eff,
+      prompt: 'create me a perfect looong bridge from london please!'
+    });
+    assert(res.commands.length > 20, `generateMinecraftCommands (${eff}) must compile complete bridge commands`);
+    assert(seenCalls.some((c) => c.via === 'stream' && c.timeoutMs >= 180000), `generateMinecraftCommands (${eff}) must stream with timeoutMs >= 180000`);
+    const planCalls = seenCalls.filter((c) => c.maxOut <= 10240);
+    assert(planCalls.every((c) => c.maxOut >= 8192), `generateMinecraftCommands (${eff}) planning stages must have maxOutputTokens >= 8192`);
+  }
+
+  const mockGenOnlyRouter = {
+    async generate(model, payload, opts) {
+      seenCalls.push({ via: 'generate', model, maxOut: payload.generationConfig.maxOutputTokens, timeoutMs: opts && opts.timeoutMs });
+      const text = payload.systemInstruction.parts[0].text.includes('briefmc')
+        ? '```briefmc\narchBridge(4, 0, 0, 50, 8, 16);\n```'
+        : 'Detailed bridge engineering plan from Y=0 to Y=22.';
+      return {
+        text,
+        candidates: [{ content: { role: 'model', parts: [{ text }] } }],
+        usageMetadata: { promptTokenCount: 50, candidatesTokenCount: 100, totalTokenCount: 150 }
+      };
+    }
+  };
+  seenCalls.length = 0;
+  const genRes = await generateMinecraftCommands({
+    router: mockGenOnlyRouter,
+    provider: 'openai',
+    model: 'gpt-6.2-sol',
+    edition: 'java',
+    mcVersion: '26.4',
+    effort: 'medium',
+    prompt: 'create me a perfect looong bridge from london please!'
+  });
+  assert(genRes.commands.length > 20 && seenCalls.every((c) => c.timeoutMs >= 180000), 'generate fallback router must pass timeoutMs >= 180000 and compile cleanly');
+
+  const quotaRouter = {
+    async stream() {
+      const err = new Error('You reached your usage limit on your API key.');
+      err.kind = 'quota';
+      err.status = 429;
+      throw err;
+    }
+  };
+  let caughtQuota = null;
+  try {
+    await generateMinecraftCommands({
+      router: quotaRouter,
+      provider: 'gemini',
+      model: 'gemini-4-neon',
+      edition: 'java',
+      mcVersion: '26.4',
+      effort: 'high',
+      prompt: 'create me a perfect looong bridge from london please!'
+    });
+  } catch (err) {
+    caughtQuota = err;
+  }
+  assert(caughtQuota && caughtQuota.kind === 'quota' && !/lighter Thinking Effort/i.test(caughtQuota.message), 'Fatal quota error must propagate honestly without "lighter Thinking Effort" message');
+
+  console.log('Minecraft Builder tests passed: v2.7.1 multi-stage compiler + streaming + recovery + v2.6.0 Snow Mode + Claude Sonnet/Opus 5.6 verified.');
 })();

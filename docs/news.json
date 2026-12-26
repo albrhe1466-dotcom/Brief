@@ -1,36 +1,36 @@
 {
-  "version": "2.7.0",
-  "build": 292,
+  "version": "2.7.1",
+  "build": 293,
   "releasedAt": "2026-12-26",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.0/Brief-Android-v2.7.0.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.0/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.0/Brief-Linux-x64.deb",
-  "headline": "Brief v2.7.0 · 4 Official API Keys Back (Gemini, Claude, OpenAI & OpenRouter)",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.1/Brief-Android-v2.7.1.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.1/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.1/Brief-Linux-x64.deb",
+  "headline": "Brief v2.7.1 · Minecraft Builder Multi-Stage Compiler Upgrade",
   "bullets": [
-    "4 Official API Providers Restored: Bring your own encrypted API key for Google Gemini, Anthropic Claude, OpenAI, and OpenRouter — with the exact original onboarding, logo morphing, and multi-slot key vault animations.",
-    "Direct Official Endpoints & Zero Fake Swaps: Every request goes straight from your device to the official provider API using your exact chosen model — zero proxies, zero third-party sign-in, and zero older-model swaps.",
-    "Cleaner Launch & 4–5 Hour Timezone Reset: Removed the duplicate breathing logo veil so only the main boot splash plays, and upgraded the usage reset window to 4–5 hours with your local time zone (still refreshes instantly when changing keys)."
+    "Minecraft Builder Across Every Thinking Effort: Upgraded the multi-stage compiler so Light, Medium, High, Extra, and Ultra builds complete reliably on Google Gemini, Anthropic Claude, OpenAI, and OpenRouter.",
+    "Live Streaming & Smart Token Budgets: Every build stage now streams live with generous 120s–300s timeouts, expanded planning budgets (8,192 / 10,240 tokens), and automatic endpoint token-cap adjustment so reasoning models finish cleanly.",
+    "Resilient 3D Blueprint Parser & Honest Error Messages: Added multi-fence and unclosed-code extraction, bracket auto-balance recovery, numbered/bulleted command support, preserved photo and web reference context, and clear API key or quota messages."
   ],
   "photos": [
     {
-      "src": "assets/news-v270-realmodels.svg",
-      "tag": "v2.7.0",
-      "title": "14 Real Exact Models",
-      "caption": "Direct official API calls for Gemini, Claude, OpenAI & OpenRouter — zero older-model swaps."
+      "src": "assets/news-v271-mc-builder.svg",
+      "tag": "v2.7.1",
+      "title": "All Thinking Efforts Ready",
+      "caption": "Light, Medium, High, Extra & Ultra across Gemini, Claude, OpenAI & OpenRouter."
     },
     {
-      "src": "assets/news-v270-byok.svg",
-      "tag": "API Keys",
-      "title": "4 Official API Keys Back",
-      "caption": "Gemini, Anthropic Claude, OpenAI & OpenRouter with full original animations and OS-encrypted vault."
+      "src": "assets/news-v271-streaming.svg",
+      "tag": "Streaming",
+      "title": "Live Streaming & Token Caps",
+      "caption": "120s–300s per-effort timeouts, live SSE streaming & smart endpoint token limits."
     },
     {
-      "src": "assets/news-v270-sharedusage.svg",
-      "tag": "4–5h Reset",
-      "title": "4–5h Reset & Single Splash",
-      "caption": "Single crisp boot splash, local timezone reset clock, and instant refresh on API key switch."
+      "src": "assets/news-v271-recovery.svg",
+      "tag": "Compiler",
+      "title": "Resilient 3D Blueprint Parser",
+      "caption": "Multi-fence extraction, bracket auto-balance & 3-tier recovery waterfall."
     }
   ]
 }

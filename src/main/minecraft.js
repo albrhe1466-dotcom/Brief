@@ -1412,6 +1412,83 @@ function emitVoxelMask(emitted, lx, ly, lz, hx, hy, hz, block, testFn) {
 
 const BLUEPRINT_HELPER_CALL_RE = /\b(?:clear|clearArea|box|cube|rect|hollowBox|hollow_box|wall|floor|platform|fill|setblock|setBlock|set|block|line|pillars|pillar|column|dome|sphere|cylinder|cone|ellipsoid|torus|circle|ring|pyramid|roofGable|roof_gable|roofHip|roof_hip|arch|stairs|tower|turret|medievalCastle|medieval_castle|castle|windows|window|door|fountain|pool|tree|bridge|suspensionBridge|suspension_bridge|archBridge|arch_bridge|heartSculpture|heart_sculpture|anatomicalHeart|anatomical_heart|voxelSculpt|voxel_sculpt|sculpt|road|fence|lantern|light|torch|sign|say|railTransit|rail_transit|redstoneElevator|redstone_elevator|flyingMachineElevator|flying_machine_elevator|pistonElevator|piston_elevator|redstoneEscalator|redstone_escalator|escalator|tntLauncher|tnt_launcher|tntCannon|tnt_cannon|placeObserver|place_observer|placePiston|place_piston|placeRepeater|place_repeater|placeComparator|place_comparator|placeButton|place_button|placeLever|place_lever|elevator|furnishRoom|furnish_room|spiralStairs|spiral_stairs|parabolicLatticeTower|parabolic_lattice_tower|taperedSkyscraper|tapered_skyscraper|skybridgeTower|skybridge_tower|facadeWindows|facade_windows|balcony|chandelier|gabledHouse|gabled_house|cmd)\s*\(/;
 
+function extractBlueprintCode(txt) {
+  const s = String(txt || '').trim();
+  if (!s) return '';
+  // 1. Scan ALL closed fenced blocks: prefer largest `briefmc` block, else largest block with helper calls
+  const fenceRe = /```([\w-]*)[ \t]*\r?\n?([\s\S]*?)```/g;
+  let bestBrief = '';
+  let bestAny = '';
+  let m;
+  while ((m = fenceRe.exec(s)) !== null) {
+    const lang = String(m[1] || '').toLowerCase();
+    const body = String(m[2] || '').trim();
+    if (!body) continue;
+    if (lang === 'briefmc' && body.length > bestBrief.length) {
+      bestBrief = body;
+    } else if (/^(?:javascript|js|ts|mc|)$/.test(lang) && BLUEPRINT_HELPER_CALL_RE.test(body) && body.length > bestAny.length) {
+      bestAny = body;
+    }
+  }
+  if (bestBrief) return bestBrief;
+  if (bestAny) return bestAny;
+
+  // 2. Unclosed opening fence (truncated output): slice cleanly AFTER the opening fence line
+  const openFence = s.match(/```(?:briefmc|javascript|js|ts|mc)\b[^\n]*\r?\n([\s\S]+)$/i);
+  if (openFence && openFence[1]) {
+    return openFence[1].replace(/```[\s\S]*$/, '').trim();
+  }
+
+  // 3. Unfenced blueprint: strip prose before the first code-like line
+  if (BLUEPRINT_HELPER_CALL_RE.test(s)) {
+    const lines = s.replace(/\r\n/g, '\n').split('\n');
+    const codeStartRe = /^\s*(?:\/\/|\/\*|const\b|let\b|var\b|function\b|for\b|while\b|if\b|do\b|\{|\})/;
+    const firstIdx = lines.findIndex((ln) => codeStartRe.test(ln) || BLUEPRINT_HELPER_CALL_RE.test(ln));
+    if (firstIdx >= 0) {
+      return lines.slice(firstIdx).join('\n').replace(/```[\s\S]*$/, '').trim();
+    }
+  }
+  return '';
+}
+
+function autoBalanceJsBrackets(src) {
+  const stack = [];
+  let quote = '';
+  let inLineComment = false;
+  let inBlockComment = false;
+  let esc = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    const next = src[i + 1];
+    if (inLineComment) {
+      if (ch === '\n') inLineComment = false;
+      continue;
+    }
+    if (inBlockComment) {
+      if (ch === '*' && next === '/') { inBlockComment = false; i++; }
+      continue;
+    }
+    if (quote) {
+      if (esc) { esc = false; continue; }
+      if (ch === '\\') { esc = true; continue; }
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '/' && next === '/') { inLineComment = true; i++; continue; }
+    if (ch === '/' && next === '*') { inBlockComment = true; i++; continue; }
+    if (ch === '"' || ch === "'" || ch === '`') { quote = ch; continue; }
+    if (ch === '(' || ch === '[' || ch === '{') stack.push(ch);
+    else if (ch === ')' && stack[stack.length - 1] === '(') stack.pop();
+    else if (ch === ']' && stack[stack.length - 1] === '[') stack.pop();
+    else if (ch === '}' && stack[stack.length - 1] === '{') stack.pop();
+  }
+  const closers = { '(': ')', '[': ']', '{': '}' };
+  let suffix = '';
+  if (quote) suffix += quote;
+  for (let i = stack.length - 1; i >= 0; i--) suffix += closers[stack[i]];
+  return src + suffix;
+}
+
 /**
  * Sandboxed Brief 3D Voxel Blueprint Compiler (`briefmc`).
  * Supports BOTH rich parametric `briefmc`/`js` JS blueprints AND raw Minecraft command lines!
@@ -1427,18 +1504,7 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
   const allowChest = !opts || opts.allowChest !== false;
   const allowFurniture = !opts || opts.allowFurniture !== false;
 
-  let code = '';
-  const briefBlock = txt.match(/```briefmc\s*([\s\S]*?)```/i);
-  if (briefBlock) {
-    code = briefBlock[1];
-  } else {
-    const anyFence = txt.match(/```(?:javascript|js|ts|mc|json)?\s*([\s\S]*?)```/i);
-    if (anyFence && BLUEPRINT_HELPER_CALL_RE.test(anyFence[1])) {
-      code = anyFence[1];
-    } else if (BLUEPRINT_HELPER_CALL_RE.test(txt)) {
-      code = txt.replace(/^```[^\n]*\n?/gm, '').replace(/```$/gm, '');
-    }
-  }
+  const code = extractBlueprintCode(txt);
 
   if (!code) {
     return validateCommands(txt, edition);
@@ -2734,24 +2800,53 @@ function compileBlueprintOrCommands(rawText, edition = 'java', mcVersion = '1.21
   }
 
   let vmErrMsg = '';
+  const makeSandbox = () => Object.assign(Object.create(null), helpers, {
+    Math,
+    Number,
+    String,
+    Boolean,
+    Array,
+    Object,
+    parseInt,
+    parseFloat,
+    isNaN,
+    isFinite,
+    console: { log() {}, warn() {}, error() {}, info() {} }
+  });
   try {
-    const safeConsole = { log() {}, warn() {}, error() {}, info() {} };
-    const sandbox = Object.assign(Object.create(null), helpers, {
-      Math,
-      Number,
-      String,
-      Boolean,
-      Array,
-      Object,
-      parseInt,
-      parseFloat,
-      isNaN,
-      isFinite,
-      console: safeConsole
-    });
-    vm.runInNewContext(code, sandbox, { timeout: 2200 });
+    vm.runInNewContext(code, makeSandbox(), { timeout: 2200 });
   } catch (err) {
     vmErrMsg = (err && err.message) || 'Blueprint runtime error';
+    // Truncated JS SyntaxError auto-recovery: iteratively trim incomplete trailing lines & balance open brackets
+    if (emitted.length === 0 && (err instanceof SyntaxError || /unexpected end|unterminated|unexpected token/i.test(vmErrMsg))) {
+      const codeLines = code.replace(/\r\n/g, '\n').split('\n');
+      const maxTrim = Math.min(18, Math.max(0, codeLines.length - 1));
+      for (let trim = 0; trim <= maxTrim; trim++) {
+        const sliced = codeLines.slice(0, codeLines.length - trim).join('\n').trim();
+        if (!sliced) break;
+        const balanced = autoBalanceJsBrackets(sliced);
+        if (trim === 0 && balanced === code) continue;
+        emitted.length = 0;
+        try {
+          vm.runInNewContext(balanced, makeSandbox(), { timeout: 2200 });
+          if (emitted.length > 0) {
+            const recovered = validateCommands(emitted.join('\n'), edition, mcVersion);
+            if (recovered.valid.length) {
+              recovered.rejected.push({ command: 'briefmc_partial', reason: `Recovered from truncated blueprint (${vmErrMsg})` });
+              return recovered;
+            }
+          }
+        } catch (recErr) {
+          if (emitted.length > 0) {
+            const recovered = validateCommands(emitted.join('\n'), edition, mcVersion);
+            if (recovered.valid.length) {
+              recovered.rejected.push({ command: 'briefmc_partial', reason: `Recovered from truncated blueprint (${(recErr && recErr.message) || vmErrMsg})` });
+              return recovered;
+            }
+          }
+        }
+      }
+    }
     if (emitted.length > 0) {
       const partial = validateCommands(emitted.join('\n'), edition, mcVersion);
       if (partial.valid.length) {
@@ -2781,6 +2876,7 @@ function validateCommands(rawText, edition = 'java', mcVersion = '26.4') {
   for (const rawLine of lines) {
     let line = rawLine.trim();
     if (!line || line.startsWith('```') || line.startsWith('#') || line.startsWith('//')) continue;
+    line = line.replace(/^\s*(?:\d+[.)]|[-*•])\s+/, '').trim();
     if (line.startsWith('/')) line = line.slice(1).trim();
     if (!line) continue;
 
@@ -3397,18 +3493,24 @@ function buildMinecraftSystemPrompt(edition, mcVersion = '1.21.4') {
 
 function extractTextFromRouterResponse(res) {
   const parts = res && res.candidates && res.candidates[0] && res.candidates[0].content && res.candidates[0].content.parts;
-  if (!Array.isArray(parts)) return '';
-  const main = parts
-    .filter((p) => p && !p.thought && typeof p.text === 'string')
-    .map((p) => p.text)
-    .join('\n')
-    .trim();
-  if (main) return main;
-  return parts
-    .filter((p) => p && typeof p.text === 'string')
-    .map((p) => p.text)
-    .join('\n')
-    .trim();
+  if (Array.isArray(parts)) {
+    const main = parts
+      .filter((p) => p && !p.thought && typeof p.text === 'string')
+      .map((p) => p.text)
+      .join('\n')
+      .trim();
+    if (main) return main;
+    const anyTxt = parts
+      .filter((p) => p && typeof p.text === 'string')
+      .map((p) => p.text)
+      .join('\n')
+      .trim();
+    if (anyTxt) return anyTxt;
+  }
+  if (res && typeof res.text === 'string' && res.text.trim()) {
+    return res.text.trim();
+  }
+  return '';
 }
 
 function mapEffortToThinking(chosenModel, effort) {
@@ -3643,7 +3745,28 @@ async function generateMinecraftCommands({
     usageTotals.passes += 1;
   };
 
-  const invokeModel = async (sysTxt, textPrompt, imageList, temperature, maxOut, thinkingCfg) => {
+  const callTimeoutMap = { low: 120000, medium: 180000, high: 240000, extra: 270000, ultra: 300000 };
+  const callTimeoutMs = callTimeoutMap[ef] || 180000;
+  const chunkTimeoutMs = 120000;
+  const isFatalAccountError = (err) => !!(err && ['invalid', 'nokey', 'disabled', 'quota'].includes(err.kind));
+  let lastApiError = null;
+
+  const callRouterOnce = async (payload, reqTimeoutMs) => {
+    if (typeof router.stream === 'function') {
+      try {
+        return await router.stream(chosenModel, payload, { signal, timeoutMs: reqTimeoutMs, chunkTimeoutMs });
+      } catch (streamErr) {
+        if ((signal && signal.aborted) || (streamErr && (streamErr.kind === 'aborted' || streamErr.name === 'AbortError')) || isFatalAccountError(streamErr)) {
+          throw streamErr;
+        }
+        lastApiError = streamErr;
+        if (typeof router.generate !== 'function') throw streamErr;
+      }
+    }
+    return await router.generate(chosenModel, payload, { signal, timeoutMs: reqTimeoutMs });
+  };
+
+  const invokeModel = async (sysTxt, textPrompt, imageList, temperature, maxOut, thinkingCfg, overrideTimeoutMs) => {
     const genCfg = { temperature, maxOutputTokens: maxOut };
     if (thinkingCfg) genCfg.thinkingConfig = thinkingCfg;
     const parts = [{ text: textPrompt }];
@@ -3652,21 +3775,23 @@ async function generateMinecraftCommands({
         parts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
       }
     }
+    const reqTimeoutMs = overrideTimeoutMs || callTimeoutMs;
     let res;
     try {
-      res = await router.generate(chosenModel, {
+      res = await callRouterOnce({
         systemInstruction: { parts: [{ text: sysTxt }] },
         contents: [{ role: 'user', parts }],
         generationConfig: genCfg
-      }, { signal });
+      }, reqTimeoutMs);
     } catch (err) {
-      if (parts.length > 1) {
-        res = await router.generate(chosenModel, {
+      if (parts.length > 1 && !(signal && signal.aborted) && !isFatalAccountError(err)) {
+        res = await callRouterOnce({
           systemInstruction: { parts: [{ text: sysTxt }] },
           contents: [{ role: 'user', parts: [{ text: textPrompt }] }],
           generationConfig: genCfg
-        }, { signal });
+        }, reqTimeoutMs);
       } else {
+        lastApiError = err;
         throw err;
       }
     }
@@ -3674,14 +3799,15 @@ async function generateMinecraftCommands({
     return extractTextFromRouterResponse(res);
   };
 
-  const safeInvoke = async (sys, promptTxt, imgs, temp, max, cfg, label) => {
+  const safeInvoke = async (sys, promptTxt, imgs, temp, max, cfg, label, overrideTimeoutMs) => {
     for (let attempt = 0; attempt < 2; attempt++) {
       if (signal && signal.aborted) throw new Error('Stopped by user.');
       try {
-        const out = await invokeModel(sys, promptTxt, attempt ? [] : imgs, temp, max, attempt ? null : cfg);
+        const out = await invokeModel(sys, promptTxt, attempt ? [] : imgs, temp, max, attempt ? null : cfg, overrideTimeoutMs);
         if (String(out || '').trim().length > 20) return out;
       } catch (e) {
-        if (signal && signal.aborted) throw e;
+        if ((signal && signal.aborted) || (e && (e.kind === 'aborted' || e.name === 'AbortError')) || isFatalAccountError(e)) throw e;
+        lastApiError = e;
         console.warn('[mc] pass failed', label, e && e.message);
       }
     }
@@ -3756,6 +3882,17 @@ async function generateMinecraftCommands({
     return { model: chosenModel, rawText, commands: compiled.valid.slice(0, Math.min(80, failedCommands.length * 2)), rejected: compiled.rejected, usage: usageTotals, usageWeight: depth.usageWeight, patienceLabel: depth.patienceLabel, passes: 1 };
   }
 
+  const isModel25 = /2\.5/.test(chosenModel);
+  const isModelHaiku = chosenModel.includes('haiku');
+  const planThinkCfg = isModelHaiku
+    ? null
+    : (isModel25 ? { thinkingBudget: 1024, includeThoughts: false } : { thinkingLevel: 'LOW', includeThoughts: false });
+  const archPlanThinkCfg = isModelHaiku
+    ? null
+    : ((ef === 'high' || ef === 'extra' || ef === 'ultra')
+      ? (isModel25 ? { thinkingBudget: 2048, includeThoughts: false } : { thinkingLevel: 'MEDIUM', includeThoughts: false })
+      : planThinkCfg);
+
   if (depth.passes <= 2 && (ef === 'low' || ef === 'medium')) {
     let draftPlanNote = '';
     if (depth.passes === 2) {
@@ -3766,11 +3903,14 @@ async function generateMinecraftCommands({
           `Request: ${trimmedPrompt}${scopeDirective}${refContext}`,
           combinedImages,
           0.2,
-          1536,
-          tCfg
+          6144,
+          planThinkCfg
         );
         if (draftPlan) draftPlanNote = `\n\nARCHITECTURAL SILHOUETTE PLAN:\n${draftPlan}`;
-      } catch (_) {}
+      } catch (e) {
+        if ((signal && signal.aborted) || isFatalAccountError(e)) throw e;
+        lastApiError = e;
+      }
     }
     emit({ phase: 'generating', sent: 56, total: 100, failed: 0, message: depth.passes === 2 ? `Stage 2/2: Building 3D blueprint (${depth.patienceLabel})…` : `Building 3D blueprint (${depth.patienceLabel})…` });
     const singleText = `${trimmedPrompt}${scopeDirective}${refContext}${draftPlanNote}\nStudy any shared links or photos carefully and output ONE complete \`\`\`briefmc blueprint implementing the exact requested build cleanly.`;
@@ -3792,10 +3932,10 @@ async function generateMinecraftCommands({
       const errReason = (compiled.rejected && compiled.rejected[0] && compiled.rejected[0].reason) || (expectsTall && maxYSeen < 8 ? 'Structure height was truncated/incomplete' : 'No valid helper calls emitted');
       rawText = await safeInvoke(
         sysPrompt,
-        `Previous output was incomplete (${errReason}). Output ONE COMPLETE, UNTRUNCATED \`\`\`briefmc JavaScript block building the entire structure cleanly from Y=0 all the way to the top roof/spire for: ${trimmedPrompt}${scopeDirective}`,
+        `Previous output was incomplete (${errReason}). Output ONE COMPLETE, UNTRUNCATED \`\`\`briefmc JavaScript block using built-in 3D helpers building the entire structure cleanly from Y=0 all the way to the top roof/spire for: ${trimmedPrompt}${scopeDirective}${refContext}`,
         [],
         0.2,
-        maxOut,
+        Math.min(maxOut, 16384),
         null,
         'single_retry'
       );
@@ -3809,7 +3949,8 @@ async function generateMinecraftCommands({
         [],
         0.2,
         8192,
-        null
+        null,
+        120000
       );
       compiled = compileBlueprintOrCommands(rawText, edition, mcVersion, bpOpts);
     }
@@ -3846,8 +3987,8 @@ async function generateMinecraftCommands({
       `User Request (${edition} ${mcVersion || ''}): ${trimmedPrompt}${scopeDirective}${refContext}\nSummarize the exact block list, exact mechanism/layers, and strict component scope in <= 600 words.`,
       combinedImages,
       0.18,
-      2560,
-      tCfg,
+      8192,
+      planThinkCfg,
       'tutorial_study'
     );
     if (tutorialStudy) rawChunks.push(tutorialStudy);
@@ -3862,8 +4003,8 @@ async function generateMinecraftCommands({
     `Request (${edition} ${mcVersion || ''}): ${trimmedPrompt}${scopeDirective}${tutorialStudy ? '\n\nTUTORIAL STUDY:\n' + tutorialStudy : ''}${refContext}\nWrite a coordinate-exact engineering specification (< 900 words).`,
     combinedImages,
     0.2,
-    4096,
-    tCfg,
+    10240,
+    archPlanThinkCfg,
     'arch_plan'
   );
   if (archPlan) rawChunks.push(archPlan);
@@ -3871,7 +4012,7 @@ async function generateMinecraftCommands({
 
   curStage += 1;
   emit({ phase: 'generating', sent: stepPct(), total: 100, failed: 0, message: `Stage ${curStage}/${totalPasses}: Compiling core 3D voxel & Redstone blueprint…` });
-  const shellText = `${trimmedPrompt}${scopeDirective}${tutorialStudy ? '\n\nTUTORIAL STUDY:\n' + tutorialStudy : ''}${archPlan ? '\n\nMASTER ENGINEERING SCHEMATIC:\n' + archPlan : ''}\n\nOutput ONE complete, high-craft \`\`\`briefmc blueprint grounded at Y=0 implementing every detail faithfully. Every block ID must be real Minecraft syntax (never invent fake IDs like iron_fence — use iron_bars).${isStandaloneContraption ? ' Build ONLY the standalone mechanism — ZERO surrounding brick/wooden building!' : ''}`;
+  const shellText = `${trimmedPrompt}${scopeDirective}${tutorialStudy ? '\n\nTUTORIAL STUDY:\n' + tutorialStudy : ''}${archPlan ? '\n\nMASTER ENGINEERING SCHEMATIC:\n' + archPlan : ''}${(!tutorialStudy && !archPlan) ? refContext : ''}\n\nOutput ONE complete, high-craft \`\`\`briefmc blueprint grounded at Y=0 implementing every detail faithfully. Every block ID must be real Minecraft syntax (never invent fake IDs like iron_fence — use iron_bars).${isStandaloneContraption ? ' Build ONLY the standalone mechanism — ZERO surrounding brick/wooden building!' : ''}`;
   let shellRaw = await safeInvoke(sysPrompt, shellText, combinedImages, 0.22, maxOut, tCfg, 'multi_shell');
   let shellCompiled = shellRaw ? compileBlueprintOrCommands(shellRaw, edition, mcVersion, bpOpts) : { valid: [], rejected: [] };
   const multiPartialErr = (shellCompiled.rejected || []).some((r) => r && r.command === 'briefmc_partial');
@@ -3889,10 +4030,10 @@ async function generateMinecraftCommands({
     const why = !shellCompiled.valid.length ? 'had zero valid commands' : 'was incomplete or truncated';
     const retryRaw = await safeInvoke(
       sysPrompt,
-      `Previous output ${why}. Output ONE COMPLETE, UNTRUNCATED \`\`\`briefmc blueprint building the entire structure from Y=0 all the way to the top roof/spire: ${trimmedPrompt}${scopeDirective}`,
+      `Previous output ${why}. Output ONE COMPLETE, UNTRUNCATED \`\`\`briefmc blueprint using built-in 3D helpers (such as suspensionBridge, archBridge, taperedSkyscraper, parabolicLatticeTower, skybridgeTower, medievalCastle, box, hollowBox, arch, tower, cylinder, etc.) building the entire structure from Y=0 all the way to the top roof/spire: ${trimmedPrompt}${scopeDirective}${refContext}`,
       [],
       0.2,
-      maxOut,
+      Math.min(maxOut, 16384),
       null,
       'multi_shell_retry'
     );
@@ -3914,15 +4055,21 @@ async function generateMinecraftCommands({
       [],
       0.2,
       8192,
-      null
-    ).catch((e) => { if (signal && signal.aborted) throw e; return ''; });
+      null,
+      120000
+    ).catch((e) => {
+      if ((signal && signal.aborted) || isFatalAccountError(e)) throw e;
+      lastApiError = e;
+      return '';
+    });
     const fbCompiled = rawFallbackTxt ? compileBlueprintOrCommands(rawFallbackTxt, edition, mcVersion, bpOpts) : { valid: [], rejected: [] };
     if (fbCompiled.valid.length) {
       allCommands.push(...fbCompiled.valid);
       allRejected.push(...fbCompiled.rejected);
       if (rawFallbackTxt) rawChunks.push(rawFallbackTxt);
     } else {
-      throw new Error(`Could not compile a complete ${edition} structure for "${trimmedPrompt}". Please try again or pick a lighter Thinking Effort.`);
+      const reasonSuffix = lastApiError && lastApiError.message ? ` (${lastApiError.message})` : '';
+      throw new Error(`Could not compile a complete ${edition} structure for "${trimmedPrompt}"${reasonSuffix}. Please try again.`);
     }
   }
   if (signal && signal.aborted) throw new Error('Stopped by user.');

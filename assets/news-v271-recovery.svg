@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="bgRc271" cx="50%" cy="20%" r="85%">
+      <stop offset="0%" stop-color="#4c1d95"/>
+      <stop offset="65%" stop-color="#110b1f"/>
+      <stop offset="100%" stop-color="#07050d"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" rx="22" fill="url(#bgRc271)"/>
+  <text x="320" y="52" text-anchor="middle" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="22" font-weight="800">Resilient 3D Blueprint Parser</text>
+  <text x="320" y="77" text-anchor="middle" fill="#d8b4fe" font-family="system-ui,sans-serif" font-size="13">3-tier compilation waterfall with smart recovery for complete structures</text>
+
+  <rect x="44" y="118" width="168" height="162" rx="16" fill="rgba(167,139,250,0.14)" stroke="rgba(192,132,252,0.52)"/>
+  <text x="128" y="152" text-anchor="middle" fill="#f3e8ff" font-family="system-ui,sans-serif" font-size="14.5" font-weight="800">1. Multi-Fence</text>
+  <text x="128" y="182" text-anchor="middle" fill="#e9d5ff" font-family="monospace" font-size="10.5">```briefmc / ```js</text>
+  <text x="128" y="212" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11.5">Picks the main</text>
+  <text x="128" y="232" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11.5">blueprint &amp; skips</text>
+  <text x="128" y="252" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11.5">surrounding prose</text>
+
+  <rect x="236" y="118" width="168" height="162" rx="16" fill="rgba(56,189,248,0.14)" stroke="rgba(125,211,252,0.52)"/>
+  <text x="320" y="152" text-anchor="middle" fill="#e0f2fe" font-family="system-ui,sans-serif" font-size="14.5" font-weight="800">2. Auto-Balance</text>
+  <text x="320" y="182" text-anchor="middle" fill="#bae6fd" font-family="monospace" font-size="10.5">{ } ( ) [ ]</text>
+  <text x="320" y="212" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11.5">Recovers valid lines</text>
+  <text x="320" y="232" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11.5">from unclosed or</text>
+  <text x="320" y="252" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11.5">cut-off blueprints</text>
+
+  <rect x="428" y="118" width="168" height="162" rx="16" fill="rgba(52,211,153,0.14)" stroke="rgba(110,231,183,0.52)"/>
+  <text x="512" y="152" text-anchor="middle" fill="#d1fae5" font-family="system-ui,sans-serif" font-size="14.5" font-weight="800">3. Clean Fallback</text>
+  <text x="512" y="182" text-anchor="middle" fill="#a7f3d0" font-family="monospace" font-size="10.5">/fill &amp; /setblock</text>
+  <text x="512" y="212" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11.5">Accepts bulleted &amp;</text>
+  <text x="512" y="232" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11.5">numbered lines with</text>
+  <text x="512" y="252" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="11.5">helper-guided retry</text>
+
+  <text x="320" y="324" text-anchor="middle" fill="#c4b5fd" font-family="system-ui,sans-serif" font-size="12" font-weight="700">Preserves photo &amp; web reference context even when early notes return empty</text>
+</svg>

@@ -588,14 +588,34 @@ class OpenAIClient {
   async _sendChatCandidate(cand, payload, stream, { signal, key, timeoutMs }) {
     const body = this.buildChatPayload(cand, payload, stream);
     if (stream) body.stream_options = { include_usage: true };
-    try {
-      return await this.raw('chat/completions', { method: 'POST', body, signal, key, timeoutMs });
-    } catch (e) {
-      if (e.kind === 'bad_request' && body.reasoning_effort) {
-        delete body.reasoning_effort;
+    for (let retry = 0; retry < 2; retry++) {
+      try {
         return await this.raw('chat/completions', { method: 'POST', body, signal, key, timeoutMs });
+      } catch (e) {
+        if (e.kind !== 'bad_request' || retry >= 1) throw e;
+        const msg = String(e.message || '');
+        let adjusted = false;
+        if (body.reasoning_effort && /reasoning|effort|unsupported|not\s+support/i.test(msg)) {
+          delete body.reasoning_effort;
+          adjusted = true;
+        }
+        if (body.max_completion_tokens && /max_completion_tokens|max_tokens|at\s+most|too\s+large|exceed/i.test(msg)) {
+          const limM = msg.match(/(?:at\s+most|maximum\s+(?:of|is)?|limit\s+(?:of|is)?|<=?)\s*(\d{3,6})/i);
+          const parsedLim = limM ? parseInt(limM[1], 10) : 0;
+          const nextMax = parsedLim >= 1024 && parsedLim < body.max_completion_tokens
+            ? parsedLim
+            : (body.max_completion_tokens > 16384 ? 16384 : Math.max(4096, Math.min(8192, body.max_completion_tokens - 1)));
+          if (nextMax < body.max_completion_tokens) {
+            body.max_completion_tokens = nextMax;
+            adjusted = true;
+          }
+        }
+        if (!adjusted && body.reasoning_effort) {
+          delete body.reasoning_effort;
+          adjusted = true;
+        }
+        if (!adjusted) throw e;
       }
-      throw e;
     }
   }
 
@@ -1038,6 +1058,41 @@ class AnthropicClient {
     return out;
   }
 
+  _clampAnthropicPayloadForError(body, err) {
+    const msg = String((err && err.message) || '');
+    if (!err || err.kind !== 'bad_request') return false;
+    let changed = false;
+    if (/max_tokens|exceeds|at\s+most|too\s+large/i.test(msg)) {
+      const limM = msg.match(/(?:max(?:imum)?|at\s+most|exceeds?)\s*(?:of|is|:)?\s*(\d{3,6})/i);
+      const parsedLim = limM ? parseInt(limM[1], 10) : 0;
+      const curMax = Number(body.max_tokens) || 16384;
+      const nextMax = parsedLim >= 1024 && parsedLim < curMax
+        ? parsedLim
+        : (curMax > 16384 ? 16384 : (curMax > 8192 ? 8192 : Math.max(4096, curMax)));
+      if (nextMax < curMax) {
+        body.max_tokens = nextMax;
+        changed = true;
+      }
+    }
+    if (body.thinking && (/budget_tokens|thinking|output_config|max_tokens/i.test(msg) || changed)) {
+      if (body.thinking.budget_tokens && body.max_tokens <= body.thinking.budget_tokens + 1024) {
+        const nextBudget = Math.floor(body.max_tokens * 0.5);
+        if (nextBudget >= 1024) {
+          body.thinking.budget_tokens = nextBudget;
+        } else {
+          delete body.thinking;
+          delete body.output_config;
+        }
+        changed = true;
+      } else if (/thinking|output_config/i.test(msg)) {
+        delete body.thinking;
+        delete body.output_config;
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
   async generate(model, payload, { signal, key, timeoutMs = 55000, skipUsage = false } = {}) {
     const cands = this._orderGood(model, this.resolveRuntimeCandidates(model));
     let lastErr;
@@ -1049,9 +1104,11 @@ class AnthropicClient {
         this._skipUsage = !!skipUsage;
         try { return this.normalizeResponse(model, await res.json()); } finally { this._skipUsage = false; }
       } catch (e) {
-        if (e.kind === 'bad_request' && body.thinking) {
+        if (e.kind === 'bad_request' && (this._clampAnthropicPayloadForError(body, e) || body.thinking)) {
           try {
-            body = this.buildMessagesPayload(cand, payload, false, false);
+            if (body.thinking && !/max_tokens/i.test(String(e.message || ''))) {
+              body = this.buildMessagesPayload(cand, payload, false, false);
+            }
             const res = await this.raw('messages', { method: 'POST', body, signal, key, timeoutMs });
             this._goodSet(model, cand);
             this._skipUsage = !!skipUsage;
@@ -1081,9 +1138,11 @@ class AnthropicClient {
         this._goodSet(model, cand);
         break;
       } catch (e) {
-        if (e.kind === 'bad_request' && body.thinking) {
+        if (e.kind === 'bad_request' && (this._clampAnthropicPayloadForError(body, e) || body.thinking)) {
           try {
-            body = this.buildMessagesPayload(cand, payload, true, false);
+            if (body.thinking && !/max_tokens/i.test(String(e.message || ''))) {
+              body = this.buildMessagesPayload(cand, payload, true, false);
+            }
             res = await this.raw('messages', { method: 'POST', body, signal, timeoutMs });
             this._goodSet(model, cand);
             break;
@@ -1494,6 +1553,30 @@ class OpenRouterClient {
         this._skipUsage = !!skipUsage;
         try { return this.normalizeResponse(model, await res.json()); } finally { this._skipUsage = false; }
       } catch (e) {
+        if (e.kind === 'bad_request') {
+          const retryBody = this.buildChatPayload(cand, payload, false);
+          let adjusted = false;
+          if (retryBody.max_completion_tokens > 16384) {
+            retryBody.max_completion_tokens = 16384;
+            adjusted = true;
+          }
+          if (retryBody.reasoning && /reason|think|effort|unsupported|not\s+support/i.test(String(e.message || ''))) {
+            delete retryBody.reasoning;
+            adjusted = true;
+          }
+          if (adjusted) {
+            try {
+              const res = await this.raw('chat/completions', { method: 'POST', body: retryBody, signal, key, timeoutMs });
+              this._goodSet(model, cand);
+              this._skipUsage = !!skipUsage;
+              try { return this.normalizeResponse(model, await res.json()); } finally { this._skipUsage = false; }
+            } catch (e2) {
+              lastErr = e2;
+              if (e2.kind === 'noaccess' || e2.status === 404 || e2.kind === 'bad_request') continue;
+              throw e2;
+            }
+          }
+        }
         lastErr = e;
         if (e.kind === 'noaccess' || e.status === 404 || e.kind === 'bad_request') continue;
         throw e;
@@ -1514,6 +1597,30 @@ class OpenRouterClient {
         this._goodSet(model, cand);
         break;
       } catch (e) {
+        if (e.kind === 'bad_request') {
+          const retryBody = this.buildChatPayload(cand, payload, true);
+          retryBody.stream_options = { include_usage: true };
+          let adjusted = false;
+          if (retryBody.max_completion_tokens > 16384) {
+            retryBody.max_completion_tokens = 16384;
+            adjusted = true;
+          }
+          if (retryBody.reasoning && /reason|think|effort|unsupported|not\s+support/i.test(String(e.message || ''))) {
+            delete retryBody.reasoning;
+            adjusted = true;
+          }
+          if (adjusted) {
+            try {
+              res = await this.raw('chat/completions', { method: 'POST', body: retryBody, signal, timeoutMs });
+              this._goodSet(model, cand);
+              break;
+            } catch (e2) {
+              lastErr = e2;
+              if (e2.kind === 'noaccess' || e2.status === 404 || e2.kind === 'bad_request') continue;
+              throw e2;
+            }
+          }
+        }
         lastErr = e;
         if (e.kind === 'noaccess' || e.status === 404 || e.kind === 'bad_request') continue;
         throw e;
