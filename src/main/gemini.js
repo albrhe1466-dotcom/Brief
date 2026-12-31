@@ -198,11 +198,32 @@ class ApiError extends Error {
   }
 }
 
+const ALLOWED_GEMINI_HOSTS = new Set(['generativelanguage.googleapis.com', 'aiplatform.googleapis.com']);
+
+function assertOfficialApiUrl(rawUrl, allowedHosts = ALLOWED_GEMINI_HOSTS) {
+  let parsed;
+  try { parsed = new URL(String(rawUrl || '')); } catch (_) {
+    throw new ApiError({ kind: 'network', status: 0, message: 'Blocked invalid API URL.' });
+  }
+  if (parsed.protocol !== 'https:' || !allowedHosts.has(parsed.hostname.toLowerCase())) {
+    throw new ApiError({ kind: 'network', status: 0, message: 'Blocked untrusted API endpoint host: ' + parsed.hostname });
+  }
+  return parsed.href;
+}
+
 function redactKeyFromMsg(s) {
   return String(s || '')
-    .replace(/\b(AIza[0-9A-Za-z_-]{16,})\b/g, 'AIza••••[COVERED]••••')
-    .replace(/\b(AQ\.[0-9A-Za-z_.~-]{16,})\b/g, 'AQ.••••[COVERED]••••')
-    .replace(/\b(sk-[0-9A-Za-z_-]{16,})\b/g, 'sk-••••[COVERED]••••');
+    .replace(/\b(AIza[0-9A-Za-z_-]{12,})\b/g, 'AIza••••[COVERED]••••')
+    .replace(/\b(AQ\.[0-9A-Za-z_.~-]{12,})\b/g, 'AQ.••••[COVERED]••••')
+    .replace(/\b(sk-ant-[0-9A-Za-z_-]{10,})\b/g, 'sk-ant-••••[COVERED]••••')
+    .replace(/\b(sk-or-[0-9A-Za-z_-]{10,})\b/g, 'sk-or-••••[COVERED]••••')
+    .replace(/\b(sk-[0-9A-Za-z_-]{12,})\b/g, 'sk-••••[COVERED]••••')
+    .replace(/\b(gsk_[0-9A-Za-z_-]{12,})\b/g, 'gsk_••••[COVERED]••••')
+    .replace(/\b(xai-[0-9A-Za-z_-]{12,})\b/g, 'xai-••••[COVERED]••••')
+    .replace(/\b(gh[pous]_[0-9A-Za-z_-]{12,})\b/g, 'gh•••[COVERED]••••')
+    .replace(/\b(Bearer\s+[0-9A-Za-z_.~+/=-]{16,})\b/gi, 'Bearer ••••[COVERED]••••')
+    .replace(/((?:x-goog-api-key|x-api-key)\s*[:=]\s*)[^\s"',;<>]+/gi, '$1[COVERED]')
+    .replace(/([?&]key=)[^&\s"'<>]+/gi, '$1[COVERED]');
 }
 
 function classify(status, body, context) {
@@ -509,10 +530,12 @@ class GeminiClient {
         headers.Accept = 'text/event-stream';
         headers['Cache-Control'] = 'no-cache';
       }
-      res = await fetch((baseUrl || BASE) + '/' + pathPart, {
+      const targetUrl = assertOfficialApiUrl((baseUrl || BASE) + '/' + pathPart, ALLOWED_GEMINI_HOSTS);
+      res = await fetch(targetUrl, {
         method,
         headers,
         body: body ? JSON.stringify(body) : undefined,
+        redirect: 'error',
         signal: reqAc.signal
       });
       if (timer) clearTimeout(timer);

@@ -250,16 +250,35 @@ function matchPresetsForProvider(provider, models) {
   return Object.assign({ provider: 'gemini' }, matchGeminiPresets(list));
 }
 
+const ALLOWED_PROVIDER_HOSTS = new Set(['api.openai.com', 'api.anthropic.com', 'openrouter.ai', 'generativelanguage.googleapis.com']);
+
+function assertOfficialApiUrl(rawUrl, allowedHosts = ALLOWED_PROVIDER_HOSTS) {
+  let parsed;
+  try { parsed = new URL(String(rawUrl || '')); } catch (_) {
+    throw new ApiError({ kind: 'network', status: 0, message: 'Blocked invalid provider API URL.' });
+  }
+  if (parsed.protocol !== 'https:' || !allowedHosts.has(parsed.hostname.toLowerCase())) {
+    throw new ApiError({ kind: 'network', status: 0, message: 'Blocked untrusted provider API host: ' + parsed.hostname });
+  }
+  return parsed.href;
+}
+
 function classifyHttpError(provider, status, parsed) {
   const rawMsg = (parsed && parsed.error && parsed.error.message) ||
     (typeof parsed === 'string' ? parsed : '') ||
     ('HTTP ' + status);
   const msg = String(rawMsg)
-    .replace(/\b(AIza[0-9A-Za-z_-]{16,})\b/g, 'AIza••••[COVERED]••••')
-    .replace(/\b(AQ\.[0-9A-Za-z_.~-]{16,})\b/g, 'AQ.••••[COVERED]••••')
-    .replace(/\b(sk-ant-[0-9A-Za-z_-]{12,})\b/g, 'sk-ant-••••[COVERED]••••')
-    .replace(/\b(sk-or-[0-9A-Za-z_-]{12,})\b/g, 'sk-or-••••[COVERED]••••')
-    .replace(/\b(sk-(?:proj-|live-|svcacct-)?[0-9A-Za-z_-]{18,})\b/g, 'sk-••••[COVERED]••••');
+    .replace(/\b(AIza[0-9A-Za-z_-]{12,})\b/g, 'AIza••••[COVERED]••••')
+    .replace(/\b(AQ\.[0-9A-Za-z_.~-]{12,})\b/g, 'AQ.••••[COVERED]••••')
+    .replace(/\b(sk-ant-[0-9A-Za-z_-]{10,})\b/g, 'sk-ant-••••[COVERED]••••')
+    .replace(/\b(sk-or-[0-9A-Za-z_-]{10,})\b/g, 'sk-or-••••[COVERED]••••')
+    .replace(/\b(sk-(?:proj-|live-|svcacct-|test-)?[0-9A-Za-z_-]{12,})\b/g, 'sk-••••[COVERED]••••')
+    .replace(/\b(gsk_[0-9A-Za-z_-]{12,})\b/g, 'gsk_••••[COVERED]••••')
+    .replace(/\b(xai-[0-9A-Za-z_-]{12,})\b/g, 'xai-••••[COVERED]••••')
+    .replace(/\b(gh[pous]_[0-9A-Za-z_-]{12,})\b/g, 'gh•••[COVERED]••••')
+    .replace(/\b(Bearer\s+[0-9A-Za-z_.~+/=-]{16,})\b/gi, 'Bearer ••••[COVERED]••••')
+    .replace(/((?:x-goog-api-key|x-api-key)\s*[:=]\s*)[^\s"',;<>]+/gi, '$1[COVERED]')
+    .replace(/([?&]key=)[^&\s"'<>]+/gi, '$1[COVERED]');
   let kind = 'error';
   let outMsg = msg;
   const provName = provider === 'anthropic' ? 'Claude (Anthropic)' : (provider === 'openai' ? 'OpenAI' : (provider === 'openrouter' ? 'OpenRouter' : 'Gemini'));
@@ -287,7 +306,8 @@ async function fetchWithTimeout(url, options, timeoutMs = 55000, parentSignal) {
   }
   const timer = timeoutMs > 0 ? setTimeout(() => { timedOut = true; ac.abort(); }, timeoutMs) : null;
   try {
-    return await fetch(url, Object.assign({}, options, { signal: ac.signal }));
+    const safeUrl = assertOfficialApiUrl(url, ALLOWED_PROVIDER_HOSTS);
+    return await fetch(safeUrl, Object.assign({}, options, { redirect: 'error', signal: ac.signal }));
   } catch (e) {
     if (timedOut) throw new ApiError({ kind: 'timeout', status: 408, message: 'Request timed out after ' + Math.round(timeoutMs / 1000) + 's.' });
     if (e && e.name === 'AbortError') throw abortError();

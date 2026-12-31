@@ -3345,9 +3345,42 @@ async function runLiveWebSearch(query, maxResults = 6, opts = {}) {
   return merged;
 }
 
+function isBlockedPrivateHost(rawHost) {
+  const h = String(rawHost || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!h) return true;
+  if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal') || h === '0.0.0.0' || h === '::1') return true;
+  if (/^(?:fc|fd|fe80)/i.test(h)) return true;
+  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+  if (ipv4) {
+    const a = Number(ipv4[1]);
+    const b = Number(ipv4[2]);
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+  }
+  return false;
+}
+
+function assertSafePublicUrl(rawUrl) {
+  let parsed;
+  try { parsed = new URL(String(rawUrl || '')); } catch (_) {
+    throw new Error('Blocked invalid URL.');
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('Blocked unsupported URL scheme: ' + parsed.protocol);
+  }
+  if (isBlockedPrivateHost(parsed.hostname)) {
+    throw new Error('Blocked private or local network host for security: ' + parsed.hostname);
+  }
+  return parsed.href;
+}
+
 async function fetchWebPageText(rawUrl, maxChars = 12000) {
   let u = String(rawUrl || '').trim();
   if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u;
+  u = assertSafePublicUrl(u);
   const decodeHtml = (str) => String(str || '')
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
@@ -3375,6 +3408,7 @@ async function fetchWebPageText(rawUrl, maxChars = 12000) {
         'Accept-Language': 'en-US,en;q=0.9'
       }
     });
+    if (res && res.url) assertSafePublicUrl(res.url);
     html = await res.text();
   } finally {
     clearTimeout(timer);

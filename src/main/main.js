@@ -141,8 +141,13 @@ function redactSecrets(input) {
       .replace(/\b(sk-ant-[0-9A-Za-z_-]{10,})\b/g, 'sk-ant-••••[COVERED]••••')
       .replace(/\b(sk-or-[0-9A-Za-z_-]{10,})\b/g, 'sk-or-••••[COVERED]••••')
       .replace(/\b(sk-(?:proj-|live-|svcacct-|test-)?[0-9A-Za-z_-]{12,})\b/g, 'sk-••••[COVERED]••••')
+      .replace(/\b(gsk_[0-9A-Za-z_-]{12,})\b/g, 'gsk_••••[COVERED]••••')
+      .replace(/\b(xai-[0-9A-Za-z_-]{12,})\b/g, 'xai-••••[COVERED]••••')
+      .replace(/\b(gh[pous]_[0-9A-Za-z_-]{12,})\b/g, 'gh•••[COVERED]••••')
       .replace(/\b(Bearer\s+[0-9A-Za-z_.~+/=-]{16,})\b/gi, 'Bearer ••••[COVERED]••••')
-      .replace(/\b(re_[0-9A-Za-z_-]{14,})\b/g, 're_••••[COVERED]••••');
+      .replace(/\b(re_[0-9A-Za-z_-]{14,})\b/g, 're_••••[COVERED]••••')
+      .replace(/([?&]key=)[^&\s"'<>]+/gi, '$1[COVERED]')
+      .replace(/((?:x-goog-api-key|x-api-key)\s*[:=]\s*)\S+/gi, '$1[COVERED]');
   }
   if (Array.isArray(input)) return input.map(redactSecrets);
   if (input && typeof input === 'object') {
@@ -152,6 +157,37 @@ function redactSecrets(input) {
   }
   return input;
 }
+
+const KEY_RATE_WINDOW_MS = 60 * 1000;
+const KEY_RATE_MAX = 20;
+const keyRateTimestamps = [];
+
+function checkKeyRateLimit() {
+  const now = Date.now();
+  while (keyRateTimestamps.length && now - keyRateTimestamps[0] > KEY_RATE_WINDOW_MS) {
+    keyRateTimestamps.shift();
+  }
+  if (keyRateTimestamps.length >= KEY_RATE_MAX) {
+    throw new Error('Too many API key requests. Please wait a moment and try again.');
+  }
+  keyRateTimestamps.push(now);
+}
+
+function assertTrustedIpcSender(event) {
+  if (!event || !event.sender || !mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) {
+    throw new Error('Blocked untrusted IPC sender.');
+  }
+  try {
+    const senderUrl = String((event.senderFrame && event.senderFrame.url) || event.sender.getURL() || '');
+    if (senderUrl && !senderUrl.startsWith('file://') && !senderUrl.startsWith('about:')) {
+      throw new Error('Blocked IPC call from non-local origin.');
+    }
+  } catch (e) {
+    if (/Blocked IPC/i.test(String(e && e.message))) throw e;
+  }
+}
+
+const TRUSTED_RELEASE_ASSET_RE = /^https:\/\/github\.com\/albrhe1466-dotcom\/Brief\/releases\/download\/v[0-9A-Za-z._-]+\/(?:Brief-Setup\.exe|Brief-Linux-x64\.deb|Brief-Android[^/]*\.apk)$/;
 
 function showLiveDesktopHighlight(hl, displayObj, immediateHide = false) {
   if (liveHighlightClearTimer) {
@@ -1250,7 +1286,7 @@ function setupIpc() {
     firstRunPending = false;
     return {
       version: app.getVersion(),
-      buildNumber: 293,
+      buildNumber: 294,
       auth: authManager.status(),
       userDataDir,
       firstRunRequested,
@@ -1284,7 +1320,8 @@ function setupIpc() {
     return true;
   });
 
-  ipcMain.handle('app:open-external', async (_e, url) => {
+  ipcMain.handle('app:open-external', async (e, url) => {
+    assertTrustedIpcSender(e);
     if (typeof url === 'string' && /^(https?:|x-apple\.systempreferences:|ms-settings:)/i.test(url)) {
       await shell.openExternal(url);
       return true;
@@ -1292,7 +1329,8 @@ function setupIpc() {
     return false;
   });
 
-  ipcMain.handle('app:open-path', async (_e, p) => {
+  ipcMain.handle('app:open-path', async (e, p) => {
+    assertTrustedIpcSender(e);
     const resolved = resolvePath(p);
     const err = await shell.openPath(resolved);
     if (err) throw new Error(err);
@@ -1424,7 +1462,7 @@ function setupIpc() {
     }
     for (const apiUrl of [
       'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/latest',
-      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.7.1'
+      'https://api.github.com/repos/albrhe1466-dotcom/Brief/releases/tags/v2.7.5'
     ]) {
       try {
         const gr = await fetch(apiUrl, {
@@ -1467,12 +1505,17 @@ function setupIpc() {
     return feed || { ok: false };
   });
 
-  ipcMain.handle('app:install-update', async (_e, rawUrl) => {
+  ipcMain.handle('app:install-update', async (e, rawUrl) => {
+    assertTrustedIpcSender(e);
     const releaseTag = 'v' + app.getVersion();
-    const cleanUrl = String(rawUrl || '').trim() ||
-      (process.platform === 'linux'
-        ? `https://github.com/albrhe1466-dotcom/Brief/releases/download/${releaseTag}/Brief-Linux-x64.deb`
-        : `https://github.com/albrhe1466-dotcom/Brief/releases/download/${releaseTag}/Brief-Setup.exe`);
+    const defaultUrl = process.platform === 'linux'
+      ? `https://github.com/albrhe1466-dotcom/Brief/releases/download/${releaseTag}/Brief-Linux-x64.deb`
+      : `https://github.com/albrhe1466-dotcom/Brief/releases/download/${releaseTag}/Brief-Setup.exe`;
+    const requested = String(rawUrl || '').trim();
+    const cleanUrl = requested || defaultUrl;
+    if (!TRUSTED_RELEASE_ASSET_RE.test(cleanUrl)) {
+      throw new Error('Blocked untrusted update download URL.');
+    }
     if (process.platform !== 'win32') {
       await shell.openExternal(cleanUrl);
       return { ok: true, mode: 'browser' };
@@ -1575,7 +1618,8 @@ function setupIpc() {
 
   let lastValidatedCandidate = null;
 
-  ipcMain.handle('key:status', async () => {
+  ipcMain.handle('key:status', async (e) => {
+    assertTrustedIpcSender(e);
     await keyStore.init();
     return {
       has: keyStore.has(),
@@ -1586,12 +1630,14 @@ function setupIpc() {
     };
   });
 
-  ipcMain.handle('key:slots', async () => {
+  ipcMain.handle('key:slots', async (e) => {
+    assertTrustedIpcSender(e);
     await keyStore.init();
     return keyStore.slots();
   });
 
-  ipcMain.handle('key:switch-slot', async (_e, { provider }) => {
+  ipcMain.handle('key:switch-slot', async (e, { provider }) => {
+    assertTrustedIpcSender(e);
     await keyStore.init();
     const p = String(provider || '').toLowerCase();
     const provInfo = providerMeta(p);
@@ -1642,7 +1688,9 @@ function setupIpc() {
     return outBundle;
   });
 
-  ipcMain.handle('key:test-only', async (_e, { key, testModel }) => {
+  ipcMain.handle('key:test-only', async (e, { key, testModel }) => {
+    assertTrustedIpcSender(e);
+    checkKeyRateLimit();
     const trimmed = String(key || '').trim();
     const prov = detectKeyProvider(trimmed);
     const provInfo = providerMeta(prov);
@@ -1662,7 +1710,9 @@ function setupIpc() {
     return { validation: res, provider: prov, providerInfo: provInfo, presets: provInfo.presets, models: res.models || [], match: res.match || null };
   });
 
-  ipcMain.handle('key:save-only', async (_e, { key, testModel }) => {
+  ipcMain.handle('key:save-only', async (e, { key, testModel }) => {
+    assertTrustedIpcSender(e);
+    checkKeyRateLimit();
     const trimmed = String(key || '').trim();
     if (!trimmed) throw new Error('Enter an API key before saving.');
     const prov = detectKeyProvider(trimmed);
@@ -1718,7 +1768,9 @@ function setupIpc() {
     return outBundle;
   });
 
-  ipcMain.handle('key:save-validate', async (_e, { key, testModel }) => {
+  ipcMain.handle('key:save-validate', async (e, { key, testModel }) => {
+    assertTrustedIpcSender(e);
+    checkKeyRateLimit();
     const trimmed = String(key || '').trim();
     const prov = detectKeyProvider(trimmed);
     const provInfo = providerMeta(prov);
@@ -1753,7 +1805,9 @@ function setupIpc() {
     return outBundle;
   });
 
-  ipcMain.handle('key:validate-current', async (_e, { testModel }) => {
+  ipcMain.handle('key:validate-current', async (e, { testModel }) => {
+    assertTrustedIpcSender(e);
+    checkKeyRateLimit();
     const k = await keyStore.getAsync();
     if (!k) return { validation: { status: 'nokey', icon: '❌', title: 'No key saved', message: 'Enter an API key first.', steps: [] } };
     const prov = detectKeyProvider(k);
@@ -1771,7 +1825,8 @@ function setupIpc() {
     return { validation: res, provider: prov, providerInfo: provInfo, presets: provInfo.presets, models: cachedModels, match: cachedMatch, settings: settingsStore.get(), slots: keyStore.slots() };
   });
 
-  ipcMain.handle('key:remove', (_e, opts) => {
+  ipcMain.handle('key:remove', (e, opts) => {
+    assertTrustedIpcSender(e);
     lastValidatedCandidate = null;
     agent.clearModelCooldowns();
     const targetProv = opts && opts.provider ? String(opts.provider) : undefined;
@@ -1807,7 +1862,8 @@ function setupIpc() {
   ipcMain.handle('usage:get', () => gemini.usage);
   ipcMain.handle('usage:reset', () => { gemini.resetUsage(); return gemini.usage; });
 
-  ipcMain.handle('settings:update', (_e, patch) => {
+  ipcMain.handle('settings:update', (e, patch) => {
+    assertTrustedIpcSender(e);
     const clean = Object.assign({}, patch || {});
     delete clean.permissionMode; // permissionMode changes must go through permission:set
     const next = settingsStore.set(clean);
@@ -1841,18 +1897,20 @@ function setupIpc() {
     return true;
   });
 
-  ipcMain.handle('security:content-shield', (_e, p) => {
+  ipcMain.handle('security:content-shield', (e, p) => {
+    assertTrustedIpcSender(e);
     if (mainWindow && !mainWindow.isDestroyed() && typeof mainWindow.setContentProtection === 'function') {
       try { mainWindow.setContentProtection(!!(p && p.active)); } catch (_) {}
     }
     return { ok: true };
   });
 
-  ipcMain.handle('auth:status', () => authManager.status());
-  ipcMain.handle('auth:signup', (_e, p) => authManager.signUp(p || {}));
-  ipcMain.handle('auth:signin-step1', (_e, p) => authManager.signInStep1(p || {}));
-  ipcMain.handle('auth:forgot-step1', (_e, p) => authManager.forgotPasswordStep1(p || {}));
-  ipcMain.handle('auth:forgot-reset', async (_e, p) => {
+  ipcMain.handle('auth:status', (e) => { assertTrustedIpcSender(e); return authManager.status(); });
+  ipcMain.handle('auth:signup', (e, p) => { assertTrustedIpcSender(e); return authManager.signUp(p || {}); });
+  ipcMain.handle('auth:signin-step1', (e, p) => { assertTrustedIpcSender(e); return authManager.signInStep1(p || {}); });
+  ipcMain.handle('auth:forgot-step1', (e, p) => { assertTrustedIpcSender(e); return authManager.forgotPasswordStep1(p || {}); });
+  ipcMain.handle('auth:forgot-reset', async (e, p) => {
+    assertTrustedIpcSender(e);
     const out = await authManager.resetPasswordWith2fa(p || {});
     if (out && out.ok) {
       agent.clearModelCooldowns();
@@ -1867,7 +1925,8 @@ function setupIpc() {
     }
     return out;
   });
-  ipcMain.handle('auth:verify-2fa', async (_e, p) => {
+  ipcMain.handle('auth:verify-2fa', async (e, p) => {
+    assertTrustedIpcSender(e);
     const out = await authManager.verify2fa(p || {});
     if (out && out.ok) {
       agent.clearModelCooldowns();
@@ -1882,19 +1941,21 @@ function setupIpc() {
     }
     return out;
   });
-  ipcMain.handle('auth:signout', () => {
+  ipcMain.handle('auth:signout', (e) => {
+    assertTrustedIpcSender(e);
     agent.clearModelCooldowns();
     cachedModels = [];
     cachedMatch = null;
     return authManager.signOut();
   });
-  ipcMain.handle('auth:mailer-status', () => authManager.mailerStatus());
-  ipcMain.handle('auth:configure-mailer', (_e, p) => authManager.configureMailer(p || {}));
-  ipcMain.handle('auth:google-oauth-status', () => authManager.getGoogleOAuthConfig());
-  ipcMain.handle('auth:google-oauth-configure', (_e, p) => authManager.configureGoogleOAuth(p || {}));
-  ipcMain.handle('auth:google-oauth-clear', () => authManager.clearGoogleOAuth());
-  ipcMain.handle('auth:google-cancel', () => authManager.cancelGoogleOAuth());
-  ipcMain.handle('auth:google-signin', async () => {
+  ipcMain.handle('auth:mailer-status', (e) => { assertTrustedIpcSender(e); return authManager.mailerStatus(); });
+  ipcMain.handle('auth:configure-mailer', (e, p) => { assertTrustedIpcSender(e); return authManager.configureMailer(p || {}); });
+  ipcMain.handle('auth:google-oauth-status', (e) => { assertTrustedIpcSender(e); return authManager.getGoogleOAuthConfig(); });
+  ipcMain.handle('auth:google-oauth-configure', (e, p) => { assertTrustedIpcSender(e); return authManager.configureGoogleOAuth(p || {}); });
+  ipcMain.handle('auth:google-oauth-clear', (e) => { assertTrustedIpcSender(e); return authManager.clearGoogleOAuth(); });
+  ipcMain.handle('auth:google-cancel', (e) => { assertTrustedIpcSender(e); return authManager.cancelGoogleOAuth(); });
+  ipcMain.handle('auth:google-signin', async (e) => {
+    assertTrustedIpcSender(e);
     const out = await authManager.startGoogleOAuthSignIn({
       openExternal: (url) => shell.openExternal(url),
       onFocusWindow: () => focusMainWindowForUser()
@@ -4731,6 +4792,7 @@ app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   stopCursorFollow();
   agent.stop('Application exiting.');
+  try { keyStore.clearMemoryCaches(); } catch (_) {}
   mcController.dispose();
   if (mcBannerWindow && !mcBannerWindow.isDestroyed()) {
     try { mcBannerWindow.destroy(); } catch (_) {}

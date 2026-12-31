@@ -3,9 +3,9 @@ Author: ALBRHE1466
 Repository: https://github.com/albrhe1466-dotcom/Brief
 Website: https://albrhe1466-dotcom.github.io/Brief/
 Releases: https://github.com/albrhe1466-dotcom/Brief/releases/latest
-Latest Version: 2.7.1
-Build Number: 293
-Release Date: 2026-12-26
+Latest Version: 2.7.5
+Build Number: 294
+Release Date: 2026-12-31
 Release Status: Official Release (non-prerelease)
 Platforms: Windows (x64), Linux (x64, arm64), Android (Phones & Tablets)
 Price: Free (Bring Your Own Official API Key: Gemini, Anthropic Claude, OpenAI, or OpenRouter)
@@ -13,7 +13,12 @@ Price: Free (Bring Your Own Official API Key: Gemini, Anthropic Claude, OpenAI, 
 ## Overview
 Brief AI is a free, private, subscription-free multi-platform AI assistant and autonomous desktop/mobile screen agent built by ALBRHE1466. It runs natively on Windows, Linux, and Android with local hardware-encrypted storage.
 
-## Latest Release Highlights — v2.7.1 (Build 293)
+## Latest Release Highlights — v2.7.5 (Build 294)
+- **Interactive Practice Exams (Chat Only):** Ask Brief in Regular Chat for a practice exam, test, or quiz in Arabic (`اختبار` / `امتحان` / `كويز`), English, or any language — it searches the curriculum and creates an interactive graded quiz card with per-choice explanations, hints, semicircular results gauge, Strengths & Focus areas, 3D flip Flashcards, and Study Guide.
+- **5× Faster Direct Answers, Liquid Slide & Live Mic Morph:** Direct answer-first replies stream swiftly, paired with an iPhone 18 Liquid Glass slide bubble (elastic wiggle + transparent idle fade) and smooth Live Mode chat-bar fade with mic FLIP travel on enter/exit.
+- **Hardened API Security Shield:** Official HTTPS host pinning, header-only API keys (zero query-param keys on Desktop or Android), anti-redirect credential protection, stricter `0o700`/`0o600` vault permissions, and expanded secret redaction.
+
+## Previous Release — v2.7.1 (Build 293)
 - **Minecraft Builder Multi-Stage Compiler Upgrade (`src/main/minecraft.js`, `src/main/providers.js`):** Upgrades Light, Medium, High, Extra, and Ultra builds across Google Gemini, Anthropic Claude, OpenAI, and OpenRouter with live SSE streaming (`120s–300s` per-effort timeouts), expanded planning token budgets (`8,192` / `10,240` tokens), and automatic endpoint token-cap adjustment.
 - **Resilient 3D Blueprint Parser & Recovery:** Adds multi-fence and unclosed-fence blueprint extraction, iterative bracket auto-balance recovery, numbered/bulleted command support, preserved photo/web reference context, and honest API key/quota error propagation.
 

@@ -849,20 +849,23 @@ class AgentRunner extends EventEmitter {
         ? `${prevTopic} ${rawPrompt}`.trim()
         : rawPrompt;
       const isTrivialGreeting = /^(?:hi+|hello+|hey+|yo+|sup|good\s+(?:morning|afternoon|evening)|thanks|thank\s+you|ok(?:ay)?|who\s+are\s+you\??|what\s+is\s+your\s+name\??)\s*[!?.]*$/i.test(rawPrompt);
+      const PRACTICE_EXAM_RE = /\b(?:practice\s+(?:exam|test|quiz)|mock\s+(?:exam|test)|central\s+exam|create\s+(?:me\s+)?(?:an?\s+)?(?:exam|test|quiz)|make\s+(?:me\s+)?(?:an?\s+)?(?:exam|test|quiz)|generate\s+(?:an?\s+)?(?:exam|test|quiz)|quiz\s+me|test\s+me|examen|épreuve|práctica\s+de\s+examen)\b|(?:اختبار(?:\s+(?:تدريبي|تجريبي|مركزي|قصير|نهائي|تحديد\s+مستوى))?|امتحان(?:\s+(?:تدريبي|تجريبي|مركزي|نهائي))?|كويز|أسئلة\s+(?:اختبار|امتحان|مراجعة))/i;
+      const isPracticeExamReq = PRACTICE_EXAM_RE.test(rawPrompt);
       const mentionsBrief2026Models = /\b(gemini[\s-]*(?:3\.5|3\.8|4)|hydrogen|neon|carbon|argon|gpt[\s-]*6|luna|terra|sol|astra|claude[\s-]*(?:5\.5|5\.2|fable))\b/i.test(effectiveSearchQuery);
       const hasUserLinks = !!(userLinkContext && userLinkContext.trim());
       const needsNormalWebSearch = !hasUserLinks && !isTrivialGreeting && !mentionsBrief2026Models && effectiveSearchQuery.length > 3 && (
         isFollowUpSearch ||
+        isPracticeExamReq ||
         /\b(search|look up|latest|news|yesterday|today|tonight|recent|happened|event|riyadh|saudi|city|country|world|weather|price|cost|release|2025|2026|who|what|when|where|why|how|compare|vs\.?|best\b|review|docs|documentation|error|version|update|download|current|live|fact|research|explain)\b/i.test(effectiveSearchQuery)
       );
-      if (useSearch && !isUltraLevel && effectiveSearchQuery.length > 2 && !mentionsBrief2026Models && (isExtraLevel || needsNormalWebSearch)) {
-        const searchQ = effectiveSearchQuery.slice(0, 160);
+      if (useSearch && (isPracticeExamReq || !isUltraLevel) && effectiveSearchQuery.length > 2 && !mentionsBrief2026Models && (isExtraLevel || needsNormalWebSearch)) {
+        const searchQ = isPracticeExamReq ? effectiveSearchQuery.slice(0, 140) : effectiveSearchQuery.slice(0, 160);
         this.setStatus({
           running: true,
           state: 'thinking',
           mode: 'chat',
           model: modelInfo.id,
-          stepText: isExtraLevel ? 'Doing extra web research…' : 'Searching the web…'
+          stepText: isPracticeExamReq ? 'Searching curriculum & generating your practice exam…' : (isExtraLevel ? 'Doing extra web research…' : 'Searching the web…')
         });
         this.emit('web-sources', {
           runId,
@@ -892,9 +895,9 @@ class AgentRunner extends EventEmitter {
             if (hits.length >= 8) break;
           }
         } else {
-          const searchBudgetMs = isFastModel ? 1600 : 2200;
+          const searchBudgetMs = isPracticeExamReq ? 3200 : (isFastModel ? 1600 : 2200);
           hits = await Promise.race([
-            runLiveWebSearch(searchQ, 5),
+            runLiveWebSearch(searchQ, isPracticeExamReq ? 6 : 5),
             sleep(searchBudgetMs).then(() => [])
           ]).catch(() => []);
         }
@@ -928,6 +931,9 @@ class AgentRunner extends EventEmitter {
           searchContextText += '\n\n' + header + '\n' +
             hits.map((h, idx) => `${idx + 1}. ${h.title} (${h.url})\n   ${h.snippet}`).join('\n');
         }
+      }
+      if (isPracticeExamReq) {
+        searchContextText += '\n\n[PRACTICE EXAM MODE — CHAT ONLY]: Create ONE complete interactive practice exam matching the user\'s exact language (set "rtl":true for Arabic/Hebrew/Urdu/Persian) and grounded in the searched curriculum/exam pattern above. Include 1–2 short intro sentences, then ONE valid `<brief_exam title="..." lang="..." subject="...">JSON</brief_exam>` block with 10 multiple-choice questions (or user-requested count), per-choice explanations, 6–12 flashcards, and a studyGuide. Escape LaTeX backslashes cleanly in JSON strings (`\\\\frac`, `\\\\sqrt`).';
       }
 
       const contents = [];

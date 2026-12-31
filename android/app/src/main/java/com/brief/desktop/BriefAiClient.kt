@@ -40,7 +40,35 @@ class BriefAiClient {
         .connectTimeout(18, TimeUnit.SECONDS)
         .readTimeout(85, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
         .build()
+
+    private val webHttp = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(35, TimeUnit.SECONDS)
+        .writeTimeout(20, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
+        .build()
+
+    private val officialApiHosts = setOf(
+        "generativelanguage.googleapis.com",
+        "aiplatform.googleapis.com",
+        "api.openai.com",
+        "api.anthropic.com",
+        "openrouter.ai"
+    )
+
+    private fun assertOfficialApiUrl(url: String): String {
+        val uri = Uri.parse(url)
+        val scheme = uri.scheme?.lowercase().orEmpty()
+        val host = uri.host?.lowercase().orEmpty()
+        if (scheme != "https" || host !in officialApiHosts) {
+            throw SecurityException("Blocked untrusted API endpoint: $host")
+        }
+        return url
+    }
 
     private val jsonMedia = "application/json; charset=utf-8".toMediaType()
 
@@ -59,8 +87,10 @@ class BriefAiClient {
     }
 
     private fun validateGemini(key: String): Pair<Boolean, String> {
+        val url = assertOfficialApiUrl("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100")
         val req = Request.Builder()
-            .url("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${URLEncoder.encode(key, "UTF-8")}")
+            .url(url)
+            .header("x-goog-api-key", key)
             .get()
             .build()
         http.newCall(req).execute().use { resp ->
@@ -81,7 +111,7 @@ class BriefAiClient {
     }
 
     private fun validateOpenAiCompat(url: String, key: String, referer: String?): Pair<Boolean, String> {
-        val rb = Request.Builder().url(url).addHeader("Authorization", "Bearer $key")
+        val rb = Request.Builder().url(assertOfficialApiUrl(url)).addHeader("Authorization", "Bearer $key")
         if (referer != null) {
             rb.addHeader("HTTP-Referer", referer).addHeader("X-Title", "LOCALLY")
         }
@@ -97,7 +127,7 @@ class BriefAiClient {
 
     private fun validateAnthropic(key: String): Pair<Boolean, String> {
         val req = Request.Builder()
-            .url("https://api.anthropic.com/v1/models?limit=50")
+            .url(assertOfficialApiUrl("https://api.anthropic.com/v1/models?limit=50"))
             .addHeader("x-api-key", key)
             .addHeader("anthropic-version", "2023-06-01")
             .get()
@@ -256,7 +286,7 @@ class BriefAiClient {
 
         fun executeOnce(bodyObj: JSONObject): String {
             val req = Request.Builder()
-                .url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
+                .url(assertOfficialApiUrl("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"))
                 .header("x-goog-api-key", apiKey)
                 .post(bodyObj.toString().toRequestBody(jsonMedia))
                 .build()
@@ -444,7 +474,7 @@ class BriefAiClient {
 
         fun sendOaiPayload(payloadObj: JSONObject): String {
             val rb = Request.Builder()
-                .url(url)
+                .url(assertOfficialApiUrl(url))
                 .addHeader("Authorization", "Bearer $apiKey")
                 .post(payloadObj.toString().toRequestBody(jsonMedia))
             if (isOpenRouter) {
@@ -591,7 +621,7 @@ class BriefAiClient {
         }
 
         val req = Request.Builder()
-            .url("https://api.anthropic.com/v1/messages")
+            .url(assertOfficialApiUrl("https://api.anthropic.com/v1/messages"))
             .addHeader("x-api-key", apiKey)
             .addHeader("anthropic-version", "2023-06-01")
             .post(body.toString().toRequestBody(jsonMedia))
@@ -662,7 +692,7 @@ class BriefAiClient {
                                 )
                                 .build()
                             val req = Request.Builder()
-                                .url("https://api.openai.com/v1/audio/transcriptions")
+                                .url(assertOfficialApiUrl("https://api.openai.com/v1/audio/transcriptions"))
                                 .addHeader("Authorization", "Bearer $key")
                                 .post(multi)
                                 .build()
@@ -693,7 +723,7 @@ class BriefAiClient {
                                 put("generationConfig", JSONObject().put("temperature", 0))
                             }
                             val req = Request.Builder()
-                                .url("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent")
+                                .url(assertOfficialApiUrl("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent"))
                                 .header("x-goog-api-key", key)
                                 .post(payload.toString().toRequestBody(jsonMedia))
                                 .build()
@@ -732,7 +762,7 @@ class BriefAiClient {
                                 )
                             }
                             val req = Request.Builder()
-                                .url("https://openrouter.ai/api/v1/chat/completions")
+                                .url(assertOfficialApiUrl("https://openrouter.ai/api/v1/chat/completions"))
                                 .addHeader("Authorization", "Bearer $key")
                                 .addHeader("HTTP-Referer", "https://locally.app")
                                 .addHeader("X-Title", "Brief")
@@ -783,7 +813,7 @@ class BriefAiClient {
                 .header("Accept-Language", "en-US,en;q=0.9")
                 .get()
                 .build()
-            http.newCall(req).execute().use { resp ->
+            webHttp.newCall(req).execute().use { resp ->
                 val html = resp.body?.string().orEmpty()
                 val blockRe = Regex("""<li[^>]*class="[^"]*b_algo[^"]*"[^>]*>(.*?)</li>""", RegexOption.DOT_MATCHES_ALL)
                 val linkRe = Regex("""<h2[^>]*>\s*<a[^>]*href="(https?://[^"]+)"[^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
@@ -806,7 +836,7 @@ class BriefAiClient {
                 .header("User-Agent", "BriefApp/2.3 (https://github.com/albrhe1466-dotcom/Brief)")
                 .get()
                 .build()
-            http.newCall(req).execute().use { resp ->
+            webHttp.newCall(req).execute().use { resp ->
                 val body = resp.body?.string().orEmpty()
                 val arr = JSONObject(body).optJSONObject("query")?.optJSONArray("search")
                 if (arr != null) {
@@ -829,7 +859,7 @@ class BriefAiClient {
                     .header("User-Agent", ua)
                     .get()
                     .build()
-                http.newCall(req).execute().use { resp ->
+                webHttp.newCall(req).execute().use { resp ->
                     val xml = resp.body?.string().orEmpty()
                     val itemRe = Regex("""<item>(.*?)</item>""", RegexOption.DOT_MATCHES_ALL)
                     val titleRe = Regex("""<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>""", RegexOption.DOT_MATCHES_ALL)
@@ -864,7 +894,7 @@ class BriefAiClient {
             .get()
             .build()
         return try {
-            http.newCall(req).execute().use { resp ->
+            webHttp.newCall(req).execute().use { resp ->
                 val body = resp.body?.string().orEmpty()
                 val titleMatch = Regex("(?is)<title[^>]*>(.*?)</title>").find(body)
                 val pageTitle = titleMatch?.groupValues?.getOrNull(1)?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() } ?: url

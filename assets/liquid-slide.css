@@ -1,0 +1,142 @@
+/* Brief v2.7.5 — iPhone 18 Liquid Glass Slide Bubble & Live Mode Mic-FLIP Morph */
+
+/* Hide native scrollbars on managed containers while preserving full scroll inertia */
+.has-liquid-scroll {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+.has-liquid-scroll::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.liquid-scroll-track {
+  position: fixed;
+  z-index: 9900;
+  width: 14px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.liquid-scroll-track.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.liquid-scroll-bubble {
+  position: absolute;
+  right: 3px;
+  top: 0;
+  width: 7px;
+  min-height: 36px;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(220, 232, 255, 0.24) 48%,
+    rgba(255, 255, 255, 0.36) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  box-shadow:
+    0 2px 12px rgba(255, 255, 255, 0.16),
+    inset 0 1px 2px rgba(255, 255, 255, 0.58),
+    inset 0 -1px 2px rgba(15, 23, 42, 0.18);
+  backdrop-filter: blur(14px) saturate(190%);
+  -webkit-backdrop-filter: blur(14px) saturate(190%);
+  transform-origin: center center;
+  transform: translate3d(0, var(--liq-y, 0px), 0) scaleX(var(--liq-sx, 1)) scaleY(var(--liq-sy, 1));
+  transition: width 0.18s ease, background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+  cursor: grab;
+  will-change: transform, opacity;
+}
+.liquid-scroll-track:hover .liquid-scroll-bubble,
+.liquid-scroll-track.is-dragging .liquid-scroll-bubble {
+  width: 10px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.54) 0%,
+    rgba(200, 224, 255, 0.32) 50%,
+    rgba(255, 255, 255, 0.48) 100%
+  );
+  cursor: grabbing;
+}
+.liquid-scroll-bubble.is-wiggling {
+  animation: liquidBubbleWiggle 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+@keyframes liquidBubbleWiggle {
+  0%   { transform: translate3d(0, var(--liq-y, 0px), 0) scaleX(1.02) scaleY(1.04) rotate(0deg); }
+  22%  { transform: translate3d(0, var(--liq-y, 0px), 0) scaleX(1.28) scaleY(0.84) rotate(-2.2deg); }
+  46%  { transform: translate3d(0, var(--liq-y, 0px), 0) scaleX(0.88) scaleY(1.14) rotate(1.8deg); }
+  70%  { transform: translate3d(0, var(--liq-y, 0px), 0) scaleX(1.08) scaleY(0.95) rotate(-0.8deg); }
+  100% { transform: translate3d(0, var(--liq-y, 0px), 0) scaleX(1) scaleY(1) rotate(0deg); }
+}
+
+/* Effort Slide-Bar Liquid Glass Bubble */
+#effort-analog-track.is-liquid-sliding .effort-analog-thumb,
+#mc-effort-analog-track.is-liquid-sliding .effort-analog-thumb {
+  transform: scale(1.36) !important;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(219, 234, 254, 0.32) 55%,
+    rgba(255, 255, 255, 0.52) 100%
+  ) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow:
+    0 6px 20px rgba(59, 130, 246, 0.32),
+    inset 0 2px 4px rgba(255, 255, 255, 0.82) !important;
+  backdrop-filter: blur(12px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(200%) !important;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, box-shadow 0.2s ease !important;
+}
+#effort-analog-track.is-liquid-settle .effort-analog-thumb,
+#mc-effort-analog-track.is-liquid-settle .effort-analog-thumb {
+  animation: liquidThumbWiggle 0.46s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+@keyframes liquidThumbWiggle {
+  0%   { transform: scale(1.26, 0.86); }
+  28%  { transform: scale(0.92, 1.16); }
+  54%  { transform: scale(1.09, 0.94); }
+  78%  { transform: scale(0.97, 1.03); }
+  100% { transform: scale(1, 1); }
+}
+
+/* Live Mode — Chat Bar Fade Out / Fade Back In + Mic FLIP Carrier */
+#composer-dock.live-composer-exiting {
+  opacity: 0 !important;
+  transform: translate3d(0, 18px, 0) scale(0.96) !important;
+  pointer-events: none !important;
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#composer-dock.live-composer-returning {
+  animation: liveComposerReturn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+@keyframes liveComposerReturn {
+  0%   { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.96); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.live-mic-morph-ghost {
+  position: fixed;
+  z-index: 99999;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: #f8fafc;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(59, 130, 246, 0.26));
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), 0 0 24px rgba(59, 130, 246, 0.28), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  transform-origin: top left;
+  will-change: transform, opacity;
+}
+.live-mic-land-settle {
+  animation: liveMicLandSettle 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes liveMicLandSettle {
+  0%   { transform: scale(1.16); }
+  55%  { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}

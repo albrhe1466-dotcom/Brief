@@ -43,6 +43,8 @@ const jsFiles = [
   'src/preload/overlay-preload.js',
   'assets/mc-workspace-3d.js',
   'assets/snow-mode.js',
+  'assets/practice-exam.js',
+  'assets/liquid-slide.js',
   'assets/boot-splash.js',
   'scripts/launch.js',
   'scripts/build-win.js',
@@ -56,7 +58,8 @@ const jsFiles = [
   'scripts/test-security.js',
   'scripts/test-release-news.js',
   'scripts/test-minecraft.js',
-  'scripts/test-snow-mode.js'
+  'scripts/test-snow-mode.js',
+  'scripts/test-practice-exam.js'
 ];
 
 for (const rel of jsFiles) {

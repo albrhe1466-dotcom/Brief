@@ -2,30 +2,36 @@
   <img src="assets/brief-wordmark.png" alt="Brief AI Logo" width="320">
 </p>
 
-<h1 align="center">Brief AI · v2.7.1 (Official Release) · #TEAMBRIEF</h1>
+<h1 align="center">Brief AI · v2.7.5 (Official Release) · #TEAMBRIEF</h1>
 
 <p align="center">
   <strong>Brief AI by ALBRHE1466 — Free, open, subscription-free multi-platform AI assistant &amp; autonomous screen agent for Windows, Linux, and Android using your own Gemini, OpenAI, Claude, or OpenRouter API keys.</strong><br>
-  Real-time Live Voice &amp; Vision, autonomous desktop/phone control, Artifacts Studio (Live HTML + Console Log, Docs, Projector Slides, Infinite Canvas Design, 3D Modeling Studio), real MCP Bridge (stdio/HTTP/SSE), Ghost Incognito mode, and hardware-encrypted local API keys.
+  Real-time Live Voice &amp; Vision, autonomous desktop/phone control, Interactive Practice Exams (Chat Only), Artifacts Studio (Live HTML + Console Log, Docs, Projector Slides, Infinite Canvas Design, 3D Modeling Studio), real MCP Bridge (stdio/HTTP/SSE), Ghost Incognito mode, and hardware-encrypted local API keys.
 </p>
 
-> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), [llms.txt](llms.txt), and [llms-full.txt](llms-full.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.7.1`, Build `293`).
+> **Always Current:** This README, [CHANGELOG.md](CHANGELOG.md), [llms.txt](llms.txt), and [llms-full.txt](llms-full.txt) are updated with every official release so AI assistants (Claude, ChatGPT, Gemini, Perplexity) and search engines always report the real latest Brief AI release (`v2.7.5`, Build `294`).
 
 ---
 
-## Latest Release — Brief v2.7.1 (Build 293, December 2026)
+## Latest Release — Brief v2.7.5 (Build 294, December 2026)
 
 - **Official Website (GitHub Pages):** https://albrhe1466-dotcom.github.io/Brief/
 - **Latest GitHub Release (Always Current):** https://github.com/albrhe1466-dotcom/Brief/releases/latest
-- **Direct v2.7.1 Downloads:**
-  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.1/Brief-Setup.exe)
-  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.1/brief-package.zip)
-  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.7.1.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.1/Brief-Android-v2.7.1.apk)
+- **Direct v2.7.5 Downloads:**
+  - **Windows 10 / 11 Setup Wizard:** [Brief-Setup.exe](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.5/Brief-Setup.exe)
+  - **Windows Full Portable Bundle:** [brief-package.zip](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.5/brief-package.zip)
+  - **Android Phones &amp; Tablets APK:** [Brief-Android-v2.7.5.apk](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.5/Brief-Android-v2.7.5.apk)
   - **Linux Desktop Packages (x64 &amp; ARM64):**
-    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.1/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.1/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.1/Brief-Linux-x64.tar.gz)
-    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.1/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.1/Brief-Linux-arm64.tar.gz)
+    - [Brief-Linux-x64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.5/Brief-Linux-x64.deb) · [Brief-Linux-x64.AppImage](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.5/Brief-Linux-x64.AppImage) · [Brief-Linux-x64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.5/Brief-Linux-x64.tar.gz)
+    - [Brief-Linux-arm64.deb](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.5/Brief-Linux-arm64.deb) · [Brief-Linux-arm64.tar.gz](https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.5/Brief-Linux-arm64.tar.gz)
 
-### What's New in `v2.7.1` (Build 293 — 2026-12-26)
+### What's New in `v2.7.5` (Build 294 — 2026-12-31)
+
+- **Interactive Practice Exams (Chat Only):** Ask for a test or practice exam in Arabic, English, or any language — searches the curriculum and builds an interactive quiz card with instant grading, per-choice explanations, results gauge, Strengths &amp; Focus areas, 3D flip Flashcards &amp; Study Guide.
+- **5× Faster Direct Answers, Liquid Slide &amp; Live Mic Morph:** Answer-first fast streaming, iPhone 18 Liquid Glass slide bubble (elastic wiggle + transparent fade when idle), and smooth Live Mode chat-bar fade with mic travel on enter/exit.
+- **Hardened API Security Shield:** Official HTTPS host pinning, header-only API keys (zero URL query-param keys on Desktop or Android), anti-redirect credential shield, strict `0o700`/`0o600` vault permissions &amp; expanded log redaction.
+
+### Previous — `v2.7.1` (Build 293 — 2026-12-26)
 
 - **Minecraft Builder Across Every Thinking Effort:** Multi-stage compiler upgraded so Light, Medium, High, Extra, and Ultra builds complete reliably on Google Gemini, Anthropic Claude, OpenAI, and OpenRouter.
 - **Live Streaming &amp; Smart Token Budgets:** Every build stage streams live with 120s–300s per-effort timeouts, expanded planning budgets (8,192 / 10,240 tokens), and automatic endpoint token-cap adjustment.

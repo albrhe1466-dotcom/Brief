@@ -1,36 +1,36 @@
 {
-  "version": "2.7.1",
-  "build": 293,
-  "releasedAt": "2026-12-26",
+  "version": "2.7.5",
+  "build": 294,
+  "releasedAt": "2026-12-31",
   "mandatoryAndroid": false,
   "autoDownloadAndroid": false,
-  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.1/Brief-Android-v2.7.1.apk",
-  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.1/Brief-Setup.exe",
-  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.1/Brief-Linux-x64.deb",
-  "headline": "Brief v2.7.1 · Minecraft Builder Multi-Stage Compiler Upgrade",
+  "apkUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.5/Brief-Android-v2.7.5.apk",
+  "winUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.5/Brief-Setup.exe",
+  "linuxDebUrl": "https://github.com/albrhe1466-dotcom/Brief/releases/download/v2.7.5/Brief-Linux-x64.deb",
+  "headline": "Brief v2.7.5 · Practice Exams, Fast Direct Answers, Liquid Slide & API Security",
   "bullets": [
-    "Minecraft Builder Across Every Thinking Effort: Upgraded the multi-stage compiler so Light, Medium, High, Extra, and Ultra builds complete reliably on Google Gemini, Anthropic Claude, OpenAI, and OpenRouter.",
-    "Live Streaming & Smart Token Budgets: Every build stage now streams live with generous 120s–300s timeouts, expanded planning budgets (8,192 / 10,240 tokens), and automatic endpoint token-cap adjustment so reasoning models finish cleanly.",
-    "Resilient 3D Blueprint Parser & Honest Error Messages: Added multi-fence and unclosed-code extraction, bracket auto-balance recovery, numbered/bulleted command support, preserved photo and web reference context, and clear API key or quota messages."
+    "Interactive Practice Exams (Chat Only): Ask Brief for a test or practice exam in Arabic, English, or any language — it searches the curriculum and builds a graded quiz card with per-choice explanations, results gauge, Strengths & Focus areas, 3D flip Flashcards, and a Study Guide.",
+    "5× Faster Direct Answers, Liquid Slide & Live Mic Morph: Replies lead with the direct answer and stream swiftly, paired with an iPhone 18 Liquid Glass slide bubble that wiggles and fades clear when idle, plus smooth Live Mode chat-bar fade and mic travel.",
+    "Hardened API Security Shield: Official HTTPS host pinning, header-only API keys (zero query-parameter keys on Desktop or Android), anti-redirect credential protection, stricter vault permissions, and expanded log redaction."
   ],
   "photos": [
     {
-      "src": "assets/news-v271-mc-builder.svg",
-      "tag": "v2.7.1",
-      "title": "All Thinking Efforts Ready",
-      "caption": "Light, Medium, High, Extra & Ultra across Gemini, Claude, OpenAI & OpenRouter."
+      "src": "assets/news-v275-practice-exam.svg",
+      "tag": "v2.7.5",
+      "title": "Interactive Practice Exams",
+      "caption": "Auto web-searched exams in Arabic & English with instant grading, Flashcards & Study Guide."
     },
     {
-      "src": "assets/news-v271-streaming.svg",
-      "tag": "Streaming",
-      "title": "Live Streaming & Token Caps",
-      "caption": "120s–300s per-effort timeouts, live SSE streaming & smart endpoint token limits."
+      "src": "assets/news-v275-liquid-live.svg",
+      "tag": "Motion & Speed",
+      "title": "Liquid Slide & Live Morph",
+      "caption": "Jelly wiggle slide bubble, smooth Live Mode mic travel, and 5× faster direct answers."
     },
     {
-      "src": "assets/news-v271-recovery.svg",
-      "tag": "Compiler",
-      "title": "Resilient 3D Blueprint Parser",
-      "caption": "Multi-fence extraction, bracket auto-balance & 3-tier recovery waterfall."
+      "src": "assets/news-v275-security-speed.svg",
+      "tag": "Security",
+      "title": "Hardened API Security",
+      "caption": "Official HTTPS host pinning, header-only keys, anti-redirect protection & strict vault checks."
     }
   ]
 }

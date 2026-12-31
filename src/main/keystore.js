@@ -11,6 +11,24 @@ const fs = require('fs');
 const path = require('path');
 const { safeStorage } = require('electron');
 
+function sanitizeApiKeyInput(key) {
+  const k = String(key || '').trim();
+  if (!k) throw new Error('The API key is empty.');
+  if (k.length < 16) throw new Error('The API key looks too short to be valid.');
+  if (k.length > 512 || /[^\x21-\x7e]/.test(k)) {
+    throw new Error('The API key contains invalid characters or exceeds the maximum length.');
+  }
+  return k;
+}
+
+function writeSecretFileAtomic(targetPath, data) {
+  const tmpPath = `${targetPath}.tmp.${process.pid}.${Date.now()}`;
+  fs.writeFileSync(tmpPath, data, { mode: 0o600 });
+  try { fs.chmodSync(tmpPath, 0o600); } catch (_) {}
+  fs.renameSync(tmpPath, targetPath);
+  try { fs.chmodSync(targetPath, 0o600); } catch (_) {}
+}
+
 class KeyStore {
   constructor(dir) {
     this.dir = dir;
@@ -148,23 +166,31 @@ class KeyStore {
   }
 
   async set(key, provider) {
-    const k = String(key || '').trim();
-    if (!k) throw new Error('The API key is empty.');
+    const k = sanitizeApiKeyInput(key);
     if (!(await this.available())) {
       throw new Error('OS encryption is not available, so the key cannot be stored securely. On Linux install gnome-keyring or kwallet.');
     }
     const enc = typeof safeStorage.encryptStringAsync === 'function'
       ? await safeStorage.encryptStringAsync(k)
       : safeStorage.encryptString(k);
-    fs.mkdirSync(this.dir, { recursive: true });
-    fs.writeFileSync(this.file, enc);
+    fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
+    try { fs.chmodSync(this.dir, 0o700); } catch (_) {}
+    writeSecretFileAtomic(this.file, enc);
     this.cache = k;
 
     const prov = provider || this.detectProvider(k);
     if (prov) {
       const pFile = this.providerFile(prov);
-      fs.writeFileSync(pFile, enc);
+      writeSecretFileAtomic(pFile, enc);
       this.providerCaches[prov] = k;
+    }
+  }
+
+  clearMemoryCaches() {
+    this.cache = null;
+    for (const k of Object.keys(this.providerCaches)) {
+      this.providerCaches[k] = null;
+      delete this.providerCaches[k];
     }
   }
 
@@ -174,9 +200,8 @@ class KeyStore {
   }
 
   async setAuxiliary(slot, key) {
-    const k = String(key || '').trim();
+    const k = sanitizeApiKeyInput(key);
     const s = String(slot || '').toLowerCase().trim();
-    if (!k) throw new Error('The key is empty.');
     if (!s) throw new Error('Invalid auxiliary slot.');
     if (!(await this.available())) {
       throw new Error('OS encryption is not available, so the key cannot be stored securely.');
@@ -184,8 +209,9 @@ class KeyStore {
     const enc = typeof safeStorage.encryptStringAsync === 'function'
       ? await safeStorage.encryptStringAsync(k)
       : safeStorage.encryptString(k);
-    fs.mkdirSync(this.dir, { recursive: true });
-    fs.writeFileSync(this.providerFile(s), enc);
+    fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
+    try { fs.chmodSync(this.dir, 0o700); } catch (_) {}
+    writeSecretFileAtomic(this.providerFile(s), enc);
     this.providerCaches[s] = k;
   }
 
@@ -246,4 +272,4 @@ class KeyStore {
   }
 }
 
-module.exports = { KeyStore };
+module.exports = { KeyStore, sanitizeApiKeyInput };

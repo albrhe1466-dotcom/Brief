@@ -58,7 +58,7 @@ function getReleaseInfo() {
   if (!cachedReleaseInfo || now - cachedReleaseAt > 5000) {
     cachedReleaseInfo = {
       name: 'Brief',
-      version: '2.1.8-beta',
+      version: '2.7.5',
       platform: 'Windows, Linux (X11) & Android Phones/Tablets (Zero Root)',
       installer: Object.assign({ filename: 'Brief-Setup.exe', url: '/download/Brief-Setup.exe' }, fileMeta('Brief-Setup.exe')),
       archive: Object.assign({ filename: 'brief-package.zip', url: '/download/brief-package.zip' }, fileMeta('brief-package.zip')),
@@ -106,9 +106,10 @@ function sendDownloadFile(req, res, filename, downloadAs, mimeType) {
 }
 
 function serveStaticFile(res, baseDir, relPath) {
+  const resolvedBase = path.resolve(baseDir);
   const normalized = path.normalize(relPath).replace(/^(\.\.[/\\])+/, '');
-  const full = path.join(baseDir, normalized);
-  if (!full.startsWith(baseDir) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+  const full = path.resolve(baseDir, normalized);
+  if ((full !== resolvedBase && !full.startsWith(resolvedBase + path.sep)) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
     return false;
   }
   const ext = path.extname(full).toLowerCase();
@@ -123,16 +124,27 @@ function serveStaticFile(res, baseDir, relPath) {
 
 function createDownloadServer() {
   return http.createServer((req, res) => {
-    const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    let urlPath;
+    try {
+      urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+    } catch (_) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: 'Invalid request URI.' }));
+      return;
+    }
     if (urlPath === '/health') {
       const body = JSON.stringify({ ok: true, host: HOST, port: PORT });
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body) });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(body) });
       res.end(body);
       return;
     }
     if (urlPath === '/api/release-info') {
       const body = JSON.stringify(getReleaseInfo());
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body) });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(body) });
       res.end(body);
       return;
     }

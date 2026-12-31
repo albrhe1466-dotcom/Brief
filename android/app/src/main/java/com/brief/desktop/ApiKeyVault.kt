@@ -55,9 +55,19 @@ class ApiKeyVault(context: Context) {
         }
     }
 
-    fun saveKey(provider: ProviderId, apiKey: String) {
+    private val invalidKeyChars = Regex("[\\r\\n\\u0000-\\u001F\\u007F]")
+
+    private fun validateKeyFormat(apiKey: String): String {
         val trimmed = apiKey.trim()
-        if (trimmed.isEmpty()) return
+        require(trimmed.isNotEmpty()) { "API key cannot be empty." }
+        require(trimmed.length <= 512 && !invalidKeyChars.containsMatchIn(trimmed)) {
+            "API key contains invalid characters or exceeds maximum length."
+        }
+        return trimmed
+    }
+
+    fun saveKey(provider: ProviderId, apiKey: String) {
+        val trimmed = validateKeyFormat(apiKey)
         val sealed = encrypt(trimmed)
         prefs.edit()
             .putString("key_${provider.wireId}", sealed)
@@ -102,11 +112,12 @@ class ApiKeyVault(context: Context) {
     }
 
     fun saveAux(slot: String, value: String) {
-        val trimmed = value.trim()
-        if (trimmed.isEmpty()) {
+        val raw = value.trim()
+        if (raw.isEmpty()) {
             clearAux(slot)
             return
         }
+        val trimmed = validateKeyFormat(raw)
         prefs.edit().putString("aux_$slot", encrypt(trimmed)).apply()
     }
 

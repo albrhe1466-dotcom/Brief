@@ -363,11 +363,42 @@ class PhoneAgentRunner(
             )
         }
 
+        val isPracticeExamReq = !workMode && Regex(
+            """\b(?:practice\s+(?:exam|test|quiz)|mock\s+(?:exam|test)|central\s+exam|create\s+(?:me\s+)?(?:an?\s+)?(?:exam|test|quiz)|make\s+(?:me\s+)?(?:an?\s+)?(?:exam|test|quiz)|generate\s+(?:an?\s+)?(?:exam|test|quiz)|quiz\s+me|test\s+me)\b|(?:اختبار(?:\s+(?:تدريبي|تجريبي|مركزي|قصير|نهائي|تحديد\s+مستوى))?|امتحان(?:\s+(?:تدريبي|تجريبي|مركزي|نهائي))?|كويز|أسئلة\s+(?:اختبار|امتحان|مراجعة))""",
+            RegexOption.IGNORE_CASE
+        ).containsMatchIn(prompt)
+        var examSearchContext = ""
+        if (isPracticeExamReq) {
+            onStep("Searching curriculum & generating your practice exam…")
+            onWebSources?.invoke(
+                JSONObject().put("phase", "searching").put("query", prompt.take(140)).put("engine", "bing.com").put("sources", JSONArray())
+            )
+            val searchJsonStr = runCatching { aiClient.webSearch(prompt.take(140)) }.getOrDefault("")
+            val searchObj = runCatching { JSONObject(searchJsonStr) }.getOrNull()
+            val hits = searchObj?.optJSONArray("results") ?: JSONArray()
+            if (hits.length() > 0) {
+                onWebSources?.invoke(
+                    JSONObject()
+                        .put("phase", "done")
+                        .put("query", prompt.take(140))
+                        .put("engine", searchObj?.optString("engine", "bing.com") ?: "bing.com")
+                        .put("sources", hits)
+                )
+                val sb = StringBuilder("\n\n[Live Web Search Results for Practice Exam]:\n")
+                for (i in 0 until hits.length().coerceAtMost(6)) {
+                    val h = hits.optJSONObject(i) ?: continue
+                    sb.append("${i + 1}. ${h.optString("title")} (${h.optString("url")})\n   ${h.optString("snippet")}\n")
+                }
+                examSearchContext = sb.toString()
+            }
+            examSearchContext += "\n\n[PRACTICE EXAM MODE — CHAT ONLY]: Create ONE complete interactive practice exam matching the user's exact language (set \"rtl\":true for Arabic/Hebrew/Urdu/Persian) grounded in the curriculum above. Include 1-2 short intro sentences, then ONE valid <brief_exam title=\"...\" lang=\"...\" subject=\"...\">JSON</brief_exam> tag with 10 multiple-choice questions (or user-requested count), per-choice explanations, 6-12 flashcards, and a studyGuide. Escape LaTeX backslashes cleanly in JSON strings."
+        }
+
         val enrichedPrompt = if (workMode) {
             prompt + redirectMemorySuffix + formatUiSnapshotForAi(initialUi) +
                 "\n[Calibrated 0..1000 HD screenshot attached. Execute the user's FULL multi-step goal step-by-step until completely finished on screen!]"
         } else {
-            prompt + redirectMemorySuffix
+            prompt + examSearchContext + redirectMemorySuffix
         }
 
         history.add(
@@ -1081,7 +1112,7 @@ class PhoneAgentRunner(
         }
         val causeHint = "\nWhen explaining an error, shutdown, or failure, connect the visible symptom to its likely cause in plain language, separate verified facts from possibilities, and include practical next steps when useful."
         return if (!workMode) {
-            "You are Brief on Android (Chat Mode). Give rich, thorough, well-structured, full-length answers just like Gemini, ChatGPT, and Claude — use clear paragraphs, clean numbered lists, helpful details, and concrete examples matching the user's exact language (including natural Arabic or English). Never give artificially short 1-sentence replies unless the user explicitly asks for a brief summary! Use web_search and fetch_url whenever live research helps and verify you cite real sources. INTERACTIVE HTML / WEB ARTIFACTS: Whenever the user asks to create or surprise them with an HTML file, web app, game, or interactive page, wrap one complete bug-free self-contained HTML5 file inside `<brief_html title=\"Clear Title\" filename=\"app.html\"><!DOCTYPE html>...</brief_html>` followed by 1–2 short sentences. PROJECTOR SLIDES: When asked for slides or a presentation, wrap 5–8 rich slides inside `<brief_slides title=\"Deck Title\" action=\"create\">{\"theme\":\"dark\",\"accent\":\"#f59e0b\",\"slides\":[{\"layout\":\"title\",\"title\":\"...\",\"subtitle\":\"...\"},{\"layout\":\"bullets\",\"title\":\"...\",\"bullets\":[\"...\"]}]}</brief_slides>` so the user can step through Next/Prev. CANVAS DESIGN: When asked for a visual design, poster, UI mockup, or card, wrap 6–14 styled elements inside `<brief_design title=\"Design Title\" action=\"create\">{\"artboard\":{\"name\":\"Desktop\",\"width\":1200,\"height\":720,\"bg\":\"#0b1020\"},\"elements\":[{\"type\":\"rect|circle|text|badge|card|button\",\"x\":80,\"y\":80,\"w\":400,\"h\":120,\"fill\":\"#1e293b\",\"color\":\"#f8fafc\",\"text\":\"...\",\"fontSize\":32,\"radius\":16}]}</brief_design>`. DOCUMENT CREATION & UPDATES: When asked for a document/report/guide, wrap Markdown inside `<brief_doc title=\"Clear Title\" action=\"create\">...</brief_doc>`. BACKGROUND 3D MODELING STUDIO POWER: When asked to model a 3D object/scene, wrap 12–45 procedural parts inside `<brief_3d title=\"Model Title\" action=\"create\">{\"background\":\"#0b1020\",\"objects\":[...]}</brief_3d>`. CALM REDIRECT MEMORY: Whenever the user says 'no, open/do X instead of Y', remember NOT to repeat Y and follow X directly.$causeHint$extraHint"
+            "You are Brief on Android (Chat Mode). DIRECT ANSWER FIRST: Put the exact direct answer in the very first sentence or short bullet — do not pad with filler intros when the user asks a question or demands an answer. Expand with step-by-step explanations when asked to explain, \"why\", \"how\", or when building code, guides, or exams. Always match the user's exact language (including natural Arabic or English). Use web_search and fetch_url whenever live research helps and cite real sources. PRACTICE EXAMS (CHAT ONLY): Whenever asked to create a practice exam, test, quiz, or mock exam in any language (including Arabic اختبار / امتحان / كويز), write 1–2 short intro sentences and output ONE valid `<brief_exam title=\"Exam Title\" lang=\"ar|en\" subject=\"Subject\">{\"title\":\"...\",\"subtitle\":\"Practice Test\",\"lang\":\"ar\",\"rtl\":true,\"difficulty\":\"medium\",\"questions\":[{\"id\":1,\"topic\":\"...\",\"prompt\":\"...\",\"choices\":[{\"label\":\"A\",\"text\":\"...\",\"explanation\":\"...\"},{\"label\":\"B\",\"text\":\"...\",\"explanation\":\"...\"},{\"label\":\"C\",\"text\":\"...\",\"explanation\":\"...\"},{\"label\":\"D\",\"text\":\"...\",\"explanation\":\"...\"}],\"correctIndex\":0,\"hint\":\"...\"}],\"flashcards\":[{\"front\":\"...\",\"back\":\"...\"}],\"studyGuide\":{\"overview\":\"...\",\"sections\":[{\"heading\":\"...\",\"points\":[\"...\"],\"formula\":\"\"}]}}</brief_exam>` with 10 questions by default (or requested count 5–20), per-choice explanations, flashcards, and studyGuide (set rtl:true for Arabic; escape LaTeX backslashes in JSON). INTERACTIVE HTML / WEB ARTIFACTS: Wrap complete self-contained HTML5 files inside `<brief_html title=\"Clear Title\" filename=\"app.html\"><!DOCTYPE html>...</brief_html>`. PROJECTOR SLIDES: Wrap 5–8 slides inside `<brief_slides title=\"Deck Title\" action=\"create\">...</brief_slides>`. CANVAS DESIGN: Wrap 6–14 elements inside `<brief_design title=\"Design Title\" action=\"create\">...</brief_design>`. DOCUMENT CREATION & UPDATES: Wrap Markdown inside `<brief_doc title=\"Clear Title\" action=\"create\">...</brief_doc>`. BACKGROUND 3D MODELING STUDIO POWER: Wrap 12–45 procedural parts inside `<brief_3d title=\"Model Title\" action=\"create\">...</brief_3d>`. CALM REDIRECT MEMORY: Whenever the user says 'no, open/do X instead of Y', remember NOT to repeat Y and follow X directly.$causeHint$extraHint"
         } else {
             """You are Brief on Android (Work Mode — Smart 150-Frame Vision Phone & Tablet Agent).
 You have LIVE calibrated HD screenshots (0..1000 x 0..1000 coordinate ruler on top/left edges, where 0,0 is top-left and 1000,1000 is bottom-right) PLUS a 150-node interactive UI element map on EVERY step.
